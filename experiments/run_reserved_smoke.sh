@@ -12,6 +12,17 @@ set -euo pipefail
 
 umask 077
 cd "$(dirname "$0")/.."
+cancel_reservation=0
+cleanup() {
+  if (( cancel_reservation )); then
+    /usr/local/bin/scheduler reserve cancel "$EMBER_RESERVATION_ID" || true
+  fi
+  if [[ "${EMBER_RESTORE_LINGER:-0}" == "1" ]]; then
+    loginctl disable-linger "$(id -un)" || true
+  fi
+}
+trap cleanup EXIT
+
 now=$(date -u +%s)
 start=$(date -u -d "$EMBER_RESERVATION_START" +%s)
 end=$(date -u -d "$EMBER_RESERVATION_END" +%s)
@@ -19,6 +30,7 @@ if (( now < start || now >= end )); then
   echo "Outside the GPU reservation window; no GPU work started" >&2
   exit 1
 fi
+cancel_reservation=1
 
 status=$(/usr/local/bin/scheduler status --gpus "$EMBER_GPU_ID")
 if ! printf '%s' "$status" | python3 -c '
@@ -32,11 +44,6 @@ raise SystemExit(0 if ok else 1)
   echo "Reservation not active for this account and GPU; no GPU work started" >&2
   exit 1
 fi
-
-cleanup() {
-  /usr/local/bin/scheduler reserve cancel "$EMBER_RESERVATION_ID"
-}
-trap cleanup EXIT
 
 export CUDA_VISIBLE_DEVICES="$EMBER_GPU_ID"
 export LD_LIBRARY_PATH="$HOME/envs/foundry-native-deps/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
