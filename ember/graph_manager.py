@@ -6,6 +6,7 @@ Requests only mutate their contents; graph nodes always see stable addresses.
 
 from __future__ import annotations
 
+import inspect
 import json
 from dataclasses import dataclass
 from pathlib import Path
@@ -126,7 +127,10 @@ class GraphManager:
                     output = self._forward(entry)
                 graph.save(str(self.archive / f"graph_{index}_decode_{entry.batch}.json"), output)
                 entry.graph, entry.output = graph, output
-        foundry.save_graph_manifest(str(self.archive), enable_templates=False)
+        manifest_args = {}
+        if "enable_templates" in inspect.signature(foundry.save_graph_manifest).parameters:
+            manifest_args["enable_templates"] = False
+        foundry.save_graph_manifest(str(self.archive), **manifest_args)
         foundry.ops.pack_fatbins_to_folder(str(self.archive))
         foundry.ops.set_pack_fatbins_on_exit(False)
         record = {
@@ -154,7 +158,14 @@ class GraphManager:
         final = int(record["final_alloc_offset"])
         current = foundry.get_current_alloc_offset()
         if final > current:
-            if not foundry.ops.preallocate_ranges([(current, final - current)], final):
+            # Foundry rc5 exposes preallocate_ranges; older integrations expose
+            # preallocate_region for the contiguous remainder instead.
+            preallocate_ranges = getattr(foundry.ops, "preallocate_ranges", None)
+            if preallocate_ranges is not None:
+                mapped = preallocate_ranges([(current, final - current)], final)
+            else:
+                mapped = foundry.preallocate_region(final - current)
+            if not mapped:
                 raise RuntimeError("could not map the saved Foundry allocation range")
         paths = [
             str(self.archive / f"graph_{index}_decode_{entry.batch}.json")
