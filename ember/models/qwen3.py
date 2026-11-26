@@ -1,0 +1,227 @@
+"""Minimal Qwen3 dense model with an explicit, external paged KV cache."""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass
+from pathlib import Path
+
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+from ember.kv_cache import PagedKVStore
+
+
+@dataclass(frozen=True)
+class Qwen3Config:
+    vocab_size: int
+    hidden_size: int
+    intermediate_size: int
+    num_hidden_layers: int
+    num_attention_heads: int
+    num_key_value_heads: int
+    head_dim: int
+    rms_norm_eps: float
+    rope_theta: float
+    attention_bias: bool
+    tie_word_embeddings: bool
+
+    @classmethod
+    def from_directory(cls, model_dir: str | Path) -> "Qwen3Config":
+        with (Path(model_dir) / "config.json").open() as handle:
+            raw = json.load(handle)
+        if raw.get("model_type") != "qwen3":
+            raise ValueError("this prototype supports Qwen3 dense checkpoints only")
+        if raw.get("rope_scaling"):
+            raise ValueError("scaled RoPE is not supported yet")
+        rope_parameters = raw.get("rope_parameters") or {}
+        if rope_parameters.get("rope_type", "default") != "default":
+            raise ValueError("only default RoPE is supported")
+        if raw.get("hidden_act", "silu") != "silu" or not raw.get("is_causal", True):
+            raise ValueError("this prototype requires causal Qwen3 with SiLU MLP")
+        if raw.get("quantization_config"):
+            raise ValueError("quantized checkpoints are not supported yet")
+        if raw.get("num_experts") or raw.get("num_experts_per_tok"):
+            raise ValueError("Qwen3 MoE is not supported yet")
+        values = {key: int(raw[key]) for key in (
+            "vocab_size", "hidden_size", "intermediate_size", "num_hidden_layers",
+            "num_attention_heads", "num_key_value_heads",
+        )}
+        if min(values.values()) <= 0:
+            raise ValueError("model dimensions must be positive")
+        head_dim = int(raw.get("head_dim", values["hidden_size"] // values["num_attention_heads"]))
+        if "head_dim" not in raw and values["hidden_size"] % values["num_attention_heads"]:
+            raise ValueError("hidden_size must be divisible by attention heads")
+        if head_dim <= 0 or head_dim % 2:
+            raise ValueError("head_dim must be positive and even for RoPE")
+        if values["num_attention_heads"] % values["num_key_value_heads"]:
+            raise ValueError("attention heads must be divisible by KV heads")
+        return cls(
+            **values,
+            head_dim=head_dim,
+            rms_norm_eps=float(raw.get("rms_norm_eps", 1e-6)),
+            rope_theta=float(raw.get("rope_theta", rope_parameters.get("rope_theta", 1_000_000.0))),
+            attention_bias=bool(raw.get("attention_bias", False)),
+            tie_word_embeddings=bool(raw.get("tie_word_embeddings", False)),
+        )
+
+
+class RMSNorm(nn.Module):
+    def __init__(self, size: int, eps: float):
+        super().__init__()
+        self.weight = nn.Parameter(torch.ones(size))
+        self.eps = eps
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        variance = x.float().pow(2).mean(-1, keepdim=True)
+        return (x.float() * torch.rsqrt(variance + self.eps)).to(x.dtype) * self.weight
+
+
+def _rotate_half(x: torch.Tensor) -> torch.Tensor:
+    left, right = x.chunk(2, dim=-1)
+    return torch.cat((-right, left), dim=-1)
+
+
+class Attention(nn.Module):
+    def __init__(self, config: Qwen3Config):
+        super().__init__()
+        h, n, k, d = (config.hidden_size, config.num_attention_heads,
+                       config.num_key_value_heads, config.head_dim)
+        self.num_heads, self.num_kv_heads, self.head_dim = n, k, d
+        self.q_proj = nn.Linear(h, n * d, bias=config.attention_bias)
+        self.k_proj = nn.Linear(h, k * d, bias=config.attention_bias)
+        self.v_proj = nn.Linear(h, k * d, bias=config.attention_bias)
+        self.o_proj = nn.Linear(n * d, h, bias=False)
+        self.q_norm = RMSNorm(d, config.rms_norm_eps)
+        self.k_norm = RMSNorm(d, config.rms_norm_eps)
+        frequencies = 1.0 / (config.rope_theta ** (torch.arange(0, d, 2).float() / d))
+        self.register_buffer("inv_freq", frequencies, persistent=False)
+
+    def forward(
+        self, x: torch.Tensor, layer: int, positions: torch.Tensor,
+        write_slots: torch.Tensor, context_slots: torch.Tensor,
+        context_lengths: torch.Tensor, cache: PagedKVStore,
+    ) -> torch.Tensor:
+        batch = x.shape[0]
+        q = self.q_norm(self.q_proj(x).view(batch, self.num_heads, self.head_dim))
+        k = self.k_norm(self.k_proj(x).view(batch, self.num_kv_heads, self.head_dim))
+        v = self.v_proj(x).view(batch, self.num_kv_heads, self.head_dim)
+        angles = positions.float().unsqueeze(-1) * self.inv_freq.unsqueeze(0)
+        phases = torch.cat((angles, angles), dim=-1)
+        cosine = phases.cos().to(q.dtype).unsqueeze(1)
+        sine = phases.sin().to(q.dtype).unsqueeze(1)
+        q = q * cosine + _rotate_half(q) * sine
+        k = k * cosine + _rotate_half(k) * sine
+        cache.write(layer, write_slots, k, v)
+        keys, values = cache.read(layer, context_slots)
+        repeat = self.num_heads // self.num_kv_heads
+        keys = keys.repeat_interleave(repeat, dim=2).permute(0, 2, 1, 3)
+        values = values.repeat_interleave(repeat, dim=2).permute(0, 2, 1, 3)
+        scores = torch.einsum("bhd,bhld->bhl", q, keys) * (self.head_dim ** -0.5)
+        valid = torch.arange(context_slots.shape[1], device=x.device).unsqueeze(0)
+        scores = scores.masked_fill((valid >= context_lengths.unsqueeze(1)).unsqueeze(1),
+                                    torch.finfo(scores.dtype).min)
+        attention = F.softmax(scores.float(), dim=-1).to(q.dtype)
+        output = torch.einsum("bhl,bhld->bhd", attention, values)
+        return self.o_proj(output.reshape(batch, -1))
+
+
+class MLP(nn.Module):
+    def __init__(self, config: Qwen3Config):
+        super().__init__()
+        self.gate_proj = nn.Linear(config.hidden_size, config.intermediate_size, bias=False)
+        self.up_proj = nn.Linear(config.hidden_size, config.intermediate_size, bias=False)
+        self.down_proj = nn.Linear(config.intermediate_size, config.hidden_size, bias=False)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        return self.down_proj(F.silu(self.gate_proj(x)) * self.up_proj(x))
+
+
+class DecoderLayer(nn.Module):
+    def __init__(self, config: Qwen3Config):
+        super().__init__()
+        self.self_attn = Attention(config)
+        self.mlp = MLP(config)
+        self.input_layernorm = RMSNorm(config.hidden_size, config.rms_norm_eps)
+        self.post_attention_layernorm = RMSNorm(config.hidden_size, config.rms_norm_eps)
+
+    def forward(self, x, index, positions, write_slots, context_slots, context_lengths, cache):
+        x = x + self.self_attn(
+            self.input_layernorm(x), index, positions, write_slots,
+            context_slots, context_lengths, cache,
+        )
+        return x + self.mlp(self.post_attention_layernorm(x))
+
+
+class Backbone(nn.Module):
+    def __init__(self, config: Qwen3Config):
+        super().__init__()
+        self.embed_tokens = nn.Embedding(config.vocab_size, config.hidden_size)
+        self.layers = nn.ModuleList(DecoderLayer(config) for _ in range(config.num_hidden_layers))
+        self.norm = RMSNorm(config.hidden_size, config.rms_norm_eps)
+
+    def forward(self, token_ids, positions, write_slots, context_slots, context_lengths, cache):
+        x = self.embed_tokens(token_ids)
+        for index, layer in enumerate(self.layers):
+            x = layer(x, index, positions, write_slots, context_slots, context_lengths, cache)
+        return self.norm(x)
+
+
+class Qwen3ForCausalLM(nn.Module):
+    def __init__(self, config: Qwen3Config):
+        super().__init__()
+        self.config = config
+        self.model = Backbone(config)
+        self.lm_head = nn.Linear(config.hidden_size, config.vocab_size, bias=False)
+        if config.tie_word_embeddings:
+            self.lm_head.weight = self.model.embed_tokens.weight
+
+    def forward(self, token_ids, positions, write_slots, context_slots, context_lengths, cache):
+        return self.lm_head(self.model(
+            token_ids, positions, write_slots, context_slots, context_lengths, cache,
+        ))
+
+
+def load_qwen3(model_dir: str | Path, *, dtype: torch.dtype = torch.bfloat16) -> Qwen3ForCausalLM:
+    """Load local safetensors in shard order without allocating a second GPU copy."""
+    from safetensors import safe_open
+
+    model_dir = Path(model_dir)
+    config = Qwen3Config.from_directory(model_dir)
+    files = sorted(model_dir.glob("*.safetensors"))
+    if not files:
+        raise FileNotFoundError(f"no safetensors checkpoint found in {model_dir}")
+    with torch.device("meta"):
+        model = Qwen3ForCausalLM(config)
+    # Convert on the meta device, avoiding a temporary full-precision GPU copy.
+    model = model.to(dtype=dtype).to_empty(device="cuda")
+    if config.tie_word_embeddings:
+        model.lm_head.weight = model.model.embed_tokens.weight
+    # to_empty deliberately discards all buffer contents, including RoPE frequencies.
+    for layer in model.model.layers:
+        attention = layer.self_attn
+        frequencies = 1.0 / (
+            config.rope_theta ** (torch.arange(0, config.head_dim, 2, device="cuda").float()
+                                  / config.head_dim)
+        )
+        attention.inv_freq = frequencies
+    parameters = dict(model.named_parameters())
+    loaded: set[str] = set()
+    with torch.no_grad():
+        for path in files:
+            with safe_open(path, framework="pt", device="cpu") as shard:
+                for name in shard.keys():
+                    if config.tie_word_embeddings and name == "lm_head.weight":
+                        name = "model.embed_tokens.weight"
+                    if name not in parameters:
+                        raise ValueError(f"unexpected checkpoint tensor: {name}")
+                    tensor = shard.get_tensor(name)
+                    if tuple(tensor.shape) != tuple(parameters[name].shape):
+                        raise ValueError(f"shape mismatch for {name}")
+                    parameters[name].copy_(tensor)
+                    loaded.add(name)
+    missing = set(parameters) - loaded
+    if missing:
+        raise ValueError(f"missing checkpoint tensors: {sorted(missing)[:8]}")
+    return model.eval()

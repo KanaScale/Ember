@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ember-inference"
+version = "0.1.0"
+description = "A persistence-native Qwen3 inference prototype"
+requires-python = ">=3.11"
+dependencies = [
+  "torch>=2.4",
+  "safetensors>=0.4",
+  "transformers>=4.51",
+]
+
+[project.optional-dependencies]
+foundry = ["foundry-core>=0.1.0rc5,<0.2"]
+
+[project.scripts]
+ember = "ember.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["ember*"]
+
