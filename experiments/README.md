@@ -43,3 +43,5 @@ python -m experiments.profile_suite --model /path/to/Qwen3-1.7B \
 将最后一个参数改为 `--full-prefill` 可测整段路径。[h20 记录](../docs/experiments/2026-11-27-h20-full-prefill.md)保存了跨页、性能和 LOAD→HTTP 的原始证据。对已保存的 archive，也可使用 `python -m experiments.http_load_suite --model /path/to/Qwen3-1.7B --archive /path/to/archive --output /path/to/new-output --full-prefill` 验证 LOAD 服务并自动关闭它；运行前仍须领取 GPU。
 
 待 GPU 验收的 chunk 路径可用 `--prefill-chunk-size 16` 替换上述 prefill 开关；`batch_suite.py --boundary` 会检查与 HF 的 token 对照和 KV 回收，`profile_suite.py` 可测不同 chunk size 的 TTFT/TPOT。该路径按请求轮转 chunk，并在每个 chunk 后执行已有 decode 请求；当前只通过 CPU 模型与调度测试。
+
+已有 Foundry archive 的磁盘组成可在不使用 GPU 的机器上用 `python -m experiments.archive_inventory /path/to/archive --output /path/to/report.json` 统计。脚本列出每类文件字节数、Graph bucket 的序列化节点数及 topology group 数；[现有三组结果](../docs/experiments/2026-11-27-h20-archive-inventory.md)供后续同配置对照。

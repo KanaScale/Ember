@@ -1,0 +1,322 @@
+{
+  "archives": [
+    {
+      "archive": "/home/kanascale/Ember/experiments/runs/immediate-20261127-0028/archive",
+      "total_bytes": 2139151751,
+      "categories": {
+        "ember_metadata": {
+          "bytes": 24380,
+          "files": 1,
+          "share": 1.1397040901190371e-05
+        },
+        "graph_binary": {
+          "bytes": 1703736,
+          "files": 1,
+          "share": 0.0007964540146361968
+        },
+        "graph_json": {
+          "bytes": 4656068,
+          "files": 1,
+          "share": 0.0021765954649189357
+        },
+        "graph_manifest": {
+          "bytes": 31016,
+          "files": 1,
+          "share": 1.4499205110390506e-05
+        },
+        "kernel_image": {
+          "bytes": 2131801401,
+          "files": 1,
+          "share": 0.9965638950127947
+        },
+        "kernel_index": {
+          "bytes": 935150,
+          "files": 1,
+          "share": 0.0004371592616385634
+        }
+      },
+      "files": [
+        {
+          "name": "ember.json",
+          "bytes": 24380,
+          "category": "ember_metadata"
+        },
+        {
+          "name": "fatbin_entrypoint_packed.txt",
+          "bytes": 935150,
+          "category": "kernel_index"
+        },
+        {
+          "name": "fatbin_image_packed.img",
+          "bytes": 2131801401,
+          "category": "kernel_image"
+        },
+        {
+          "name": "graph_0_decode_1.cugraph",
+          "bytes": 1703736,
+          "category": "graph_binary"
+        },
+        {
+          "name": "graph_0_decode_1.json",
+          "bytes": 4656068,
+          "category": "graph_json"
+        },
+        {
+          "name": "graph_manifest.json",
+          "bytes": 31016,
+          "category": "graph_manifest"
+        }
+      ],
+      "graphs": [
+        {
+          "name": "graph_0_decode_1.json",
+          "batch_bucket": 1,
+          "nodes": 2280,
+          "dependencies": 2279
+        }
+      ],
+      "topology_groups": 1,
+      "compatibility": {
+        "max_batch": 1,
+        "max_context": 32,
+        "dtype": "bfloat16",
+        "torch": "2.11.0+cu130",
+        "cuda": "13.0"
+      }
+    },
+    {
+      "archive": "/home/kanascale/Ember/experiments/results/h20-2026-11-27-flashinfer-boundary-v2/archive",
+      "total_bytes": 1608756307,
+      "categories": {
+        "ember_metadata": {
+          "bytes": 25437,
+          "files": 1,
+          "share": 1.581159302333041e-05
+        },
+        "graph_binary": {
+          "bytes": 4468384,
+          "files": 3,
+          "share": 0.0027775393827873273
+        },
+        "graph_json": {
+          "bytes": 12370829,
+          "files": 3,
+          "share": 0.0076896848492044485
+        },
+        "graph_manifest": {
+          "bytes": 26490,
+          "files": 1,
+          "share": 1.646613591178294e-05
+        },
+        "kernel_image": {
+          "bytes": 1591042679,
+          "files": 1,
+          "share": 0.9889892409913641
+        },
+        "kernel_index": {
+          "bytes": 822488,
+          "files": 1,
+          "share": 0.0005112570477089666
+        }
+      },
+      "files": [
+        {
+          "name": "ember.json",
+          "bytes": 25437,
+          "category": "ember_metadata"
+        },
+        {
+          "name": "fatbin_entrypoint_packed.txt",
+          "bytes": 822488,
+          "category": "kernel_index"
+        },
+        {
+          "name": "fatbin_image_packed.img",
+          "bytes": 1591042679,
+          "category": "kernel_image"
+        },
+        {
+          "name": "graph_0_decode_1.cugraph",
+          "bytes": 1466080,
+          "category": "graph_binary"
+        },
+        {
+          "name": "graph_0_decode_1.json",
+          "bytes": 4005152,
+          "category": "graph_json"
+        },
+        {
+          "name": "graph_1_decode_2.cugraph",
+          "bytes": 1501128,
+          "category": "graph_binary"
+        },
+        {
+          "name": "graph_1_decode_2.json",
+          "bytes": 4182639,
+          "category": "graph_json"
+        },
+        {
+          "name": "graph_2_decode_4.cugraph",
+          "bytes": 1501176,
+          "category": "graph_binary"
+        },
+        {
+          "name": "graph_2_decode_4.json",
+          "bytes": 4183038,
+          "category": "graph_json"
+        },
+        {
+          "name": "graph_manifest.json",
+          "bytes": 26490,
+          "category": "graph_manifest"
+        }
+      ],
+      "graphs": [
+        {
+          "name": "graph_0_decode_1.json",
+          "batch_bucket": 1,
+          "nodes": 1944,
+          "dependencies": 1943
+        },
+        {
+          "name": "graph_1_decode_2.json",
+          "batch_bucket": 2,
+          "nodes": 1944,
+          "dependencies": 0
+        },
+        {
+          "name": "graph_2_decode_4.json",
+          "batch_bucket": 4,
+          "nodes": 1944,
+          "dependencies": 0
+        }
+      ],
+      "topology_groups": 1,
+      "compatibility": {
+        "attention_backend": "flashinfer",
+        "max_batch": 4,
+        "max_context": 64,
+        "dtype": "bfloat16",
+        "torch": "2.11.0+cu130",
+        "cuda": "13.0"
+      }
+    },
+    {
+      "archive": "/home/kanascale/Ember/experiments/results/h20-2026-11-27-full-prefill-boundary/archive",
+      "total_bytes": 1608756307,
+      "categories": {
+        "ember_metadata": {
+          "bytes": 25437,
+          "files": 1,
+          "share": 1.581159302333041e-05
+        },
+        "graph_binary": {
+          "bytes": 4468384,
+          "files": 3,
+          "share": 0.0027775393827873273
+        },
+        "graph_json": {
+          "bytes": 12370829,
+          "files": 3,
+          "share": 0.0076896848492044485
+        },
+        "graph_manifest": {
+          "bytes": 26490,
+          "files": 1,
+          "share": 1.646613591178294e-05
+        },
+        "kernel_image": {
+          "bytes": 1591042679,
+          "files": 1,
+          "share": 0.9889892409913641
+        },
+        "kernel_index": {
+          "bytes": 822488,
+          "files": 1,
+          "share": 0.0005112570477089666
+        }
+      },
+      "files": [
+        {
+          "name": "ember.json",
+          "bytes": 25437,
+          "category": "ember_metadata"
+        },
+        {
+          "name": "fatbin_entrypoint_packed.txt",
+          "bytes": 822488,
+          "category": "kernel_index"
+        },
+        {
+          "name": "fatbin_image_packed.img",
+          "bytes": 1591042679,
+          "category": "kernel_image"
+        },
+        {
+          "name": "graph_0_decode_1.cugraph",
+          "bytes": 1466080,
+          "category": "graph_binary"
+        },
+        {
+          "name": "graph_0_decode_1.json",
+          "bytes": 4005152,
+          "category": "graph_json"
+        },
+        {
+          "name": "graph_1_decode_2.cugraph",
+          "bytes": 1501128,
+          "category": "graph_binary"
+        },
+        {
+          "name": "graph_1_decode_2.json",
+          "bytes": 4182639,
+          "category": "graph_json"
+        },
+        {
+          "name": "graph_2_decode_4.cugraph",
+          "bytes": 1501176,
+          "category": "graph_binary"
+        },
+        {
+          "name": "graph_2_decode_4.json",
+          "bytes": 4183038,
+          "category": "graph_json"
+        },
+        {
+          "name": "graph_manifest.json",
+          "bytes": 26490,
+          "category": "graph_manifest"
+        }
+      ],
+      "graphs": [
+        {
+          "name": "graph_0_decode_1.json",
+          "batch_bucket": 1,
+          "nodes": 1944,
+          "dependencies": 1943
+        },
+        {
+          "name": "graph_1_decode_2.json",
+          "batch_bucket": 2,
+          "nodes": 1944,
+          "dependencies": 0
+        },
+        {
+          "name": "graph_2_decode_4.json",
+          "batch_bucket": 4,
+          "nodes": 1944,
+          "dependencies": 0
+        }
+      ],
+      "topology_groups": 1,
+      "compatibility": {
+        "attention_backend": "flashinfer",
+        "max_batch": 4,
+        "max_context": 64,
+        "dtype": "bfloat16",
+        "torch": "2.11.0+cu130",
+        "cuda": "13.0"
+      }
+    }
+  ]
+}

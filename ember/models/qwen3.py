@@ -276,8 +276,11 @@ class Qwen3ForCausalLM(nn.Module):
         return self.lm_head(hidden[-1]) if sample else None
 
 
-def load_qwen3(model_dir: str | Path, *, dtype: torch.dtype = torch.bfloat16) -> Qwen3ForCausalLM:
-    """Load local safetensors in shard order without allocating a second GPU copy."""
+def load_qwen3(
+    model_dir: str | Path, *, dtype: torch.dtype = torch.bfloat16,
+    device: str = "cuda",
+) -> Qwen3ForCausalLM:
+    """Load local safetensors in shard order without a second device copy."""
     from safetensors import safe_open
 
     model_dir = Path(model_dir)
@@ -287,15 +290,15 @@ def load_qwen3(model_dir: str | Path, *, dtype: torch.dtype = torch.bfloat16) ->
         raise FileNotFoundError(f"no safetensors checkpoint found in {model_dir}")
     with torch.device("meta"):
         model = Qwen3ForCausalLM(config)
-    # Convert on the meta device, avoiding a temporary full-precision GPU copy.
-    model = model.to(dtype=dtype).to_empty(device="cuda")
+    # Convert on the meta device, avoiding a temporary full-precision device copy.
+    model = model.to(dtype=dtype).to_empty(device=device)
     if config.tie_word_embeddings:
         model.lm_head.weight = model.model.embed_tokens.weight
     # to_empty deliberately discards all buffer contents, including RoPE frequencies.
     for layer in model.model.layers:
         attention = layer.self_attn
         frequencies = 1.0 / (
-            config.rope_theta ** (torch.arange(0, config.head_dim, 2, device="cuda").float()
+            config.rope_theta ** (torch.arange(0, config.head_dim, 2, device=device).float()
                                   / config.head_dim)
         )
         attention.inv_freq = frequencies
