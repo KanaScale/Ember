@@ -72,4 +72,4 @@ Graph 直接引用的权重、KV cache、静态输入、FlashInfer GPU workspace
 - h20 上 Qwen3-1.7B BF16 的 eager、native、Foundry SAVE/LOAD 和 LOAD 后 HTTP 生成已与 Hugging Face 短 prompt 的贪心 token 对齐；详见[实验记录](docs/experiments/2026-11-27-h20-smoke.md)。本地机器仍缺少 PyTorch/Foundry/CUDA，不能运行 GPU 验收。
 - `python3 -m unittest discover -s tests -v` 检查不依赖 GPU 的分页分配与调度行为。
 
-下一步是重复测量 chunk 与整段 prefill 的延迟和吞吐，验证长短混合请求的等待时间，并定位 chunk 路径的额外开销。
+下一步是对照 vLLM、SGLang 的成熟调度与 prefill 路径，定位 chunk 路径的额外开销，并测量短请求错峰到达的影响；具体见[成熟框架复用计划](docs/strategy/framework-reuse-plan.md)。

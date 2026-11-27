@@ -25,7 +25,7 @@ Ember 采用 Minimal Architecture + Incremental Co-design 的开发路线。
 基本策略是：**提前确定架构边界和关键不变量，将具体优化机制留给真实问题驱动。**
 
 - 提前确定 Framework 与 Runtime 的职责边界、资源生命周期、基本内存管理模型、Graph 管理方式及 SAVE / LOAD / Serving 流程。
-- 初期复用 Foundry 的持久化能力以及现有高性能算子，不同时重写整个推理框架、底层 Runtime 和通信系统。
+- 初期复用 Foundry 的持久化能力、现有高性能算子，并系统借鉴或复用 vLLM、SGLang 等成熟框架的调度、KV 管理与模型执行机制；Ember 只实现验证持久化问题所需的适配与边界。
 - 遇到真实兼容性问题后，先验证原因和最小解决方案，再考虑将其抽象为可复用的机制。
 - 通过多个案例验证抽象的通用性，避免将逐算子适配包装成 Co-design。
 
@@ -273,14 +273,14 @@ flowchart TD
 
 | 组件 | 初期策略 |
 | --- | --- |
-| Model Runner、Scheduler、KV Cache Manager | 自行实现基础版本 |
+| Model Runner、Scheduler、KV Cache Manager | 已有轻量原型用于验证生命周期；后续先对照 vLLM、SGLang，能稳定复用的组件优先复用，其余按已验证机制适配 |
 | Attention | 复用 FlashInfer |
 | GEMM / Normalization | 复用 PyTorch 等已有实现 |
 | CUDA API Hook、VMM Allocator | 复用 Foundry |
 | Graph Serialization / Reconstruction | 复用 Foundry |
 | Communication Runtime | 依据实际问题逐步扩展 |
 
-可以参考 [nano-vLLM](https://github.com/GeeeekExplorer/nano-vllm) 的轻量级推理框架组织方式，但将 Persistence 作为原生设计约束。
+将 [vLLM](https://github.com/vllm-project/vllm)、[SGLang](https://github.com/sgl-project/sglang) 作为实现与性能基线；[nano-vLLM](https://github.com/GeeeekExplorer/nano-vllm) 可作为轻量级组织方式参考。具体的版本、复用候选和验收门槛见[成熟框架复用计划](framework-reuse-plan.md)。Persistence 的资源生命周期与 Graph 恢复仍需显式验证。
 
 ### 11.3 建议目录结构
 
@@ -319,7 +319,7 @@ Ember/
 
 版本顺序是建议，不是固定计划。若某项问题提前出现，可提前研究对应机制。
 
-**第一个综合 Milestone（V0 + V1）：** 在单张 GPU 上，使用自行实现的轻量级推理框架、FlashInfer 和 Foundry Runtime，实现 Qwen3 的完整 SAVE → Process Exit → LOAD → Serving 流程。先保证正确性与可恢复性，不追求初期性能领先或架构完美。
+**第一个综合 Milestone（V0 + V1）：** 在单张 GPU 上，组合必要的轻量框架代码、成熟推理组件、FlashInfer 和 Foundry Runtime，实现 Qwen3 的完整 SAVE → Process Exit → LOAD → Serving 流程。先保证正确性与可恢复性，不追求初期性能领先或架构完美。已有原型完成该纵向切片；后续扩展应优先评估成熟框架复用与增量集成。
 
 ## 13. 初期必须确定与可以延后的设计
 

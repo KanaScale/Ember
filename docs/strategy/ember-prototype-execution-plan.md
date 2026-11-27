@@ -1,6 +1,6 @@
 # Ember 原型近期执行计划
 
-> 2026-11-27 更新。依据 [Co-design 路线图](ember-co-design-roadmap.md)与 [h20 首次实验](../experiments/2026-11-27-h20-smoke.md)。本计划是可调整的实施顺序，不预设最终研究贡献。
+> 2026-11-27 更新。依据 [Co-design 路线图](ember-co-design-roadmap.md)、[成熟框架复用计划](framework-reuse-plan.md)与 [h20 实验](../experiments/2026-11-27-h20-chunk-prefill.md)。本计划是可调整的实施顺序，不预设最终研究贡献。
 
 ## 当前状态
 
@@ -12,9 +12,15 @@
 | Attention | PyTorch prefill 与参考路径；FlashInfer 0.6.13 paged KV decode 已在 h20 完成短请求、跨页、batch 3、eager/native/SAVE/LOAD/HTTP 验证，详见[记录](../experiments/2026-11-27-h20-flashinfer.md) | FlashInfer prefill；plan/metadata 更新成本及更多配置 |
 | 性能 | 已增加启动阶段、TTFT、TPOT、输出速率、plan 时间与 PyTorch 显存计时；[逐 token Graph prefill](../experiments/2026-11-27-h20-prefill-profile.md)、[整段 prompt prefill](../experiments/2026-11-27-h20-full-prefill.md)及[chunk prefill](../experiments/2026-11-27-h20-chunk-prefill.md)都有单次模式对照，长短混合请求另有 8/16-token chunk 的三组配对测量；[archive 文件组成](../experiments/2026-11-27-h20-archive-inventory.md)已统计 | 完整服务的同卡重复测量、分离权重加载与 archive I/O、错峰到达请求的公平吞吐对照 |
 
-目前是 **V0/V1 的功能纵向切片**。首次 h20 实验的修正与记录已在 GitHub `main` 的 `5d9626c`，多请求实现与记录在 `f79dfb7`；FlashInfer 阶段的确切版本见对应实验记录。
+目前是 **V0/V1 的功能纵向切片**。截至本次更新，`codex/chunk-prefill` 的 `bd29e4d` 包含 chunk prefill、LOAD→HTTP 验收和 8/16-token 配对测量；已验证原型不意味着后续组件都必须自行实现。
 
 ## 接下来按顺序做
+
+### 当前优先：成熟框架对照与复用判断
+
+- 固定 vLLM、SGLang 上游版本，在隔离环境中用同一模型、输入、到达顺序和测量口径建立原生基线；记录调度形态与 KV 准入策略。
+- 对照 vLLM 的 token-budget 调度和 SGLang 的混合 prefill/decode，再定位 Ember 当前 chunk 多次 PyTorch forward 的开销。先判断能否直接复用成熟算子或局部改造现有 Foundry 集成，再决定 Ember 的新核心机制。
+- 具体来源、复用候选、许可与验收门槛见[成熟框架复用计划](framework-reuse-plan.md)。
 
 ### 1. 固化正确性基线
 
