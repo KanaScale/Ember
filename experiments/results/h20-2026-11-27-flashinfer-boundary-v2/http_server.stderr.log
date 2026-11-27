@@ -1,0 +1,15 @@
+[HOOK] Initialized CUDA runtime primary context on device 0: ctx=(nil)
+[foundry] Using graph_manifest.json (1 topology groups)
+[foundry] Phase 1: 3 graphs parsed in 1.5 ms (parse: 1.3, shell: 0.1), 1 topologies, 3 threads, 3 binary + 0 json
+[foundry BUILD] Template 0 (graph_0_decode_1.json): building...
+[foundry BUILD] Template 0 (graph_0_decode_1.json): 1944 nodes, done in 108.0 ms
+[foundry] Phase 2: 1 templates + 2 on-demand = 3 graphs built in 112.4 ms
+127.0.0.1 - - [27/Nov/2026 09:07:53] "GET /health HTTP/1.1" 200 -
+127.0.0.1 - - [27/Nov/2026 09:08:06] "GET /health HTTP/1.1" 200 -
+127.0.0.1 - - [27/Nov/2026 09:08:20] "GET /stats HTTP/1.1" 200 -
+[foundry ON-DEMAND] graph 2 (graph_2_decode_4.json): updated 1944 nodes in 3426.1 us (prev graph 0)
+127.0.0.1 - - [27/Nov/2026 09:08:20] "POST /generate HTTP/1.1" 200 -
+127.0.0.1 - - [27/Nov/2026 09:08:20] "POST /generate HTTP/1.1" 200 -
+127.0.0.1 - - [27/Nov/2026 09:08:20] "POST /generate HTTP/1.1" 200 -
+127.0.0.1 - - [27/Nov/2026 09:08:20] "POST /generate HTTP/1.1" 200 -
+127.0.0.1 - - [27/Nov/2026 09:08:20] "GET /stats HTTP/1.1" 200 -
