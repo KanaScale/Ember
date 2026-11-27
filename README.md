@@ -2,7 +2,7 @@
 
 Ember 是面向 CUDA Graph 跨进程持久化的单 GPU 推理原型。当前代码实现了 Qwen3 Dense 的最小推理路径：本地 safetensors 加载、逐 token prefill、贪心 decode、分页 KV cache、基础 continuous batching，以及固定 batch 的 Decode Graph 管理。Graph 后端有 eager、原生 CUDA Graph、Foundry SAVE 和 Foundry LOAD 四种模式。
 
-设计依据见 [Co-design 路线图](docs/strategy/ember-co-design-roadmap.md)。这是 **V0/V1 的第一条纵向路径**。Qwen3-1.7B 的单卡生成、跨进程 Graph 恢复与 HTTP Serving 已在 [h20 首次实验](docs/experiments/2026-11-27-h20-smoke.md)中通过；FlashInfer decode 的验证见 [实验记录](docs/experiments/2026-11-27-h20-flashinfer.md)。性能基线尚未建立。
+设计依据见 [Co-design 路线图](docs/strategy/ember-co-design-roadmap.md)。这是 **V0/V1 的第一条纵向路径**。Qwen3-1.7B 的单卡生成、跨进程 Graph 恢复与 HTTP Serving 已在 [h20 首次实验](docs/experiments/2026-11-27-h20-smoke.md)中通过；FlashInfer decode 的验证见 [实验记录](docs/experiments/2026-11-27-h20-flashinfer.md)。[初步性能测量](docs/experiments/2026-11-27-h20-prefill-profile.md)已开始，稳健基线仍需重复实验。
 
 ## 运行条件
 
@@ -37,7 +37,7 @@ ember --model /path/to/Qwen3-0.6B --mode load \
   --archive /path/to/ember-archive --prompt '你好' --max-new-tokens 16
 ```
 
-默认 Graph batch bucket 为 1、2、4，最大上下文 256 token，KV block 大小 16、block 数量 128。可以通过 `--max-batch`、`--max-context`、`--block-size`、`--num-blocks`、`--region-size` 和 `--base-addr` 调整。Foundry 的虚拟地址区默认 16 GB；模型和 Graph 需要更多空间时须调大。Graph 只在整个 batch 都进入 decode 阶段时 replay；prefill 和混合 batch 走 PyTorch attention 的 eager 路径。因此 `max_new_tokens=1` 不会使用 decode graph。`--attention flashinfer` 使 decode 调用 FlashInfer paged KV attention，默认 `torch` 保留为对照。
+默认 Graph batch bucket 为 1、2、4，最大上下文 256 token，KV block 大小 16、block 数量 128。可以通过 `--max-batch`、`--max-context`、`--block-size`、`--num-blocks`、`--region-size` 和 `--base-addr` 调整。Foundry 的虚拟地址区默认 16 GB；模型和 Graph 需要更多空间时须调大。Graph 默认只在整个 batch 都进入 decode 阶段时 replay；prefill 和混合 batch 走 PyTorch attention 的 eager 路径。因此默认配置下 `max_new_tokens=1` 不会使用 decode graph。`--attention flashinfer` 使 decode 调用 FlashInfer paged KV attention，默认 `torch` 保留为对照。再加 `--graph-prefill` 可让逐 token prefill 和混合阶段复用同一 FlashInfer Graph。
 
 ## HTTP 服务
 
@@ -61,15 +61,15 @@ curl -s http://127.0.0.1:8000/generate \
 | Prepare | 读取模型配置和 tokenizer；LOAD 先导入 Foundry 的 kernel binary。 |
 | Materialize | Foundry 预留虚拟地址区；按同一顺序创建模型权重、KV cache 和固定 Graph 输入缓冲区。FlashInfer 模式还为每个 batch bucket 创建 wrapper、128 MiB float workspace、内部 int workspace 和 page metadata 缓冲区。 |
 | Capture / Restore | SAVE/LOAD 均在 capture/restore 前对固定 bucket 调用 FlashInfer `plan()` 并 warmup。SAVE 捕获 Graph；LOAD 校验配置和静态 GPU 地址，恢复 Graph，不重新 capture。 |
-| Plan / Execute | Scheduler 分配 block；每个 decode step 在 Graph 外重新 `plan()` 并同步复制 page metadata 到固定 GPU 缓冲区；随后 Graph replay 或 eager forward。 |
+| Plan / Execute | Scheduler 分配 block；每个使用 FlashInfer 的 step 在 Graph 外重新 `plan()` 并同步复制 page metadata 到固定 GPU 缓冲区；随后 Graph replay 或 eager forward。 |
 
 Graph 直接引用的权重、KV cache、静态输入、FlashInfer GPU workspace/metadata 以及 Graph 输出都由进程长期持有。Request、token 列表和调度元数据是动态资源，不写入 archive。Archive 中 `ember.json` 记录了配置、容量、GPU 环境、固定输入与 KV 地址；FlashInfer 模式还记录 workspace/metadata 地址，LOAD 在执行前校验。模型权重和 FlashInfer Python wrapper 在新进程重新创建。
 
 ## 当前限制与验证
 
-- Prefill 仍逐 token 使用 PyTorch 固定最大上下文 attention；FlashInfer 只接入 decode。`plan()` 每步在 CPU 侧重算，尚未优化，不能把这条路径视为性能基线。
+- 默认 prefill 仍逐 token 使用 PyTorch 固定最大上下文 attention；启用 `--graph-prefill` 后逐 token 使用 FlashInfer Graph。尚未实现多 token/chunk prefill。`plan()` 每步在 CPU 侧重算，后续需要继续优化与测量。
 - 仅支持 Qwen3 Dense、未缩放 RoPE、单 GPU、贪心采样；没有 TP/EP、MoE、prefix cache 或 speculative decoding。
 - h20 上 Qwen3-1.7B BF16 的 eager、native、Foundry SAVE/LOAD 和 LOAD 后 HTTP 生成已与 Hugging Face 短 prompt 的贪心 token 对齐；详见[实验记录](docs/experiments/2026-11-27-h20-smoke.md)。本地机器仍缺少 PyTorch/Foundry/CUDA，不能运行 GPU 验收。
 - `python3 -m unittest discover -s tests -v` 检查不依赖 GPU 的分页分配与调度行为。
 
-下一步是改进 prefill，并建立分阶段性能基线。
+下一步是真正的多 token/chunk prefill，以及重复测量冷启动和稳态延迟。

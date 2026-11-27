@@ -50,12 +50,14 @@ def main() -> None:
     parser.add_argument("--timeout", type=int, default=600)
     parser.add_argument("--attention", choices=("torch", "flashinfer"), default="torch")
     parser.add_argument("--boundary", action="store_true")
+    parser.add_argument("--graph-prefill", action="store_true")
     args = parser.parse_args()
     output = Path(args.output).resolve()
     output.mkdir(parents=True, exist_ok=False)
     archive = output / "archive"
     groups = BOUNDARY_GROUPS if args.boundary else GROUPS
     summary: dict = {"model": str(Path(args.model).resolve()), "attention": args.attention,
+                     "graph_prefill": args.graph_prefill,
                      "boundary": args.boundary,
                      "phases": {}, "references": {}}
 
@@ -81,6 +83,8 @@ def main() -> None:
                    "--mode", mode, "--attention", args.attention]
         if args.boundary:
             command.append("--boundary")
+        if args.graph_prefill:
+            command.append("--graph-prefill")
         if mode in ("save", "load"):
             command.extend(["--archive", str(archive)])
         record = phase(mode, command)

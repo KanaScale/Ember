@@ -29,6 +29,7 @@ def main() -> None:
     parser.add_argument("--archive")
     parser.add_argument("--attention", choices=("torch", "flashinfer"), default="torch")
     parser.add_argument("--boundary", action="store_true")
+    parser.add_argument("--graph-prefill", action="store_true")
     parser.add_argument("--base-addr", type=lambda value: int(value, 0), default=0x400000000000)
     parser.add_argument("--region-size", default="16GB")
     args = parser.parse_args()
@@ -43,6 +44,7 @@ def main() -> None:
         max_batch=4, max_context=64 if args.boundary else 32,
         block_size=16, num_blocks=32 if args.boundary else 16,
         attention_backend=args.attention,
+        graph_prefill=args.graph_prefill,
     )
     try:
         groups = BOUNDARY_GROUPS if args.boundary else GROUPS
@@ -59,6 +61,7 @@ def main() -> None:
     print(json.dumps({
         "mode": args.mode,
         "attention": args.attention,
+        "graph_prefill": args.graph_prefill,
         "groups": [{"prompts": prompts, "token_ids": tokens}
                    for prompts, tokens in zip(groups, results)],
         "stats": stats,

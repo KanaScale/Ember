@@ -29,3 +29,13 @@ python -m experiments.batch_suite \
 它为每个不同 prompt 单独运行 Hugging Face 参考，再逐一执行 eager、原生 Graph、Foundry SAVE/LOAD。`all_passed` 同时要求 token 一致、实际计划过 batch 1/2/4、对应 Graph replay 发生且 KV block 全部释放。`http_batch_smoke.py` 可在 LOAD 服务运行时向 `/generate` 同时发送请求，并通过 `/stats` 检查真实 HTTP 合批。
 
 FlashInfer decode 对照可加 `--attention flashinfer`。再加 `--boundary` 会改用 51-token 长 prompt 和 batch 3，检查跨 16-token KV page 及 bucket 4 padding；该模式预期实际计划 batch 2/3，Graph replay bucket 1/4。每种模式使用独立输出目录和 archive。
+
+`--graph-prefill` 只与 FlashInfer attention 一起使用，让逐 token prefill 也走 Graph；同样可传给 `batch_suite.py` 做正确性对照。`profile_suite.py` 对四种模式执行一组 warmup 和一组测量，记录 Engine 启动阶段、TTFT、TPOT、输出速率、FlashInfer plan 时间与 PyTorch 显存峰值。长 prompt 测量使用 `--workload long --tokens 8`，每次必须使用新的输出目录：
+
+```bash
+CUDA_VISIBLE_DEVICES=<allocated-physical-id> \
+LD_LIBRARY_PATH="$HOME/envs/foundry-native-deps/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
+python -m experiments.profile_suite --model /path/to/Qwen3-1.7B \
+  --output experiments/runs/profile-001 --attention flashinfer \
+  --workload long --tokens 8 --graph-prefill
+```

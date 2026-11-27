@@ -1,0 +1,134 @@
+{
+  "model": "/home/kanascale/.cache/huggingface/hub/models--Qwen--Qwen3-1.7B/snapshots/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+  "attention": "flashinfer",
+  "graph_prefill": true,
+  "workload": "long",
+  "tokens": 8,
+  "phases": {
+    "eager": {
+      "returncode": 0,
+      "process_seconds": 8.959145948290825,
+      "status": "ok",
+      "matches_reference": true,
+      "measured": {
+        "mean_ttft_seconds": 0.942782883066684,
+        "mean_tpot_seconds": 0.018453154446823255,
+        "generated_tokens_per_second": 29.815994148485025
+      },
+      "startup": {
+        "config_tokenizer": 0.3510189261287451,
+        "model_load": 1.871262590866536,
+        "kv_cache": 0.00034433696419000626,
+        "graph_buffers": 0.5134491068311036,
+        "graph_materialize": 0.0007955431938171387,
+        "total_engine": 2.7368705039843917
+      },
+      "runtime_flashinfer_plan_seconds": 0.01694151060655713,
+      "runtime_flashinfer_plan_calls": 116,
+      "cuda_peak_allocated_bytes": 4064557056,
+      "execution": {
+        "planned_batch_sizes": {
+          "4": 116
+        },
+        "graph_replay_buckets": {},
+        "eager_batch_sizes": {
+          "4": 116
+        }
+      }
+    },
+    "native": {
+      "returncode": 0,
+      "process_seconds": 7.991725211031735,
+      "status": "ok",
+      "matches_reference": true,
+      "measured": {
+        "mean_ttft_seconds": 0.28785516135394573,
+        "mean_tpot_seconds": 0.005691479226308209,
+        "generated_tokens_per_second": 97.36262509079768
+      },
+      "startup": {
+        "config_tokenizer": 0.39030234329402447,
+        "model_load": 2.1039763097651303,
+        "kv_cache": 0.0004620612598955631,
+        "graph_buffers": 0.5329423677176237,
+        "graph_materialize": 0.3598576351068914,
+        "total_engine": 3.3875407171435654
+      },
+      "runtime_flashinfer_plan_seconds": 0.012093377765268087,
+      "runtime_flashinfer_plan_calls": 116,
+      "cuda_peak_allocated_bytes": 4064557056,
+      "execution": {
+        "planned_batch_sizes": {
+          "4": 116
+        },
+        "graph_replay_buckets": {
+          "4": 116
+        },
+        "eager_batch_sizes": {}
+      }
+    },
+    "save": {
+      "returncode": 0,
+      "process_seconds": 18.148938711266965,
+      "status": "ok",
+      "matches_reference": true,
+      "measured": {
+        "mean_ttft_seconds": 0.2886460591107607,
+        "mean_tpot_seconds": 0.005704843239592654,
+        "generated_tokens_per_second": 97.13710863387799
+      },
+      "startup": {
+        "config_tokenizer": 0.3347972007468343,
+        "model_load": 5.010977567173541,
+        "kv_cache": 0.00036724796518683434,
+        "graph_buffers": 0.5339274439029396,
+        "graph_materialize": 5.301002181135118,
+        "total_engine": 11.18107164092362
+      },
+      "runtime_flashinfer_plan_seconds": 0.011819012928754091,
+      "runtime_flashinfer_plan_calls": 116,
+      "cuda_peak_allocated_bytes": 4098111488,
+      "execution": {
+        "planned_batch_sizes": {
+          "4": 116
+        },
+        "graph_replay_buckets": {
+          "4": 116
+        },
+        "eager_batch_sizes": {}
+      }
+    },
+    "load": {
+      "returncode": 0,
+      "process_seconds": 9.229700497817248,
+      "status": "ok",
+      "matches_reference": true,
+      "measured": {
+        "mean_ttft_seconds": 0.34267820976674557,
+        "mean_tpot_seconds": 0.006766442142959152,
+        "generated_tokens_per_second": 81.89054711650809
+      },
+      "startup": {
+        "config_tokenizer": 0.3273028857074678,
+        "model_load": 1.6331851370632648,
+        "kv_cache": 0.0003289291635155678,
+        "graph_buffers": 0.5315285227261484,
+        "graph_materialize": 0.3221718380227685,
+        "total_engine": 2.814517312683165
+      },
+      "runtime_flashinfer_plan_seconds": 0.01127876527607441,
+      "runtime_flashinfer_plan_calls": 116,
+      "cuda_peak_allocated_bytes": 4098111488,
+      "execution": {
+        "planned_batch_sizes": {
+          "4": 116
+        },
+        "graph_replay_buckets": {
+          "4": 116
+        },
+        "eager_batch_sizes": {}
+      }
+    }
+  },
+  "all_passed": true
+}

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import inspect
 import json
+import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
@@ -54,7 +55,7 @@ class GraphManager:
     def __init__(
         self, model: object, cache: PagedKVStore, *, max_batch: int,
         max_context: int, mode: Mode, archive: str | Path | None = None,
-        attention_backend: str = "torch",
+        attention_backend: str = "torch", profile: bool = False,
     ):
         if mode not in ("eager", "native", "save", "load"):
             raise ValueError(f"unknown graph mode: {mode}")
@@ -64,6 +65,9 @@ class GraphManager:
             raise ValueError(f"unknown attention backend: {attention_backend}")
         self.model, self.cache, self.mode = model, cache, mode
         self.attention_backend = attention_backend
+        self.profile = profile
+        self.plan_calls = 0
+        self.plan_seconds = 0.0
         self.max_context = max_context
         self.archive = Path(archive) if archive is not None else None
         self.entries: dict[int, GraphEntry] = {}
@@ -109,6 +113,7 @@ class GraphManager:
         assert entry.decode_attention is not None
         geometry = self.cache.geometry
         config = self.model.config
+        started = time.perf_counter() if self.profile else 0.0
         entry.decode_attention.plan(
             torch.tensor(indptr, dtype=torch.int32),
             torch.tensor(indices, dtype=torch.int32),
@@ -122,6 +127,9 @@ class GraphManager:
             disable_split_kv=True,
             non_blocking=False,
         )
+        if self.profile:
+            self.plan_calls += 1
+            self.plan_seconds += time.perf_counter() - started
 
     def _forward(self, entry: GraphEntry, *, use_flashinfer: bool = True) -> torch.Tensor:
         return self.model(

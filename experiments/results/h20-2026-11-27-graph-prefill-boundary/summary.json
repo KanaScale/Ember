@@ -1,0 +1,445 @@
+{
+  "model": "/home/kanascale/.cache/huggingface/hub/models--Qwen--Qwen3-1.7B/snapshots/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+  "attention": "flashinfer",
+  "graph_prefill": true,
+  "boundary": true,
+  "phases": {
+    "hf_0": {
+      "command": [
+        "/home/kanascale/envs/foundry-vllm/bin/python",
+        "-m",
+        "experiments.hf_reference",
+        "--model",
+        "/home/kanascale/.cache/huggingface/hub/models--Qwen--Qwen3-1.7B/snapshots/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+        "--prompt",
+        "Continue this ordered list of colors with one more item: red, orange, yellow, green, blue, indigo, violet, black, white, gray, brown, pink, purple, gold, silver, cyan, magenta, teal, beige.",
+        "--max-new-tokens",
+        "4"
+      ],
+      "returncode": 0,
+      "status": "ok",
+      "payload": {
+        "token_ids": [
+          3555,
+          374,
+          279,
+          1790
+        ],
+        "text": " What is the next"
+      },
+      "elapsed_seconds": 6.459
+    },
+    "hf_1": {
+      "command": [
+        "/home/kanascale/envs/foundry-vllm/bin/python",
+        "-m",
+        "experiments.hf_reference",
+        "--model",
+        "/home/kanascale/.cache/huggingface/hub/models--Qwen--Qwen3-1.7B/snapshots/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+        "--prompt",
+        "Hello",
+        "--max-new-tokens",
+        "4"
+      ],
+      "returncode": 0,
+      "status": "ok",
+      "payload": {
+        "token_ids": [
+          25,
+          358,
+          2776,
+          4460
+        ],
+        "text": ": I'm trying"
+      },
+      "elapsed_seconds": 6.7
+    },
+    "eager": {
+      "command": [
+        "/home/kanascale/envs/foundry-vllm/bin/python",
+        "-m",
+        "experiments.batch_smoke",
+        "--model",
+        "/home/kanascale/.cache/huggingface/hub/models--Qwen--Qwen3-1.7B/snapshots/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+        "--mode",
+        "eager",
+        "--attention",
+        "flashinfer",
+        "--boundary",
+        "--graph-prefill"
+      ],
+      "returncode": 0,
+      "status": "ok",
+      "payload": {
+        "mode": "eager",
+        "attention": "flashinfer",
+        "graph_prefill": true,
+        "groups": [
+          {
+            "prompts": [
+              "Continue this ordered list of colors with one more item: red, orange, yellow, green, blue, indigo, violet, black, white, gray, brown, pink, purple, gold, silver, cyan, magenta, teal, beige.",
+              "Continue this ordered list of colors with one more item: red, orange, yellow, green, blue, indigo, violet, black, white, gray, brown, pink, purple, gold, silver, cyan, magenta, teal, beige.",
+              "Continue this ordered list of colors with one more item: red, orange, yellow, green, blue, indigo, violet, black, white, gray, brown, pink, purple, gold, silver, cyan, magenta, teal, beige."
+            ],
+            "token_ids": [
+              [
+                3555,
+                374,
+                279,
+                1790
+              ],
+              [
+                3555,
+                374,
+                279,
+                1790
+              ],
+              [
+                3555,
+                374,
+                279,
+                1790
+              ]
+            ]
+          },
+          {
+            "prompts": [
+              "Continue this ordered list of colors with one more item: red, orange, yellow, green, blue, indigo, violet, black, white, gray, brown, pink, purple, gold, silver, cyan, magenta, teal, beige.",
+              "Hello"
+            ],
+            "token_ids": [
+              [
+                3555,
+                374,
+                279,
+                1790
+              ],
+              [
+                25,
+                358,
+                2776,
+                4460
+              ]
+            ]
+          }
+        ],
+        "stats": {
+          "planned_batch_sizes": {
+            "3": 54,
+            "2": 4,
+            "1": 50
+          },
+          "graph_replay_buckets": {},
+          "eager_batch_sizes": {
+            "3": 54,
+            "2": 4,
+            "1": 50
+          }
+        },
+        "free_blocks": 31
+      },
+      "elapsed_seconds": 8.624,
+      "checks": {
+        "matches_hf": true,
+        "planned_batches": true,
+        "replayed_buckets": true,
+        "all_blocks_released": true
+      }
+    },
+    "native": {
+      "command": [
+        "/home/kanascale/envs/foundry-vllm/bin/python",
+        "-m",
+        "experiments.batch_smoke",
+        "--model",
+        "/home/kanascale/.cache/huggingface/hub/models--Qwen--Qwen3-1.7B/snapshots/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+        "--mode",
+        "native",
+        "--attention",
+        "flashinfer",
+        "--boundary",
+        "--graph-prefill"
+      ],
+      "returncode": 0,
+      "status": "ok",
+      "payload": {
+        "mode": "native",
+        "attention": "flashinfer",
+        "graph_prefill": true,
+        "groups": [
+          {
+            "prompts": [
+              "Continue this ordered list of colors with one more item: red, orange, yellow, green, blue, indigo, violet, black, white, gray, brown, pink, purple, gold, silver, cyan, magenta, teal, beige.",
+              "Continue this ordered list of colors with one more item: red, orange, yellow, green, blue, indigo, violet, black, white, gray, brown, pink, purple, gold, silver, cyan, magenta, teal, beige.",
+              "Continue this ordered list of colors with one more item: red, orange, yellow, green, blue, indigo, violet, black, white, gray, brown, pink, purple, gold, silver, cyan, magenta, teal, beige."
+            ],
+            "token_ids": [
+              [
+                3555,
+                374,
+                279,
+                1790
+              ],
+              [
+                3555,
+                374,
+                279,
+                1790
+              ],
+              [
+                3555,
+                374,
+                279,
+                1790
+              ]
+            ]
+          },
+          {
+            "prompts": [
+              "Continue this ordered list of colors with one more item: red, orange, yellow, green, blue, indigo, violet, black, white, gray, brown, pink, purple, gold, silver, cyan, magenta, teal, beige.",
+              "Hello"
+            ],
+            "token_ids": [
+              [
+                3555,
+                374,
+                279,
+                1790
+              ],
+              [
+                25,
+                358,
+                2776,
+                4460
+              ]
+            ]
+          }
+        ],
+        "stats": {
+          "planned_batch_sizes": {
+            "3": 54,
+            "2": 4,
+            "1": 50
+          },
+          "graph_replay_buckets": {
+            "4": 54,
+            "2": 4,
+            "1": 50
+          },
+          "eager_batch_sizes": {}
+        },
+        "free_blocks": 31
+      },
+      "elapsed_seconds": 7.413,
+      "checks": {
+        "matches_hf": true,
+        "planned_batches": true,
+        "replayed_buckets": true,
+        "all_blocks_released": true
+      }
+    },
+    "save": {
+      "command": [
+        "/home/kanascale/envs/foundry-vllm/bin/python",
+        "-m",
+        "experiments.batch_smoke",
+        "--model",
+        "/home/kanascale/.cache/huggingface/hub/models--Qwen--Qwen3-1.7B/snapshots/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+        "--mode",
+        "save",
+        "--attention",
+        "flashinfer",
+        "--boundary",
+        "--graph-prefill",
+        "--archive",
+        "/home/kanascale/Ember/experiments/results/h20-2026-11-27-graph-prefill-boundary/archive"
+      ],
+      "returncode": 0,
+      "status": "ok",
+      "payload": {
+        "mode": "save",
+        "attention": "flashinfer",
+        "graph_prefill": true,
+        "groups": [
+          {
+            "prompts": [
+              "Continue this ordered list of colors with one more item: red, orange, yellow, green, blue, indigo, violet, black, white, gray, brown, pink, purple, gold, silver, cyan, magenta, teal, beige.",
+              "Continue this ordered list of colors with one more item: red, orange, yellow, green, blue, indigo, violet, black, white, gray, brown, pink, purple, gold, silver, cyan, magenta, teal, beige.",
+              "Continue this ordered list of colors with one more item: red, orange, yellow, green, blue, indigo, violet, black, white, gray, brown, pink, purple, gold, silver, cyan, magenta, teal, beige."
+            ],
+            "token_ids": [
+              [
+                3555,
+                374,
+                279,
+                1790
+              ],
+              [
+                3555,
+                374,
+                279,
+                1790
+              ],
+              [
+                3555,
+                374,
+                279,
+                1790
+              ]
+            ]
+          },
+          {
+            "prompts": [
+              "Continue this ordered list of colors with one more item: red, orange, yellow, green, blue, indigo, violet, black, white, gray, brown, pink, purple, gold, silver, cyan, magenta, teal, beige.",
+              "Hello"
+            ],
+            "token_ids": [
+              [
+                3555,
+                374,
+                279,
+                1790
+              ],
+              [
+                25,
+                358,
+                2776,
+                4460
+              ]
+            ]
+          }
+        ],
+        "stats": {
+          "planned_batch_sizes": {
+            "3": 54,
+            "2": 4,
+            "1": 50
+          },
+          "graph_replay_buckets": {
+            "4": 54,
+            "2": 4,
+            "1": 50
+          },
+          "eager_batch_sizes": {}
+        },
+        "free_blocks": 31
+      },
+      "elapsed_seconds": 17.992,
+      "checks": {
+        "matches_hf": true,
+        "planned_batches": true,
+        "replayed_buckets": true,
+        "all_blocks_released": true
+      }
+    },
+    "load": {
+      "command": [
+        "/home/kanascale/envs/foundry-vllm/bin/python",
+        "-m",
+        "experiments.batch_smoke",
+        "--model",
+        "/home/kanascale/.cache/huggingface/hub/models--Qwen--Qwen3-1.7B/snapshots/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+        "--mode",
+        "load",
+        "--attention",
+        "flashinfer",
+        "--boundary",
+        "--graph-prefill",
+        "--archive",
+        "/home/kanascale/Ember/experiments/results/h20-2026-11-27-graph-prefill-boundary/archive"
+      ],
+      "returncode": 0,
+      "status": "ok",
+      "payload": {
+        "mode": "load",
+        "attention": "flashinfer",
+        "graph_prefill": true,
+        "groups": [
+          {
+            "prompts": [
+              "Continue this ordered list of colors with one more item: red, orange, yellow, green, blue, indigo, violet, black, white, gray, brown, pink, purple, gold, silver, cyan, magenta, teal, beige.",
+              "Continue this ordered list of colors with one more item: red, orange, yellow, green, blue, indigo, violet, black, white, gray, brown, pink, purple, gold, silver, cyan, magenta, teal, beige.",
+              "Continue this ordered list of colors with one more item: red, orange, yellow, green, blue, indigo, violet, black, white, gray, brown, pink, purple, gold, silver, cyan, magenta, teal, beige."
+            ],
+            "token_ids": [
+              [
+                3555,
+                374,
+                279,
+                1790
+              ],
+              [
+                3555,
+                374,
+                279,
+                1790
+              ],
+              [
+                3555,
+                374,
+                279,
+                1790
+              ]
+            ]
+          },
+          {
+            "prompts": [
+              "Continue this ordered list of colors with one more item: red, orange, yellow, green, blue, indigo, violet, black, white, gray, brown, pink, purple, gold, silver, cyan, magenta, teal, beige.",
+              "Hello"
+            ],
+            "token_ids": [
+              [
+                3555,
+                374,
+                279,
+                1790
+              ],
+              [
+                25,
+                358,
+                2776,
+                4460
+              ]
+            ]
+          }
+        ],
+        "stats": {
+          "planned_batch_sizes": {
+            "3": 54,
+            "2": 4,
+            "1": 50
+          },
+          "graph_replay_buckets": {
+            "4": 54,
+            "2": 4,
+            "1": 50
+          },
+          "eager_batch_sizes": {}
+        },
+        "free_blocks": 31
+      },
+      "elapsed_seconds": 10.509,
+      "checks": {
+        "matches_hf": true,
+        "planned_batches": true,
+        "replayed_buckets": true,
+        "all_blocks_released": true
+      }
+    }
+  },
+  "references": {
+    "Continue this ordered list of colors with one more item: red, orange, yellow, green, blue, indigo, violet, black, white, gray, brown, pink, purple, gold, silver, cyan, magenta, teal, beige.": [
+      3555,
+      374,
+      279,
+      1790
+    ],
+    "Hello": [
+      25,
+      358,
+      2776,
+      4460
+    ]
+  },
+  "all_passed": true
+}

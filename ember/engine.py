@@ -6,6 +6,7 @@ import hashlib
 import json
 import queue
 import threading
+import time
 import uuid
 from concurrent.futures import Future
 from pathlib import Path
@@ -24,6 +25,7 @@ class Engine:
         self, model_dir: str | Path, *, mode: Mode = "eager", archive: str | Path | None = None,
         max_batch: int = 4, max_context: int = 256, block_size: int = 16,
         num_blocks: int = 128, dtype: str = "bfloat16", attention_backend: str = "torch",
+        profile: bool = False, graph_prefill: bool = False,
     ):
         if not torch.cuda.is_available():
             raise RuntimeError("Ember requires one CUDA GPU")
@@ -31,26 +33,35 @@ class Engine:
             raise RuntimeError("this prototype requires exactly one visible CUDA GPU")
         if dtype not in ("bfloat16", "float16"):
             raise ValueError("dtype must be bfloat16 or float16")
+        if graph_prefill and attention_backend != "flashinfer":
+            raise ValueError("graph_prefill requires FlashInfer attention")
+        started = time.perf_counter()
+        self.profile = profile
+        self.graph_prefill = graph_prefill
         self.model_dir = Path(model_dir).resolve()
         config = Qwen3Config.from_directory(self.model_dir)
         self.tokenizer = AutoTokenizer.from_pretrained(
             str(self.model_dir), trust_remote_code=False, use_fast=True,
         )
+        tokenizer_ready = time.perf_counter()
         model_dtype = torch.bfloat16 if dtype == "bfloat16" else torch.float16
         self.model = load_qwen3(self.model_dir, dtype=model_dtype)
+        model_ready = time.perf_counter()
         geometry = CacheGeometry(
             config.num_hidden_layers, num_blocks, block_size,
             config.num_key_value_heads, config.head_dim,
         )
         self.cache = PagedKVStore(geometry, device="cuda", dtype=model_dtype)
+        cache_ready = time.perf_counter()
         self.scheduler = Scheduler(
             max_batch=max_batch, max_context=max_context,
             block_size=block_size, num_blocks=num_blocks,
         )
         self.graphs = GraphManager(
             self.model, self.cache, max_batch=max_batch, max_context=max_context,
-            mode=mode, archive=archive, attention_backend=attention_backend,
+            mode=mode, archive=archive, attention_backend=attention_backend, profile=profile,
         )
+        graph_buffers_ready = time.perf_counter()
         compatibility = {
             "model_dir": str(self.model_dir),
             "config_sha256": hashlib.sha256((self.model_dir / "config.json").read_bytes()).hexdigest(),
@@ -71,11 +82,25 @@ class Engine:
         # JSON round-trip normalizes tuples for comparison with archive metadata.
         compatibility = json.loads(json.dumps(compatibility))
         self.graphs.materialize(compatibility)
+        materialized = time.perf_counter()
+        self.startup_seconds = {
+            "config_tokenizer": tokenizer_ready - started,
+            "model_load": model_ready - tokenizer_ready,
+            "kv_cache": cache_ready - model_ready,
+            "graph_buffers": graph_buffers_ready - cache_ready,
+            "graph_materialize": materialized - graph_buffers_ready,
+            "total_engine": materialized - started,
+        }
+        self._initial_plan_calls = self.graphs.plan_calls
+        self._initial_plan_seconds = self.graphs.plan_seconds
         self._queue: queue.Queue[list[tuple[Request, Future]] | None] = queue.Queue()
         self._futures: dict[str, Future] = {}
         self._failure: BaseException | None = None
         self._queue_lock = threading.Lock()
         self._planned_batches: dict[int, int] = {}
+        self._queued_at: dict[str, float] = {}
+        self._sample_times: dict[str, list[float]] = {}
+        self.completed_metrics: list[dict] = []
         self._thread = threading.Thread(target=self._work, name="ember-gpu-worker", daemon=True)
         self._thread.start()
 
@@ -98,6 +123,10 @@ class Engine:
             items.append((request, Future()))
         with self._queue_lock:
             if self._failure is None:
+                if self.profile:
+                    queued_at = time.perf_counter()
+                    for request, _ in items:
+                        self._queued_at[request.request_id] = queued_at
                 self._queue.put(items)
             else:
                 for _, future in items:
@@ -113,6 +142,22 @@ class Engine:
             "planned_batch_sizes": dict(self._planned_batches),
             "graph_replay_buckets": dict(self.graphs.graph_replay_buckets),
             "eager_batch_sizes": dict(self.graphs.eager_batch_sizes),
+        }
+
+    def profile_report(self) -> dict:
+        if not self.profile:
+            raise RuntimeError("Engine was not started with profile=True")
+        return {
+            "startup_seconds": self.startup_seconds,
+            "initial_flashinfer_plan_calls": self._initial_plan_calls,
+            "initial_flashinfer_plan_seconds": self._initial_plan_seconds,
+            "runtime_flashinfer_plan_calls": self.graphs.plan_calls - self._initial_plan_calls,
+            "runtime_flashinfer_plan_seconds": self.graphs.plan_seconds - self._initial_plan_seconds,
+            "requests": list(self.completed_metrics),
+            "execution": self.execution_stats(),
+            "cuda_allocated_bytes": torch.cuda.memory_allocated(),
+            "cuda_peak_allocated_bytes": torch.cuda.max_memory_allocated(),
+            "cuda_peak_reserved_bytes": torch.cuda.max_memory_reserved(),
         }
 
     def _admit(self, item: tuple[Request, Future]) -> None:
@@ -153,9 +198,26 @@ class Engine:
                     task.position >= len(self.scheduler.get(task.request_id).prompt_tokens)
                     for task in plan.tasks
                 )
-                samples = self.graphs.execute(plan, use_graph=decode_only)
+                samples = self.graphs.execute(
+                    plan, use_graph=decode_only or self.graph_prefill,
+                )
+                if self.profile:
+                    sampled_at = time.perf_counter()
+                    for request_id in samples:
+                        self._sample_times.setdefault(request_id, []).append(sampled_at)
                 completed = self.scheduler.complete(plan, samples)
                 for request in completed:
+                    if self.profile:
+                        times = self._sample_times.pop(request.request_id)
+                        queued_at = self._queued_at.pop(request.request_id)
+                        self.completed_metrics.append({
+                            "request_id": request.request_id,
+                            "prompt_tokens": len(request.prompt_tokens),
+                            "generated_tokens": len(request.generated),
+                            "ttft_seconds": times[0] - queued_at,
+                            "token_intervals_seconds": [b - a for a, b in zip(times, times[1:])],
+                            "total_seconds": time.perf_counter() - queued_at,
+                        })
                     tokens = request.generated
                     self._futures.pop(request.request_id).set_result({
                         "request_id": request.request_id,
@@ -168,6 +230,8 @@ class Engine:
                     for future in self._futures.values():
                         future.set_exception(exc)
                     self._futures.clear()
+                    self._queued_at.clear()
+                    self._sample_times.clear()
                     while True:
                         try:
                             queued = self._queue.get_nowait()
