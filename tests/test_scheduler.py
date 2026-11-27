@@ -1,7 +1,7 @@
 import unittest
 
 from ember.kv_cache import BlockAllocator, CacheGeometry
-from ember.scheduler import Request, Scheduler
+from ember.scheduler import Request, Scheduler, StepPlan, next_chunk_request
 
 
 class BlockAllocatorTests(unittest.TestCase):
@@ -103,6 +103,76 @@ class SchedulerTests(unittest.TestCase):
         self.assertEqual(done[0].generated, [9])
         self.assertFalse(scheduler.has_work)
         self.assertEqual(scheduler.blocks.free_count, 3)
+
+    def test_chunk_prefill_crosses_pages_and_continues_decode(self):
+        scheduler = Scheduler(max_batch=1, max_context=10, block_size=2, num_blocks=6)
+        scheduler.submit(Request("a", (10, 11, 12, 13, 14), 3))
+        scheduler.plan()
+        first = scheduler.plan_chunk("a", 2)
+        self.assertEqual((first.token_ids, first.write_slots, first.past_slots),
+                         ((10, 11), (2, 3), ()))
+        self.assertFalse(first.sample)
+        self.assertEqual(scheduler.complete_chunk(first, None), [])
+        second = scheduler.plan_chunk("a", 2)
+        self.assertEqual((second.token_ids, second.write_slots, second.past_slots),
+                         ((12, 13), (4, 5), (2, 3)))
+        scheduler.complete_chunk(second, None)
+        final = scheduler.plan_chunk("a", 2)
+        self.assertEqual((final.token_ids, final.write_slots, final.past_slots),
+                         ((14,), (6,), (2, 3, 4, 5)))
+        self.assertTrue(final.sample)
+        self.assertEqual(scheduler.complete_chunk(final, 20), [])
+        decode = scheduler.plan()
+        self.assertEqual(decode.tasks[0].position, 5)
+        self.assertEqual(decode.tasks[0].token_id, 20)
+        scheduler.complete(decode, {"a": 21})
+        done = scheduler.complete(scheduler.plan(), {"a": 22})
+        self.assertEqual(done[0].generated, [20, 21, 22])
+        self.assertEqual(scheduler.blocks.free_count, 5)
+
+    def test_chunk_prefill_rejects_stale_plan_and_finishes_on_eos(self):
+        scheduler = Scheduler(max_batch=1, max_context=8, block_size=2, num_blocks=4)
+        scheduler.submit(Request("a", (1, 2, 3), 4, eos_token_id=9))
+        scheduler.plan()
+        with self.assertRaises(ValueError):
+            scheduler.plan_chunk("a", 0)
+        first = scheduler.plan_chunk("a", 2)
+        with self.assertRaises(ValueError):
+            scheduler.complete_chunk(first, 5)
+        scheduler.complete_chunk(first, None)
+        with self.assertRaises(RuntimeError):
+            scheduler.complete_chunk(first, None)
+        final = scheduler.plan_chunk("a", 2)
+        with self.assertRaises(ValueError):
+            scheduler.complete_chunk(final, None)
+        done = scheduler.complete_chunk(final, 9)
+        self.assertEqual(done[0].generated, [9])
+        self.assertFalse(scheduler.has_work)
+        self.assertEqual(scheduler.blocks.free_count, 3)
+
+    def test_chunk_prefill_rotates_across_active_requests(self):
+        ids = ["a", "b", "c"]
+        self.assertEqual(next_chunk_request(ids, None), "a")
+        self.assertEqual(next_chunk_request(ids, "a"), "b")
+        self.assertEqual(next_chunk_request(ids, "b"), "c")
+        self.assertEqual(next_chunk_request(ids, "c"), "a")
+        self.assertEqual(next_chunk_request(["a", "c"], "b"), "a")
+
+    def test_decode_can_advance_while_another_prompt_is_chunking(self):
+        scheduler = Scheduler(max_batch=2, max_context=10, block_size=2, num_blocks=8)
+        scheduler.submit(Request("short", (1, 2), 3))
+        scheduler.submit(Request("long", (3, 4, 5, 6, 7), 2))
+        scheduler.plan()
+        scheduler.complete_chunk(scheduler.plan_chunk("short", 2), 8)
+        scheduler.complete_chunk(scheduler.plan_chunk("long", 2), None)
+        mixed = scheduler.plan()
+        self.assertEqual([task.request_id for task in mixed.tasks], ["short", "long"])
+        decode_only = StepPlan(tuple(
+            task for task in mixed.tasks if task.request_id == "short"
+        ))
+        scheduler.complete(decode_only, {"short": 9})
+        self.assertEqual(scheduler.get("short").processed, 3)
+        self.assertEqual(scheduler.get("long").processed, 2)
 
 
 if __name__ == "__main__":

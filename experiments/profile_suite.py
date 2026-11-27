@@ -19,8 +19,13 @@ def main() -> None:
     parser.add_argument("--workload", choices=("short", "long"), default="short")
     parser.add_argument("--graph-prefill", action="store_true")
     parser.add_argument("--full-prefill", action="store_true")
+    parser.add_argument("--prefill-chunk-size", type=int)
     parser.add_argument("--timeout", type=int, default=180)
     args = parser.parse_args()
+    if args.prefill_chunk_size is not None and args.prefill_chunk_size < 1:
+        parser.error("--prefill-chunk-size must be positive")
+    if sum((args.graph_prefill, args.full_prefill, args.prefill_chunk_size is not None)) > 1:
+        parser.error("choose one prefill strategy")
     if args.tokens < 2 or (args.workload == "long" and args.tokens > 14):
         parser.error("tokens must be >=2 and <=14 for the long workload")
     output = Path(args.output).resolve()
@@ -29,6 +34,7 @@ def main() -> None:
     summary = {"model": str(Path(args.model).resolve()), "attention": args.attention,
                "graph_prefill": args.graph_prefill,
                "full_prefill": args.full_prefill,
+               "prefill_chunk_size": args.prefill_chunk_size,
                "workload": args.workload,
                "tokens": args.tokens, "phases": {}}
     expected = None
@@ -43,6 +49,8 @@ def main() -> None:
             command.append("--graph-prefill")
         if args.full_prefill:
             command.append("--full-prefill")
+        if args.prefill_chunk_size is not None:
+            command.extend(["--prefill-chunk-size", str(args.prefill_chunk_size)])
         if mode in ("save", "load"):
             command += ["--archive", str(archive)]
         started = time.perf_counter()

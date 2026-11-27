@@ -31,6 +31,7 @@ def main() -> None:
     parser.add_argument("--boundary", action="store_true")
     parser.add_argument("--graph-prefill", action="store_true")
     parser.add_argument("--full-prefill", action="store_true")
+    parser.add_argument("--prefill-chunk-size", type=int)
     parser.add_argument("--base-addr", type=lambda value: int(value, 0), default=0x400000000000)
     parser.add_argument("--region-size", default="16GB")
     args = parser.parse_args()
@@ -47,6 +48,7 @@ def main() -> None:
         attention_backend=args.attention,
         graph_prefill=args.graph_prefill,
         full_prefill=args.full_prefill,
+        prefill_chunk_size=args.prefill_chunk_size,
     )
     try:
         groups = BOUNDARY_GROUPS if args.boundary else GROUPS
@@ -65,6 +67,7 @@ def main() -> None:
         "attention": args.attention,
         "graph_prefill": args.graph_prefill,
         "full_prefill": args.full_prefill,
+        "prefill_chunk_size": args.prefill_chunk_size,
         "groups": [{"prompts": prompts, "token_ids": tokens}
                    for prompts, tokens in zip(groups, results)],
         "stats": stats,

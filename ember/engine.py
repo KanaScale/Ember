@@ -17,7 +17,7 @@ from transformers import AutoTokenizer
 from .graph_manager import GraphManager, Mode
 from .kv_cache import CacheGeometry, PagedKVStore
 from .models.qwen3 import Qwen3Config, load_qwen3
-from .scheduler import Request, Scheduler
+from .scheduler import Request, Scheduler, StepPlan, next_chunk_request
 
 
 class Engine:
@@ -26,6 +26,7 @@ class Engine:
         max_batch: int = 4, max_context: int = 256, block_size: int = 16,
         num_blocks: int = 128, dtype: str = "bfloat16", attention_backend: str = "torch",
         profile: bool = False, graph_prefill: bool = False, full_prefill: bool = False,
+        prefill_chunk_size: int | None = None,
     ):
         if not torch.cuda.is_available():
             raise RuntimeError("Ember requires one CUDA GPU")
@@ -37,10 +38,16 @@ class Engine:
             raise ValueError("graph_prefill requires FlashInfer attention")
         if graph_prefill and full_prefill:
             raise ValueError("choose one prefill strategy")
+        if prefill_chunk_size is not None:
+            if prefill_chunk_size < 1:
+                raise ValueError("prefill_chunk_size must be positive")
+            if graph_prefill or full_prefill:
+                raise ValueError("choose one prefill strategy")
         started = time.perf_counter()
         self.profile = profile
         self.graph_prefill = graph_prefill
         self.full_prefill = full_prefill
+        self.prefill_chunk_size = prefill_chunk_size
         self.model_dir = Path(model_dir).resolve()
         config = Qwen3Config.from_directory(self.model_dir)
         self.tokenizer = AutoTokenizer.from_pretrained(
@@ -102,6 +109,8 @@ class Engine:
         self._queue_lock = threading.Lock()
         self._planned_batches: dict[int, int] = {}
         self._full_prefill_requests = 0
+        self._chunk_prefill_steps = 0
+        self._chunk_last_request: str | None = None
         self._queued_at: dict[str, float] = {}
         self._sample_times: dict[str, list[float]] = {}
         self.completed_metrics: list[dict] = []
@@ -147,6 +156,7 @@ class Engine:
             "graph_replay_buckets": dict(self.graphs.graph_replay_buckets),
             "eager_batch_sizes": dict(self.graphs.eager_batch_sizes),
             "full_prefill_requests": self._full_prefill_requests,
+            "chunk_prefill_steps": self._chunk_prefill_steps,
         }
 
     def profile_report(self) -> dict:
@@ -233,6 +243,35 @@ class Engine:
                             self._full_prefill_requests += 1
                             self._deliver_completed(completed)
                         continue
+                if self.prefill_chunk_size is not None:
+                    prefill_tasks = [
+                        task for task in plan.tasks
+                        if task.position < len(self.scheduler.get(task.request_id).prompt_tokens)
+                    ]
+                    if prefill_tasks:
+                        ids = [task.request_id for task in prefill_tasks]
+                        request_id = next_chunk_request(ids, self._chunk_last_request)
+                        self._chunk_last_request = request_id
+                        chunk = self.scheduler.plan_chunk(request_id, self.prefill_chunk_size)
+                        token_ids = torch.tensor(chunk.token_ids, device="cuda", dtype=torch.long)
+                        slot_ids = torch.tensor(chunk.write_slots, device="cuda", dtype=torch.long)
+                        past_slots = torch.tensor(chunk.past_slots, device="cuda", dtype=torch.long)
+                        with torch.inference_mode():
+                            logits = self.model.prefill_chunk(
+                                token_ids, slot_ids, past_slots, self.cache, sample=chunk.sample,
+                            )
+                            sampled = int(logits.argmax().item()) if logits is not None else None
+                        if self.profile and sampled is not None:
+                            self._sample_times.setdefault(request_id, []).append(time.perf_counter())
+                        completed = self.scheduler.complete_chunk(chunk, sampled)
+                        self._chunk_prefill_steps += 1
+                        self._deliver_completed(completed)
+                        prefill_ids = set(ids)
+                        plan = StepPlan(tuple(
+                            task for task in plan.tasks if task.request_id not in prefill_ids
+                        ))
+                        if not plan.tasks:
+                            continue
                 batch_size = len(plan.tasks)
                 self._planned_batches[batch_size] = self._planned_batches.get(batch_size, 0) + 1
                 decode_only = all(

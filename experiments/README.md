@@ -30,7 +30,7 @@ python -m experiments.batch_suite \
 
 FlashInfer decode 对照可加 `--attention flashinfer`。再加 `--boundary` 会改用 51-token 长 prompt 和 batch 3，检查跨 16-token KV page 及 bucket 4 padding；该模式预期实际计划 batch 2/3，Graph replay bucket 1/4。每种模式使用独立输出目录和 archive。
 
-`--graph-prefill` 只与 FlashInfer attention 一起使用，让逐 token prefill 也走 Graph；同样可传给 `batch_suite.py` 做正确性对照。`profile_suite.py` 对四种模式执行一组 warmup 和一组测量，记录 Engine 启动阶段、TTFT、TPOT、输出速率、FlashInfer plan 时间与 PyTorch 显存峰值。长 prompt 测量使用 `--workload long --tokens 8`，每次必须使用新的输出目录：
+`--graph-prefill` 只与 FlashInfer attention 一起使用，让逐 token prefill 也走 Graph；同样可传给 `batch_suite.py` 做正确性对照。`--full-prefill` 对每个请求一次执行整段 prompt 的 causal PyTorch SDPA，再进入现有 decode Graph；这两个开关互斥。跨页正确性可运行 `batch_suite.py --attention flashinfer --boundary --full-prefill`。`profile_suite.py` 对四种模式执行一组 warmup 和一组测量，记录 Engine 启动阶段、TTFT、TPOT、输出速率、FlashInfer plan 时间与 PyTorch 显存峰值。长 prompt 测量使用 `--workload long --tokens 8`，每次必须使用新的输出目录：
 
 ```bash
 CUDA_VISIBLE_DEVICES=<allocated-physical-id> \
@@ -39,3 +39,7 @@ python -m experiments.profile_suite --model /path/to/Qwen3-1.7B \
   --output experiments/runs/profile-001 --attention flashinfer \
   --workload long --tokens 8 --graph-prefill
 ```
+
+将最后一个参数改为 `--full-prefill` 可测整段路径。[h20 记录](../docs/experiments/2026-11-27-h20-full-prefill.md)保存了跨页、性能和 LOAD→HTTP 的原始证据。对已保存的 archive，也可使用 `python -m experiments.http_load_suite --model /path/to/Qwen3-1.7B --archive /path/to/archive --output /path/to/new-output --full-prefill` 验证 LOAD 服务并自动关闭它；运行前仍须领取 GPU。
+
+待 GPU 验收的 chunk 路径可用 `--prefill-chunk-size 16` 替换上述 prefill 开关；`batch_suite.py --boundary` 会检查与 HF 的 token 对照和 KV 回收，`profile_suite.py` 可测不同 chunk size 的 TTFT/TPOT。该路径按请求轮转 chunk，并在每个 chunk 后执行已有 decode 请求；当前只通过 CPU 模型与调度测试。

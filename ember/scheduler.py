@@ -1,8 +1,7 @@
-"""One-token continuous batching over a paged KV cache.
+"""Continuous batching over a paged KV cache.
 
-Prefill is token-wise in this first prototype. The queue still admits new
-requests between decode steps, allowing correctness tests of the lifecycle
-without introducing chunked prefill or shape-dependent graph variants.
+The default path processes one token per step. Optional full-prompt and chunked
+paths advance requests over the same page allocation before decode.
 """
 
 from __future__ import annotations
@@ -51,6 +50,25 @@ class TokenTask:
 @dataclass(frozen=True)
 class StepPlan:
     tasks: tuple[TokenTask, ...]
+
+
+@dataclass(frozen=True)
+class ChunkPlan:
+    request_id: str
+    start: int
+    token_ids: tuple[int, ...]
+    write_slots: tuple[int, ...]
+    past_slots: tuple[int, ...]
+    sample: bool
+
+
+def next_chunk_request(request_ids: list[str], last_request: str | None) -> str:
+    """Rotate prefill work so one long prompt cannot consume every worker turn."""
+    if not request_ids:
+        raise ValueError("no prompt request is ready for chunk prefill")
+    if last_request in request_ids:
+        return request_ids[(request_ids.index(last_request) + 1) % len(request_ids)]
+    return request_ids[0]
 
 
 class Scheduler:
@@ -155,6 +173,47 @@ class Scheduler:
         if request.processed != 0:
             raise ValueError("full prefill requires an unprocessed request")
         return tuple(self._slot(request, position) for position in range(len(request.prompt_tokens)))
+
+    def plan_chunk(self, request_id: str, limit: int) -> ChunkPlan:
+        if limit < 1:
+            raise ValueError("chunk limit must be positive")
+        request = self._active[request_id]
+        start = request.processed
+        if start >= len(request.prompt_tokens) or request.generated:
+            raise ValueError("request has no prompt tokens left")
+        end = min(start + limit, len(request.prompt_tokens))
+        return ChunkPlan(
+            request_id=request_id,
+            start=start,
+            token_ids=request.prompt_tokens[start:end],
+            write_slots=tuple(self._slot(request, position) for position in range(start, end)),
+            past_slots=tuple(self._slot(request, position) for position in range(start)),
+            sample=end == len(request.prompt_tokens),
+        )
+
+    def complete_chunk(self, chunk: ChunkPlan, sampled_token: int | None) -> list[Request]:
+        request = self._active[chunk.request_id]
+        if request.processed != chunk.start:
+            raise RuntimeError("stale chunk plan")
+        if not chunk.token_ids or chunk.start + len(chunk.token_ids) > len(request.prompt_tokens):
+            raise ValueError("invalid chunk length")
+        if chunk.sample != (chunk.start + len(chunk.token_ids) == len(request.prompt_tokens)):
+            raise ValueError("chunk sampling boundary differs from prompt end")
+        if chunk.sample != (sampled_token is not None):
+            raise ValueError("sampled token required only for final chunk")
+        request.processed += len(chunk.token_ids)
+        if sampled_token is None:
+            return []
+        request.generated.append(sampled_token)
+        request.finished = (
+            request.max_new_tokens == 1 or sampled_token == request.eos_token_id
+        )
+        if request.finished:
+            self.blocks.release(chunk.request_id)
+            del self._active[chunk.request_id]
+            del self._all[chunk.request_id]
+            return [request]
+        return []
 
     def complete_full_prefill(self, request_id: str, sampled_token: int) -> list[Request]:
         request = self._active[request_id]

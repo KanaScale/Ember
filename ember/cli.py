@@ -76,6 +76,8 @@ def main(argv: list[str] | None = None) -> None:
                         help="replay FlashInfer one-token graphs during prefill and mixed steps")
     parser.add_argument("--full-prefill", action="store_true",
                         help="compute each newly admitted prompt in one causal forward")
+    parser.add_argument("--prefill-chunk-size", type=int,
+                        help="prefill at most this many prompt tokens per worker turn")
     parser.add_argument("--base-addr", type=lambda value: int(value, 0), default=0x400000000000)
     parser.add_argument("--region-size", default="16GB")
     parser.add_argument("--host", default="127.0.0.1")
@@ -85,6 +87,10 @@ def main(argv: list[str] | None = None) -> None:
     args = parser.parse_args(argv)
     if args.mode in ("save", "load") and not args.archive:
         parser.error("--archive is required in save/load mode")
+    if args.prefill_chunk_size is not None and args.prefill_chunk_size < 1:
+        parser.error("--prefill-chunk-size must be positive")
+    if sum((args.graph_prefill, args.full_prefill, args.prefill_chunk_size is not None)) > 1:
+        parser.error("choose one prefill strategy")
     ensure_foundry_hook(args.mode, "ember.cli")
     prepare_foundry(args.mode, args.archive, args.base_addr, args.region_size)
     from .engine import Engine
@@ -95,6 +101,7 @@ def main(argv: list[str] | None = None) -> None:
         num_blocks=args.num_blocks, dtype=args.dtype, attention_backend=args.attention,
         graph_prefill=args.graph_prefill,
         full_prefill=args.full_prefill,
+        prefill_chunk_size=args.prefill_chunk_size,
     )
     if args.prompt is not None:
         try:

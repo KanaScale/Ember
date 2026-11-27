@@ -6,11 +6,11 @@
 
 | 能力 | 已有实现与证据 | 仍需验证或实现 |
 | --- | --- | --- |
-| Qwen3 Dense 推理 | 单 GPU 模型加载、贪心生成、逐 token prefill/decode；1.7B BF16 的短输入与 Hugging Face token 一致 | 更多输入长度、EOS 与模型规格；高效 prefill |
+| Qwen3 Dense 推理 | 单 GPU 模型加载、贪心生成、逐 token prefill/decode；可选整段 prompt prefill 已在 1.7B BF16 的跨页输入上与 Hugging Face token 对齐；chunk prefill 已通过小模型 CPU 对照 | chunk prefill 的 GPU 验收、更多输入长度、EOS 与模型规格 |
 | 调度与 KV cache | 基础连续批处理调度、分页 KV block 分配与回收；6 项 CPU 测试与 [h20 多请求实验](../experiments/2026-11-27-h20-batch.md)通过 | batch 3 padding、长上下文与更高并发下的资源压力 |
 | Graph 与持久化 | 原生 CUDA Graph；Foundry SAVE → 进程退出 → LOAD → HTTP Serving 已在 batch 1/2/4 验证 | 更多模型/配置的布局稳定性与失败恢复 |
 | Attention | PyTorch prefill 与参考路径；FlashInfer 0.6.13 paged KV decode 已在 h20 完成短请求、跨页、batch 3、eager/native/SAVE/LOAD/HTTP 验证，详见[记录](../experiments/2026-11-27-h20-flashinfer.md) | FlashInfer prefill；plan/metadata 更新成本及更多配置 |
-| 性能 | 已增加启动阶段、TTFT、TPOT、输出速率、plan 时间与 PyTorch 显存计时；[单次探索实验](../experiments/2026-11-27-h20-prefill-profile.md)显示 Graph prefill 有明显首 token 收益 | 重复测量、分离权重加载与 archive I/O、真正的多 token prefill、公平吞吐对照 |
+| 性能 | 已增加启动阶段、TTFT、TPOT、输出速率、plan 时间与 PyTorch 显存计时；[逐 token Graph prefill](../experiments/2026-11-27-h20-prefill-profile.md)及[整段 prompt prefill](../experiments/2026-11-27-h20-full-prefill.md)都有单次探索数据 | 重复测量、分离权重加载与 archive I/O、chunk prefill 和公平吞吐对照 |
 
 目前是 **V0/V1 的功能纵向切片**。首次 h20 实验的修正与记录已在 GitHub `main` 的 `5d9626c`，多请求实现与记录在 `f79dfb7`；FlashInfer 阶段的确切版本见对应实验记录。
 
@@ -34,7 +34,7 @@
 
 ### 3. 改善执行路径并建立性能基线
 
-- 已用可选 `--graph-prefill` 让逐 token prefill 复用 FlashInfer Graph，跨页正确性通过；下一步将逐 token prefill 改为可批量执行的 prefill。根据测得的瓶颈改进调度策略，避免把当前全量预留 KV 和 FIFO 等待误当成最终设计。
+- 已用可选 `--graph-prefill` 让逐 token prefill 复用 FlashInfer Graph；`--full-prefill` 已对单个请求一次执行整段 prompt，并通过跨页、SAVE/LOAD 与 LOAD→HTTP 验证。`--prefill-chunk-size` 已加入可中断的 chunk prefill，当前只有 CPU 对照；下一步在 GPU 上检查 token、KV 回收、SAVE/LOAD、HTTP 和不同请求的等待时间。根据测得的瓶颈改进调度策略，避免把当前全量预留 KV 和 FIFO 等待误当成最终设计。
 - 用同一模型、attention backend、请求集合与 batch 配置比较 Ember eager、原生 Graph、Foundry SAVE/LOAD。分别测量启动至 ready、首 token、稳态 TPOT、吞吐、峰值显存与 archive 大小；重复运行并保存原始数据。
 - 对约 2.13 GB 的 archive 做组成分析，确认二进制打包、图节点和输入规格各自的成本。
 

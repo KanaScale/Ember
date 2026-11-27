@@ -52,7 +52,12 @@ def main() -> None:
     parser.add_argument("--boundary", action="store_true")
     parser.add_argument("--graph-prefill", action="store_true")
     parser.add_argument("--full-prefill", action="store_true")
+    parser.add_argument("--prefill-chunk-size", type=int)
     args = parser.parse_args()
+    if args.prefill_chunk_size is not None and args.prefill_chunk_size < 1:
+        parser.error("--prefill-chunk-size must be positive")
+    if sum((args.graph_prefill, args.full_prefill, args.prefill_chunk_size is not None)) > 1:
+        parser.error("choose one prefill strategy")
     output = Path(args.output).resolve()
     output.mkdir(parents=True, exist_ok=False)
     archive = output / "archive"
@@ -60,6 +65,7 @@ def main() -> None:
     summary: dict = {"model": str(Path(args.model).resolve()), "attention": args.attention,
                      "graph_prefill": args.graph_prefill,
                      "full_prefill": args.full_prefill,
+                     "prefill_chunk_size": args.prefill_chunk_size,
                      "boundary": args.boundary,
                      "phases": {}, "references": {}}
 
@@ -89,6 +95,8 @@ def main() -> None:
             command.append("--graph-prefill")
         if args.full_prefill:
             command.append("--full-prefill")
+        if args.prefill_chunk_size is not None:
+            command.extend(["--prefill-chunk-size", str(args.prefill_chunk_size)])
         if mode in ("save", "load"):
             command.extend(["--archive", str(archive)])
         record = phase(mode, command)
@@ -103,15 +111,16 @@ def main() -> None:
         stats = payload["stats"]
         seen_batches = {int(size) for size, count in stats["planned_batch_sizes"].items() if count}
         seen_graphs = {int(size) for size, count in stats["graph_replay_buckets"].items() if count}
-        expected_batches = {2, 3} if args.boundary else {1, 2, 4}
+        expected_batches = ({1} if args.prefill_chunk_size else {2, 3}) if args.boundary else ({1} if args.prefill_chunk_size else {1, 2, 4})
         # The mixed-length group has no all-decode batch-2 step: its two
         # requests reach decode at different times, so only buckets 4 and 1 replay.
-        expected_graphs = ({2, 4} if args.full_prefill else {1, 4}) if args.boundary else {1, 2, 4}
+        expected_graphs = ({1} if args.prefill_chunk_size else ({2, 4} if args.full_prefill else {1, 4})) if args.boundary else ({1} if args.prefill_chunk_size else {1, 2, 4})
         record["checks"] = {
             "matches_hf": correct,
             "planned_batches": expected_batches <= seen_batches,
             "replayed_buckets": mode == "eager" or expected_graphs <= seen_graphs,
             "all_blocks_released": payload["free_blocks"] == (31 if args.boundary else 15),
+            "chunk_prefill_used": not args.prefill_chunk_size or stats["chunk_prefill_steps"] > 0,
         }
         (output / "summary.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False))
     summary["all_passed"] = all(
