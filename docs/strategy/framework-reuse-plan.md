@@ -21,7 +21,9 @@ Ember 已完成单 GPU Qwen3、分页 KV、连续批处理、FlashInfer decode�
 
 ## h20 上已有的资源
 
-只读检查发现，现有 `foundry-vllm` Python 环境已安装可编辑的 vLLM，版本为 `0.1.dev18535+geed7819a2.precompiled`，指向 `/home/kanascale/foundry-vllm/vllm`；该 checkout 在 `eed7819a258033030a03e0f56d8fc7543434e1dc`，远端为 `foundry-org/vllm`，且 `vllm/compilation/decorators.py` 有未提交改动。该环境还包含 FlashInfer 0.6.13 与 PyTorch 2.11.0+cu130，但没有 SGLang。现有 checkout 可用于阅读 Foundry 集成；正式 vLLM 性能基线需在隔离 checkout 和环境中固定版本，避免把本地改动混入对照。SGLang 也需单独建立环境。本次只做了包版本与 Git 状态检查，没有运行两套框架的 GPU 负载。
+只读检查发现，现有 `foundry-vllm` Python 环境已安装可编辑的 vLLM，版本为 `0.1.dev18535+geed7819a2.precompiled`，指向 `/home/kanascale/foundry-vllm/vllm`；该 checkout 在 `eed7819a258033030a03e0f56d8fc7543434e1dc`，远端为 `foundry-org/vllm`，且 `vllm/compilation/decorators.py` 有未提交改动。该环境还包含 FlashInfer 0.6.13 与 PyTorch 2.11.0+cu130，但没有 SGLang。现有 checkout 可用于阅读 Foundry 集成；正式 vLLM 性能基线需在隔离 checkout 和环境中固定版本，避免把本地改动混入对照。SGLang 也需单独建立环境。
+
+已用该 fork 做[同模型离线与流式 smoke](../experiments/2026-11-27-h20-vllm-fork-smoke.md)：输出 token 与参考一致，流式接口可记录逐请求 TTFT/完成时间。这验证了基线负载和测量入口可用；由于 checkout 非干净上游且只运行一次，数据仍是可行性检查。
 
 ## 实施顺序与决策点
 

@@ -11,6 +11,7 @@
 | Graph 与持久化 | 原生 CUDA Graph；Foundry SAVE → 进程退出 → LOAD → HTTP Serving 已在 batch 1/2/4 验证 | 更多模型/配置的布局稳定性与失败恢复 |
 | Attention | PyTorch prefill 与参考路径；FlashInfer 0.6.13 paged KV decode 已在 h20 完成短请求、跨页、batch 3、eager/native/SAVE/LOAD/HTTP 验证，详见[记录](../experiments/2026-11-27-h20-flashinfer.md) | FlashInfer prefill；plan/metadata 更新成本及更多配置 |
 | 性能 | 已增加启动阶段、TTFT、TPOT、输出速率、plan 时间与 PyTorch 显存计时；[逐 token Graph prefill](../experiments/2026-11-27-h20-prefill-profile.md)、[整段 prompt prefill](../experiments/2026-11-27-h20-full-prefill.md)及[chunk prefill](../experiments/2026-11-27-h20-chunk-prefill.md)都有单次模式对照，长短混合请求另有 8/16-token chunk 的三组配对测量；[archive 文件组成](../experiments/2026-11-27-h20-archive-inventory.md)已统计 | 完整服务的同卡重复测量、分离权重加载与 archive I/O、错峰到达请求的公平吞吐对照 |
+| 成熟框架对照 | 现有 Foundry-vLLM fork 已通过同模型[离线与流式可行性检查](../experiments/2026-11-27-h20-vllm-fork-smoke.md)，可输出匹配 token 并记录客户端 TTFT | 干净 vLLM/SGLang 环境、统一计时口径和交替重复运行 |
 
 目前是 **V0/V1 的功能纵向切片**。截至本次更新，`codex/chunk-prefill` 的 `bd29e4d` 包含 chunk prefill、LOAD→HTTP 验收和 8/16-token 配对测量；已验证原型不意味着后续组件都必须自行实现。
 
@@ -19,6 +20,7 @@
 ### 当前优先：成熟框架对照与复用判断
 
 - 固定 vLLM、SGLang 上游版本，在隔离环境中用同一模型、输入、到达顺序和测量口径建立原生基线；记录调度形态与 KV 准入策略。
+- h20 上已有 Foundry-vLLM fork 的同模型 smoke 已通过；它带一处未提交改动，且离线接口不返回逐请求 TTFT。下一步使用隔离 checkout 做正式基线，保留流式测量入口；SGLang 仍需独立环境。
 - 对照 vLLM 的 token-budget 调度和 SGLang 的混合 prefill/decode，再定位 Ember 当前 chunk 多次 PyTorch forward 的开销。先判断能否直接复用成熟算子或局部改造现有 Foundry 集成，再决定 Ember 的新核心机制。
 - 具体来源、复用候选、许可与验收门槛见[成熟框架复用计划](framework-reuse-plan.md)。
 

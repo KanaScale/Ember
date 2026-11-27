@@ -1,0 +1,48 @@
+{
+  "passed": true,
+  "model": "/home/kanascale/.cache/huggingface/hub/models--Qwen--Qwen3-1.7B/snapshots/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+  "vllm_version": "0.1.dev18535+geed7819a2.precompiled",
+  "configuration": {
+    "max_model_len": 64,
+    "max_num_seqs": 4,
+    "max_num_batched_tokens": 64,
+    "gpu_memory_utilization": 0.15,
+    "enforce_eager": true,
+    "enable_prefix_caching": false
+  },
+  "ready_seconds": 81.41071492619812,
+  "warmup_seconds": 0.13316415715962648,
+  "measured_seconds": 0.10284266714006662,
+  "requests": [
+    {
+      "prompt": "Continue this ordered list of colors with one more item: red, orange, yellow, green, blue, indigo, violet, black, white, gray, brown, pink, purple, gold, silver, cyan, magenta, teal, beige.",
+      "token_ids": [
+        3555,
+        374,
+        279,
+        1790,
+        1894,
+        304,
+        279,
+        8500
+      ],
+      "ttft_seconds": null,
+      "total_seconds": null
+    },
+    {
+      "prompt": "The capital of France is",
+      "token_ids": [
+        12095,
+        13,
+        576,
+        6722,
+        315,
+        279,
+        3639,
+        4180
+      ],
+      "ttft_seconds": null,
+      "total_seconds": null
+    }
+  ]
+}

@@ -1,0 +1,65 @@
+{
+  "passed": true,
+  "model": "/home/kanascale/.cache/huggingface/hub/models--Qwen--Qwen3-1.7B/snapshots/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+  "vllm_version": "0.1.dev18535+geed7819a2.precompiled",
+  "configuration": {
+    "max_model_len": 64,
+    "max_num_seqs": 4,
+    "max_num_batched_tokens": 64,
+    "gpu_memory_utilization": 0.15,
+    "enforce_eager": true,
+    "enable_prefix_caching": false
+  },
+  "ready_seconds": 8.639952594880015,
+  "measured_seconds": 0.10341950226575136,
+  "requests": [
+    {
+      "name": "long",
+      "token_ids": [
+        3555,
+        374,
+        279,
+        1790,
+        1894,
+        304,
+        279,
+        8500
+      ],
+      "ttft_seconds": 0.024510047398507595,
+      "token_intervals_seconds": [
+        0.011233112774789333,
+        0.011237468104809523,
+        0.011262519750744104,
+        0.011185739189386368,
+        0.011113367043435574,
+        0.011289206799119711,
+        0.011511288117617369
+      ],
+      "total_seconds": 0.10335039626806974
+    },
+    {
+      "name": "short",
+      "token_ids": [
+        12095,
+        13,
+        576,
+        6722,
+        315,
+        279,
+        3639,
+        4180
+      ],
+      "ttft_seconds": 0.035073631443083286,
+      "token_intervals_seconds": [
+        0.011239757761359215,
+        0.011261905077844858,
+        0.011185924056917429,
+        0.011111330706626177,
+        0.011290546040982008,
+        0.011523541994392872,
+        0.0
+      ],
+      "total_seconds": 0.10268907807767391
+    }
+  ]
+}
