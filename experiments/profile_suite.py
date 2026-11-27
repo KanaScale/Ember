@@ -67,6 +67,8 @@ def main() -> None:
             phase.update(status="ok", matches_reference=outputs == expected,
                          measured=payload["profile"]["measured_summary"],
                          startup=payload["profile"]["startup_seconds"],
+                         foundry_prepare=payload["profile"]["foundry_prepare_seconds"],
+                         graph_materialize=payload["profile"]["graph_materialize_seconds"],
                          runtime_flashinfer_plan_seconds=payload["profile"]["runtime_flashinfer_plan_seconds"],
                          runtime_flashinfer_plan_calls=payload["profile"]["runtime_flashinfer_plan_calls"],
                          cuda_peak_allocated_bytes=payload["profile"]["cuda_peak_allocated_bytes"],

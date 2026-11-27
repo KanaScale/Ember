@@ -32,7 +32,9 @@ def main() -> None:
     if args.mode in ("save", "load") and not args.archive:
         parser.error("--archive is required in save/load mode")
     ensure_foundry_hook(args.mode, "experiments.profile_decode")
-    prepare_foundry(args.mode, args.archive, args.base_addr, args.region_size)
+    foundry_prepare_seconds = prepare_foundry(
+        args.mode, args.archive, args.base_addr, args.region_size,
+    )
     from ember.engine import Engine
 
     engine = Engine(
@@ -52,6 +54,7 @@ def main() -> None:
             batches.append({"label": label, "elapsed_seconds": time.perf_counter() - started,
                             "token_ids": outputs})
         report = engine.profile_report()
+        report["foundry_prepare_seconds"] = foundry_prepare_seconds
     finally:
         engine.close()
 

@@ -5,6 +5,7 @@ from __future__ import annotations
 import importlib.util
 import os
 import sys
+import time
 from pathlib import Path
 
 
@@ -28,18 +29,31 @@ def ensure_foundry_hook(mode: str, module: str) -> None:
     os.execve(sys.executable, [sys.executable, "-m", module, *sys.argv[1:]], env)
 
 
-def prepare_foundry(mode: str, archive: str | None, base_addr: int, region_size: str) -> None:
+def prepare_foundry(mode: str, archive: str | None, base_addr: int, region_size: str) -> dict[str, float]:
+    """Prepare Foundry and return stage timings from the post-hook process."""
     if mode not in ("save", "load"):
-        return
+        return {}
     import foundry
     import torch
 
+    started = time.perf_counter()
+    stages: dict[str, float] = {}
     if mode == "load":
         assert archive is not None
         foundry.ops.set_skip_fatbin_processing(True)
+        stage_started = time.perf_counter()
         foundry.ops.load_cuda_modules_and_libraries(archive)
+        stages["kernel_binary_load"] = time.perf_counter() - stage_started
+    stage_started = time.perf_counter()
     torch.cuda.init()
+    stages["cuda_init"] = time.perf_counter() - stage_started
     # Older Foundry bindings return None on success; newer ones return bool.
+    stage_started = time.perf_counter()
     if foundry.ops.set_allocation_region(base_addr, foundry.parse_size(region_size)) is False:
         raise RuntimeError("Foundry could not reserve the requested GPU address region")
+    stages["allocation_region"] = time.perf_counter() - stage_started
+    stage_started = time.perf_counter()
     torch._C._cuda_getCurrentBlasHandle()
+    stages["cublas_handle"] = time.perf_counter() - stage_started
+    stages["total_foundry_prepare"] = time.perf_counter() - started
+    return stages

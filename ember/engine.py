@@ -164,6 +164,7 @@ class Engine:
             raise RuntimeError("Engine was not started with profile=True")
         return {
             "startup_seconds": self.startup_seconds,
+            "graph_materialize_seconds": dict(self.graphs.materialize_seconds),
             "initial_flashinfer_plan_calls": self._initial_plan_calls,
             "initial_flashinfer_plan_seconds": self._initial_plan_seconds,
             "runtime_flashinfer_plan_calls": self.graphs.plan_calls - self._initial_plan_calls,

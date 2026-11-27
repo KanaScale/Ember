@@ -68,6 +68,7 @@ class GraphManager:
         self.profile = profile
         self.plan_calls = 0
         self.plan_seconds = 0.0
+        self.materialize_seconds: dict[str, float] = {}
         self.max_context = max_context
         self.archive = Path(archive) if archive is not None else None
         self.entries: dict[int, GraphEntry] = {}
@@ -156,18 +157,26 @@ class GraphManager:
     def materialize(self, compatibility: dict) -> None:
         if self.mode == "eager":
             return
+        started = time.perf_counter()
         if self.mode in ("save", "load"):
             import foundry
             foundry.graph.default_capture_stream = self.capture_stream
+            stage_started = time.perf_counter()
             with torch.cuda.stream(self.capture_stream):
                 foundry.preallocate_cublas_workspaces()
+            self.materialize_seconds["cublas_workspace"] = time.perf_counter() - stage_started
+        stage_started = time.perf_counter()
         self._warmup()
+        self.materialize_seconds["warmup"] = time.perf_counter() - stage_started
         if self.mode == "native":
+            stage_started = time.perf_counter()
             self._capture_native()
+            self.materialize_seconds["native_capture"] = time.perf_counter() - stage_started
         elif self.mode == "save":
             self._capture_foundry(compatibility)
         else:
             self._restore_foundry(compatibility)
+        self.materialize_seconds["total_graph_materialize"] = time.perf_counter() - started
 
     def _capture_native(self) -> None:
         with torch.inference_mode():
@@ -182,18 +191,30 @@ class GraphManager:
 
         assert self.archive is not None
         self.archive.mkdir(parents=True, exist_ok=False)
+        capture_seconds = 0.0
+        graph_write_seconds = 0.0
         with torch.inference_mode():
             for index, entry in enumerate(self.entries.values()):
+                stage_started = time.perf_counter()
                 graph = foundry.CUDAGraph()
                 with foundry.graph(graph):
                     output = self._forward(entry)
+                capture_seconds += time.perf_counter() - stage_started
+                stage_started = time.perf_counter()
                 graph.save(str(self.archive / f"graph_{index}_decode_{entry.batch}.json"), output)
+                graph_write_seconds += time.perf_counter() - stage_started
                 entry.graph, entry.output = graph, output
+        self.materialize_seconds["foundry_capture"] = capture_seconds
+        self.materialize_seconds["graph_archive_write"] = graph_write_seconds
         manifest_args = {}
         if "enable_templates" in inspect.signature(foundry.save_graph_manifest).parameters:
             manifest_args["enable_templates"] = False
+        stage_started = time.perf_counter()
         foundry.save_graph_manifest(str(self.archive), **manifest_args)
+        self.materialize_seconds["manifest_write"] = time.perf_counter() - stage_started
+        stage_started = time.perf_counter()
         foundry.ops.pack_fatbins_to_folder(str(self.archive))
+        self.materialize_seconds["fatbin_pack"] = time.perf_counter() - stage_started
         foundry.ops.set_pack_fatbins_on_exit(False)
         record = {
             "format_version": 1,
@@ -202,14 +223,18 @@ class GraphManager:
             "buffers": {str(size): entry.pointers() for size, entry in self.entries.items()},
             "resources": self._resource_pointers(),
         }
+        stage_started = time.perf_counter()
         (self.archive / "ember.json").write_text(json.dumps(record, indent=2))
+        self.materialize_seconds["metadata_write"] = time.perf_counter() - stage_started
         foundry.stop_allocation_region()
 
     def _restore_foundry(self, compatibility: dict) -> None:
         import foundry
 
         assert self.archive is not None
+        stage_started = time.perf_counter()
         record = json.loads((self.archive / "ember.json").read_text())
+        self.materialize_seconds["metadata_read"] = time.perf_counter() - stage_started
         if record["format_version"] != 1 or record["compatibility"] != compatibility:
             raise ValueError("archive and current Ember configuration differ")
         pointers = {str(size): entry.pointers() for size, entry in self.entries.items()}
@@ -218,6 +243,7 @@ class GraphManager:
         if self._resource_pointers() != record["resources"]:
             raise RuntimeError("model or KV cache addresses differ from SAVE")
         final = int(record["final_alloc_offset"])
+        stage_started = time.perf_counter()
         current = foundry.get_current_alloc_offset()
         if final > current:
             # Foundry rc5 exposes preallocate_ranges; older integrations expose
@@ -229,16 +255,19 @@ class GraphManager:
                 mapped = foundry.preallocate_region(final - current)
             if not mapped:
                 raise RuntimeError("could not map the saved Foundry allocation range")
+        self.materialize_seconds["address_mapping"] = time.perf_counter() - stage_started
         paths = [
             str(self.archive / f"graph_{index}_decode_{entry.batch}.json")
             for index, entry in enumerate(self.entries.values())
         ]
+        stage_started = time.perf_counter()
         pending = foundry.CUDAGraph.start_graph_builds(paths)
         for index, entry in enumerate(self.entries.values()):
             graph, output = foundry.CUDAGraph.finish_one_graph_load(pending, index)
             if not isinstance(output, torch.Tensor):
                 raise RuntimeError("restored graph has no logits output")
             entry.graph, entry.output = graph, output
+        self.materialize_seconds["graph_build"] = time.perf_counter() - stage_started
         foundry.stop_allocation_region()
 
     def _fill(self, entry: GraphEntry, plan: StepPlan) -> None:

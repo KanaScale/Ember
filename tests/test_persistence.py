@@ -9,7 +9,7 @@ from ember.persistence import prepare_foundry
 
 
 class FoundryBootstrapTests(unittest.TestCase):
-    def _run_with_result(self, mode: str, region_result: object) -> list[str]:
+    def _run_with_result(self, mode: str, region_result: object) -> tuple[list[str], dict]:
         calls: list[str] = []
 
         def record(name: str, result: object = None):
@@ -31,19 +31,29 @@ class FoundryBootstrapTests(unittest.TestCase):
             _C=SimpleNamespace(_cuda_getCurrentBlasHandle=lambda: record("blas")),
         )
         with patch.dict(sys.modules, {"foundry": foundry, "torch": torch}):
-            prepare_foundry(mode, "/tmp/archive", 4096, "16GB")
-        return calls
+            stages = prepare_foundry(mode, "/tmp/archive", 4096, "16GB")
+        return calls, stages
 
     def test_legacy_none_return_succeeds_after_cuda_init(self):
-        self.assertEqual(self._run_with_result("save", None), [
+        calls, stages = self._run_with_result("save", None)
+        self.assertEqual(calls, [
             "cuda_init", "parse:16GB", "region:4096:123", "blas",
         ])
+        self.assertEqual(set(stages), {
+            "cuda_init", "allocation_region", "cublas_handle", "total_foundry_prepare",
+        })
+        self.assertTrue(all(value >= 0 for value in stages.values()))
 
     def test_load_imports_binaries_before_cuda_init(self):
-        self.assertEqual(self._run_with_result("load", True), [
+        calls, stages = self._run_with_result("load", True)
+        self.assertEqual(calls, [
             "skip:True", "load:/tmp/archive", "cuda_init",
             "parse:16GB", "region:4096:123", "blas",
         ])
+        self.assertIn("kernel_binary_load", stages)
+
+    def test_non_foundry_mode_has_no_bootstrap_stages(self):
+        self.assertEqual(prepare_foundry("native", None, 4096, "16GB"), {})
 
     def test_explicit_false_region_result_fails(self):
         calls: list[str] = []
