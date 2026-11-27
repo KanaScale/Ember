@@ -22,6 +22,7 @@ def main() -> None:
     parser.add_argument("--tokens", type=int, default=16)
     parser.add_argument("--workload", choices=("short", "long"), default="short")
     parser.add_argument("--graph-prefill", action="store_true")
+    parser.add_argument("--full-prefill", action="store_true")
     parser.add_argument("--base-addr", type=lambda value: int(value, 0), default=0x400000000000)
     parser.add_argument("--region-size", default="16GB")
     args = parser.parse_args()
@@ -37,6 +38,7 @@ def main() -> None:
         args.model, mode=args.mode, archive=args.archive, attention_backend=args.attention,
         max_batch=4, max_context=64, block_size=16, num_blocks=32, profile=True,
         graph_prefill=args.graph_prefill,
+        full_prefill=args.full_prefill,
     )
     try:
         prompt = LONG_PROMPT if args.workload == "long" else PROMPT
@@ -61,6 +63,7 @@ def main() -> None:
     }
     print(json.dumps({"mode": args.mode, "attention": args.attention,
                       "graph_prefill": args.graph_prefill,
+                      "full_prefill": args.full_prefill,
                       "workload": args.workload,
                       "batches": batches, "profile": report}))
 

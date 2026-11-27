@@ -25,7 +25,7 @@ class Engine:
         self, model_dir: str | Path, *, mode: Mode = "eager", archive: str | Path | None = None,
         max_batch: int = 4, max_context: int = 256, block_size: int = 16,
         num_blocks: int = 128, dtype: str = "bfloat16", attention_backend: str = "torch",
-        profile: bool = False, graph_prefill: bool = False,
+        profile: bool = False, graph_prefill: bool = False, full_prefill: bool = False,
     ):
         if not torch.cuda.is_available():
             raise RuntimeError("Ember requires one CUDA GPU")
@@ -35,9 +35,12 @@ class Engine:
             raise ValueError("dtype must be bfloat16 or float16")
         if graph_prefill and attention_backend != "flashinfer":
             raise ValueError("graph_prefill requires FlashInfer attention")
+        if graph_prefill and full_prefill:
+            raise ValueError("choose one prefill strategy")
         started = time.perf_counter()
         self.profile = profile
         self.graph_prefill = graph_prefill
+        self.full_prefill = full_prefill
         self.model_dir = Path(model_dir).resolve()
         config = Qwen3Config.from_directory(self.model_dir)
         self.tokenizer = AutoTokenizer.from_pretrained(
@@ -98,6 +101,7 @@ class Engine:
         self._failure: BaseException | None = None
         self._queue_lock = threading.Lock()
         self._planned_batches: dict[int, int] = {}
+        self._full_prefill_requests = 0
         self._queued_at: dict[str, float] = {}
         self._sample_times: dict[str, list[float]] = {}
         self.completed_metrics: list[dict] = []
@@ -142,6 +146,7 @@ class Engine:
             "planned_batch_sizes": dict(self._planned_batches),
             "graph_replay_buckets": dict(self.graphs.graph_replay_buckets),
             "eager_batch_sizes": dict(self.graphs.eager_batch_sizes),
+            "full_prefill_requests": self._full_prefill_requests,
         }
 
     def profile_report(self) -> dict:
@@ -169,6 +174,26 @@ class Engine:
         else:
             self._futures[request.request_id] = future
 
+    def _deliver_completed(self, completed: list[Request]) -> None:
+        for request in completed:
+            if self.profile:
+                times = self._sample_times.pop(request.request_id)
+                queued_at = self._queued_at.pop(request.request_id)
+                self.completed_metrics.append({
+                    "request_id": request.request_id,
+                    "prompt_tokens": len(request.prompt_tokens),
+                    "generated_tokens": len(request.generated),
+                    "ttft_seconds": times[0] - queued_at,
+                    "token_intervals_seconds": [b - a for a, b in zip(times, times[1:])],
+                    "total_seconds": time.perf_counter() - queued_at,
+                })
+            tokens = request.generated
+            self._futures.pop(request.request_id).set_result({
+                "request_id": request.request_id,
+                "text": self.tokenizer.decode(tokens, skip_special_tokens=True),
+                "token_ids": tokens,
+            })
+
     def _work(self) -> None:
         while True:
             if not self.scheduler.has_work:
@@ -192,6 +217,22 @@ class Engine:
                 plan = self.scheduler.plan()
                 if not plan.tasks:
                     raise RuntimeError("scheduler has work but cannot admit any request")
+                if self.full_prefill:
+                    fresh = [task for task in plan.tasks if task.position == 0]
+                    if fresh:
+                        for task in fresh:
+                            request = self.scheduler.get(task.request_id)
+                            slots = self.scheduler.full_prefill_slots(task.request_id)
+                            token_ids = torch.tensor(request.prompt_tokens, device="cuda", dtype=torch.long)
+                            slot_ids = torch.tensor(slots, device="cuda", dtype=torch.long)
+                            with torch.inference_mode():
+                                sampled = int(self.model.prefill(token_ids, slot_ids, self.cache).argmax().item())
+                            if self.profile:
+                                self._sample_times.setdefault(task.request_id, []).append(time.perf_counter())
+                            completed = self.scheduler.complete_full_prefill(task.request_id, sampled)
+                            self._full_prefill_requests += 1
+                            self._deliver_completed(completed)
+                        continue
                 batch_size = len(plan.tasks)
                 self._planned_batches[batch_size] = self._planned_batches.get(batch_size, 0) + 1
                 decode_only = all(
@@ -206,24 +247,7 @@ class Engine:
                     for request_id in samples:
                         self._sample_times.setdefault(request_id, []).append(sampled_at)
                 completed = self.scheduler.complete(plan, samples)
-                for request in completed:
-                    if self.profile:
-                        times = self._sample_times.pop(request.request_id)
-                        queued_at = self._queued_at.pop(request.request_id)
-                        self.completed_metrics.append({
-                            "request_id": request.request_id,
-                            "prompt_tokens": len(request.prompt_tokens),
-                            "generated_tokens": len(request.generated),
-                            "ttft_seconds": times[0] - queued_at,
-                            "token_intervals_seconds": [b - a for a, b in zip(times, times[1:])],
-                            "total_seconds": time.perf_counter() - queued_at,
-                        })
-                    tokens = request.generated
-                    self._futures.pop(request.request_id).set_result({
-                        "request_id": request.request_id,
-                        "text": self.tokenizer.decode(tokens, skip_special_tokens=True),
-                        "token_ids": tokens,
-                    })
+                self._deliver_completed(completed)
             except BaseException as exc:
                 with self._queue_lock:
                     self._failure = exc

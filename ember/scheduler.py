@@ -149,3 +149,25 @@ class Scheduler:
                 del self._all[request.request_id]
                 completed.append(request)
         return completed
+
+    def full_prefill_slots(self, request_id: str) -> tuple[int, ...]:
+        request = self._active[request_id]
+        if request.processed != 0:
+            raise ValueError("full prefill requires an unprocessed request")
+        return tuple(self._slot(request, position) for position in range(len(request.prompt_tokens)))
+
+    def complete_full_prefill(self, request_id: str, sampled_token: int) -> list[Request]:
+        request = self._active[request_id]
+        if request.processed != 0:
+            raise ValueError("full prefill requires an unprocessed request")
+        request.processed = len(request.prompt_tokens)
+        request.generated.append(sampled_token)
+        request.finished = (
+            request.max_new_tokens == 1 or sampled_token == request.eos_token_id
+        )
+        if request.finished:
+            self.blocks.release(request_id)
+            del self._active[request_id]
+            del self._all[request_id]
+            return [request]
+        return []

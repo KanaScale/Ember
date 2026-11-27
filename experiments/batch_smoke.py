@@ -30,6 +30,7 @@ def main() -> None:
     parser.add_argument("--attention", choices=("torch", "flashinfer"), default="torch")
     parser.add_argument("--boundary", action="store_true")
     parser.add_argument("--graph-prefill", action="store_true")
+    parser.add_argument("--full-prefill", action="store_true")
     parser.add_argument("--base-addr", type=lambda value: int(value, 0), default=0x400000000000)
     parser.add_argument("--region-size", default="16GB")
     args = parser.parse_args()
@@ -45,6 +46,7 @@ def main() -> None:
         block_size=16, num_blocks=32 if args.boundary else 16,
         attention_backend=args.attention,
         graph_prefill=args.graph_prefill,
+        full_prefill=args.full_prefill,
     )
     try:
         groups = BOUNDARY_GROUPS if args.boundary else GROUPS
@@ -62,6 +64,7 @@ def main() -> None:
         "mode": args.mode,
         "attention": args.attention,
         "graph_prefill": args.graph_prefill,
+        "full_prefill": args.full_prefill,
         "groups": [{"prompts": prompts, "token_ids": tokens}
                    for prompts, tokens in zip(groups, results)],
         "stats": stats,

@@ -74,6 +74,8 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--attention", choices=("torch", "flashinfer"), default="torch")
     parser.add_argument("--graph-prefill", action="store_true",
                         help="replay FlashInfer one-token graphs during prefill and mixed steps")
+    parser.add_argument("--full-prefill", action="store_true",
+                        help="compute each newly admitted prompt in one causal forward")
     parser.add_argument("--base-addr", type=lambda value: int(value, 0), default=0x400000000000)
     parser.add_argument("--region-size", default="16GB")
     parser.add_argument("--host", default="127.0.0.1")
@@ -92,6 +94,7 @@ def main(argv: list[str] | None = None) -> None:
         max_context=args.max_context, block_size=args.block_size,
         num_blocks=args.num_blocks, dtype=args.dtype, attention_backend=args.attention,
         graph_prefill=args.graph_prefill,
+        full_prefill=args.full_prefill,
     )
     if args.prompt is not None:
         try:

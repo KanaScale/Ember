@@ -51,6 +51,7 @@ def main() -> None:
     parser.add_argument("--attention", choices=("torch", "flashinfer"), default="torch")
     parser.add_argument("--boundary", action="store_true")
     parser.add_argument("--graph-prefill", action="store_true")
+    parser.add_argument("--full-prefill", action="store_true")
     args = parser.parse_args()
     output = Path(args.output).resolve()
     output.mkdir(parents=True, exist_ok=False)
@@ -58,6 +59,7 @@ def main() -> None:
     groups = BOUNDARY_GROUPS if args.boundary else GROUPS
     summary: dict = {"model": str(Path(args.model).resolve()), "attention": args.attention,
                      "graph_prefill": args.graph_prefill,
+                     "full_prefill": args.full_prefill,
                      "boundary": args.boundary,
                      "phases": {}, "references": {}}
 
@@ -85,6 +87,8 @@ def main() -> None:
             command.append("--boundary")
         if args.graph_prefill:
             command.append("--graph-prefill")
+        if args.full_prefill:
+            command.append("--full-prefill")
         if mode in ("save", "load"):
             command.extend(["--archive", str(archive)])
         record = phase(mode, command)
@@ -102,7 +106,7 @@ def main() -> None:
         expected_batches = {2, 3} if args.boundary else {1, 2, 4}
         # The mixed-length group has no all-decode batch-2 step: its two
         # requests reach decode at different times, so only buckets 4 and 1 replay.
-        expected_graphs = {1, 4} if args.boundary else {1, 2, 4}
+        expected_graphs = ({2, 4} if args.full_prefill else {1, 4}) if args.boundary else {1, 2, 4}
         record["checks"] = {
             "matches_hf": correct,
             "planned_batches": expected_batches <= seen_batches,

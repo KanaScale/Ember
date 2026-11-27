@@ -1,0 +1,139 @@
+{
+  "model": "/home/kanascale/.cache/huggingface/hub/models--Qwen--Qwen3-1.7B/snapshots/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+  "attention": "flashinfer",
+  "graph_prefill": false,
+  "full_prefill": true,
+  "workload": "long",
+  "tokens": 8,
+  "phases": {
+    "eager": {
+      "returncode": 0,
+      "process_seconds": 7.052346563898027,
+      "status": "ok",
+      "matches_reference": true,
+      "measured": {
+        "mean_ttft_seconds": 0.044380782754160464,
+        "mean_tpot_seconds": 0.02188346500042826,
+        "generated_tokens_per_second": 161.24975087521597
+      },
+      "startup": {
+        "config_tokenizer": 0.3468834459781647,
+        "model_load": 1.8073773910291493,
+        "kv_cache": 0.0003254762850701809,
+        "graph_buffers": 0.5265704686753452,
+        "graph_materialize": 0.0007971492595970631,
+        "total_engine": 2.6819539312273264
+      },
+      "runtime_flashinfer_plan_seconds": 0.0022608484141528606,
+      "runtime_flashinfer_plan_calls": 14,
+      "cuda_peak_allocated_bytes": 4064557056,
+      "execution": {
+        "planned_batch_sizes": {
+          "4": 14
+        },
+        "graph_replay_buckets": {},
+        "eager_batch_sizes": {
+          "4": 14
+        },
+        "full_prefill_requests": 8
+      }
+    },
+    "native": {
+      "returncode": 0,
+      "process_seconds": 7.476508101448417,
+      "status": "ok",
+      "matches_reference": true,
+      "measured": {
+        "mean_ttft_seconds": 0.04584509588312358,
+        "mean_tpot_seconds": 0.009554185854670192,
+        "generated_tokens_per_second": 282.13414202768774
+      },
+      "startup": {
+        "config_tokenizer": 0.37005022494122386,
+        "model_load": 1.9308989299461246,
+        "kv_cache": 0.0003521260805428028,
+        "graph_buffers": 0.5770855629816651,
+        "graph_materialize": 0.304686710704118,
+        "total_engine": 3.1830735546536744
+      },
+      "runtime_flashinfer_plan_seconds": 0.002013646997511387,
+      "runtime_flashinfer_plan_calls": 14,
+      "cuda_peak_allocated_bytes": 4064557056,
+      "execution": {
+        "planned_batch_sizes": {
+          "4": 14
+        },
+        "graph_replay_buckets": {
+          "4": 14
+        },
+        "eager_batch_sizes": {},
+        "full_prefill_requests": 8
+      }
+    },
+    "save": {
+      "returncode": 0,
+      "process_seconds": 18.264189815614372,
+      "status": "ok",
+      "matches_reference": true,
+      "measured": {
+        "mean_ttft_seconds": 0.0457781539298594,
+        "mean_tpot_seconds": 0.009638515301048756,
+        "generated_tokens_per_second": 280.5224804291932
+      },
+      "startup": {
+        "config_tokenizer": 0.3378737969323993,
+        "model_load": 4.951351017225534,
+        "kv_cache": 0.00034519191831350327,
+        "graph_buffers": 0.5247968668118119,
+        "graph_materialize": 5.367015365045518,
+        "total_engine": 11.181382237933576
+      },
+      "runtime_flashinfer_plan_seconds": 0.0020096460357308388,
+      "runtime_flashinfer_plan_calls": 14,
+      "cuda_peak_allocated_bytes": 4098111488,
+      "execution": {
+        "planned_batch_sizes": {
+          "4": 14
+        },
+        "graph_replay_buckets": {
+          "4": 14
+        },
+        "eager_batch_sizes": {},
+        "full_prefill_requests": 8
+      }
+    },
+    "load": {
+      "returncode": 0,
+      "process_seconds": 8.817779369652271,
+      "status": "ok",
+      "matches_reference": true,
+      "measured": {
+        "mean_ttft_seconds": 0.04513251059688628,
+        "mean_tpot_seconds": 0.010665069034855281,
+        "generated_tokens_per_second": 265.34429344892885
+      },
+      "startup": {
+        "config_tokenizer": 0.33117333287373185,
+        "model_load": 1.6557171163149178,
+        "kv_cache": 0.0003469879738986492,
+        "graph_buffers": 0.5255695777013898,
+        "graph_materialize": 0.3245194461196661,
+        "total_engine": 2.837326460983604
+      },
+      "runtime_flashinfer_plan_seconds": 0.0020281802862882614,
+      "runtime_flashinfer_plan_calls": 14,
+      "cuda_peak_allocated_bytes": 4098111488,
+      "execution": {
+        "planned_batch_sizes": {
+          "4": 14
+        },
+        "graph_replay_buckets": {
+          "4": 14
+        },
+        "eager_batch_sizes": {},
+        "full_prefill_requests": 8
+      }
+    }
+  },
+  "all_passed": true
+}

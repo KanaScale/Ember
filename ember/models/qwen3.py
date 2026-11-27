@@ -129,6 +129,28 @@ class Attention(nn.Module):
         output = torch.einsum("bhl,bhld->bhd", attention, values)
         return self.o_proj(output.reshape(batch, -1))
 
+    def prefill(self, x: torch.Tensor, layer: int, positions: torch.Tensor,
+                slots: torch.Tensor, cache: PagedKVStore) -> torch.Tensor:
+        """Causal multi-token attention for one newly admitted prompt."""
+        length = x.shape[0]
+        q = self.q_norm(self.q_proj(x).view(length, self.num_heads, self.head_dim))
+        k = self.k_norm(self.k_proj(x).view(length, self.num_kv_heads, self.head_dim))
+        v = self.v_proj(x).view(length, self.num_kv_heads, self.head_dim)
+        angles = positions.float().unsqueeze(-1) * self.inv_freq.unsqueeze(0)
+        phases = torch.cat((angles, angles), dim=-1)
+        cosine = phases.cos().to(q.dtype).unsqueeze(1)
+        sine = phases.sin().to(q.dtype).unsqueeze(1)
+        q = q * cosine + _rotate_half(q) * sine
+        k = k * cosine + _rotate_half(k) * sine
+        cache.write(layer, slots, k, v)
+        output = F.scaled_dot_product_attention(
+            q.transpose(0, 1).unsqueeze(0),
+            k.transpose(0, 1).unsqueeze(0),
+            v.transpose(0, 1).unsqueeze(0),
+            is_causal=True, enable_gqa=True,
+        )
+        return self.o_proj(output.squeeze(0).transpose(0, 1).reshape(length, -1))
+
 
 class MLP(nn.Module):
     def __init__(self, config: Qwen3Config):
@@ -156,6 +178,12 @@ class DecoderLayer(nn.Module):
         )
         return x + self.mlp(self.post_attention_layernorm(x))
 
+    def prefill(self, x, index, positions, slots, cache):
+        x = x + self.self_attn.prefill(
+            self.input_layernorm(x), index, positions, slots, cache,
+        )
+        return x + self.mlp(self.post_attention_layernorm(x))
+
 
 class Backbone(nn.Module):
     def __init__(self, config: Qwen3Config):
@@ -168,6 +196,13 @@ class Backbone(nn.Module):
         x = self.embed_tokens(token_ids)
         for index, layer in enumerate(self.layers):
             x = layer(x, index, positions, write_slots, context_slots, context_lengths, cache, decode_attention)
+        return self.norm(x)
+
+    def prefill(self, token_ids, slots, cache):
+        x = self.embed_tokens(token_ids)
+        positions = torch.arange(len(token_ids), device=token_ids.device)
+        for index, layer in enumerate(self.layers):
+            x = layer.prefill(x, index, positions, slots, cache)
         return self.norm(x)
 
 
@@ -184,6 +219,9 @@ class Qwen3ForCausalLM(nn.Module):
         return self.lm_head(self.model(
             token_ids, positions, write_slots, context_slots, context_lengths, cache, decode_attention,
         ))
+
+    def prefill(self, token_ids, slots, cache):
+        return self.lm_head(self.model.prefill(token_ids, slots, cache)[-1])
 
 
 def load_qwen3(model_dir: str | Path, *, dtype: torch.dtype = torch.bfloat16) -> Qwen3ForCausalLM:

@@ -80,6 +80,30 @@ class SchedulerTests(unittest.TestCase):
         self.assertEqual(done[0].generated, [2])
         self.assertEqual(scheduler.blocks.free_count, 3)
 
+    def test_full_prefill_crosses_blocks_then_continues_decode(self):
+        scheduler = Scheduler(max_batch=1, max_context=8, block_size=2, num_blocks=5)
+        scheduler.submit(Request("a", (10, 11, 12), 3))
+        self.assertEqual(scheduler.plan().tasks[0].position, 0)
+        self.assertEqual(scheduler.full_prefill_slots("a"), (2, 3, 4))
+        self.assertEqual(scheduler.complete_full_prefill("a", 13), [])
+        step = scheduler.plan()
+        self.assertEqual(step.tasks[0].position, 3)
+        self.assertEqual(step.tasks[0].token_id, 13)
+        self.assertEqual(step.tasks[0].context_slots, (2, 3, 4, 5))
+        scheduler.complete(step, {"a": 14})
+        done = scheduler.complete(scheduler.plan(), {"a": 15})
+        self.assertEqual(done[0].generated, [13, 14, 15])
+        self.assertEqual(scheduler.blocks.free_count, 4)
+
+    def test_full_prefill_can_finish_on_first_token(self):
+        scheduler = Scheduler(max_batch=1, max_context=8, block_size=2, num_blocks=4)
+        scheduler.submit(Request("a", (1, 2, 3), 4, eos_token_id=9))
+        scheduler.plan()
+        done = scheduler.complete_full_prefill("a", 9)
+        self.assertEqual(done[0].generated, [9])
+        self.assertFalse(scheduler.has_work)
+        self.assertEqual(scheduler.blocks.free_count, 3)
+
 
 if __name__ == "__main__":
     unittest.main()

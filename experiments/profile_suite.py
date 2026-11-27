@@ -18,6 +18,7 @@ def main() -> None:
     parser.add_argument("--tokens", type=int, default=16)
     parser.add_argument("--workload", choices=("short", "long"), default="short")
     parser.add_argument("--graph-prefill", action="store_true")
+    parser.add_argument("--full-prefill", action="store_true")
     parser.add_argument("--timeout", type=int, default=180)
     args = parser.parse_args()
     if args.tokens < 2 or (args.workload == "long" and args.tokens > 14):
@@ -27,6 +28,7 @@ def main() -> None:
     archive = output / "archive"
     summary = {"model": str(Path(args.model).resolve()), "attention": args.attention,
                "graph_prefill": args.graph_prefill,
+               "full_prefill": args.full_prefill,
                "workload": args.workload,
                "tokens": args.tokens, "phases": {}}
     expected = None
@@ -39,6 +41,8 @@ def main() -> None:
                    "--workload", args.workload]
         if args.graph_prefill:
             command.append("--graph-prefill")
+        if args.full_prefill:
+            command.append("--full-prefill")
         if mode in ("save", "load"):
             command += ["--archive", str(archive)]
         started = time.perf_counter()
