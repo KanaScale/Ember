@@ -1,0 +1,3 @@
+/home/kanascale/Ember/ember/persistence.py:45: UserWarning: Attempting to run cuBLAS, but there was no current CUDA context! Attempting to set the primary context... (Triggered internally at /pytorch/aten/src/ATen/cuda/CublasHandlePool.cpp:335.)
+  torch._C._cuda_getCurrentBlasHandle()
+[foundry] Saved graph_manifest.json: 1 topology groups (1 templates, 2 on-demand, 2 stripped)

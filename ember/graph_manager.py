@@ -28,32 +28,48 @@ class GraphEntry:
     write_slots: torch.Tensor
     context_slots: torch.Tensor
     context_lengths: torch.Tensor
+    page_indptr: torch.Tensor | None = None
+    page_indices: torch.Tensor | None = None
+    last_page_len: torch.Tensor | None = None
+    float_workspace: torch.Tensor | None = None
+    decode_attention: object | None = None
     graph: object | None = None
     output: torch.Tensor | None = None
 
     def pointers(self) -> dict[str, int]:
-        return {
+        pointers = {
             name: getattr(self, name).data_ptr()
             for name in ("token_ids", "positions", "write_slots", "context_slots", "context_lengths")
         }
+        for name in ("page_indptr", "page_indices", "last_page_len", "float_workspace"):
+            tensor = getattr(self, name)
+            if tensor is not None:
+                pointers[name] = tensor.data_ptr()
+        if self.decode_attention is not None:
+            pointers["int_workspace"] = self.decode_attention._int_workspace_buffer.data_ptr()
+        return pointers
 
 
 class GraphManager:
     def __init__(
         self, model: object, cache: PagedKVStore, *, max_batch: int,
         max_context: int, mode: Mode, archive: str | Path | None = None,
+        attention_backend: str = "torch",
     ):
         if mode not in ("eager", "native", "save", "load"):
             raise ValueError(f"unknown graph mode: {mode}")
         if mode in ("save", "load") and archive is None:
             raise ValueError("Foundry SAVE/LOAD requires an archive directory")
+        if attention_backend not in ("torch", "flashinfer"):
+            raise ValueError(f"unknown attention backend: {attention_backend}")
         self.model, self.cache, self.mode = model, cache, mode
+        self.attention_backend = attention_backend
         self.max_context = max_context
         self.archive = Path(archive) if archive is not None else None
         self.entries: dict[int, GraphEntry] = {}
         self.graph_replay_buckets: dict[int, int] = {}
         self.eager_batch_sizes: dict[int, int] = {}
-        if mode == "eager":
+        if mode == "eager" and attention_backend == "torch":
             return
         self.capture_stream = torch.cuda.Stream()
         batch = 1
@@ -62,8 +78,8 @@ class GraphManager:
             batch *= 2
         self.entries[batch] = self._allocate(batch)
 
-    def _allocate(self, batch: int) -> GraphEntry:
-        return GraphEntry(
+    def _allocate(self, batch: int, *, decode_bucket: bool = True) -> GraphEntry:
+        entry = GraphEntry(
             batch=batch,
             token_ids=torch.zeros(batch, device="cuda", dtype=torch.long),
             positions=torch.zeros(batch, device="cuda", dtype=torch.long),
@@ -71,11 +87,47 @@ class GraphManager:
             context_slots=torch.zeros((batch, self.max_context), device="cuda", dtype=torch.long),
             context_lengths=torch.ones(batch, device="cuda", dtype=torch.long),
         )
+        if self.attention_backend == "flashinfer" and decode_bucket:
+            from flashinfer.decode import BatchDecodeWithPagedKVCacheWrapper
 
-    def _forward(self, entry: GraphEntry) -> torch.Tensor:
+            max_pages = batch * ((self.max_context + self.cache.geometry.block_size - 1)
+                                 // self.cache.geometry.block_size)
+            entry.page_indptr = torch.zeros(batch + 1, device="cuda", dtype=torch.int32)
+            entry.page_indices = torch.zeros(max_pages, device="cuda", dtype=torch.int32)
+            entry.last_page_len = torch.ones(batch, device="cuda", dtype=torch.int32)
+            entry.float_workspace = torch.zeros(128 * 1024 * 1024, device="cuda", dtype=torch.uint8)
+            entry.decode_attention = BatchDecodeWithPagedKVCacheWrapper(
+                entry.float_workspace, kv_layout="NHD", use_cuda_graph=True,
+                paged_kv_indptr_buffer=entry.page_indptr,
+                paged_kv_indices_buffer=entry.page_indices,
+                paged_kv_last_page_len_buffer=entry.last_page_len,
+            )
+            self._plan_attention(entry, [0] + list(range(1, batch + 1)), [0] * batch, [1] * batch)
+        return entry
+
+    def _plan_attention(self, entry: GraphEntry, indptr: list[int], indices: list[int], lengths: list[int]) -> None:
+        assert entry.decode_attention is not None
+        geometry = self.cache.geometry
+        config = self.model.config
+        entry.decode_attention.plan(
+            torch.tensor(indptr, dtype=torch.int32),
+            torch.tensor(indices, dtype=torch.int32),
+            torch.tensor(lengths, dtype=torch.int32),
+            num_qo_heads=config.num_attention_heads,
+            num_kv_heads=geometry.kv_heads,
+            head_dim=geometry.head_dim,
+            page_size=geometry.block_size,
+            q_data_type=self.cache.key.dtype,
+            kv_data_type=self.cache.key.dtype,
+            disable_split_kv=True,
+            non_blocking=False,
+        )
+
+    def _forward(self, entry: GraphEntry, *, use_flashinfer: bool = True) -> torch.Tensor:
         return self.model(
             entry.token_ids, entry.positions, entry.write_slots,
             entry.context_slots, entry.context_lengths, self.cache,
+            entry.decode_attention if use_flashinfer else None,
         )
 
     def _resource_pointers(self) -> dict[str, int]:
@@ -200,15 +252,29 @@ class GraphManager:
             (entry.context_slots, contexts),
         ):
             tensor.copy_(torch.tensor(values, device="cuda", dtype=torch.long))
+        if entry.decode_attention is not None:
+            indptr = [0]
+            indices = []
+            last_page_len = []
+            block_size = self.cache.geometry.block_size
+            for task in plan.tasks:
+                indices.extend(slot // block_size for slot in task.context_slots[::block_size])
+                indptr.append(len(indices))
+                last_page_len.append((task.context_length - 1) % block_size + 1)
+            for _ in range(size - len(plan.tasks)):
+                indices.append(0)
+                indptr.append(len(indices))
+                last_page_len.append(1)
+            self._plan_attention(entry, indptr, indices, last_page_len)
 
     def execute(self, plan: StepPlan, *, use_graph: bool) -> dict[str, int]:
         if not plan.tasks:
             return {}
-        if use_graph and self.mode != "eager":
+        if use_graph and (self.mode != "eager" or self.attention_backend == "flashinfer"):
             size = min(size for size in self.entries if size >= len(plan.tasks))
             entry = self.entries[size]
         else:
-            entry = self._allocate(len(plan.tasks))
+            entry = self._allocate(len(plan.tasks), decode_bucket=False)
         self._fill(entry, plan)
         with torch.inference_mode():
             if use_graph and entry.graph is not None:
@@ -216,7 +282,7 @@ class GraphManager:
                 self.graph_replay_buckets[entry.batch] = self.graph_replay_buckets.get(entry.batch, 0) + 1
                 output = entry.output
             else:
-                output = self._forward(entry)
+                output = self._forward(entry, use_flashinfer=use_graph)
                 batch_size = len(plan.tasks)
                 self.eager_batch_sizes[batch_size] = self.eager_batch_sizes.get(batch_size, 0) + 1
             assert output is not None

@@ -71,6 +71,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--block-size", type=int, default=16)
     parser.add_argument("--num-blocks", type=int, default=128)
     parser.add_argument("--dtype", choices=("bfloat16", "float16"), default="bfloat16")
+    parser.add_argument("--attention", choices=("torch", "flashinfer"), default="torch")
     parser.add_argument("--base-addr", type=lambda value: int(value, 0), default=0x400000000000)
     parser.add_argument("--region-size", default="16GB")
     parser.add_argument("--host", default="127.0.0.1")
@@ -87,7 +88,7 @@ def main(argv: list[str] | None = None) -> None:
     engine = Engine(
         args.model, mode=args.mode, archive=args.archive, max_batch=args.max_batch,
         max_context=args.max_context, block_size=args.block_size,
-        num_blocks=args.num_blocks, dtype=args.dtype,
+        num_blocks=args.num_blocks, dtype=args.dtype, attention_backend=args.attention,
     )
     if args.prompt is not None:
         try:

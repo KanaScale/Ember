@@ -101,7 +101,7 @@ class Attention(nn.Module):
     def forward(
         self, x: torch.Tensor, layer: int, positions: torch.Tensor,
         write_slots: torch.Tensor, context_slots: torch.Tensor,
-        context_lengths: torch.Tensor, cache: PagedKVStore,
+        context_lengths: torch.Tensor, cache: PagedKVStore, decode_attention=None,
     ) -> torch.Tensor:
         batch = x.shape[0]
         q = self.q_norm(self.q_proj(x).view(batch, self.num_heads, self.head_dim))
@@ -114,6 +114,9 @@ class Attention(nn.Module):
         q = q * cosine + _rotate_half(q) * sine
         k = k * cosine + _rotate_half(k) * sine
         cache.write(layer, write_slots, k, v)
+        if decode_attention is not None:
+            output = decode_attention.run(q, cache.paged(layer))
+            return self.o_proj(output.reshape(batch, -1))
         keys, values = cache.read(layer, context_slots)
         repeat = self.num_heads // self.num_kv_heads
         keys = keys.repeat_interleave(repeat, dim=2).permute(0, 2, 1, 3)
@@ -146,10 +149,10 @@ class DecoderLayer(nn.Module):
         self.input_layernorm = RMSNorm(config.hidden_size, config.rms_norm_eps)
         self.post_attention_layernorm = RMSNorm(config.hidden_size, config.rms_norm_eps)
 
-    def forward(self, x, index, positions, write_slots, context_slots, context_lengths, cache):
+    def forward(self, x, index, positions, write_slots, context_slots, context_lengths, cache, decode_attention=None):
         x = x + self.self_attn(
             self.input_layernorm(x), index, positions, write_slots,
-            context_slots, context_lengths, cache,
+            context_slots, context_lengths, cache, decode_attention,
         )
         return x + self.mlp(self.post_attention_layernorm(x))
 
@@ -161,10 +164,10 @@ class Backbone(nn.Module):
         self.layers = nn.ModuleList(DecoderLayer(config) for _ in range(config.num_hidden_layers))
         self.norm = RMSNorm(config.hidden_size, config.rms_norm_eps)
 
-    def forward(self, token_ids, positions, write_slots, context_slots, context_lengths, cache):
+    def forward(self, token_ids, positions, write_slots, context_slots, context_lengths, cache, decode_attention=None):
         x = self.embed_tokens(token_ids)
         for index, layer in enumerate(self.layers):
-            x = layer(x, index, positions, write_slots, context_slots, context_lengths, cache)
+            x = layer(x, index, positions, write_slots, context_slots, context_lengths, cache, decode_attention)
         return self.norm(x)
 
 
@@ -177,9 +180,9 @@ class Qwen3ForCausalLM(nn.Module):
         if config.tie_word_embeddings:
             self.lm_head.weight = self.model.embed_tokens.weight
 
-    def forward(self, token_ids, positions, write_slots, context_slots, context_lengths, cache):
+    def forward(self, token_ids, positions, write_slots, context_slots, context_lengths, cache, decode_attention=None):
         return self.lm_head(self.model(
-            token_ids, positions, write_slots, context_slots, context_lengths, cache,
+            token_ids, positions, write_slots, context_slots, context_lengths, cache, decode_attention,
         ))
 
 

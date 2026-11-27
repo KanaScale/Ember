@@ -9,10 +9,10 @@
 | Qwen3 Dense 推理 | 单 GPU 模型加载、贪心生成、逐 token prefill/decode；1.7B BF16 的短输入与 Hugging Face token 一致 | 更多输入长度、EOS 与模型规格；高效 prefill |
 | 调度与 KV cache | 基础连续批处理调度、分页 KV block 分配与回收；6 项 CPU 测试与 [h20 多请求实验](../experiments/2026-11-27-h20-batch.md)通过 | batch 3 padding、长上下文与更高并发下的资源压力 |
 | Graph 与持久化 | 原生 CUDA Graph；Foundry SAVE → 进程退出 → LOAD → HTTP Serving 已在 batch 1/2/4 验证 | 更多模型/配置的布局稳定性与失败恢复 |
-| Attention | PyTorch 固定长度实现 | 路线图要求的 FlashInfer；workspace、plan 和调优状态的显式生命周期 |
+| Attention | PyTorch prefill 与参考路径；FlashInfer 0.6.13 paged KV decode 已在 h20 短请求的 eager/native/SAVE/LOAD 验证，详见[记录](../experiments/2026-11-27-h20-flashinfer.md) | 跨页和 batch 3 复验；FlashInfer prefill；plan/metadata 更新成本及更多配置 |
 | 性能 | 已记录一次子进程总耗时与约 2.13 GB 的 fatbin archive | 分阶段冷启动、TTFT、TPOT、吞吐、显存与 archive 成本的公平对照 |
 
-目前是 **V0/V1 的功能纵向切片**，不是路线图首个综合 Milestone 的完成版。首次 h20 实验的修正与记录已在 GitHub `main` 的 `5d9626c`；多请求实验的实现和记录以本次代码更新为基线，后续实验继续记录确切版本。
+目前是 **V0/V1 的功能纵向切片**。首次 h20 实验的修正与记录已在 GitHub `main` 的 `5d9626c`，多请求实现与记录在 `f79dfb7`；FlashInfer 阶段的确切版本见对应实验记录。
 
 ## 接下来按顺序做
 

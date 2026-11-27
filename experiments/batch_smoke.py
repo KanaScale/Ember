@@ -14,6 +14,12 @@ GROUPS = [
     ["Hello"],
     [BASE_PROMPT, "Mount Everest is located in"],
 ]
+LONG_PROMPT = (
+    "Continue this ordered list of colors with one more item: red, orange, yellow, "
+    "green, blue, indigo, violet, black, white, gray, brown, pink, purple, "
+    "gold, silver, cyan, magenta, teal, beige."
+)
+BOUNDARY_GROUPS = [[LONG_PROMPT] * 3, [LONG_PROMPT, "Hello"]]
 
 
 def main() -> None:
@@ -21,6 +27,8 @@ def main() -> None:
     parser.add_argument("--model", required=True)
     parser.add_argument("--mode", choices=("eager", "native", "save", "load"), required=True)
     parser.add_argument("--archive")
+    parser.add_argument("--attention", choices=("torch", "flashinfer"), default="torch")
+    parser.add_argument("--boundary", action="store_true")
     parser.add_argument("--base-addr", type=lambda value: int(value, 0), default=0x400000000000)
     parser.add_argument("--region-size", default="16GB")
     args = parser.parse_args()
@@ -32,11 +40,16 @@ def main() -> None:
 
     engine = Engine(
         args.model, mode=args.mode, archive=args.archive,
-        max_batch=4, max_context=32, block_size=16, num_blocks=16,
+        max_batch=4, max_context=64 if args.boundary else 32,
+        block_size=16, num_blocks=32 if args.boundary else 16,
+        attention_backend=args.attention,
     )
     try:
+        groups = BOUNDARY_GROUPS if args.boundary else GROUPS
+        if args.boundary and len(engine.tokenizer.encode(LONG_PROMPT, add_special_tokens=True)) <= 16:
+            raise AssertionError("boundary prompt does not cross a KV page")
         results = []
-        for prompts in GROUPS:
+        for prompts in groups:
             futures = engine.submit_many(prompts, max_new_tokens=4)
             results.append([future.result(timeout=120)["token_ids"] for future in futures])
         stats = engine.execution_stats()
@@ -45,8 +58,9 @@ def main() -> None:
         engine.close()
     print(json.dumps({
         "mode": args.mode,
+        "attention": args.attention,
         "groups": [{"prompts": prompts, "token_ids": tokens}
-                   for prompts, tokens in zip(GROUPS, results)],
+                   for prompts, tokens in zip(groups, results)],
         "stats": stats,
         "free_blocks": free_blocks,
     }, ensure_ascii=False))

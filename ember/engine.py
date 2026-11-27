@@ -23,7 +23,7 @@ class Engine:
     def __init__(
         self, model_dir: str | Path, *, mode: Mode = "eager", archive: str | Path | None = None,
         max_batch: int = 4, max_context: int = 256, block_size: int = 16,
-        num_blocks: int = 128, dtype: str = "bfloat16",
+        num_blocks: int = 128, dtype: str = "bfloat16", attention_backend: str = "torch",
     ):
         if not torch.cuda.is_available():
             raise RuntimeError("Ember requires one CUDA GPU")
@@ -49,7 +49,7 @@ class Engine:
         )
         self.graphs = GraphManager(
             self.model, self.cache, max_batch=max_batch, max_context=max_context,
-            mode=mode, archive=archive,
+            mode=mode, archive=archive, attention_backend=attention_backend,
         )
         compatibility = {
             "model_dir": str(self.model_dir),
@@ -63,7 +63,11 @@ class Engine:
             "cuda": torch.version.cuda,
             "device": torch.cuda.get_device_name(0),
             "capability": torch.cuda.get_device_capability(0),
+            "attention_backend": attention_backend,
         }
+        if attention_backend == "flashinfer":
+            import importlib.metadata
+            compatibility["flashinfer"] = importlib.metadata.version("flashinfer-python")
         # JSON round-trip normalizes tuples for comparison with archive metadata.
         compatibility = json.loads(json.dumps(compatibility))
         self.graphs.materialize(compatibility)

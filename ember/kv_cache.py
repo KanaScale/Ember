@@ -85,3 +85,8 @@ class PagedKVStore:
             self.key[layer].index_select(0, flat).reshape(shape),
             self.value[layer].index_select(0, flat).reshape(shape),
         )
+
+    def paged(self, layer: int) -> tuple[object, object]:
+        shape = (self.geometry.blocks, self.geometry.block_size,
+                 self.geometry.kv_heads, self.geometry.head_dim)
+        return self.key[layer].view(shape), self.value[layer].view(shape)

@@ -9,7 +9,7 @@ import sys
 import time
 from pathlib import Path
 
-from .batch_smoke import GROUPS
+from .batch_smoke import BOUNDARY_GROUPS, GROUPS
 
 
 def _run(name: str, command: list[str], output: Path, timeout: int) -> dict:
@@ -48,11 +48,16 @@ def main() -> None:
     parser.add_argument("--model", required=True)
     parser.add_argument("--output", required=True)
     parser.add_argument("--timeout", type=int, default=600)
+    parser.add_argument("--attention", choices=("torch", "flashinfer"), default="torch")
+    parser.add_argument("--boundary", action="store_true")
     args = parser.parse_args()
     output = Path(args.output).resolve()
     output.mkdir(parents=True, exist_ok=False)
     archive = output / "archive"
-    summary: dict = {"model": str(Path(args.model).resolve()), "phases": {}, "references": {}}
+    groups = BOUNDARY_GROUPS if args.boundary else GROUPS
+    summary: dict = {"model": str(Path(args.model).resolve()), "attention": args.attention,
+                     "boundary": args.boundary,
+                     "phases": {}, "references": {}}
 
     def phase(name: str, command: list[str]) -> dict:
         record = _run(name, command, output, args.timeout)
@@ -60,7 +65,7 @@ def main() -> None:
         (output / "summary.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False))
         return record
 
-    unique_prompts = list(dict.fromkeys(prompt for group in GROUPS for prompt in group))
+    unique_prompts = list(dict.fromkeys(prompt for group in groups for prompt in group))
     for index, prompt in enumerate(unique_prompts):
         record = phase(f"hf_{index}", [
             sys.executable, "-m", "experiments.hf_reference", "--model", args.model,
@@ -73,7 +78,9 @@ def main() -> None:
             summary["phases"][mode] = {"status": "skipped", "reason": "SAVE archive incomplete"}
             continue
         command = [sys.executable, "-m", "experiments.batch_smoke", "--model", args.model,
-                   "--mode", mode]
+                   "--mode", mode, "--attention", args.attention]
+        if args.boundary:
+            command.append("--boundary")
         if mode in ("save", "load"):
             command.extend(["--archive", str(archive)])
         record = phase(mode, command)
@@ -88,11 +95,15 @@ def main() -> None:
         stats = payload["stats"]
         seen_batches = {int(size) for size, count in stats["planned_batch_sizes"].items() if count}
         seen_graphs = {int(size) for size, count in stats["graph_replay_buckets"].items() if count}
+        expected_batches = {2, 3} if args.boundary else {1, 2, 4}
+        # The mixed-length group has no all-decode batch-2 step: its two
+        # requests reach decode at different times, so only buckets 4 and 1 replay.
+        expected_graphs = {1, 4} if args.boundary else {1, 2, 4}
         record["checks"] = {
             "matches_hf": correct,
-            "planned_batches_1_2_4": {1, 2, 4} <= seen_batches,
-            "replayed_buckets_1_2_4": mode == "eager" or {1, 2, 4} <= seen_graphs,
-            "all_blocks_released": payload["free_blocks"] == 15,
+            "planned_batches": expected_batches <= seen_batches,
+            "replayed_buckets": mode == "eager" or expected_graphs <= seen_graphs,
+            "all_blocks_released": payload["free_blocks"] == (31 if args.boundary else 15),
         }
         (output / "summary.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False))
     summary["all_passed"] = all(
