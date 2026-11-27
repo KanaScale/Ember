@@ -1,0 +1,6 @@
+[HOOK] Initialized CUDA runtime primary context on device 0: ctx=(nil)
+[foundry] Using graph_manifest.json (1 topology groups)
+[foundry] Phase 1: 1 graphs parsed in 1.4 ms (parse: 1.2, shell: 0.0), 1 topologies, 1 threads, 1 binary + 0 json
+[foundry BUILD] Template 0 (graph_0_decode_1.json): building...
+[foundry BUILD] Template 0 (graph_0_decode_1.json): 2280 nodes, done in 129.4 ms
+[foundry] Phase 2: 1 templates + 0 on-demand = 1 graphs built in 134.8 ms

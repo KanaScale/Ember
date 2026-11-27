@@ -2,7 +2,7 @@
 
 Ember 是面向 CUDA Graph 跨进程持久化的单 GPU 推理原型。当前代码实现了 Qwen3 Dense 的最小推理路径：本地 safetensors 加载、逐 token prefill、贪心 decode、分页 KV cache、基础 continuous batching，以及固定 batch 的 Decode Graph 管理。Graph 后端有 eager、原生 CUDA Graph、Foundry SAVE 和 Foundry LOAD 四种模式。
 
-设计依据见 [Co-design 路线图](docs/strategy/ember-co-design-roadmap.md)。这是 **V0/V1 的第一条纵向路径**，还没有完成路线图的首个综合里程碑。尤其是 FlashInfer attention、GPU 上的生成正确性、跨进程 Graph 恢复与性能都尚未在本仓库验证。
+设计依据见 [Co-design 路线图](docs/strategy/ember-co-design-roadmap.md)。这是 **V0/V1 的第一条纵向路径**，还没有完成路线图的首个综合里程碑。Qwen3-1.7B 的单卡生成、跨进程 Graph 恢复与 HTTP Serving 已在 [h20 首次实验](docs/experiments/2026-11-27-h20-smoke.md)中通过；FlashInfer attention 和性能尚未验证。
 
 ## 运行条件
 
@@ -67,7 +67,7 @@ Graph 直接引用的权重、KV cache、静态输入以及 Graph 输出都由�
 
 - Attention 目前由 PyTorch 实现，使用固定最大上下文长度；**FlashInfer 尚未接入**，不适合性能比较。Prefill 逐 token 执行，吞吐会很低。
 - 仅支持 Qwen3 Dense、未缩放 RoPE、单 GPU、贪心采样；没有 TP/EP、MoE、prefix cache 或 speculative decoding。
-- 当前环境缺少 PyTorch、Foundry 和 CUDA，尚不能证明模型输出与 Hugging Face 一致，也不能证明 Foundry SAVE → 新进程 LOAD 成功。GPU 验收应先比较 eager 与 Hugging Face 的短 prompt token 输出，再执行上面的 SAVE/LOAD 两条命令，检查 LOAD 服务在 `max_new_tokens >= 2` 时能 replay 并生成相同 token。
+- h20 上 Qwen3-1.7B BF16 的 eager、native、Foundry SAVE/LOAD 和 LOAD 后 HTTP 生成已与 Hugging Face 短 prompt 的贪心 token 对齐；详见[实验记录](docs/experiments/2026-11-27-h20-smoke.md)。本地机器仍缺少 PyTorch/Foundry/CUDA，不能运行 GPU 验收。
 - `python3 -m unittest discover -s tests -v` 检查不依赖 GPU 的分页分配与调度行为。
 
-下一步是 GPU 正确性与跨进程恢复验收；确认后接入 FlashInfer，记录其 workspace、plan 与调优状态在 SAVE/LOAD 两条路径中的生命周期和兼容性。
+下一步是接入 FlashInfer，并验证其 workspace、plan 与调优状态在 SAVE/LOAD 两条路径中的生命周期和兼容性；随后扩展 batch、上下文和性能实验。

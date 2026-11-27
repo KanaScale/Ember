@@ -211,12 +211,15 @@ def load_qwen3(model_dir: str | Path, *, dtype: torch.dtype = torch.bfloat16) ->
     with torch.no_grad():
         for path in files:
             with safe_open(path, framework="pt", device="cpu") as shard:
-                for name in shard.keys():
-                    if config.tie_word_embeddings and name == "lm_head.weight":
-                        name = "model.embed_tokens.weight"
+                for source_name in shard.keys():
+                    name = (
+                        "model.embed_tokens.weight"
+                        if config.tie_word_embeddings and source_name == "lm_head.weight"
+                        else source_name
+                    )
                     if name not in parameters:
-                        raise ValueError(f"unexpected checkpoint tensor: {name}")
-                    tensor = shard.get_tensor(name)
+                        raise ValueError(f"unexpected checkpoint tensor: {source_name}")
+                    tensor = shard.get_tensor(source_name)
                     if tuple(tensor.shape) != tuple(parameters[name].shape):
                         raise ValueError(f"shape mismatch for {name}")
                     parameters[name].copy_(tensor)

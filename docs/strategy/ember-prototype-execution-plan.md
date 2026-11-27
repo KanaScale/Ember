@@ -1,0 +1,47 @@
+# Ember 原型近期执行计划
+
+> 2026-11-27 更新。依据 [Co-design 路线图](ember-co-design-roadmap.md)与 [h20 首次实验](../experiments/2026-11-27-h20-smoke.md)。本计划是可调整的实施顺序，不预设最终研究贡献。
+
+## 当前状态
+
+| 能力 | 已有实现与证据 | 仍需验证或实现 |
+| --- | --- | --- |
+| Qwen3 Dense 推理 | 单 GPU 模型加载、贪心生成、逐 token prefill/decode；1.7B BF16 的短输入与 Hugging Face token 一致 | 更多输入长度、EOS 与模型规格；高效 prefill |
+| 调度与 KV cache | 基础连续批处理调度、分页 KV block 分配与回收；6 项 CPU 测试通过 | 多并发请求、batch 2/4、长上下文的 GPU 正确性与资源压力 |
+| Graph 与持久化 | 原生 CUDA Graph；Foundry SAVE → 进程退出 → LOAD → HTTP Serving 已在 batch 1 验证 | batch 2/4 的 capture/restore、资源布局稳定性与失败恢复 |
+| Attention | PyTorch 固定长度实现 | 路线图要求的 FlashInfer；workspace、plan 和调优状态的显式生命周期 |
+| 性能 | 已记录一次子进程总耗时与约 2.13 GB 的 fatbin archive | 分阶段冷启动、TTFT、TPOT、吞吐、显存与 archive 成本的公平对照 |
+
+目前是 **V0/V1 的功能纵向切片**，不是路线图首个综合 Milestone 的完成版。GitHub `main` 仍停在 `1fffbfb`；本地和 h20 另有已验证但未推送的 checkpoint 加载与 Foundry 启动修正。后续实验应以这些修正为基线，并记录确切代码版本。
+
+## 接下来按顺序做
+
+### 1. 固化正确性基线
+
+- 将已验证修正和实验记录纳入可复现的代码版本；为 tied embedding、Foundry 初始化顺序、旧版 API 返回值补回归检查。
+- 在 h20 上增加多 prompt、EOS、batch 1/2/4 和不同 context 的 GPU 对照；检查同时到达的 HTTP 请求是否真正合批，以及 block 回收后的重复请求。
+- 每项都对照 Hugging Face token，SAVE 与 LOAD 必须使用相同配置；记录失败时的 archive、日志和显存状态。
+
+**通过条件：** 已测试配置下 eager、原生 Graph、Foundry SAVE/LOAD 的输出一致；新进程 LOAD 不调用 capture；多请求执行后无悬挂请求或 KV block 泄漏。未通过时先定位最小复现，再扩展功能。
+
+### 2. 接入 FlashInfer，完成首个综合 Milestone
+
+- 先核对 h20 的 FlashInfer、PyTorch、Foundry 版本及其 attention 接口，固定实验环境。
+- 以 decode 为切入点，将 attention backend 与模型计算分离。显式准备 FlashInfer 所需的 plan、workspace 和 metadata，分别规定 SAVE 与 LOAD 的创建和恢复时机；再处理 prefill。
+- 保留 PyTorch attention 作为正确性参考，在相同输入下比较 eager、原生 Graph、Foundry SAVE/LOAD。
+
+**通过条件：** 单卡 Qwen3 使用 FlashInfer 完成 SAVE → 进程退出 → LOAD → Serving，输出与参考一致；资源创建顺序和 Graph 依赖在代码及 archive 记录中可追踪。若 FlashInfer 在 capture/restore 中失败，先区分 CUDA Graph 本身约束与跨进程持久化新增约束。
+
+### 3. 改善执行路径并建立性能基线
+
+- 将逐 token prefill 改为可批量执行的 prefill；根据测得的瓶颈改进调度策略，避免把当前全量预留 KV 和 FIFO 等待误当成最终设计。
+- 用同一模型、attention backend、请求集合与 batch 配置比较 Ember eager、原生 Graph、Foundry SAVE/LOAD。分别测量启动至 ready、首 token、稳态 TPOT、吞吐、峰值显存与 archive 大小；重复运行并保存原始数据。
+- 对约 2.13 GB 的 archive 做组成分析，确认二进制打包、图节点和输入规格各自的成本。
+
+**通过条件：** 可以将性能差异归因到具体阶段或资源，而不是只比较单条请求的总进程耗时。若 LOAD 的总成本高于基线，先定位 I/O、二进制加载或 Graph 恢复时间，再决定优化方向。
+
+### 4. 由实测问题决定 Co-design 与分布式扩展
+
+若 FlashInfer 的 workspace、plan、JIT 或 autotune 状态确实妨碍持久化，先实现最小的资源生命周期契约，并验证它对不止一个算子或配置有效。若没有此类问题，不把一般的算子接入工作包装成新的 Co-design 机制。
+
+单卡 V0/V1 的正确性和基线稳定后，再进入路线图 V2：TP=2、通信资源重建、Graph 恢复与 AllReduce 性能。每次 GPU 实验先预约，完成即释放。

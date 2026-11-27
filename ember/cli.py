@@ -35,15 +35,16 @@ def _prepare_foundry(mode: str, archive: str | None, base_addr: int, region_size
     if mode not in ("save", "load"):
         return
     import foundry
+    import torch
 
     if mode == "load":
         assert archive is not None
         foundry.ops.set_skip_fatbin_processing(True)
         foundry.ops.load_cuda_modules_and_libraries(archive)
-    if not foundry.ops.set_allocation_region(base_addr, foundry.parse_size(region_size)):
+    torch.cuda.init()
+    # Older Foundry bindings return None on success; newer ones return bool.
+    if foundry.ops.set_allocation_region(base_addr, foundry.parse_size(region_size)) is False:
         raise RuntimeError("Foundry could not reserve the requested GPU address region")
-    import torch
-
     torch._C._cuda_getCurrentBlasHandle()
 
 
@@ -105,7 +106,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--block-size", type=int, default=16)
     parser.add_argument("--num-blocks", type=int, default=128)
     parser.add_argument("--dtype", choices=("bfloat16", "float16"), default="bfloat16")
-    parser.add_argument("--base-addr", type=lambda value: int(value, 0), default=0x3F0000000000)
+    parser.add_argument("--base-addr", type=lambda value: int(value, 0), default=0x400000000000)
     parser.add_argument("--region-size", default="16GB")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8000)

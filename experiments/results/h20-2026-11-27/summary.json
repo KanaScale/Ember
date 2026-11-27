@@ -1,0 +1,166 @@
+{
+  "model": "/home/kanascale/.cache/huggingface/hub/models--Qwen--Qwen3-1.7B/snapshots/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+  "prompt": "The capital of France is",
+  "max_new_tokens": 4,
+  "cuda_visible_devices": "4",
+  "phases": {
+    "hf": {
+      "command": [
+        "/home/kanascale/envs/foundry-vllm/bin/python",
+        "-m",
+        "experiments.hf_reference",
+        "--model",
+        "/home/kanascale/.cache/huggingface/hub/models--Qwen--Qwen3-1.7B/snapshots/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+        "--prompt",
+        "The capital of France is",
+        "--max-new-tokens",
+        "4"
+      ],
+      "status": "ok",
+      "returncode": 0,
+      "token_ids": [
+        12095,
+        13,
+        576,
+        6722
+      ],
+      "text": " Paris. The capital",
+      "elapsed_seconds": 6.42
+    },
+    "eager": {
+      "command": [
+        "/home/kanascale/envs/foundry-vllm/bin/python",
+        "-m",
+        "ember.cli",
+        "--model",
+        "/home/kanascale/.cache/huggingface/hub/models--Qwen--Qwen3-1.7B/snapshots/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+        "--prompt",
+        "The capital of France is",
+        "--max-new-tokens",
+        "4",
+        "--max-batch",
+        "1",
+        "--max-context",
+        "32",
+        "--num-blocks",
+        "16",
+        "--mode",
+        "eager"
+      ],
+      "status": "ok",
+      "returncode": 0,
+      "token_ids": [
+        12095,
+        13,
+        576,
+        6722
+      ],
+      "text": " Paris. The capital",
+      "elapsed_seconds": 6.151
+    },
+    "native": {
+      "command": [
+        "/home/kanascale/envs/foundry-vllm/bin/python",
+        "-m",
+        "ember.cli",
+        "--model",
+        "/home/kanascale/.cache/huggingface/hub/models--Qwen--Qwen3-1.7B/snapshots/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+        "--prompt",
+        "The capital of France is",
+        "--max-new-tokens",
+        "4",
+        "--max-batch",
+        "1",
+        "--max-context",
+        "32",
+        "--num-blocks",
+        "16",
+        "--mode",
+        "native"
+      ],
+      "status": "ok",
+      "returncode": 0,
+      "token_ids": [
+        12095,
+        13,
+        576,
+        6722
+      ],
+      "text": " Paris. The capital",
+      "elapsed_seconds": 6.082
+    },
+    "save": {
+      "command": [
+        "/home/kanascale/envs/foundry-vllm/bin/python",
+        "-m",
+        "ember.cli",
+        "--model",
+        "/home/kanascale/.cache/huggingface/hub/models--Qwen--Qwen3-1.7B/snapshots/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+        "--prompt",
+        "The capital of France is",
+        "--max-new-tokens",
+        "4",
+        "--max-batch",
+        "1",
+        "--max-context",
+        "32",
+        "--num-blocks",
+        "16",
+        "--mode",
+        "save",
+        "--archive",
+        "/home/kanascale/Ember/experiments/runs/immediate-20261127-0028/archive"
+      ],
+      "status": "ok",
+      "returncode": 0,
+      "token_ids": [
+        12095,
+        13,
+        576,
+        6722
+      ],
+      "text": " Paris. The capital",
+      "elapsed_seconds": 18.451
+    },
+    "load": {
+      "command": [
+        "/home/kanascale/envs/foundry-vllm/bin/python",
+        "-m",
+        "ember.cli",
+        "--model",
+        "/home/kanascale/.cache/huggingface/hub/models--Qwen--Qwen3-1.7B/snapshots/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+        "--prompt",
+        "The capital of France is",
+        "--max-new-tokens",
+        "4",
+        "--max-batch",
+        "1",
+        "--max-context",
+        "32",
+        "--num-blocks",
+        "16",
+        "--mode",
+        "load",
+        "--archive",
+        "/home/kanascale/Ember/experiments/runs/immediate-20261127-0028/archive"
+      ],
+      "status": "ok",
+      "returncode": 0,
+      "token_ids": [
+        12095,
+        13,
+        576,
+        6722
+      ],
+      "text": " Paris. The capital",
+      "elapsed_seconds": 8.09
+    }
+  },
+  "matches_reference": {
+    "eager": true,
+    "native": true,
+    "save": true,
+    "load": true
+  },
+  "all_passed": true
+}
