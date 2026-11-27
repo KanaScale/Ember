@@ -35,3 +35,18 @@ HTTP 与 profile 使用 GPU claim `c_4c32b4b2ed5b4148a17e28e8288b5a3f`，北京�
 chunk 路径确实让短请求在长请求仍在 prefill 时继续 decode；本次短请求首 token 较早，但完整响应较慢。长请求的 TTFT 也显著增加。这里每条路径只有一个预热后的测量组，不能据此确定稳定的公平性收益。尚需在同卡多次交错运行、改变请求到达顺序与 chunk size，并同时观察 TTFT 分布和整体吞吐。
 
 首次无预热的[原始结果](../../experiments/results/h20-2026-11-27-mixed-prefill/)也保留，但包含首次执行开销，不用于上表比较。混合实验的 GPU claims `c_64b40bc1415e45e29d17a0c4351772a3` 与 `c_29510df3906d4b82b57dd8bbe45d4470` 均已于北京时间 16:57 前释放。
+
+### 交替顺序的重复测量
+
+为检查上述单次差异，随后在同一张 GPU 6 上运行三组独立进程配对实验，每个进程先预热，再测同一长短混合请求；执行顺序依次为 full→chunk、chunk→full、full→chunk。[16-token 原始摘要](../../experiments/results/h20-2026-11-27-mixed-prefill-paired3/summary.json)的六次运行全部通过。
+
+| 路径 | 长请求 TTFT 中位数 | 短请求 TTFT 中位数 | 短请求完成时间中位数 |
+| --- | ---: | ---: | ---: |
+| 整段 prefill | 18.5 ms | 36.6 ms | 169.0 ms |
+| 16-token chunk | 143.6 ms | 37.9 ms | 240.7 ms |
+
+三组配对差值（chunk 减整段）中，短请求 TTFT 分别增加 1.4、0.3、6.8 ms，完整响应增加 71.7、66.3、102.9 ms；长请求 TTFT 增加 125.0、117.6、145.8 ms。因而前一组单次实验中短请求 TTFT 降低 8.6 ms 的现象没有在此重复。chunk 与 decode 交错执行的次数在每次 chunk 测量中仍为 3，但当前 16-token 策略在这个同时到达的负载下没有显示延迟收益。GPU claim `c_163da0f572bb430daaae9c804e5b1322` 于北京时间 17:00 领取、17:04 释放。
+
+再用相同方法测 8-token chunk，[原始摘要](../../experiments/results/h20-2026-11-27-mixed-prefill-paired3-chunk8/summary.json)的六次运行同样全部通过。短请求 TTFT 的三组配对差值为 −0.3、−1.6、−0.7 ms，但完整响应分别增加 122.7、116.1、124.0 ms；长请求 TTFT 分别增加 231.7、230.4、232.3 ms。每次测量都有 6 个同轮 chunk + decode 步骤。GPU claim `c_0ec3898d92ea44dd9033edd7c7de2cff` 于北京时间 17:05 领取、17:07 释放。
+
+这两个 chunk size 都实现了执行交错，但在当前同时到达、一个 51-token 长请求加一个短请求的负载下，完整响应和长请求 TTFT 的代价明显高于短请求首 token 的收益。现有 chunk 计算使用多次 PyTorch SDPA forward；下一步应先定位每个 chunk 的计算与调度开销，并测试短请求在长 prefill 已开始后到达的场景，再决定是否接入 FlashInfer prefill。不能把当前交错能力直接解释为公平性或吞吐提升。

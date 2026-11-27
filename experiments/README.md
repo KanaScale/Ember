@@ -48,4 +48,6 @@ chunk 路径可用 `--prefill-chunk-size 16` 替换上述 prefill 开关；`batc
 
 `mixed_prefill_profile.py --model /path/to/Qwen3-1.7B --prefill-chunk-size 16` 在同一进程预热后提交一个长 prompt 和一个短 prompt，记录两者 TTFT、完成时间及同一 worker 轮次中 chunk 与 decode 交错的次数。把最后一个开关改为 `--full-prefill` 可做整段路径对照；两条命令都需先领取 GPU，运行完释放。
 
+`mixed_prefill_suite.py --model /path/to/Qwen3-1.7B --output /path/to/new-output --pairs 3 --prefill-chunk-size 16` 则在独立进程中交替执行 full→chunk / chunk→full，保存每轮原始输出、配对差值和中位数。8-token 与 16-token 的[h20 结果](../docs/experiments/2026-11-27-h20-chunk-prefill.md#交替顺序的重复测量)均显示执行交错，但当前实现没有改善该同时到达负载的完整响应时间。
+
 已有 Foundry archive 的磁盘组成可在不使用 GPU 的机器上用 `python -m experiments.archive_inventory /path/to/archive --output /path/to/report.json` 统计。脚本列出每类文件字节数、Graph bucket 的序列化节点数及 topology group 数；[现有三组结果](../docs/experiments/2026-11-27-h20-archive-inventory.md)供后续同配置对照。
