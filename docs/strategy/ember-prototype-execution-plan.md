@@ -42,7 +42,7 @@
 
 ### 3. 改善执行路径并建立性能基线
 
-- 已用可选 `--graph-prefill` 让逐 token prefill 复用 FlashInfer Graph；`--full-prefill` 已对单个请求一次执行整段 prompt。`--prefill-chunk-size` 的跨页 token、KV 回收、SAVE/LOAD 和 LOAD→HTTP 并发已在 GPU 验收；长短混合请求的[交替配对测量](../experiments/2026-11-27-h20-chunk-prefill.md#交替顺序的重复测量)确认了 chunk 与 decode 交错执行，但 16-token 与 8-token chunk 均显著增加完整响应和长请求 TTFT，短请求 TTFT 至多改善约 1.6 ms。下一步优先定位 chunk 的多次 PyTorch forward 开销，并测试短请求错峰到达；只有测得明确收益后再投入更复杂的调度机制。避免把当前全量预留 KV 和 FIFO 等待误当成最终设计。
+- 已用可选 `--graph-prefill` 让逐 token prefill 复用 FlashInfer Graph；`--full-prefill` 已对单个请求一次执行整段 prompt。`--prefill-chunk-size` 的跨页 token、KV 回收、SAVE/LOAD 和 LOAD→HTTP 并发已在 GPU 验收；长短混合请求的[交替配对测量](../experiments/2026-11-27-h20-chunk-prefill.md#交替顺序的重复测量)确认了 chunk 与 decode 交错执行，但 16-token 与 8-token chunk 均显著增加完整响应和长请求 TTFT，短请求 TTFT 至多改善约 1.6 ms。[开销假设与下一轮验证](../research/Ember_chunk_prefill_开销定位.md)已把代码路径和待测成本分开。下一步先测短请求错峰到达、拆分多次 PyTorch forward 开销；只有测得明确收益后再投入更复杂的调度机制。避免把当前全量预留 KV 和 FIFO 等待误当成最终设计。
 - 用同一模型、attention backend、请求集合与 batch 配置比较 Ember eager、原生 Graph、Foundry SAVE/LOAD。已补充 Foundry binary 导入、Graph warmup、capture/save/pack 与 restore/build 的分段计时字段；首轮 GPU 测量已保存原始数据，长短混合请求已经按交替顺序重复三组。下一步同卡重复配对测量完整服务的启动至 ready、稳态 TPOT、吞吐和峰值显存，并结合 archive 大小定位开销。
 - 已对首次实验约 2.14 GB 与后续约 1.61 GB 的 archive 做[文件组成分析](../experiments/2026-11-27-h20-archive-inventory.md)；下一步在相同配置下拆分 kernel image、Graph 构建与 archive I/O 的实际时间成本。
 

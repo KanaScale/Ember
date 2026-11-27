@@ -1,5 +1,7 @@
 # Ember 原型
 
+研究工作台：[Ember Research Lab](https://ember-research-lab.dustybasin128.chatgpt.site)。
+
 Ember 是面向 CUDA Graph 跨进程持久化的单 GPU 推理原型。当前代码实现了 Qwen3 Dense 的最小推理路径：本地 safetensors 加载、逐 token 或整段 prompt prefill、贪心 decode、分页 KV cache、基础 continuous batching，以及固定 batch 的 Decode Graph 管理。Graph 后端有 eager、原生 CUDA Graph、Foundry SAVE 和 Foundry LOAD 四种模式。
 
 设计依据见 [Co-design 路线图](docs/strategy/ember-co-design-roadmap.md)。这是 **V0/V1 的第一条纵向路径**。Qwen3-1.7B 的单卡生成、跨进程 Graph 恢复与 HTTP Serving 已在 [h20 首次实验](docs/experiments/2026-11-27-h20-smoke.md)中通过；FlashInfer decode 的验证见 [实验记录](docs/experiments/2026-11-27-h20-flashinfer.md)。[逐 token Graph prefill](docs/experiments/2026-11-27-h20-prefill-profile.md)和[整段 prompt prefill](docs/experiments/2026-11-27-h20-full-prefill.md)均已有探索性测量，稳健基线仍需重复实验。
