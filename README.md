@@ -67,9 +67,9 @@ Graph 直接引用的权重、KV cache、静态输入、FlashInfer GPU workspace
 
 ## 当前限制与验证
 
-- 默认 prefill 仍逐 token 使用 PyTorch 固定最大上下文 attention；启用 `--graph-prefill` 后逐 token 使用 FlashInfer Graph。可选 `--full-prefill` 已实现单请求多 token forward，`--prefill-chunk-size` 已实现可轮转的多 token chunk；chunk 路径目前仅通过 CPU 模型与调度测试，还没有 h20 GPU 验收。跨请求批量 prefill 尚未实现。`plan()` 每步在 CPU 侧重算，后续需要继续优化与测量。
+- 默认 prefill 仍逐 token 使用 PyTorch 固定最大上下文 attention；启用 `--graph-prefill` 后逐 token 使用 FlashInfer Graph。可选 `--full-prefill` 已实现单请求多 token forward，`--prefill-chunk-size` 已实现可轮转的多 token chunk；chunk 路径已通过 h20 的 batch、SAVE/LOAD 和 LOAD→HTTP 长 prompt 验证，详见[实验记录](docs/experiments/2026-11-27-h20-chunk-prefill.md)。跨请求批量 prefill 尚未实现。`plan()` 每步在 CPU 侧重算，后续需要继续优化与测量。
 - 仅支持 Qwen3 Dense、未缩放 RoPE、单 GPU、贪心采样；没有 TP/EP、MoE、prefix cache 或 speculative decoding。
 - h20 上 Qwen3-1.7B BF16 的 eager、native、Foundry SAVE/LOAD 和 LOAD 后 HTTP 生成已与 Hugging Face 短 prompt 的贪心 token 对齐；详见[实验记录](docs/experiments/2026-11-27-h20-smoke.md)。本地机器仍缺少 PyTorch/Foundry/CUDA，不能运行 GPU 验收。
 - `python3 -m unittest discover -s tests -v` 检查不依赖 GPU 的分页分配与调度行为。
 
-下一步是在预约的 GPU 上验证 chunk prefill 的 HF token 对照、SAVE/LOAD 与 HTTP Serving，再重复测量冷启动和稳态延迟。
+下一步是重复测量 chunk 与整段 prefill 的延迟和吞吐，验证长短混合请求的等待时间，并定位 chunk 路径的额外开销。

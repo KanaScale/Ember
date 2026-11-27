@@ -21,10 +21,27 @@ def main() -> None:
     parser.add_argument("--full-prefill", action="store_true")
     parser.add_argument("--graph-prefill", action="store_true")
     parser.add_argument("--prefill-chunk-size", type=int)
+    parser.add_argument("--boundary-reference", help="batch_suite summary for the long prompt")
     parser.add_argument("--max-context", type=int, default=64)
     parser.add_argument("--num-blocks", type=int, default=32)
     parser.add_argument("--port", type=int, default=18083)
     args = parser.parse_args()
+    if args.boundary_reference and not args.prefill_chunk_size:
+        parser.error("--boundary-reference requires --prefill-chunk-size")
+    check_command = [sys.executable, "-m", "experiments.http_batch_smoke",
+                     "--url", f"http://127.0.0.1:{args.port}"]
+    if args.boundary_reference:
+        from experiments.batch_smoke import LONG_PROMPT
+
+        reference = json.loads(Path(args.boundary_reference).read_text())
+        if not reference.get("all_passed"):
+            parser.error("--boundary-reference must be a passing batch_suite summary")
+        expected = reference["references"][LONG_PROMPT]
+        check_command.extend([
+            "--prompt", LONG_PROMPT, "--max-new-tokens", str(len(expected)),
+            "--expected-prefix", *map(str, expected),
+            "--min-chunk-steps", "8",
+        ])
     output = Path(args.output)
     output.mkdir(parents=True, exist_ok=True)
     url = f"http://127.0.0.1:{args.port}"
@@ -55,10 +72,7 @@ def main() -> None:
                     time.sleep(0.5)
             else:
                 raise TimeoutError("LOAD server did not become ready")
-            result = subprocess.run(
-                [sys.executable, "-m", "experiments.http_batch_smoke", "--url", url],
-                text=True, capture_output=True, timeout=120,
-            )
+            result = subprocess.run(check_command, text=True, capture_output=True, timeout=120)
             (output / "http_batch.json").write_text(result.stdout)
             (output / "http_batch.stderr.log").write_text(result.stderr)
             if result.returncode:

@@ -1,0 +1,204 @@
+{
+  "model": "/home/kanascale/.cache/huggingface/hub/models--Qwen--Qwen3-1.7B/snapshots/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+  "attention": "flashinfer",
+  "graph_prefill": false,
+  "full_prefill": false,
+  "prefill_chunk_size": 16,
+  "workload": "long",
+  "tokens": 8,
+  "phases": {
+    "eager": {
+      "returncode": 0,
+      "process_seconds": 7.957313028629869,
+      "status": "ok",
+      "matches_reference": true,
+      "measured": {
+        "mean_ttft_seconds": 0.3045193520374596,
+        "mean_tpot_seconds": 0.025073200746971582,
+        "generated_tokens_per_second": 62.80364075514243
+      },
+      "startup": {
+        "config_tokenizer": 0.34514819271862507,
+        "model_load": 1.9360989341512322,
+        "kv_cache": 0.00045337900519371033,
+        "graph_buffers": 0.5258202678523958,
+        "graph_materialize": 0.0012664194218814373,
+        "total_engine": 2.8087871931493282
+      },
+      "foundry_prepare": {},
+      "graph_materialize": {},
+      "runtime_flashinfer_plan_seconds": 0.003677132073789835,
+      "runtime_flashinfer_plan_calls": 20,
+      "cuda_peak_allocated_bytes": 4064557056,
+      "execution": {
+        "planned_batch_sizes": {
+          "1": 4,
+          "2": 4,
+          "3": 4,
+          "4": 8
+        },
+        "graph_replay_buckets": {},
+        "eager_batch_sizes": {
+          "1": 4,
+          "2": 4,
+          "3": 4,
+          "4": 8
+        },
+        "full_prefill_requests": 0,
+        "chunk_prefill_steps": 32
+      }
+    },
+    "native": {
+      "returncode": 0,
+      "process_seconds": 8.199751448817551,
+      "status": "ok",
+      "matches_reference": true,
+      "measured": {
+        "mean_ttft_seconds": 0.35849254112690687,
+        "mean_tpot_seconds": 0.012369178717822902,
+        "generated_tokens_per_second": 70.3290344018698
+      },
+      "startup": {
+        "config_tokenizer": 0.37584231281653047,
+        "model_load": 1.8923603282310069,
+        "kv_cache": 0.0005080546252429485,
+        "graph_buffers": 0.5727127720601857,
+        "graph_materialize": 0.30995274893939495,
+        "total_engine": 3.151376216672361
+      },
+      "foundry_prepare": {},
+      "graph_materialize": {
+        "warmup": 0.2369365687482059,
+        "native_capture": 0.07196671701967716,
+        "total_graph_materialize": 0.30890924809500575
+      },
+      "runtime_flashinfer_plan_seconds": 0.0045891087502241135,
+      "runtime_flashinfer_plan_calls": 20,
+      "cuda_peak_allocated_bytes": 4064557056,
+      "execution": {
+        "planned_batch_sizes": {
+          "1": 4,
+          "2": 4,
+          "3": 4,
+          "4": 8
+        },
+        "graph_replay_buckets": {
+          "1": 4,
+          "2": 4,
+          "4": 12
+        },
+        "eager_batch_sizes": {},
+        "full_prefill_requests": 0,
+        "chunk_prefill_steps": 32
+      }
+    },
+    "save": {
+      "returncode": 0,
+      "process_seconds": 20.355577652342618,
+      "status": "ok",
+      "matches_reference": true,
+      "measured": {
+        "mean_ttft_seconds": 0.30102026683744043,
+        "mean_tpot_seconds": 0.011059948226570018,
+        "generated_tokens_per_second": 82.54880408587594
+      },
+      "startup": {
+        "config_tokenizer": 0.3414064487442374,
+        "model_load": 5.2722676708363,
+        "kv_cache": 0.0005203373730182648,
+        "graph_buffers": 0.6082770507782698,
+        "graph_materialize": 5.418528530281037,
+        "total_engine": 11.641000038012862
+      },
+      "foundry_prepare": {
+        "cuda_init": 0.5971448356285691,
+        "allocation_region": 0.0002475040964782238,
+        "cublas_handle": 1.0792035670019686,
+        "total_foundry_prepare": 1.6766019607894123
+      },
+      "graph_materialize": {
+        "cublas_workspace": 0.0004774937406182289,
+        "warmup": 3.9226181218400598,
+        "foundry_capture": 0.09656023839488626,
+        "graph_archive_write": 0.2967442753724754,
+        "manifest_write": 0.23273800080642104,
+        "fatbin_pack": 0.8657196410931647,
+        "metadata_write": 0.0005113831721246243,
+        "total_graph_materialize": 5.417428118176758
+      },
+      "runtime_flashinfer_plan_seconds": 0.0032741562463343143,
+      "runtime_flashinfer_plan_calls": 20,
+      "cuda_peak_allocated_bytes": 4098111488,
+      "execution": {
+        "planned_batch_sizes": {
+          "1": 4,
+          "2": 4,
+          "3": 4,
+          "4": 8
+        },
+        "graph_replay_buckets": {
+          "1": 4,
+          "2": 4,
+          "4": 12
+        },
+        "eager_batch_sizes": {},
+        "full_prefill_requests": 0,
+        "chunk_prefill_steps": 32
+      }
+    },
+    "load": {
+      "returncode": 0,
+      "process_seconds": 10.581117526162416,
+      "status": "ok",
+      "matches_reference": true,
+      "measured": {
+        "mean_ttft_seconds": 0.3103044518502429,
+        "mean_tpot_seconds": 0.013795413542538881,
+        "generated_tokens_per_second": 75.76983378019408
+      },
+      "startup": {
+        "config_tokenizer": 0.35187469702214,
+        "model_load": 2.058272280264646,
+        "kv_cache": 0.0005922410637140274,
+        "graph_buffers": 0.6588671337813139,
+        "graph_materialize": 0.38758356496691704,
+        "total_engine": 3.457189917098731
+      },
+      "foundry_prepare": {
+        "kernel_binary_load": 1.2069044350646436,
+        "cuda_init": 0.1575010190717876,
+        "allocation_region": 0.0002780389040708542,
+        "cublas_handle": 0.003738491330295801,
+        "total_foundry_prepare": 1.3684447198174894
+      },
+      "graph_materialize": {
+        "cublas_workspace": 0.0005445308052003384,
+        "warmup": 0.25550867384299636,
+        "metadata_read": 0.00033347588032484055,
+        "address_mapping": 0.0002295379526913166,
+        "graph_build": 0.12829530099406838,
+        "total_graph_materialize": 0.3864697408862412
+      },
+      "runtime_flashinfer_plan_seconds": 0.004232469480484724,
+      "runtime_flashinfer_plan_calls": 20,
+      "cuda_peak_allocated_bytes": 4098111488,
+      "execution": {
+        "planned_batch_sizes": {
+          "1": 4,
+          "2": 4,
+          "3": 4,
+          "4": 8
+        },
+        "graph_replay_buckets": {
+          "1": 4,
+          "2": 4,
+          "4": 12
+        },
+        "eager_batch_sizes": {},
+        "full_prefill_requests": 0,
+        "chunk_prefill_steps": 32
+      }
+    }
+  },
+  "all_passed": true
+}

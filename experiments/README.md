@@ -44,6 +44,8 @@ python -m experiments.profile_suite --model /path/to/Qwen3-1.7B \
 
 新运行的 profile 摘要还会保存 `foundry_prepare`（LOAD 的 kernel binary 导入、CUDA 初始化、地址区预留）和 `graph_materialize`（warmup、capture/save/pack 或 metadata read、地址映射与 Graph build）的墙钟分段耗时。`startup` 中的 `model_load` 仍单独记录。分段数值并非相加后精确等于完整进程耗时；进程启动、hook 重启、Python 导入与请求执行仍在其他阶段。
 
-待 GPU 验收的 chunk 路径可用 `--prefill-chunk-size 16` 替换上述 prefill 开关；`batch_suite.py --boundary` 会检查与 HF 的 token 对照和 KV 回收，`profile_suite.py` 可测不同 chunk size 的 TTFT/TPOT。该路径按请求轮转 chunk，并在每个 chunk 后执行已有 decode 请求；当前只通过 CPU 模型与调度测试。
+chunk 路径可用 `--prefill-chunk-size 16` 替换上述 prefill 开关；`batch_suite.py --boundary` 会检查与 HF 的 token 对照和 KV 回收，`profile_suite.py` 可测不同 chunk size 的 TTFT/TPOT。该路径按请求轮转 chunk，并在每个 chunk 后执行已有 decode 请求。[h20 的首轮 GPU 记录](../docs/experiments/2026-11-27-h20-chunk-prefill.md)已覆盖 batch、SAVE/LOAD、长 prompt HTTP 并发与单次 profile。复用 batch archive 做 HTTP 验收时，传入 `--prefill-chunk-size 16 --boundary-reference /path/to/batch-summary.json`；该模式检查四个长请求的参考 token、Graph replay 与至少八个 chunk step。
+
+`mixed_prefill_profile.py --model /path/to/Qwen3-1.7B --prefill-chunk-size 16` 在同一进程预热后提交一个长 prompt 和一个短 prompt，记录两者 TTFT、完成时间及同一 worker 轮次中 chunk 与 decode 交错的次数。把最后一个开关改为 `--full-prefill` 可做整段路径对照；两条命令都需先领取 GPU，运行完释放。
 
 已有 Foundry archive 的磁盘组成可在不使用 GPU 的机器上用 `python -m experiments.archive_inventory /path/to/archive --output /path/to/report.json` 统计。脚本列出每类文件字节数、Graph bucket 的序列化节点数及 topology group 数；[现有三组结果](../docs/experiments/2026-11-27-h20-archive-inventory.md)供后续同配置对照。

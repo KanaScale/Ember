@@ -110,6 +110,7 @@ class Engine:
         self._planned_batches: dict[int, int] = {}
         self._full_prefill_requests = 0
         self._chunk_prefill_steps = 0
+        self._mixed_chunk_decode_steps = 0
         self._chunk_last_request: str | None = None
         self._queued_at: dict[str, float] = {}
         self._sample_times: dict[str, list[float]] = {}
@@ -157,6 +158,7 @@ class Engine:
             "eager_batch_sizes": dict(self.graphs.eager_batch_sizes),
             "full_prefill_requests": self._full_prefill_requests,
             "chunk_prefill_steps": self._chunk_prefill_steps,
+            "mixed_chunk_decode_steps": self._mixed_chunk_decode_steps,
         }
 
     def profile_report(self) -> dict:
@@ -273,6 +275,7 @@ class Engine:
                         ))
                         if not plan.tasks:
                             continue
+                        self._mixed_chunk_decode_steps += 1
                 batch_size = len(plan.tasks)
                 self._planned_batches[batch_size] = self._planned_batches.get(batch_size, 0) + 1
                 decode_only = all(
