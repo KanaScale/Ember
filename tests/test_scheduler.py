@@ -47,6 +47,8 @@ class SchedulerTests(unittest.TestCase):
         self.assertEqual(done[0].generated, [12, 13])
         self.assertFalse(scheduler.has_work)
         self.assertEqual(scheduler.blocks.free_count, 4)
+        with self.assertRaises(KeyError):
+            scheduler.get("a")
 
     def test_fifo_waiting_request_admitted_after_release(self):
         scheduler = Scheduler(max_batch=2, max_context=8, block_size=2, num_blocks=4)

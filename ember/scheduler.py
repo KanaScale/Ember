@@ -146,5 +146,6 @@ class Scheduler:
             if request.finished:
                 self.blocks.release(request.request_id)
                 del self._active[request.request_id]
+                del self._all[request.request_id]
                 completed.append(request)
         return completed

@@ -15,3 +15,15 @@ python -m experiments.gpu_smoke \
 ```
 
 `all_passed=true` 要求五阶段成功，且 Ember 的每条路径都与 Hugging Face 的贪心生成 token ID 相同。这个实验验证功能，不代表性能比较；当前 PyTorch attention 和逐 token prefill 都还未针对吞吐优化。
+
+`batch_suite.py` 扩展到成组请求、batch 1/2/4、Graph replay 与 KV block 回收。它也需要在预约 GPU 后运行：
+
+```bash
+CUDA_VISIBLE_DEVICES=<allocated-physical-id> \
+LD_LIBRARY_PATH="$HOME/envs/foundry-native-deps/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
+HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 \
+python -m experiments.batch_suite \
+  --model /path/to/Qwen3-1.7B --output experiments/runs/batch-001
+```
+
+它为每个不同 prompt 单独运行 Hugging Face 参考，再逐一执行 eager、原生 Graph、Foundry SAVE/LOAD。`all_passed` 同时要求 token 一致、实际计划过 batch 1/2/4、对应 Graph replay 发生且 KV block 全部释放。`http_batch_smoke.py` 可在 LOAD 服务运行时向 `/generate` 同时发送请求，并通过 `/stats` 检查真实 HTTP 合批。

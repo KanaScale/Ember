@@ -3,58 +3,23 @@
 from __future__ import annotations
 
 import argparse
-import importlib.util
 import json
-import os
-import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from pathlib import Path
 
-
-def _ensure_foundry_hook(mode: str) -> None:
-    """Re-exec before importing CUDA so the Foundry driver hook is active."""
-    if mode not in ("save", "load"):
-        return
-    if os.environ.get("EMBER_FOUNDRY_REEXEC") == "1":
-        return
-    spec = importlib.util.find_spec("foundry.ops")
-    if spec is None or spec.origin is None:
-        raise RuntimeError("install foundry-core for SAVE/LOAD mode")
-    hook = Path(spec.origin).parent / "libcuda_hook.so"
-    if not hook.is_file():
-        raise RuntimeError(f"Foundry CUDA hook not found: {hook}")
-    env = os.environ.copy()
-    preload = env.get("LD_PRELOAD", "")
-    env["LD_PRELOAD"] = f"{hook}:{preload}" if preload else str(hook)
-    env["FOUNDRY_MODE"] = mode
-    env["EMBER_FOUNDRY_REEXEC"] = "1"
-    os.execve(sys.executable, [sys.executable, "-m", "ember.cli", *sys.argv[1:]], env)
-
-
-def _prepare_foundry(mode: str, archive: str | None, base_addr: int, region_size: str) -> None:
-    if mode not in ("save", "load"):
-        return
-    import foundry
-    import torch
-
-    if mode == "load":
-        assert archive is not None
-        foundry.ops.set_skip_fatbin_processing(True)
-        foundry.ops.load_cuda_modules_and_libraries(archive)
-    torch.cuda.init()
-    # Older Foundry bindings return None on success; newer ones return bool.
-    if foundry.ops.set_allocation_region(base_addr, foundry.parse_size(region_size)) is False:
-        raise RuntimeError("Foundry could not reserve the requested GPU address region")
-    torch._C._cuda_getCurrentBlasHandle()
+from .persistence import ensure_foundry_hook, prepare_foundry
 
 
 def _serve(engine, host: str, port: int) -> None:
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
-            if self.path != "/health":
+            if self.path == "/health":
+                payload = {"status": "ready"}
+            elif self.path == "/stats":
+                payload = engine.execution_stats()
+            else:
                 self.send_error(404)
                 return
-            body = b'{"status":"ready"}'
+            body = json.dumps(payload).encode()
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(body)))
@@ -115,8 +80,8 @@ def main(argv: list[str] | None = None) -> None:
     args = parser.parse_args(argv)
     if args.mode in ("save", "load") and not args.archive:
         parser.error("--archive is required in save/load mode")
-    _ensure_foundry_hook(args.mode)
-    _prepare_foundry(args.mode, args.archive, args.base_addr, args.region_size)
+    ensure_foundry_hook(args.mode, "ember.cli")
+    prepare_foundry(args.mode, args.archive, args.base_addr, args.region_size)
     from .engine import Engine
 
     engine = Engine(

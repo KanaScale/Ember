@@ -51,6 +51,8 @@ class GraphManager:
         self.max_context = max_context
         self.archive = Path(archive) if archive is not None else None
         self.entries: dict[int, GraphEntry] = {}
+        self.graph_replay_buckets: dict[int, int] = {}
+        self.eager_batch_sizes: dict[int, int] = {}
         if mode == "eager":
             return
         self.capture_stream = torch.cuda.Stream()
@@ -211,9 +213,12 @@ class GraphManager:
         with torch.inference_mode():
             if use_graph and entry.graph is not None:
                 entry.graph.replay()
+                self.graph_replay_buckets[entry.batch] = self.graph_replay_buckets.get(entry.batch, 0) + 1
                 output = entry.output
             else:
                 output = self._forward(entry)
+                batch_size = len(plan.tasks)
+                self.eager_batch_sizes[batch_size] = self.eager_batch_sizes.get(batch_size, 0) + 1
             assert output is not None
             ids = output[:len(plan.tasks)].argmax(dim=-1).cpu().tolist()
         return {task.request_id: ids[row] for row, task in enumerate(plan.tasks) if task.sample}

@@ -67,31 +67,49 @@ class Engine:
         # JSON round-trip normalizes tuples for comparison with archive metadata.
         compatibility = json.loads(json.dumps(compatibility))
         self.graphs.materialize(compatibility)
-        self._queue: queue.Queue[tuple[Request, Future] | None] = queue.Queue()
+        self._queue: queue.Queue[list[tuple[Request, Future]] | None] = queue.Queue()
         self._futures: dict[str, Future] = {}
         self._failure: BaseException | None = None
         self._queue_lock = threading.Lock()
+        self._planned_batches: dict[int, int] = {}
         self._thread = threading.Thread(target=self._work, name="ember-gpu-worker", daemon=True)
         self._thread.start()
 
     def submit(self, prompt: str, max_new_tokens: int = 32) -> Future:
-        tokens = self.tokenizer.encode(prompt, add_special_tokens=True)
-        request = Request(
-            request_id=uuid.uuid4().hex,
-            prompt_tokens=tuple(tokens),
-            max_new_tokens=max_new_tokens,
-            eos_token_id=self.tokenizer.eos_token_id,
-        )
-        future: Future = Future()
+        return self.submit_many([prompt], max_new_tokens)[0]
+
+    def submit_many(self, prompts: list[str], max_new_tokens: int = 32) -> list[Future]:
+        """Queue one admission group so a caller can reproduce actual batch execution."""
+        if not prompts:
+            raise ValueError("prompts must not be empty")
+        items = []
+        for prompt in prompts:
+            tokens = self.tokenizer.encode(prompt, add_special_tokens=True)
+            request = Request(
+                request_id=uuid.uuid4().hex,
+                prompt_tokens=tuple(tokens),
+                max_new_tokens=max_new_tokens,
+                eos_token_id=self.tokenizer.eos_token_id,
+            )
+            items.append((request, Future()))
         with self._queue_lock:
             if self._failure is None:
-                self._queue.put((request, future))
+                self._queue.put(items)
             else:
-                future.set_exception(self._failure)
-        return future
+                for _, future in items:
+                    future.set_exception(self._failure)
+        return [future for _, future in items]
 
     def generate(self, prompt: str, max_new_tokens: int = 32) -> dict:
         return self.submit(prompt, max_new_tokens).result()
+
+    def execution_stats(self) -> dict:
+        """Diagnostic counts, intended to be read after submitted futures complete."""
+        return {
+            "planned_batch_sizes": dict(self._planned_batches),
+            "graph_replay_buckets": dict(self.graphs.graph_replay_buckets),
+            "eager_batch_sizes": dict(self.graphs.eager_batch_sizes),
+        }
 
     def _admit(self, item: tuple[Request, Future]) -> None:
         request, future = item
@@ -108,7 +126,8 @@ class Engine:
                 item = self._queue.get()
                 if item is None:
                     return
-                self._admit(item)
+                for member in item:
+                    self._admit(member)
             while True:
                 try:
                     item = self._queue.get_nowait()
@@ -116,13 +135,16 @@ class Engine:
                     break
                 if item is None:
                     return
-                self._admit(item)
+                for member in item:
+                    self._admit(member)
             if not self.scheduler.has_work:
                 continue
             try:
                 plan = self.scheduler.plan()
                 if not plan.tasks:
                     raise RuntimeError("scheduler has work but cannot admit any request")
+                batch_size = len(plan.tasks)
+                self._planned_batches[batch_size] = self._planned_batches.get(batch_size, 0) + 1
                 decode_only = all(
                     task.position >= len(self.scheduler.get(task.request_id).prompt_tokens)
                     for task in plan.tasks
@@ -148,7 +170,8 @@ class Engine:
                         except queue.Empty:
                             break
                         if queued is not None:
-                            queued[1].set_exception(exc)
+                            for _, future in queued:
+                                future.set_exception(exc)
                 return
 
     def close(self) -> None:

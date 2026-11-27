@@ -50,7 +50,7 @@ curl -s http://127.0.0.1:8000/generate \
   -d '{"prompt":"你好","max_new_tokens":16}'
 ```
 
-`GET /health` 返回就绪状态。多个 HTTP 请求会进入同一个 GPU worker，在 token 边界加入 batch。当前调度器一次为请求预留全部 KV 容量，队首请求等不到 block 时后续请求也等待；这些是原型的简单策略。
+`GET /health` 返回就绪状态，`GET /stats` 返回实际 batch 和 Graph replay 计数。多个 HTTP 请求会进入同一个 GPU worker，在 token 边界加入 batch；[h20 并发实验](docs/experiments/2026-11-27-h20-batch.md)已观察到四路请求形成 batch 4。当前调度器一次为请求预留全部 KV 容量，队首请求等不到 block 时后续请求也等待；这些是原型的简单策略。
 
 ## 资源生命周期
 
