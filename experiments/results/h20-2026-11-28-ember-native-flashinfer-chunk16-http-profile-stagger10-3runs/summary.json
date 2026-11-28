@@ -1,0 +1,188 @@
+{
+  "url": "http://127.0.0.1:31885",
+  "api": "ember",
+  "model": null,
+  "runs_requested": 3,
+  "stagger_ms": 10,
+  "measurement": "client HTTP SSE event arrival",
+  "runs": [
+    {
+      "index": 0,
+      "actual_stagger_ms": 10.077400000000011,
+      "requests": [
+        {
+          "name": "long",
+          "token_ids": [
+            3555,
+            374,
+            279,
+            1790,
+            1894,
+            304,
+            279,
+            8500
+          ],
+          "prompt": "Continue this ordered list of colors with one more item: red, orange, yellow, green, blue, indigo, violet, black, white, gray, brown, pink, purple, gold, silver, cyan, magenta, teal, beige.",
+          "ttft_seconds": 0.273222,
+          "token_intervals_seconds": [
+            0.0000047999999999319695,
+            0.0000013999999999896318,
+            0.0000011000000000649378,
+            0.000001099999999951251,
+            0.0000011000000000649378,
+            0.000001299999999901047,
+            0.0000011000000000649378
+          ],
+          "total_seconds": 0.2777457,
+          "server_timings_seconds": {}
+        },
+        {
+          "name": "short",
+          "token_ids": [
+            12095,
+            13,
+            576,
+            6722,
+            315,
+            279,
+            3639,
+            4180
+          ],
+          "prompt": "The capital of France is",
+          "ttft_seconds": 0.1897249,
+          "token_intervals_seconds": [
+            0.000004400000000032378,
+            0.0000016999999999143256,
+            0.07352460000000008,
+            0.000004199999999968896,
+            0.000004699999999957072,
+            0.0000015000000000782165,
+            0.000003199999999992542
+          ],
+          "total_seconds": 0.2636017,
+          "server_timings_seconds": {}
+        }
+      ],
+      "passed": true
+    },
+    {
+      "index": 1,
+      "actual_stagger_ms": 10.047900000000027,
+      "requests": [
+        {
+          "name": "long",
+          "token_ids": [
+            3555,
+            374,
+            279,
+            1790,
+            1894,
+            304,
+            279,
+            8500
+          ],
+          "prompt": "Continue this ordered list of colors with one more item: red, orange, yellow, green, blue, indigo, violet, black, white, gray, brown, pink, purple, gold, silver, cyan, magenta, teal, beige.",
+          "ttft_seconds": 0.27390430000000004,
+          "token_intervals_seconds": [
+            0.0000073999999999614374,
+            0.000001099999999951251,
+            0.00000100000000009004,
+            9.000000000014552e-7,
+            9.000000000014552e-7,
+            7.999999999128704e-7,
+            9.000000000014552e-7
+          ],
+          "total_seconds": 0.28218049999999995,
+          "server_timings_seconds": {}
+        },
+        {
+          "name": "short",
+          "token_ids": [
+            12095,
+            13,
+            576,
+            6722,
+            315,
+            279,
+            3639,
+            4180
+          ],
+          "prompt": "The capital of France is",
+          "ttft_seconds": 0.19441189999999994,
+          "token_intervals_seconds": [
+            0.000012200000000007095,
+            0.0000013000000000147338,
+            0.06953089999999998,
+            0.0000013000000000147338,
+            9.999999999763531e-7,
+            9.000000000014552e-7,
+            8.000000000265572e-7
+          ],
+          "total_seconds": 0.2642504,
+          "server_timings_seconds": {}
+        }
+      ],
+      "passed": true
+    },
+    {
+      "index": 2,
+      "actual_stagger_ms": 10.00789999999995,
+      "requests": [
+        {
+          "name": "long",
+          "token_ids": [
+            3555,
+            374,
+            279,
+            1790,
+            1894,
+            304,
+            279,
+            8500
+          ],
+          "prompt": "Continue this ordered list of colors with one more item: red, orange, yellow, green, blue, indigo, violet, black, white, gray, brown, pink, purple, gold, silver, cyan, magenta, teal, beige.",
+          "ttft_seconds": 0.2732557999999999,
+          "token_intervals_seconds": [
+            0.000004400000000032378,
+            0.0000013000000001284206,
+            0.000001099999999951251,
+            9.999999999763531e-7,
+            0.000001199999999926149,
+            0.0000011000000001786247,
+            0.000001099999999951251
+          ],
+          "total_seconds": 0.28033130000000006,
+          "server_timings_seconds": {}
+        },
+        {
+          "name": "short",
+          "token_ids": [
+            12095,
+            13,
+            576,
+            6722,
+            315,
+            279,
+            3639,
+            4180
+          ],
+          "prompt": "The capital of France is",
+          "ttft_seconds": 0.19264120000000015,
+          "token_intervals_seconds": [
+            0.0000039999999999054125,
+            0.000001099999999951251,
+            0.07069530000000009,
+            0.0000016000000000531144,
+            0.000001199999999926149,
+            0.000001099999999951251,
+            0.000001099999999951251
+          ],
+          "total_seconds": 0.26360029999999995,
+          "server_timings_seconds": {}
+        }
+      ],
+      "passed": true
+    }
+  ],
+  "all_passed": true
+}

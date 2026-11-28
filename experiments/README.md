@@ -69,3 +69,5 @@ h20 已准备[干净的 Foundry-vLLM fork worktree](../docs/experiments/2026-11-
 统一 HTTP 客户端可用 `node experiments/sglang_http_stream_profile.mjs --api ember --url http://127.0.0.1:8000 --output /path/to/new-output --runs 3 --stagger-ms 10` 调用 Ember 的 `/generate_stream`。`--api sglang` 使用原生 `/generate`，`--api vllm` 还需传 `--model`，使用 `/v1/completions` 与 `return_token_ids`。客户端检查完整 8-token 输出；测量结果含逐 token SSE 到达时间。[Ember GPU 验收](../docs/experiments/2026-11-28-h20-ember-http-streaming.md)已覆盖 eager、原生 Graph 和 Foundry LOAD；性能归因仍需交替重复服务测量。
 
 定位客户端时间与 GPU worker 时间的差异时，启动 Ember 服务加 `--profile`，完成请求后读取 `GET /profile`。响应包含按 request ID 记录的入队至首 token、逐 token 间隔、入队至完成时间，以及 Graph/plan/显存计数；这是诊断模式，不能把开启诊断后的绝对延迟与此前未开启的运行直接比较。`GET /profile` 在未启用 `--profile` 时返回 409。
+
+在 h20 本机测 SSE 到达时间可用 `python -m experiments.ember_local_http_profile --url http://127.0.0.1:31885 --output /path/to/new-output --runs 3 --stagger-ms 10`。它仅用 Python 标准库，先热身一组，再测三组长短 prompt，校验完整 8-token 输出，保存逐 token 间隔与中位数。须先为服务领取 GPU；测量脚本本身只访问本机服务。[转发链路定位](../docs/experiments/2026-11-28-h20-ember-http-streaming.md#服务内部计时与-sse-传输定位)说明为何应把客户端放在服务器上。

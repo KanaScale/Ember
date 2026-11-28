@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import shutil
 import subprocess
+import sys
 import tempfile
 import threading
 import unittest
@@ -128,6 +129,30 @@ class HttpStreamTest(unittest.TestCase):
             summary = json.loads((Path(directory) / "profile" / "summary.json").read_text())
             self.assertTrue(summary["all_passed"])
             self.assertEqual(summary["runs"][0]["requests"][0]["token_ids"], expected["long"])
+
+    def test_same_host_python_client(self) -> None:
+        expected = {
+            "long": [3555, 374, 279, 1790, 1894, 304, 279, 8500],
+            "short": [12095, 13, 576, 6722, 315, 279, 3639, 4180],
+        }
+
+        def stream(prompt: str, count: int):
+            ids = expected["long" if prompt.startswith("Continue this ordered") else "short"]
+            return (ids[:index] for index in range(1, count + 1))
+
+        self.engine.generate_stream = stream
+        script = Path(__file__).resolve().parents[1] / "experiments" / "ember_local_http_profile.py"
+        with tempfile.TemporaryDirectory() as directory:
+            result = subprocess.run([
+                sys.executable, str(script), "--url", self.url,
+                "--stagger-ms", "10", "--runs", "1",
+                "--output", str(Path(directory) / "profile"),
+            ], capture_output=True, text=True, timeout=10)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            summary = json.loads((Path(directory) / "profile" / "summary.json").read_text())
+            self.assertTrue(summary["all_passed"])
+            self.assertEqual(summary["runs"][0]["requests"][0]["token_ids"], expected["long"])
+            self.assertEqual(len(summary["runs"][0]["requests"][0]["token_intervals_seconds"]), 7)
 
     def test_stream_reports_worker_failure_as_event(self) -> None:
         def broken_stream(prompt: str, count: int):

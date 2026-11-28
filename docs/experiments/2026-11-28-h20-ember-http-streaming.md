@@ -30,3 +30,18 @@ Ember 新增 `/generate_stream` SSE 接口：GPU worker 每采样一个 token，
 第一组 LOAD 与 native 的 batch 计数不同；第二组两侧均为 replay batch 1: 26、batch 2: 15，第三组两侧均为 batch 1: 30、batch 2: 13。即使调度计数相同，客户端的 TTFT 与完成差也没有固定方向。三组中 LOAD 的长请求完成时间高出 1–27 ms，但短请求差值改变符号；不能从这组样本把差值归因于 Foundry 恢复。需要进一步记录每请求服务器内部入队、首次采样和完成时间，区分调度形态与外部传输。
 
 第二组使用 claim `c_28ea20f24be74c5aa95503222c204513`（北京时间 19:42:40–19:46:56），第三组使用 claim `c_017634ff35244ca286d2efc756a69bc4`（19:47:55–19:52:05）；两次均在服务退出且 GPU 6 无进程后释放。
+
+## 服务内部计时与 SSE 传输定位
+
+服务器同步到 `8ec0553` 后，以 `--profile` 重跑一组 native→LOAD，保持相同模型、chunk16、FlashInfer、Graph 容量、10 ms 目标错峰与 Node 客户端。每个服务先热身一组，再测三组。所有完整 8-token 输出通过，native 的 Graph replay bucket 1/2 分别为 32/12 次，LOAD 为 30/13 次。`/profile` 的请求顺序由完成时间决定，下面按 prompt token 数匹配长短请求；表中各值为三轮中位数，单位 ms。
+
+| 模式 | 长请求内部 TTFT / 完成 | 短请求内部 TTFT / 完成 | 长请求客户端 TTFT / 完成 | 短请求客户端 TTFT / 完成 | 原始结果 |
+| --- | ---: | ---: | ---: | ---: | --- |
+| native | 107.32 / 152.35 | 19.01 / 130.18 | 273.26 / 280.33 | 192.64 / 263.60 | [summary](../../experiments/results/h20-2026-11-28-ember-native-flashinfer-chunk16-http-profile-stagger10-3runs/summary.json) · [profile](../../experiments/results/h20-2026-11-28-ember-native-flashinfer-chunk16-http-profile-stagger10-3runs/profile.json) |
+| LOAD | 114.03 / 172.33 | 20.34 / 145.49 | 284.33 / 314.06 | 196.59 / 276.00 | [summary](../../experiments/results/h20-2026-11-28-ember-load-flashinfer-chunk16-http-profile-stagger10-3runs/summary.json) · [profile](../../experiments/results/h20-2026-11-28-ember-load-flashinfer-chunk16-http-profile-stagger10-3runs/profile.json) |
+
+这组内部计时显示 LOAD 的请求完成时间比 native 长约 15–20 ms，但两种模式的实际 batch 形态不同，而且只有一次服务配对，不能归因为 Foundry 恢复。更明确的问题在外部计时：native 长请求首 token 的客户端时间比内部时间晚约 166 ms；其七个后续 token 间隔在客户端全部小于 1 ms，尽管 worker 内部逐 token 生成。短请求也有六个间隔小于 1 ms。这说明通过 SSH 端口转发到 Windows 的 SSE 事件明显聚集，客户端 TTFT/TPOT 不能直接代表 worker 时间。
+
+为检验服务器端 Nagle 合包假设，在 `e6cd509` 的 SSE 连接上设置 `TCP_NODELAY` 后，以相同负载复测 native。[复测 summary](../../experiments/results/h20-2026-11-28-ember-native-flashinfer-chunk16-nodelay-profile-stagger10-3runs/summary.json)与[profile](../../experiments/results/h20-2026-11-28-ember-native-flashinfer-chunk16-nodelay-profile-stagger10-3runs/profile.json)仍显示长请求客户端 TTFT 中位数 292.40 ms、内部 110.99 ms；客户端七个 token 间隔中有六到七个小于 1 ms。h20 本机直接用 `curl --no-buffer --trace-time` 请求同一服务的短 prompt 时，八个 SSE data 分别到达，连续时间戳相距约 5.4–5.6 ms；Windows 上的 `curl` 经同一个 SSH 转发却一次收到包含八个 token 的 403-byte 数据块。设置 `TCP_NODELAY` 没有解决这条转发链路的事件聚集。下一轮性能比较应把计时客户端放在 h20 本机，同时继续保存 `/profile`，并控制服务顺序和 batch 形态。
+
+两次 claim 分别为 `c_672209bcc49d4b67820154f04d2c193d`（北京时间 20:04:20–20:07:33）和 `c_2e39b55f2c1145f3aa081d8745d3a636`（20:12:19–20:15:12），均在服务停止、GPU 监测为空后释放。21:00 起 GPU 6 已有其他人的预约。
