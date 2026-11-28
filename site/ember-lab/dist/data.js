@@ -1,5 +1,5 @@
 window.EMBER_DATA = {
-  updated: "2026-11-28",
+  updated: "2026-11-29",
   repository: "https://github.com/KanaScale/Ember",
   sourceRoot: "https://github.com/KanaScale/Ember/blob/main/",
   experiments: [
@@ -65,13 +65,27 @@ window.EMBER_DATA = {
       summary: "Windows 经 SSH 转发时 SSE 事件会成批到达；h20 同机客户端与 Ember 内部 /profile 通常仅差约 1–2 ms。",
       boundary: "此前跨框架的转发计时只用于协议与输出核对；性能判断需在服务同机记录时间戳。",
       source: "docs/experiments/2026-11-28-h20-ember-http-streaming.md"
+    },
+    {
+      id: "tp2-nccl", date: "2026-11-28", status: "已测原生", type: "TP2 通信筛选",
+      title: "SGLang Custom AllReduce 与 NCCL",
+      summary: "Qwen3-32B BF16、TP2、并发 1/8/32 的四臂交替测量中，Custom 输出吞吐在两次相邻配对均高于强制 NCCL；双 rank trace 确认通信内核切换。",
+      boundary: "这是原生 SGLang 0.5.23 的筛选，不是 Foundry LOAD 的性能损失；并发 8 的精确输出尚有分歧。",
+      source: "docs/experiments/2026-11-28-h20-sglang-tp2-custom-ar.md"
+    },
+    {
+      id: "tp2-symm", date: "2026-11-29", status: "已测原生", type: "TP2 通信筛选",
+      title: "SGLang Custom 与 torch symmetric memory",
+      summary: "同配置四臂交替测量中，Custom 对实际派发的 symmetric memory 路径有约 6.7%–10.2% 的相邻配对吞吐优势；双 rank trace 确认 one-shot 与 two-shot 内核切换。",
+      boundary: "仅覆盖一个模型和短上下文；SAVE/LOAD 尚未实测，严格逐请求 token 等价仍未通过。",
+      source: "docs/experiments/2026-11-29-h20-sglang-tp2-torch-symm.md"
     }
   ],
   questions: [
     {
       id: "compat", status: "进行中", title: "持久化原生执行模型能恢复哪些兼容性损失？",
-      summary: "定位 Foundry 与成熟推理框架集成时被关闭、绕开或难以发挥的优化，再比较局部修复与 Ember × Foundry 协同设计。",
-      boundary: "新框架的必要性尚未单独得到证明。",
+      summary: "原生 TP2 对照已确认 Custom AllReduce 在当前负载快于 torch symmetric memory；下一步测同版本 Foundry SAVE/LOAD 的真实派发、输出和性能。",
+      boundary: "原生差异不能直接算作 Foundry 损失；新框架的必要性尚未得到证明。",
       source: "docs/research/Foundry_框架兼容性损失与Ember机会_证据梳理.md"
     },
     {
@@ -89,7 +103,7 @@ window.EMBER_DATA = {
     {
       id: "rank", status: "待验证", title: "跨 Rank Graph Template 能否减少重复 Capture？",
       summary: "在单 GPU 纵向路径之后，再用 TP=2、通信资源重建与 Rank-specific 状态检验跨 Rank 共享。",
-      boundary: "仍属后续方向；当前没有跨 Rank 实验结论。",
+      boundary: "TP2 通信路径已有原生实验，跨 Rank Graph Template 仍无实验结论。",
       source: "docs/strategy/ember-co-design-roadmap.md"
     }
   ],

@@ -1,0 +1,189 @@
+"""Check native, Foundry SAVE and independent LOAD on one reserved TP2 pair."""
+
+from __future__ import annotations
+
+import argparse
+import importlib.metadata
+import json
+import os
+import socket
+import subprocess
+import sys
+import time
+from datetime import datetime
+from pathlib import Path
+
+from run_sglang_custom_ar_screen import (
+    allocation,
+    assert_port_free,
+    stop_server,
+    wait_gpus_empty,
+    wait_ready,
+)
+
+
+MODES = ("native-custom", "native-symm", "save", "load")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--reservation-id", required=True)
+    parser.add_argument("--gpus", nargs=2, required=True)
+    parser.add_argument("--model", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--sglang-commit", required=True)
+    parser.add_argument("--port", type=int, default=31883)
+    parser.add_argument("--runs", type=int, default=3)
+    parser.add_argument("--modes", nargs="+", choices=MODES, default=MODES)
+    args = parser.parse_args()
+    if sys.platform != "linux" or args.runs < 1:
+        parser.error("run on h20 Linux with a positive run count")
+    if not (args.model / "model.safetensors.index.json").is_file():
+        parser.error("model directory lacks model.safetensors.index.json")
+    if "load" in args.modes and "save" not in args.modes:
+        parser.error("load needs a save in the same run")
+    if "load" in args.modes and args.modes.index("load") < args.modes.index("save"):
+        parser.error("save must precede load")
+    lease = allocation(args.reservation_id, args.gpus)
+    end = datetime.fromisoformat(lease["end"])
+    if (end - datetime.now(end.tzinfo)).total_seconds() < 900:
+        parser.error("less than fifteen minutes remain in reservation")
+    args.output.mkdir(parents=True, exist_ok=False)
+    archive = args.output / "archive"
+    config = args.output / "foundry.toml"
+    config.write_text(
+        'base_addr = 0x600000000000\nregion_size = "256GB"\n'
+        f'workspace_root = "{archive.resolve()}"\n', encoding="utf-8"
+    )
+    url = f"http://127.0.0.1:{args.port}"
+    suite = Path(__file__).with_name("sglang_samehost_throughput.py")
+    env = os.environ.copy()
+    env.update({
+        "CUDA_VISIBLE_DEVICES": ",".join(args.gpus),
+        "PYTHONUNBUFFERED": "1",
+        "SGLANG_ENABLE_PCIE_IPC_ALLREDUCE": "0",
+        "TORCHDYNAMO_DISABLE": "1",
+        "SGLANG_JIT_DEEPGEMM_PRECOMPILE": "0",
+        "NVSHMEM_DISABLE_NCCL": "1",
+        "NCCL_IB_DISABLE": "1",
+        "NVSHMEM_REMOTE_TRANSPORT": "none",
+        "PYTORCH_CUDA_ALLOC_CONF":
+            "pinned_use_cuda_host_register:True,pinned_num_register_threads:8",
+    })
+    base = [
+        sys.executable, "-m", "sglang.launch_server",
+        "--model-path", str(args.model), "--tp-size", "2",
+        "--host", "127.0.0.1", "--port", str(args.port),
+        "--dtype", "bfloat16", "--context-length", "256",
+        "--max-running-requests", "32", "--mem-fraction-static", "0.6",
+        "--disable-radix-cache", "--attention-backend", "flashinfer",
+        "--cuda-graph-backend-decode", "full",
+        "--cuda-graph-backend-prefill", "disabled",
+        "--disable-cuda-graph-padding",
+        "--cuda-graph-max-bs-decode", "32",
+        "--cuda-graph-bs-decode", *map(str, range(1, 33)),
+        "--enforce-disable-flashinfer-allreduce-fusion",
+    ]
+    summary = {
+        "reservation_id": args.reservation_id,
+        "gpu_ids": args.gpus,
+        "reservation_start": lease["start"],
+        "reservation_end": lease["end"],
+        "model": str(args.model.resolve()),
+        "sglang_commit": args.sglang_commit,
+        "sglang_version": importlib.metadata.version("sglang"),
+        "foundry_core_version": importlib.metadata.version("foundry-core"),
+        "python": sys.executable,
+        "hostname": socket.gethostname(),
+        "url": url,
+        "config": str(config.resolve()),
+        "server_env": {key: env[key] for key in (
+            "CUDA_VISIBLE_DEVICES", "SGLANG_ENABLE_PCIE_IPC_ALLREDUCE",
+            "TORCHDYNAMO_DISABLE", "SGLANG_JIT_DEEPGEMM_PRECOMPILE",
+            "NVSHMEM_DISABLE_NCCL", "NCCL_IB_DISABLE",
+            "NVSHMEM_REMOTE_TRANSPORT", "PYTORCH_CUDA_ALLOC_CONF")},
+        "arms": [],
+    }
+    reference: Path | None = None
+    for index, mode in enumerate(args.modes):
+        allocation(args.reservation_id, args.gpus)
+        remaining = (end - datetime.now(end.tzinfo)).total_seconds() - 120
+        if remaining < 300:
+            raise TimeoutError("not enough reservation time for another arm")
+        assert_port_free(args.port)
+        arm_dir = args.output / f"arm{index}-{mode}"
+        arm_dir.mkdir()
+        command = base + (
+            [] if mode == "native-custom" else
+            ["--disable-custom-all-reduce", "--enable-torch-symm-mem"]
+        )
+        if mode in ("save", "load"):
+            command.extend(["--cuda-graph-persistence", mode,
+                            "--cuda-graph-persistence-config", str(config)])
+        record = {"mode": mode, "command": command, "passed": False}
+        summary["arms"].append(record)
+        if mode in ("save", "load"):
+            preflight = [sys.executable, "-P", "-m",
+                         "foundry.integration.sglang.preflight",
+                         "--toml", str(config), f"--{mode}"]
+            with (arm_dir / "preflight.log").open("w", encoding="utf-8") as log:
+                subprocess.run(preflight, check=True, stdout=log,
+                               stderr=subprocess.STDOUT, env=env, timeout=120)
+        started = time.monotonic()
+        with (arm_dir / "server.log").open("w", encoding="utf-8") as log:
+            server = subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT,
+                                      env=env, start_new_session=True)
+            try:
+                wait_ready(url, server, time.monotonic() + min(900, remaining))
+                record["ready_seconds"] = time.monotonic() - started
+                remaining = (end - datetime.now(end.tzinfo)).total_seconds() - 120
+                if remaining < 60:
+                    raise TimeoutError("reservation nearly over after startup")
+                client = [sys.executable, str(suite), "--url", url,
+                          "--expected-hostname", socket.gethostname(),
+                          "--output", str(arm_dir / "measure"),
+                          "--runs", str(args.runs)]
+                if reference:
+                    client.extend(["--reference", str(reference)])
+                record["client_command"] = client
+                with (arm_dir / "client.log").open("w", encoding="utf-8") as log:
+                    subprocess.run(client, check=True, stdout=log,
+                                   stderr=subprocess.STDOUT, env=env,
+                                   timeout=min(600, remaining))
+                result = json.loads(
+                    (arm_dir / "measure" / "summary.json").read_text(encoding="utf-8"))
+                record["passed"] = bool(result["all_passed"])
+                record["all_outputs_match_reference"] = bool(
+                    result["all_outputs_match_reference"])
+                record["medians_by_concurrency"] = result["medians_by_concurrency"]
+                if mode == "native-symm":
+                    reference = arm_dir / "measure" / "summary.json"
+                print(f"{mode}: measured", flush=True)
+            finally:
+                stop_server(server)
+                wait_gpus_empty(args.gpus)
+                server_log = (arm_dir / "server.log").read_text(encoding="utf-8",
+                                                             errors="replace")
+                record["foundry_active"] = (
+                    f"[Foundry] cuda graph persistence active:" in server_log
+                    and f"mode={mode}" in server_log
+                ) if mode in ("save", "load") else None
+                record["foundry_fallback"] = (
+                    "cuda-graph persistence disabled, continuing natively" in server_log
+                ) if mode in ("save", "load") else None
+                (args.output / "summary.json").write_text(
+                    json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+                print(f"{mode}: stopped, GPUs empty", flush=True)
+        if mode in ("save", "load") and (
+            not record["foundry_active"] or record["foundry_fallback"]
+        ):
+            raise RuntimeError(f"{mode}: Foundry not confirmed active")
+    summary["all_passed"] = all(arm["passed"] for arm in summary["arms"])
+    (args.output / "summary.json").write_text(
+        json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps({"all_passed": summary["all_passed"],
+                      "output": str(args.output)}))
+
+
+if __name__ == "__main__":
+    main()

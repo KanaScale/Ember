@@ -86,4 +86,18 @@ TP2 通信路径的原生开/关筛选使用 `python -m experiments.sglang_sameh
 
 `/profile.graph_steps` 逐次记录参与请求的 batch size、Graph bucket、request ID、输入填充、FlashInfer plan、Graph replay/forward 调用与采样同步的墙钟时间。`launch_seconds` 只统计 Python 调用到返回；CUDA 异步执行可能在后续 `sample_sync_seconds` 才完成，因此不要把前者单独视为 GPU kernel 时间。
 
+## SGLang TP2 的 Foundry SAVE/LOAD 验收
+
+`run_sglang_foundry_tp2.py` 只在持有有效双卡预约时启动服务，默认按同一个固定 SGLang fork 执行原生 Custom、原生 torch symmetric memory、Foundry SAVE、独立进程 LOAD。所有模式共用模型、请求、Graph bucket、环境变量和 h20 回环地址；SAVE/LOAD 使用独立 archive，启动前运行 Foundry preflight。脚本保存每次服务日志、完整 token 与本机 SSE 时间，停止服务后等待两张 GPU 的进程监测清空，并检查 Foundry 激活和回退日志。`all_passed` 仅表示请求完整结束；逐 token 等价与实际通信内核仍须分别检查。
+
+```bash
+/path/to/isolated-venv/bin/python experiments/run_sglang_foundry_tp2.py \
+  --reservation-id <ID> --gpus <physical-id-1> <physical-id-2> \
+  --model /home/kanascale/models/Qwen3-32B \
+  --sglang-commit <fixed-fork-commit> \
+  --output experiments/runs/<new-directory>
+```
+
+输出目录必须不存在。运行结束或失败后，确认 GPU 进程监测为空，再按 GPU scheduler 规范取消预约。原生 SGLang 0.5.23 的既有 TP2 筛选不用于直接减算新版 fork 的 Foundry 损失；该脚本中的同版本原生与 LOAD 对照才用于估计差异。不要用 Windows SSH 转发的 SSE 到达时间作性能结论。
+
 在 h20 本机测 SSE 到达时间可用 `python -m experiments.ember_local_http_profile --url http://127.0.0.1:31885 --output /path/to/new-output --runs 3 --stagger-ms 10`。它仅用 Python 标准库，先热身一组，再测三组长短 prompt，校验完整 8-token 输出，保存逐 token 间隔与中位数。须先为服务领取 GPU；测量脚本本身只访问本机服务。[转发链路定位](../docs/experiments/2026-11-28-h20-ember-http-streaming.md#服务内部计时与-sse-传输定位)说明为何应把客户端放在服务器上。

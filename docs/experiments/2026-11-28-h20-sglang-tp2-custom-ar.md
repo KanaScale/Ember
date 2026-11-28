@@ -4,7 +4,7 @@
 
 ## 假设与边界
 
-[Foundry 的 SGLang pin](../research/Foundry_框架兼容性损失与Ember机会_证据梳理.md#43-通信优化禁用理由明确性能代价仍需实验)要求关闭 Custom AllReduce，原因涉及 CUDA IPC 注册与 Graph 恢复的时序。先在**不加载 Foundry**的 SGLang 0.5.23 中，固定 Qwen3-32B BF16、TP2 和请求负载，仅切换 `--disable-custom-all-reduce`，检查原生 Custom 路径相对 NCCL 回退路径是否有可重复收益。即使有收益，也不能把原生 Custom→NCCL 的差额直接称为 Foundry 损失：Foundry 可启用 torch symmetric memory 等替代路径，本轮没有测它们。
+[Foundry 的 SGLang pin](../research/Foundry_框架兼容性损失与Ember机会_证据梳理.md#43-通信优化原生差异已测兼容性代价待测)要求关闭 Custom AllReduce，原因涉及 CUDA IPC 注册与 Graph 恢复的时序。先在**不加载 Foundry**的 SGLang 0.5.23 中，固定 Qwen3-32B BF16、TP2 和请求负载，仅切换 `--disable-custom-all-reduce`，检查原生 Custom 路径相对 NCCL 回退路径是否有可重复收益。即使有收益，也不能把原生 Custom→NCCL 的差额直接称为 Foundry 损失：Foundry 可启用 torch symmetric memory 等替代路径，本轮没有测它们。
 
 ## 环境与方法
 
