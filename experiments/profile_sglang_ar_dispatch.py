@@ -55,8 +55,8 @@ def main() -> None:
     if not source["all_passed"] or source["gpu_ids"] != args.gpus:
         parser.error("source screen is incomplete or uses different GPUs")
     arms = [source["arms"][0], source["arms"][1]]
-    if [item["mode"] for item in arms] != ["custom", "nccl"]:
-        parser.error("expected a custom then NCCL screen")
+    if [item["mode"] for item in arms] != ["custom", source.get("baseline", "nccl")]:
+        parser.error("expected a custom then baseline screen")
     check_claim(args.claim_id, args.gpus)
     args.output.mkdir(parents=True, exist_ok=False)
     url = source["url"]

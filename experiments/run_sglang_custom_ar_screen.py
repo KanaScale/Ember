@@ -94,6 +94,7 @@ def main() -> None:
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--port", type=int, default=31883)
     parser.add_argument("--runs", type=int, default=3)
+    parser.add_argument("--baseline", choices=("nccl", "torch-symm"), default="nccl")
     args = parser.parse_args()
     if sys.platform != "linux" or args.runs < 1:
         parser.error("run on h20 Linux with positive --runs")
@@ -112,7 +113,7 @@ def main() -> None:
         "reservation_id": args.reservation_id, "gpu_ids": args.gpus,
         "reservation_start": lease["start"], "reservation_end": lease["end"],
         "model": str(args.model.resolve()), "sglang_version": importlib.metadata.version("sglang"),
-        "python": sys.executable, "url": url, "arms": [],
+        "python": sys.executable, "url": url, "baseline": args.baseline, "arms": [],
     }
     server_base = [
         sys.executable, "-m", "sglang.launch_server",
@@ -134,7 +135,7 @@ def main() -> None:
         name: env[name] for name in ("CUDA_VISIBLE_DEVICES", "SGLANG_ENABLE_PCIE_IPC_ALLREDUCE")
     }
     reference: Path | None = None
-    for index, mode in enumerate(("custom", "nccl", "nccl", "custom")):
+    for index, mode in enumerate(("custom", args.baseline, args.baseline, "custom")):
         allocation(args.reservation_id, args.gpus)
         remaining = (end - datetime.now(end.tzinfo)).total_seconds() - 120
         if remaining < 300:
@@ -142,7 +143,12 @@ def main() -> None:
         assert_port_free(args.port)
         arm_dir = args.output / f"arm{index}-{mode}"
         arm_dir.mkdir()
-        command = server_base + (["--disable-custom-all-reduce"] if mode == "nccl" else [])
+        communication_flags = (
+            [] if mode == "custom" else
+            ["--disable-custom-all-reduce", "--enable-torch-symm-mem"]
+            if mode == "torch-symm" else ["--disable-custom-all-reduce"]
+        )
+        command = server_base + communication_flags
         record = {"index": index, "mode": mode, "server_command": command,
                   "client_command": None, "passed": False}
         summary["arms"].append(record)
