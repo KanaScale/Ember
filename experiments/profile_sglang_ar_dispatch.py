@@ -8,6 +8,7 @@ import os
 import subprocess
 import sys
 import time
+from datetime import datetime
 from pathlib import Path
 from urllib.request import Request, urlopen
 
@@ -20,12 +21,17 @@ from experiments.run_sglang_custom_ar_screen import (
 from experiments.sglang_samehost_throughput import generate
 
 
-def check_claim(claim_id: str, gpu_ids: list[str]) -> None:
+def check_allocation(allocation_id: str, kind: str, gpu_ids: list[str]) -> None:
     state = json.loads(subprocess.check_output(["scheduler", "status"], text=True))
-    lease = next((item for item in state["my_allocations"] if item["id"] == claim_id), None)
-    if (lease is None or lease["kind"] != "claim" or lease["state"] != "active"
+    lease = next((item for item in state["my_allocations"]
+                  if item["id"] == allocation_id), None)
+    if (lease is None or lease["kind"] != kind or lease["state"] != "active"
             or set(lease["gpu_ids"]) != set(gpu_ids)):
-        raise RuntimeError("requested GPU claim is not active on the specified devices")
+        raise RuntimeError("requested GPU allocation is not active on the specified devices")
+    if kind == "reservation":
+        now = datetime.fromisoformat(state["now"])
+        if not datetime.fromisoformat(lease["start"]) <= now < datetime.fromisoformat(lease["end"]):
+            raise RuntimeError("requested GPU reservation is outside its time window")
     monitor = state["monitor"]
     if not monitor["fresh"] or any(monitor["processes"].get(gpu_id) for gpu_id in gpu_ids):
         raise RuntimeError("reserved GPUs have processes or stale monitor data")
@@ -44,7 +50,9 @@ def profile_request(url: str, endpoint: str, body: dict | None = None) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--claim-id", required=True)
+    allocation_group = parser.add_mutually_exclusive_group(required=True)
+    allocation_group.add_argument("--claim-id")
+    allocation_group.add_argument("--reservation-id")
     parser.add_argument("--gpus", nargs=2, required=True)
     parser.add_argument("--source-summary", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
@@ -57,17 +65,20 @@ def main() -> None:
     arms = [source["arms"][0], source["arms"][1]]
     if [item["mode"] for item in arms] != ["custom", source.get("baseline", "nccl")]:
         parser.error("expected a custom then baseline screen")
-    check_claim(args.claim_id, args.gpus)
+    allocation_id = args.claim_id or args.reservation_id
+    kind = "claim" if args.claim_id else "reservation"
+    check_allocation(allocation_id, kind, args.gpus)
     args.output.mkdir(parents=True, exist_ok=False)
     url = source["url"]
     port = int(url.rsplit(":", 1)[1])
     env = os.environ.copy()
     env.update(source["server_env"])
     env["PYTHONUNBUFFERED"] = "1"
-    summary = {"claim_id": args.claim_id, "gpu_ids": args.gpus,
+    summary = {"allocation_id": allocation_id, "allocation_kind": kind,
+               "gpu_ids": args.gpus,
                "source_summary": str(args.source_summary), "arms": []}
     for source_arm in arms:
-        check_claim(args.claim_id, args.gpus)
+        check_allocation(allocation_id, kind, args.gpus)
         assert_port_free(port)
         mode = source_arm["mode"]
         directory = args.output / mode

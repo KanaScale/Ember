@@ -80,7 +80,7 @@ TP2 通信路径的原生开/关筛选使用 `python -m experiments.sglang_sameh
 
 预约生效且两张 GPU 的进程监测为空后，可用 `python -m experiments.run_sglang_custom_ar_screen --reservation-id <ID> --gpus 6 7 --model /home/kanascale/models/Qwen3-32B --output /path/to/new-output` 在 h20 自动执行 custom→NCCL→NCCL→custom 四次独立服务启动；加 `--baseline torch-symm` 则改为 custom→torch symmetric memory→torch symmetric memory→custom，基线命令同时带 `--disable-custom-all-reduce --enable-torch-symm-mem`。每次退出均停止整个服务进程组并等待两张卡的进程监测清空；脚本不自动取消预约，运行结束后须确认无残留进程并调用 `scheduler reserve cancel <ID>`。四次结果和服务日志分别保留，实际 AllReduce dispatch 仍需从日志或跟踪单独确认，未经确认不报告兼容性收益。
 
-要核验实际通信内核，可先完成上述 CPU 准备，再领取两张空闲 GPU 的短时 claim，运行 `python -m experiments.profile_sglang_ar_dispatch --claim-id <ID> --gpus 6 7 --source-summary /path/to/screen/summary.json --output /path/to/new-output`。它沿用筛选时两种服务命令，在各服务 ready 后用 SGLang `/start_profile` 和 `/stop_profile` 捕获单个 16-token 请求的 CPU/GPU trace，并在服务退出后等待两张卡清空；运行结束后须释放 claim。Profiler 只用于确认内核派发，不能用其请求时延替代未开 profiler 的性能结果。
+要核验实际通信内核，完成 CPU 准备并持有两张空闲 GPU 的分配后，运行 `python -m experiments.profile_sglang_ar_dispatch --reservation-id <ID> --gpus 6 7 --source-summary /path/to/screen/summary.json --output /path/to/new-output`；即时领取的设备改用 `--claim-id <ID>`。它沿用筛选时两种服务命令，在各服务 ready 后用 SGLang `/start_profile` 和 `/stop_profile` 捕获单个 16-token 请求的 CPU/GPU trace，并在服务退出后等待两张卡清空；运行结束后须取消预约或释放 claim。Profiler 只用于确认内核派发，不能用其请求时延替代未开 profiler 的性能结果。
 
 定位客户端时间与 GPU worker 时间的差异时，启动 Ember 服务加 `--profile`，完成请求后读取 `GET /profile`。响应包含按 request ID 记录的入队至首 token、逐 token 间隔、入队至完成时间，以及 Graph/plan/显存计数；这是诊断模式，不能把开启诊断后的绝对延迟与此前未开启的运行直接比较。`GET /profile` 在未启用 `--profile` 时返回 409。
 
