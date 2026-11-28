@@ -35,7 +35,7 @@ class FakeSGLang(BaseHTTPRequestHandler):
 
 
 class SameHostThroughputTest(unittest.TestCase):
-    def test_complete_tokens_and_reference_across_concurrency(self) -> None:
+    def test_complete_tokens_and_reference_per_concurrency(self) -> None:
         server = ThreadingHTTPServer(("127.0.0.1", 0), FakeSGLang)
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
@@ -56,8 +56,10 @@ class SameHostThroughputTest(unittest.TestCase):
                     self.assertEqual(result.returncode, 0, result.stderr)
                     summary = json.loads((output / "summary.json").read_text())
                     self.assertTrue(summary["all_passed"])
-                    self.assertEqual(summary["token_reference"], [0, 1, 2])
+                    self.assertEqual(summary["token_reference_by_concurrency"],
+                                     {"1": [0, 1, 2], "2": [0, 1, 2]})
                     self.assertEqual([run["concurrency"] for run in summary["runs"]], [1, 2])
+                    self.assertTrue(all(run["token_sequences_match"] for run in summary["runs"]))
                     self.assertEqual(summary["runs"][1]["requests"][0]["server_e2e_seconds"], 0.01)
                     self.assertEqual(summary["medians_by_concurrency"]["2"]["server_e2e_seconds"], 0.01)
         finally:

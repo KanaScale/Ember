@@ -85,9 +85,8 @@ def batch(pool: ThreadPoolExecutor, url: str, count: int, max_tokens: int,
     futures = [pool.submit(generate, url, max_tokens, barrier) for _ in range(count)]
     barrier.wait(timeout=20)
     results = [future.result() for future in futures]
-    reference = expected or results[0]["token_ids"]
-    if any(item["token_ids"] != reference for item in results):
-        raise ValueError("complete token output differs within batch or from reference")
+    reference = expected if expected is not None else results[0]["token_ids"]
+    matches_reference = all(item["token_ids"] == reference for item in results)
     makespan = max(item["_ended"] for item in results) - min(item["_started"] for item in results)
     for item in results:
         del item["_started"], item["_ended"]
@@ -97,6 +96,7 @@ def batch(pool: ThreadPoolExecutor, url: str, count: int, max_tokens: int,
         "output_tokens_per_second": count * max_tokens / makespan,
         "requests": results,
         "token_reference": reference,
+        "token_sequences_match": matches_reference,
     }
 
 
@@ -120,7 +120,7 @@ def main() -> None:
     expected = None
     if args.reference:
         previous = json.loads(args.reference.read_text(encoding="utf-8"))
-        expected = previous["token_reference"]
+        expected = previous["token_reference_by_concurrency"]
         if (previous["prompt"] != PROMPT or previous["max_new_tokens"] != args.max_new_tokens
                 or sorted(previous["concurrency"]) != sorted(args.concurrency)):
             parser.error("reference workload differs")
@@ -130,18 +130,24 @@ def main() -> None:
         "measurement": "same-host HTTP SSE event arrival", "prompt": PROMPT,
         "max_new_tokens": args.max_new_tokens, "concurrency": args.concurrency,
         "runs_requested": args.runs, "reference": str(args.reference) if args.reference else None,
-        "runs": [], "token_reference": expected,
+        "runs": [], "token_reference_by_concurrency": expected or {},
     }
     with ThreadPoolExecutor(max_workers=max(args.concurrency)) as pool:
         generate(args.url.rstrip("/"), args.max_new_tokens)
         for count in args.concurrency:
             for index in range(args.runs):
+                key = str(count)
                 result = batch(pool, args.url.rstrip("/"), count, args.max_new_tokens,
-                               summary["token_reference"])
-                summary["token_reference"] = result.pop("token_reference")
+                               summary["token_reference_by_concurrency"].get(key))
+                summary["token_reference_by_concurrency"].setdefault(
+                    key, result.pop("token_reference"))
                 summary["runs"].append({"index": index, **result})
                 (args.output / "summary.json").write_text(
                     json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+                if not result["token_sequences_match"]:
+                    raise ValueError(
+                        f"complete token output differs within concurrency {count} "
+                        "or from its reference; raw requests saved")
     summary["medians_by_concurrency"] = {}
     for count in args.concurrency:
         runs = [run for run in summary["runs"] if run["concurrency"] == count]
