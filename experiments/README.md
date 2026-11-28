@@ -65,3 +65,5 @@ chunk 路径可用 `--prefill-chunk-size 16` 替换上述 prefill 开关；`batc
 h20 已准备[干净的 Foundry-vLLM fork worktree](../docs/experiments/2026-11-28-h20-vllm-clean-prep.md)。运行流式测量时把 `PYTHONPATH` 指向该目录，并可加 `--stagger-ms 10`；结果会保存实际模块路径和协程启动间隔。此路径尚未运行 GPU，不能作为上游 vLLM 性能结论。
 
 `vllm_stream_suite.py --model /path/to/Qwen3-1.7B --output /path/to/new-output --runs 3 --stagger-ms 10 --expected-module-root /path/to/clean-worktree` 在独立进程中重复流式测量并统计中位数；需同时设置 `PYTHONPATH=/path/to/clean-worktree`。每轮输出与错误日志单独保存，来源不匹配会停止。
+
+统一 HTTP 客户端可用 `node experiments/sglang_http_stream_profile.mjs --api ember --url http://127.0.0.1:8000 --output /path/to/new-output --runs 3 --stagger-ms 10` 调用 Ember 的 `/generate_stream`。`--api sglang` 使用原生 `/generate`，`--api vllm` 还需传 `--model`，使用 `/v1/completions` 与 `return_token_ids`。客户端检查完整 8-token 输出；测量结果含逐 token SSE 到达时间。Ember 流式接口目前只通过 CPU HTTP 测试，执行 GPU 服务对照前仍需验收。

@@ -9,7 +9,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from .persistence import ensure_foundry_hook, prepare_foundry
 
 
-def _serve(engine, host: str, port: int) -> None:
+def _make_handler(engine):
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
             if self.path == "/health":
@@ -27,9 +27,10 @@ def _serve(engine, host: str, port: int) -> None:
             self.wfile.write(body)
 
         def do_POST(self):
-            if self.path != "/generate":
+            if self.path not in ("/generate", "/generate_stream"):
                 self.send_error(404)
                 return
+            streaming = self.path == "/generate_stream"
             try:
                 length = int(self.headers.get("Content-Length", "0"))
                 if length < 1 or length > 1_000_000:
@@ -39,12 +40,39 @@ def _serve(engine, host: str, port: int) -> None:
                 if not isinstance(prompt, str) or not prompt:
                     raise ValueError("prompt must be a non-empty string")
                 count = int(payload.get("max_new_tokens", 32))
-                result = engine.generate(prompt, count)
+                if streaming:
+                    events = engine.generate_stream(prompt, count)
+                else:
+                    result = engine.generate(prompt, count)
                 status = 200
             except (ValueError, KeyError, TypeError) as exc:
                 result, status = {"error": str(exc)}, 400
             except Exception as exc:
                 result, status = {"error": str(exc)}, 500
+            if streaming and status == 200:
+                self.send_response(200)
+                self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+                self.send_header("Cache-Control", "no-cache")
+                self.send_header("Connection", "close")
+                self.end_headers()
+                self.close_connection = True
+                try:
+                    for token_ids in events:
+                        data = json.dumps({"output_ids": token_ids}).encode()
+                        self.wfile.write(b"data: " + data + b"\n\n")
+                        self.wfile.flush()
+                    self.wfile.write(b"data: [DONE]\n\n")
+                    self.wfile.flush()
+                except (BrokenPipeError, ConnectionResetError):
+                    pass
+                except Exception as exc:
+                    try:
+                        data = json.dumps({"error": str(exc)}).encode()
+                        self.wfile.write(b"data: " + data + b"\n\n")
+                        self.wfile.flush()
+                    except (BrokenPipeError, ConnectionResetError):
+                        pass
+                return
             body = json.dumps(result, ensure_ascii=False).encode()
             self.send_response(status)
             self.send_header("Content-Type", "application/json; charset=utf-8")
@@ -52,7 +80,11 @@ def _serve(engine, host: str, port: int) -> None:
             self.end_headers()
             self.wfile.write(body)
 
-    server = ThreadingHTTPServer((host, port), Handler)
+    return Handler
+
+
+def _serve(engine, host: str, port: int) -> None:
+    server = ThreadingHTTPServer((host, port), _make_handler(engine))
     try:
         print(f"Ember ready at http://{host}:{port}", flush=True)
         server.serve_forever()

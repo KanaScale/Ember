@@ -52,9 +52,13 @@ ember --model /path/to/Qwen3-0.6B --mode load --archive /path/to/ember-archive \
 curl -s http://127.0.0.1:8000/generate \
   -H 'Content-Type: application/json' \
   -d '{"prompt":"你好","max_new_tokens":16}'
+
+curl -N -s http://127.0.0.1:8000/generate_stream \
+  -H 'Content-Type: application/json' \
+  -d '{"prompt":"你好","max_new_tokens":16}'
 ```
 
-`GET /health` 返回就绪状态，`GET /stats` 返回实际 batch 和 Graph replay 计数。多个 HTTP 请求会进入同一个 GPU worker，在 token 边界加入 batch；[h20 并发实验](docs/experiments/2026-11-27-h20-batch.md)已观察到四路请求形成 batch 4。当前调度器一次为请求预留全部 KV 容量，队首请求等不到 block 时后续请求也等待；这些是原型的简单策略。
+`/generate_stream` 使用 SSE，每次发送累计的 `output_ids`，结束时发送 `[DONE]`；用于与上游服务在同一客户端边界测量 TTFT。当前已通过 CPU 端 HTTP 并发检查，GPU 端输出与时延仍待验收。`GET /health` 返回就绪状态，`GET /stats` 返回实际 batch 和 Graph replay 计数。多个 HTTP 请求会进入同一个 GPU worker，在 token 边界加入 batch；[h20 并发实验](docs/experiments/2026-11-27-h20-batch.md)已观察到四路请求形成 batch 4。当前调度器一次为请求预留全部 KV 容量，队首请求等不到 block 时后续请求也等待；这些是原型的简单策略。
 
 ## 资源生命周期
 
@@ -71,7 +75,7 @@ Graph 直接引用的权重、KV cache、静态输入、FlashInfer GPU workspace
 
 ## 当前限制与验证
 
-- 默认 prefill 仍逐 token 使用 PyTorch 固定最大上下文 attention；启用 `--graph-prefill` 后逐 token 使用 FlashInfer Graph。可选 `--full-prefill` 已实现单请求多 token forward，`--prefill-chunk-size` 已实现可轮转的多 token chunk；原有 chunk 路径已通过 h20 的 batch、SAVE/LOAD 和 LOAD→HTTP 长 prompt 验证，详见[实验记录](docs/experiments/2026-11-27-h20-chunk-prefill.md)。新 paged chunk attention 已通过 batch、SAVE/LOAD 的输出验收，LOAD→HTTP 尚待验证。跨请求批量 prefill 尚未实现。`plan()` 每步在 CPU 侧重算，后续需要继续优化与测量。
+- 默认 prefill 仍逐 token 使用 PyTorch 固定最大上下文 attention；启用 `--graph-prefill` 后逐 token 使用 FlashInfer Graph。可选 `--full-prefill` 已实现单请求多 token forward，`--prefill-chunk-size` 已实现可轮转的多 token chunk；原有 chunk 路径已通过 h20 的 batch、SAVE/LOAD 和 LOAD→HTTP 长 prompt 验证，详见[实验记录](docs/experiments/2026-11-27-h20-chunk-prefill.md)。新 paged chunk attention 已通过 batch、SAVE/LOAD 和 LOAD→HTTP 的输出验收。跨请求批量 prefill 尚未实现。`plan()` 每步在 CPU 侧重算；[分段测量](docs/experiments/2026-11-28-h20-paged-prefill.md)显示页表与张量构造仅占少量时间，应先研究整模型 forward 的次数。
 - 仅支持 Qwen3 Dense、未缩放 RoPE、单 GPU、贪心采样；没有 TP/EP、MoE、prefix cache 或 speculative decoding。
 - h20 上 Qwen3-1.7B BF16 的 eager、native、Foundry SAVE/LOAD 和 LOAD 后 HTTP 生成已与 Hugging Face 短 prompt 的贪心 token 对齐；详见[实验记录](docs/experiments/2026-11-27-h20-smoke.md)。本地机器仍缺少 PyTorch/Foundry/CUDA，不能运行 GPU 验收。
 - `python3 -m unittest discover -s tests -v` 检查不依赖 GPU 的分页分配与调度行为。

@@ -8,6 +8,7 @@ import queue
 import threading
 import time
 import uuid
+from collections.abc import Iterator
 from concurrent.futures import Future
 from pathlib import Path
 
@@ -119,6 +120,7 @@ class Engine:
         self._initial_plan_seconds = self.graphs.plan_seconds
         self._queue: queue.Queue[list[tuple[Request, Future]] | None] = queue.Queue()
         self._futures: dict[str, Future] = {}
+        self._stream_sinks: dict[str, tuple[queue.SimpleQueue, int]] = {}
         self._failure: BaseException | None = None
         self._queue_lock = threading.Lock()
         self._planned_batches: dict[int, int] = {}
@@ -132,13 +134,17 @@ class Engine:
         self._thread = threading.Thread(target=self._work, name="ember-gpu-worker", daemon=True)
         self._thread.start()
 
-    def submit(self, prompt: str, max_new_tokens: int = 32) -> Future:
-        return self.submit_many([prompt], max_new_tokens)[0]
+    def submit(self, prompt: str, max_new_tokens: int = 32, *,
+               stream_sink: queue.SimpleQueue | None = None) -> Future:
+        return self.submit_many([prompt], max_new_tokens, stream_sinks=[stream_sink])[0]
 
-    def submit_many(self, prompts: list[str], max_new_tokens: int = 32) -> list[Future]:
+    def submit_many(self, prompts: list[str], max_new_tokens: int = 32, *,
+                    stream_sinks: list[queue.SimpleQueue | None] | None = None) -> list[Future]:
         """Queue one admission group so a caller can reproduce actual batch execution."""
         if not prompts:
             raise ValueError("prompts must not be empty")
+        if stream_sinks is not None and len(stream_sinks) != len(prompts):
+            raise ValueError("stream_sinks must match prompts")
         items = []
         for prompt in prompts:
             tokens = self.tokenizer.encode(prompt, add_special_tokens=True)
@@ -151,6 +157,10 @@ class Engine:
             items.append((request, Future()))
         with self._queue_lock:
             if self._failure is None:
+                if stream_sinks is not None:
+                    for (request, _), sink in zip(items, stream_sinks):
+                        if sink is not None:
+                            self._stream_sinks[request.request_id] = (sink, 0)
                 if self.profile:
                     queued_at = time.perf_counter()
                     for request, _ in items:
@@ -163,6 +173,28 @@ class Engine:
 
     def generate(self, prompt: str, max_new_tokens: int = 32) -> dict:
         return self.submit(prompt, max_new_tokens).result()
+
+    def generate_stream(self, prompt: str, max_new_tokens: int = 32) -> Iterator[list[int]]:
+        """Yield cumulative token IDs as the GPU worker samples them."""
+        sink: queue.SimpleQueue = queue.SimpleQueue()
+        future = self.submit(prompt, max_new_tokens, stream_sink=sink)
+        future.add_done_callback(lambda _: sink.put(None))
+
+        def events() -> Iterator[list[int]]:
+            while (tokens := sink.get()) is not None:
+                yield list(tokens)
+            future.result()
+
+        return events()
+
+    def _publish_tokens(self, request: Request) -> None:
+        entry = self._stream_sinks.get(request.request_id)
+        if entry is None:
+            return
+        sink, last_count = entry
+        if len(request.generated) > last_count:
+            sink.put(tuple(request.generated))
+            self._stream_sinks[request.request_id] = (sink, len(request.generated))
 
     def execution_stats(self) -> dict:
         """Diagnostic counts, intended to be read after submitted futures complete."""
@@ -215,6 +247,7 @@ class Engine:
         try:
             self.scheduler.submit(request)
         except Exception as exc:
+            self._stream_sinks.pop(request.request_id, None)
             future.set_exception(exc)
         else:
             self._futures[request.request_id] = future
@@ -233,6 +266,7 @@ class Engine:
                     "total_seconds": time.perf_counter() - queued_at,
                 })
             tokens = request.generated
+            self._stream_sinks.pop(request.request_id, None)
             self._futures.pop(request.request_id).set_result({
                 "request_id": request.request_id,
                 "text": self.tokenizer.decode(tokens, skip_special_tokens=True),
@@ -275,6 +309,7 @@ class Engine:
                             if self.profile:
                                 self._sample_times.setdefault(task.request_id, []).append(time.perf_counter())
                             completed = self.scheduler.complete_full_prefill(task.request_id, sampled)
+                            self._publish_tokens(request)
                             self._full_prefill_requests += 1
                             self._deliver_completed(completed)
                         continue
@@ -288,11 +323,11 @@ class Engine:
                         request_id = next_chunk_request(ids, self._chunk_last_request)
                         self._chunk_last_request = request_id
                         chunk = self.scheduler.plan_chunk(request_id, self.prefill_chunk_size)
+                        request = self.scheduler.get(request_id)
                         token_ids = torch.tensor(chunk.token_ids, device="cuda", dtype=torch.long)
                         slot_ids = torch.tensor(chunk.write_slots, device="cuda", dtype=torch.long)
                         past_slots = torch.tensor(chunk.past_slots, device="cuda", dtype=torch.long)
                         if self.chunk_attention is not None:
-                            request = self.scheduler.get(request_id)
                             config = self.model.config
                             self.chunk_attention.plan(
                                 past_slots=chunk.past_slots, write_slots=chunk.write_slots,
@@ -310,6 +345,7 @@ class Engine:
                         if self.profile and sampled is not None:
                             self._sample_times.setdefault(request_id, []).append(time.perf_counter())
                         completed = self.scheduler.complete_chunk(chunk, sampled)
+                        self._publish_tokens(request)
                         self._chunk_prefill_steps += 1
                         self._deliver_completed(completed)
                         prefill_ids = set(ids)
@@ -332,7 +368,11 @@ class Engine:
                     sampled_at = time.perf_counter()
                     for request_id in samples:
                         self._sample_times.setdefault(request_id, []).append(sampled_at)
+                sampled_requests = [self.scheduler.get(task.request_id)
+                                    for task in plan.tasks if task.sample]
                 completed = self.scheduler.complete(plan, samples)
+                for request in sampled_requests:
+                    self._publish_tokens(request)
                 self._deliver_completed(completed)
             except BaseException as exc:
                 with self._queue_lock:
@@ -340,6 +380,7 @@ class Engine:
                     for future in self._futures.values():
                         future.set_exception(exc)
                     self._futures.clear()
+                    self._stream_sinks.clear()
                     self._queued_at.clear()
                     self._sample_times.clear()
                     while True:

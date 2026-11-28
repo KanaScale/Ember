@@ -1,4 +1,4 @@
-/** Measure SGLang or vLLM streaming APIs from the client side. Requires Node 20+. */
+/** Measure Ember, SGLang or vLLM streaming APIs from the client side. Requires Node 20+. */
 
 import fs from "node:fs";
 import path from "node:path";
@@ -33,7 +33,7 @@ function options() {
   }
   if (!result.output || !Number.isInteger(result.runs) || result.runs < 1 ||
       !Number.isFinite(result.staggerMs) || result.staggerMs < 0 ||
-      !["sglang", "vllm"].includes(result.api) ||
+      !["ember", "sglang", "vllm"].includes(result.api) ||
       (result.api === "vllm" && !result.model)) {
     throw new Error("require --output, positive --runs, nonnegative --stagger-ms; vllm requires --model");
   }
@@ -80,9 +80,13 @@ async function request(args, name, prompt) {
   const body = isVllm
     ? { model: args.model, prompt, temperature: 0, max_tokens: 8,
       stream: true, return_token_ids: true }
+    : args.api === "ember"
+    ? { prompt, max_new_tokens: 8 }
     : { text: prompt, sampling_params: { temperature: 0, max_new_tokens: 8 },
       stream: true };
-  const response = await fetch(`${args.url}${isVllm ? "/v1/completions" : "/generate"}`, {
+  const endpoint = isVllm ? "/v1/completions"
+    : args.api === "ember" ? "/generate_stream" : "/generate";
+  const response = await fetch(`${args.url}${endpoint}`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body),
