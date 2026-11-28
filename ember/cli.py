@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import socket
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from .persistence import ensure_foundry_hook, prepare_foundry
@@ -56,6 +57,7 @@ def _make_handler(engine):
             except Exception as exc:
                 result, status = {"error": str(exc)}, 500
             if streaming and status == 200:
+                self.connection.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
                 self.send_response(200)
                 self.send_header("Content-Type", "text/event-stream; charset=utf-8")
                 self.send_header("Cache-Control", "no-cache")
