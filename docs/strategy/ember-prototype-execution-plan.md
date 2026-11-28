@@ -23,6 +23,8 @@
 
 TP2 的第一轮只比较原生 SGLang 0.5.23 的 Custom AllReduce 开/关；`--disable-custom-all-reduce` 明确回退到 NCCL，`--enable-torch-symm-mem` 是另一种路径，不能混入首轮。固定同一模型快照、两张 GPU、batch 分布、Graph 配置、生成长度和贪心采样，保存实际选中的通信实现与完整 token 输出。先做功能烟测，再按 A→B→B→A 顺序重启服务并在每个服务内预热；计时脚本与服务同在 h20，保留每请求 SSE 与服务端指标。只有开/关差值在两个顺序中同向、明显超过组内波动且 dispatch 确认确实变化，才进入 Foundry 集成对照；否则记录负结果，转向下一个候选。启动和稳态指标分开记录。
 
+负载适用性初查：[SGLang 0.5.23 的 SM90 配置](https://github.com/sgl-project/sglang/blob/v0.5.23/python/sglang/srt/distributed/device_communicators/configs/custom_all_reduce_v2.py)包含 TP2，Graph 路径的小消息阈值覆盖当前 Qwen3-32B 隐藏维度 5120、BF16、batch 1/8/32 对应约 10/80/320 KiB 的 AllReduce 输入。这只是由配置与形状推得的可用性；实际调用还受连续性、Graph 状态及运行时派发条件限制，必须用服务侧证据核对。
+
 - 固定 vLLM、SGLang 上游版本，在隔离环境中用同一模型、输入、到达顺序和测量口径建立原生基线；记录调度形态与 KV 准入策略。
 - h20 上的 [Foundry-vLLM fork 隔离 worktree](../experiments/2026-11-28-h20-vllm-clean-baseline.md)、[真正上游 vLLM 0.33.0](../experiments/2026-11-28-h20-vllm-upstream-baseline.md)和[上游 SGLang 0.5.23](../experiments/2026-11-28-h20-sglang-baseline.md)均已完成 10 ms 错峰测量，完整 8-token 序列一致。早期 [vLLM→SGLang→vLLM HTTP 部分交替](../experiments/2026-11-28-h20-upstream-http-comparison.md)虽然统一外部协议，却受到 SSH 转发事件聚集影响，不能用于稳定排名。[Ember 本机 SSE 与内部 `/profile` 配对](../experiments/2026-11-28-h20-ember-http-streaming.md)已把计时边界校正，二者通常只差约 1–2 ms；同文还把 LOAD 的 bucket 切换 CPU 调用成本定位到约 3.4–4.2 ms/次。下一步以同机计时和具体优化开关对照建立因果证据。
 - [FlashInfer paged chunk prefill](../experiments/2026-11-28-h20-paged-prefill.md)已通过跨页、SAVE/LOAD/HTTP 输出验收。同步后复测确认三组完整输出跨 backend 一致，5 次 plan 累计约 1.02 ms，其中 `wrapper.plan()` 约 0.94 ms；页表与 CPU 张量仅约 0.08 ms，不是当前完整响应延迟的主要来源。[SGLang 混合 chunk 初查](../experiments/2026-11-28-h20-sglang-baseline.md)在 10 ms 错峰下没有稳定收益，140 ms 定向重叠负载中长请求完成更快而短请求更慢，尚缺实际混合 batch 计数。下一步直接记录混合执行次数，再用交替服务顺序评估收益。
