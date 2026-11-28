@@ -45,3 +45,20 @@ Ember 新增 `/generate_stream` SSE 接口：GPU worker 每采样一个 token，
 为检验服务器端 Nagle 合包假设，在 `e6cd509` 的 SSE 连接上设置 `TCP_NODELAY` 后，以相同负载复测 native。[复测 summary](../../experiments/results/h20-2026-11-28-ember-native-flashinfer-chunk16-nodelay-profile-stagger10-3runs/summary.json)与[profile](../../experiments/results/h20-2026-11-28-ember-native-flashinfer-chunk16-nodelay-profile-stagger10-3runs/profile.json)仍显示长请求客户端 TTFT 中位数 292.40 ms、内部 110.99 ms；客户端七个 token 间隔中有六到七个小于 1 ms。h20 本机直接用 `curl --no-buffer --trace-time` 请求同一服务的短 prompt 时，八个 SSE data 分别到达，连续时间戳相距约 5.4–5.6 ms；Windows 上的 `curl` 经同一个 SSH 转发却一次收到包含八个 token 的 403-byte 数据块。设置 `TCP_NODELAY` 没有解决这条转发链路的事件聚集。下一轮性能比较应把计时客户端放在 h20 本机，同时继续保存 `/profile`，并控制服务顺序和 batch 形态。
 
 两次 claim 分别为 `c_672209bcc49d4b67820154f04d2c193d`（北京时间 20:04:20–20:07:33）和 `c_2e39b55f2c1145f3aa081d8745d3a636`（20:12:19–20:15:12），均在服务停止、GPU 监测为空后释放。21:00 起 GPU 6 已有其他人的预约。
+
+## h20 同机客户端配对
+
+新增 [`ember_local_http_profile.py`](../../experiments/ember_local_http_profile.py)，使用 Python 标准库直接请求 h20 的 `127.0.0.1:31885`，保持相同的长短 prompt、10 ms 错峰、热身一组、三组测量和完整 token 校验。第一组按 native→LOAD 启动，第二组反转为 LOAD→native。每个服务均启用 `--profile`，客户端和内部计时分别保存；所有请求输出一致。表中各列是三轮中位数，单位 ms。
+
+| 配对 | 模式 | 长 TTFT / 完成（同机客户端） | 短 TTFT / 完成（同机客户端） | Graph replay bucket 1/2 | 原始数据 |
+| --- | --- | ---: | ---: | ---: | --- |
+| 1：native→LOAD | native | 113.78 / 158.92 | 33.51 / 132.00 | 26 / 15 | [summary](../../experiments/results/h20-2026-11-28-native-samehost-profile3/summary.json) · [profile](../../experiments/results/h20-2026-11-28-native-samehost-profile3/profile.json) |
+| 1：native→LOAD | LOAD | 105.26 / 163.08 | 28.14 / 130.95 | 24 / 16 | [summary](../../experiments/results/h20-2026-11-28-load-samehost-profile3/summary.json) · [profile](../../experiments/results/h20-2026-11-28-load-samehost-profile3/profile.json) |
+| 2：LOAD→native | LOAD | 105.55 / 163.91 | 28.36 / 132.07 | 24 / 16 | [summary](../../experiments/results/h20-2026-11-28-load-samehost-profile3-repeat2/summary.json) · [profile](../../experiments/results/h20-2026-11-28-load-samehost-profile3-repeat2/profile.json) |
+| 2：LOAD→native | native | 104.86 / 149.79 | 28.71 / 123.01 | 26 / 15 | [summary](../../experiments/results/h20-2026-11-28-native-samehost-profile3-repeat2/summary.json) · [profile](../../experiments/results/h20-2026-11-28-native-samehost-profile3-repeat2/profile.json) |
+
+同机客户端的 TTFT 与内部入队至首次采样通常相差约 0.8–1.3 ms，完成时间也通常相差约 1–2 ms。原生 Graph 的长请求后续 token 间隔依次约 11、6、6、6、6、6、6 ms；没有转发测量中大量近零间隔的现象。它验证 `/profile` 可用于后续性能定位，并证明此前 Windows 客户端链路的聚集不能作为 Ember 的 token 生成节奏。
+
+这两组中 LOAD 的长请求完成时间分别比 native 高约 4.16 和 14.13 ms，但首 token 差值改变方向。两种模式的 Graph replay 批次计数始终不同（LOAD 24/16，native 26/15），因此还不能将完成时间差单独归因为 Foundry 的 Graph 恢复或切换成本。下一步应在相同 batch 转换序列下记录每次 decode forward 与 Graph 切换耗时，再做性能归因。
+
+同机实验的 claim `c_b8505f1737954c2c93213ac5b20f4509`（北京时间 20:22:59–20:25:15）与 `c_42d62d1ce8ea459c90cc2ab37b872b06`（20:26:19–20:28:43）均已在设备空闲后释放。
