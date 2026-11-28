@@ -76,7 +76,7 @@ h20 已准备[干净的 Foundry-vLLM fork worktree](../docs/experiments/2026-11-
 
 正式同机计时给 Node 客户端传 `--expected-hostname <h20 上 hostname 的实际输出>`。脚本会核对运行主机并要求服务 URL 是 loopback；结果 JSON 记录 `client_hostname`、`expected_hostname` 和测量边界。主机名可能不是 SSH 别名 `h20`，先在服务器上运行 `hostname` 获取实际值。此校验用于防止在 Windows 客户端误测，服务进程仍需确认运行在同一台 h20 上。
 
-TP2 通信路径的原生开/关筛选使用 `python -m experiments.sglang_samehost_throughput --url http://127.0.0.1:31883 --expected-hostname "$(hostname)" --output /path/to/new-output`，在 h20 本机运行。默认每服务预热后分别测并发 1/8/32、每请求 64 token、各三轮，保存完整 token、逐 token SSE 间隔、服务器 e2e 字段和每轮吞吐。各并发级别分别建立 token 参考；同一级别内重复请求和另一通信配置须与对应参考一致，失败时也保存原始请求。第二种通信配置加 `--reference /path/to/first-output/summary.json`。服务需至少允许 32 个运行中请求、关闭 radix cache、固定模型/Graph/采样配置；该脚本只衡量 HTTP 服务外部边界，不替代真实通信 dispatch 和服务内部计时的核查。
+TP2 通信路径的原生开/关筛选使用 `python -m experiments.sglang_samehost_throughput --url http://127.0.0.1:31883 --expected-hostname "$(hostname)" --output /path/to/new-output`，在 h20 本机运行。默认每服务预热后分别测并发 1/8/32、每请求 64 token、各三轮，保存完整 token、逐 token SSE 间隔、服务器 e2e 字段和每轮吞吐。各并发级别分别建立 token 参考，保留每个请求的完整输出；`all_passed` 仅表示 SSE 完整结束，`all_outputs_match_reference` 单独报告同级别重复请求与另一通信配置的精确输出一致性。不同输出不会中止性能筛选，结论须标注其差异。第二种通信配置加 `--reference /path/to/first-output/summary.json`。服务需至少允许 32 个运行中请求、关闭 radix cache、固定模型/Graph/采样配置；该脚本只衡量 HTTP 服务外部边界，不替代真实通信 dispatch 和服务内部计时的核查。
 
 预约生效且两张 GPU 的进程监测为空后，可用 `python -m experiments.run_sglang_custom_ar_screen --reservation-id <ID> --gpus 6 7 --model /home/kanascale/models/Qwen3-32B --output /path/to/new-output` 在 h20 自动执行 custom→NCCL→NCCL→custom 四次独立服务启动。它在每次退出时停止整个服务进程组，并等待两张卡的进程监测清空；不自动取消预约，运行结束后须确认无残留进程并调用 `scheduler reserve cancel <ID>`。四次结果和服务日志分别保留，实际 AllReduce dispatch 仍需从日志或跟踪单独确认，未经确认不报告兼容性收益。
 

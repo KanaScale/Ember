@@ -170,6 +170,8 @@ def main() -> None:
                 result = json.loads((arm_dir / "measure" / "summary.json").read_text())
                 record["medians_by_concurrency"] = result["medians_by_concurrency"]
                 record["passed"] = bool(result["all_passed"])
+                record["all_outputs_match_reference"] = bool(
+                    result["all_outputs_match_reference"])
                 if reference is None:
                     reference = arm_dir / "measure" / "summary.json"
             finally:
@@ -179,6 +181,8 @@ def main() -> None:
                 wait_gpus_empty(args.gpus)
                 print(f"arm {index}: server stopped", flush=True)
     summary["all_passed"] = all(item["passed"] for item in summary["arms"])
+    summary["all_outputs_match_reference"] = all(
+        item["all_outputs_match_reference"] for item in summary["arms"])
     (args.output / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
     print(json.dumps({"all_passed": summary["all_passed"], "output": str(args.output)}))
 

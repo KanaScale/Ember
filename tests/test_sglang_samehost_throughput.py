@@ -56,6 +56,7 @@ class SameHostThroughputTest(unittest.TestCase):
                     self.assertEqual(result.returncode, 0, result.stderr)
                     summary = json.loads((output / "summary.json").read_text())
                     self.assertTrue(summary["all_passed"])
+                    self.assertTrue(summary["all_outputs_match_reference"])
                     self.assertEqual(summary["token_reference_by_concurrency"],
                                      {"1": [0, 1, 2], "2": [0, 1, 2]})
                     self.assertEqual([run["concurrency"] for run in summary["runs"]], [1, 2])
