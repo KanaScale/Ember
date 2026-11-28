@@ -36,4 +36,4 @@ Ember 已完成单 GPU Qwen3、分页 KV、连续批处理、FlashInfer decode�
 
 10 ms 错峰和[同步 forward 计时](../experiments/2026-11-28-h20-prefill-stage-cost.md)已完成；单纯替换为 FlashInfer paged attention 仍未解决完整响应延迟。三组同卡 backend 配对、paged 路径 LOAD→HTTP 与上游 vLLM/SGLang 流式基线已完成。[SGLang 定向重叠负载](../experiments/2026-11-28-h20-sglang-baseline.md)中，开启混合 chunk 后长请求完成更快、短请求更慢，现有日志缺少实际合并 batch 计数。[上游 HTTP 部分交替](../experiments/2026-11-28-h20-upstream-http-comparison.md)已统一客户端边界，但暴露跨启动延迟漂移。近期检查点改为：分离 `plan()` 成本、补 Ember 同边界接口、直接计数混合 forward，并记录 GPU/服务阶段后做对称交替复测。这些证据决定是否在 Ember 实现混合执行，或直接推进现有框架的 Foundry 集成。
 
-本地新版同卡 chunk 后端对照入口已增加完整输出 token 配对校验，并把 FlashInfer 的页表生成、CPU 张量构造和 wrapper `plan()` 分开计时；[运行方式与旧版服务器结果](../experiments/2026-11-28-h20-paged-prefill.md)见实验记录。服务器仍使用旧版入口，本轮 GPU 测量仅有各运行与 HF 参考的检查及 plan 总时间，不应把本地新增字段视为已有测量。
+新版同卡 chunk 后端对照入口已增加完整输出 token 配对校验，并把 FlashInfer 的页表生成、CPU 张量构造和 wrapper `plan()` 分开计时；[同步后 GPU 复测](../experiments/2026-11-28-h20-paged-prefill.md)已通过完整序列配对。5 次 plan 合计中位数约 1.02 ms，其中 wrapper 约 0.94 ms，页表与 CPU 张量约 0.08 ms。继续减少完整响应延迟应优先处理多次独立整模型 forward 的结构性成本。

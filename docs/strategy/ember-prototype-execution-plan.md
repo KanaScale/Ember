@@ -21,7 +21,7 @@
 
 - 固定 vLLM、SGLang 上游版本，在隔离环境中用同一模型、输入、到达顺序和测量口径建立原生基线；记录调度形态与 KV 准入策略。
 - h20 上的 [Foundry-vLLM fork 隔离 worktree](../experiments/2026-11-28-h20-vllm-clean-baseline.md)、[真正上游 vLLM 0.33.0](../experiments/2026-11-28-h20-vllm-upstream-baseline.md)和[真正上游 SGLang 0.5.23](../experiments/2026-11-28-h20-sglang-baseline.md)均已完成 10 ms 错峰测量，完整 8-token 序列一致。[vLLM→SGLang→vLLM HTTP 部分交替](../experiments/2026-11-28-h20-upstream-http-comparison.md)已统一外部客户端边界，但发现跨次 SGLang 启动时延漂移；下一步补服务内部阶段、GPU 状态与 Ember 同边界数据，再做对称交替重复。
-- [FlashInfer paged chunk prefill](../experiments/2026-11-28-h20-paged-prefill.md)已通过跨页、SAVE/LOAD/HTTP 输出验收。三组同卡配对显示替换 attention 算子改善长请求 TTFT 和短请求完成时间，但短请求 TTFT 小幅增加；旧版服务器入口仅给出约 1 ms 的 plan 总时间。[SGLang 混合 chunk 初查](../experiments/2026-11-28-h20-sglang-baseline.md)在 10 ms 错峰下没有稳定收益，140 ms 定向重叠负载中长请求完成更快而短请求更慢，尚缺实际混合 batch 计数。下一步拆分 plan 成本，直接记录混合执行次数，再用交替服务顺序评估收益。
+- [FlashInfer paged chunk prefill](../experiments/2026-11-28-h20-paged-prefill.md)已通过跨页、SAVE/LOAD/HTTP 输出验收。同步后复测确认三组完整输出跨 backend 一致，5 次 plan 累计约 1.02 ms，其中 `wrapper.plan()` 约 0.94 ms；页表与 CPU 张量仅约 0.08 ms，不是当前完整响应延迟的主要来源。[SGLang 混合 chunk 初查](../experiments/2026-11-28-h20-sglang-baseline.md)在 10 ms 错峰下没有稳定收益，140 ms 定向重叠负载中长请求完成更快而短请求更慢，尚缺实际混合 batch 计数。下一步直接记录混合执行次数，再用交替服务顺序评估收益。
 - 具体来源、复用候选、许可与验收门槛见[成熟框架复用计划](framework-reuse-plan.md)。
 
 ### 1. 固化正确性基线

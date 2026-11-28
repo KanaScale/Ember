@@ -1,0 +1,322 @@
+{
+  "model": "/home/kanascale/.cache/huggingface/hub/models--Qwen--Qwen3-1.7B/snapshots/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+  "pairs": 3,
+  "prefill_chunk_size": 16,
+  "chunk_attention": "torch",
+  "comparison": "chunk_flashinfer minus chunk_torch",
+  "stagger_ms": 10.0,
+  "plan_timing_boundary": "CPU wall time for page metadata, tensor creation and FlashInfer wrapper.plan; GPU work may be asynchronous",
+  "runs": [
+    {
+      "pair": 0,
+      "strategy": "chunk_torch",
+      "returncode": 0,
+      "passed": true,
+      "correctness_passed": true,
+      "overlap_observed": true,
+      "long_ttft_seconds": 0.13869693409651518,
+      "short_ttft_seconds": 0.025961003731936216,
+      "short_total_seconds": 0.22169070085510612,
+      "mixed_chunk_decode_steps": 3,
+      "chunk_attention_plan_calls": 0,
+      "chunk_attention_plan_seconds": 0.0,
+      "chunk_attention_plan_stages_seconds": {
+        "metadata": 0.0,
+        "tensor": 0.0,
+        "wrapper_plan": 0.0
+      },
+      "actual_stagger_ms": 10.921116918325424,
+      "token_ids": {
+        "long": [
+          3555,
+          374,
+          279,
+          1790,
+          1894,
+          304,
+          279,
+          8500
+        ],
+        "short": [
+          12095,
+          13,
+          576,
+          6722,
+          315,
+          279,
+          3639,
+          4180
+        ]
+      }
+    },
+    {
+      "pair": 0,
+      "strategy": "chunk_flashinfer",
+      "returncode": 0,
+      "passed": true,
+      "correctness_passed": true,
+      "overlap_observed": true,
+      "long_ttft_seconds": 0.1295670340768993,
+      "short_ttft_seconds": 0.02721201116219163,
+      "short_total_seconds": 0.2111502499319613,
+      "mixed_chunk_decode_steps": 3,
+      "chunk_attention_plan_calls": 5,
+      "chunk_attention_plan_seconds": 0.0010020053014159203,
+      "chunk_attention_plan_stages_seconds": {
+        "metadata": 2.946099266409874e-05,
+        "tensor": 4.8780813813209534e-05,
+        "wrapper_plan": 0.000923763494938612
+      },
+      "actual_stagger_ms": 10.9292003326118,
+      "token_ids": {
+        "long": [
+          3555,
+          374,
+          279,
+          1790,
+          1894,
+          304,
+          279,
+          8500
+        ],
+        "short": [
+          12095,
+          13,
+          576,
+          6722,
+          315,
+          279,
+          3639,
+          4180
+        ]
+      }
+    },
+    {
+      "pair": 1,
+      "strategy": "chunk_flashinfer",
+      "returncode": 0,
+      "passed": true,
+      "correctness_passed": true,
+      "overlap_observed": true,
+      "long_ttft_seconds": 0.12739945203065872,
+      "short_ttft_seconds": 0.026619994081556797,
+      "short_total_seconds": 0.20705464482307434,
+      "mixed_chunk_decode_steps": 3,
+      "chunk_attention_plan_calls": 5,
+      "chunk_attention_plan_seconds": 0.0010228008031845093,
+      "chunk_attention_plan_stages_seconds": {
+        "metadata": 3.003980964422226e-05,
+        "tensor": 5.118688568472862e-05,
+        "wrapper_plan": 0.0009415741078555584
+      },
+      "actual_stagger_ms": 10.838311165571213,
+      "token_ids": {
+        "long": [
+          3555,
+          374,
+          279,
+          1790,
+          1894,
+          304,
+          279,
+          8500
+        ],
+        "short": [
+          12095,
+          13,
+          576,
+          6722,
+          315,
+          279,
+          3639,
+          4180
+        ]
+      }
+    },
+    {
+      "pair": 1,
+      "strategy": "chunk_torch",
+      "returncode": 0,
+      "passed": true,
+      "correctness_passed": true,
+      "overlap_observed": true,
+      "long_ttft_seconds": 0.1330203302204609,
+      "short_ttft_seconds": 0.024558544158935547,
+      "short_total_seconds": 0.21302910521626472,
+      "mixed_chunk_decode_steps": 3,
+      "chunk_attention_plan_calls": 0,
+      "chunk_attention_plan_seconds": 0.0,
+      "chunk_attention_plan_stages_seconds": {
+        "metadata": 0.0,
+        "tensor": 0.0,
+        "wrapper_plan": 0.0
+      },
+      "actual_stagger_ms": 10.914703831076622,
+      "token_ids": {
+        "long": [
+          3555,
+          374,
+          279,
+          1790,
+          1894,
+          304,
+          279,
+          8500
+        ],
+        "short": [
+          12095,
+          13,
+          576,
+          6722,
+          315,
+          279,
+          3639,
+          4180
+        ]
+      }
+    },
+    {
+      "pair": 2,
+      "strategy": "chunk_torch",
+      "returncode": 0,
+      "passed": true,
+      "correctness_passed": true,
+      "overlap_observed": true,
+      "long_ttft_seconds": 0.1516558867879212,
+      "short_ttft_seconds": 0.02956618182361126,
+      "short_total_seconds": 0.24448601389303803,
+      "mixed_chunk_decode_steps": 3,
+      "chunk_attention_plan_calls": 0,
+      "chunk_attention_plan_seconds": 0.0,
+      "chunk_attention_plan_stages_seconds": {
+        "metadata": 0.0,
+        "tensor": 0.0,
+        "wrapper_plan": 0.0
+      },
+      "actual_stagger_ms": 10.92437095940113,
+      "token_ids": {
+        "long": [
+          3555,
+          374,
+          279,
+          1790,
+          1894,
+          304,
+          279,
+          8500
+        ],
+        "short": [
+          12095,
+          13,
+          576,
+          6722,
+          315,
+          279,
+          3639,
+          4180
+        ]
+      }
+    },
+    {
+      "pair": 2,
+      "strategy": "chunk_flashinfer",
+      "returncode": 0,
+      "passed": true,
+      "correctness_passed": true,
+      "overlap_observed": true,
+      "long_ttft_seconds": 0.12732850573956966,
+      "short_ttft_seconds": 0.026523579843342304,
+      "short_total_seconds": 0.20743366982787848,
+      "mixed_chunk_decode_steps": 3,
+      "chunk_attention_plan_calls": 5,
+      "chunk_attention_plan_seconds": 0.0010282001458108425,
+      "chunk_attention_plan_stages_seconds": {
+        "metadata": 2.8613489121198654e-05,
+        "tensor": 4.7868117690086365e-05,
+        "wrapper_plan": 0.0009517185389995575
+      },
+      "actual_stagger_ms": 10.846787132322788,
+      "token_ids": {
+        "long": [
+          3555,
+          374,
+          279,
+          1790,
+          1894,
+          304,
+          279,
+          8500
+        ],
+        "short": [
+          12095,
+          13,
+          576,
+          6722,
+          315,
+          279,
+          3639,
+          4180
+        ]
+      }
+    }
+  ],
+  "medians": {
+    "chunk_torch": {
+      "long_ttft_seconds": 0.13869693409651518,
+      "short_ttft_seconds": 0.025961003731936216,
+      "short_total_seconds": 0.22169070085510612,
+      "chunk_attention_plan_seconds": 0.0,
+      "chunk_attention_plan_calls": 0
+    },
+    "chunk_flashinfer": {
+      "long_ttft_seconds": 0.12739945203065872,
+      "short_ttft_seconds": 0.026619994081556797,
+      "short_total_seconds": 0.20743366982787848,
+      "chunk_attention_plan_seconds": 0.0010228008031845093,
+      "chunk_attention_plan_calls": 5
+    }
+  },
+  "plan_stage_medians_seconds": {
+    "chunk_torch": {
+      "metadata": 0.0,
+      "tensor": 0.0,
+      "wrapper_plan": 0.0
+    },
+    "chunk_flashinfer": {
+      "metadata": 2.946099266409874e-05,
+      "tensor": 4.8780813813209534e-05,
+      "wrapper_plan": 0.0009415741078555584
+    }
+  },
+  "paired_deltas": [
+    {
+      "pair": 0,
+      "long_ttft_seconds": -0.009129900019615889,
+      "short_ttft_seconds": 0.001251007430255413,
+      "short_total_seconds": -0.010540450923144817,
+      "chunk_attention_plan_seconds": 0.0010020053014159203,
+      "chunk_attention_plan_calls": 5,
+      "actual_stagger_ms": 0.008083414286375046
+    },
+    {
+      "pair": 1,
+      "long_ttft_seconds": -0.00562087818980217,
+      "short_ttft_seconds": 0.00206144992262125,
+      "short_total_seconds": -0.005974460393190384,
+      "chunk_attention_plan_seconds": 0.0010228008031845093,
+      "chunk_attention_plan_calls": 5,
+      "actual_stagger_ms": -0.07639266550540924
+    },
+    {
+      "pair": 2,
+      "long_ttft_seconds": -0.024327381048351526,
+      "short_ttft_seconds": -0.0030426019802689552,
+      "short_total_seconds": -0.03705234406515956,
+      "chunk_attention_plan_seconds": 0.0010282001458108425,
+      "chunk_attention_plan_calls": 5,
+      "actual_stagger_ms": -0.07758382707834244
+    }
+  ],
+  "all_passed": true,
+  "all_chunk_runs_overlapped": true
+}

@@ -44,6 +44,23 @@ CUDA_VISIBLE_DEVICES=<已分配的物理 GPU ID> python -m experiments.mixed_pre
   --pairs 3 --stagger-ms 10 --prefill-chunk-size 16 --compare-chunk-backends
 ```
 
-本地新版套件可逐配对检查完整 token 序列，并把 `chunk_attention_plan_seconds` 拆成页表生成、CPU 张量构造和 `wrapper.plan()` 三段；本轮服务器端使用旧版，尚未取得这些新增字段的 GPU 结果。两版计时都是 CPU 墙钟时间，不能直接视为 GPU kernel 时间。
+本地新版套件可逐配对检查完整 token 序列，并把 `chunk_attention_plan_seconds` 拆成页表生成、CPU 张量构造和 `wrapper.plan()` 三段。以下同步后的复测已取得这些字段；两版计时都是 CPU 墙钟时间，不能直接视为 GPU kernel 时间。
+
+## 同步后复测：plan 分段（19:00–19:02）
+
+服务器 `/home/kanascale/Ember` 同步到 `ca263e3` 后，在 h20 GPU 6 用同一 Qwen3-1.7B、chunk size 16、目标 10 ms 错峰运行三组交替顺序的 PyTorch chunk 与 FlashInfer paged chunk。新套件检查每组两种后端的**完整 8-token 序列相同**，六轮均通过前 4 个参考 token 和 KV 回收检查，并观察到 chunk/decode 交错。[原始摘要和每轮 stdout/stderr](../../experiments/results/chunk-plan-stages-2026-11-28-3pairs/summary.json)已归档。
+
+| FlashInfer chunk 的 5 次 plan 累计 CPU 墙钟 | 三轮中位数 |
+| --- | ---: |
+| 页表 metadata 生成与校验 | 0.029 ms |
+| CPU 张量构造 | 0.049 ms |
+| FlashInfer `wrapper.plan()` | 0.942 ms |
+| 合计 | 1.023 ms |
+
+三个阶段在每轮相加等于总计。`wrapper.plan()` 占约 92%，页表生成与张量构造合计约 0.078 ms；即使完全去掉后两者，也不足以解释当前约 200 ms 的短请求完成时间。下一步应优先验证减少独立整模型 forward 次数与真实混合执行，而非先优化页表 Python 循环。这里的 `wrapper.plan()` 是 CPU 调用墙钟，不隔离异步 GPU work。
+
+配对中 FlashInfer 减 PyTorch 的长请求 TTFT 为 -9.1、-5.6、-24.3 ms；短请求完成时间为 -10.5、-6.0、-37.1 ms；短请求 TTFT 为 +1.3、+2.1、-3.0 ms。这些与先前三组配对的方向大体相近，但幅度仍有波动。实际记录的客户端错峰为 10.84–10.93 ms，包含提交调用与 tokenizer 时间，不等于服务器入队时间。
+
+本轮 claim `c_ad9a501500b648658e5950caaabb970d`（GPU 6，北京时间 19:00:18–19:01:59）已在所有进程退出、设备监测为空后释放。
 
 GPU claim `c_a0938c0d61c446ffaf76ab96d5a2432f`（北京时间 10:54:43–10:57:55）用于跨模式验收；`c_17cd4839fefa4184826aad6516471bde`（10:58:48–10:59:25）用于单组延迟探索。均为 GPU 6，即时领取，结束后已释放。
