@@ -151,7 +151,9 @@ def main() -> None:
                                       stdout=log, stderr=subprocess.STDOUT, env=env,
                                       start_new_session=True)
             try:
-                wait_ready(url, server, time.monotonic() + min(240, remaining))
+                # Qwen3-32B cold shard loading alone can exceed four minutes.
+                # Keep a hard cap while also honoring the reservation margin.
+                wait_ready(url, server, time.monotonic() + min(900, remaining))
                 remaining = (end - datetime.now(end.tzinfo)).total_seconds() - 120
                 if remaining < 60:
                     raise TimeoutError("reservation is nearly over after server startup")
