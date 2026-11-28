@@ -142,11 +142,19 @@ def main() -> None:
                 summary["runs"].append({"index": index, **result})
                 (args.output / "summary.json").write_text(
                     json.dumps(summary, indent=2) + "\n", encoding="utf-8")
-    summary["medians_by_concurrency"] = {
-        str(count): statistics.median(run["output_tokens_per_second"]
-                                      for run in summary["runs"] if run["concurrency"] == count)
-        for count in args.concurrency
-    }
+    summary["medians_by_concurrency"] = {}
+    for count in args.concurrency:
+        runs = [run for run in summary["runs"] if run["concurrency"] == count]
+        requests = [request for run in runs for request in run["requests"]]
+        server_e2e = [item["server_e2e_seconds"] for item in requests
+                      if item["server_e2e_seconds"] is not None]
+        summary["medians_by_concurrency"][str(count)] = {
+            "output_tokens_per_second": statistics.median(
+                run["output_tokens_per_second"] for run in runs),
+            "ttft_seconds": statistics.median(item["ttft_seconds"] for item in requests),
+            "total_seconds": statistics.median(item["total_seconds"] for item in requests),
+            "server_e2e_seconds": statistics.median(server_e2e) if server_e2e else None,
+        }
     summary["all_passed"] = True
     (args.output / "summary.json").write_text(
         json.dumps(summary, indent=2) + "\n", encoding="utf-8")

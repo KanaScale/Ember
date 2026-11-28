@@ -59,6 +59,7 @@ class SameHostThroughputTest(unittest.TestCase):
                     self.assertEqual(summary["token_reference"], [0, 1, 2])
                     self.assertEqual([run["concurrency"] for run in summary["runs"]], [1, 2])
                     self.assertEqual(summary["runs"][1]["requests"][0]["server_e2e_seconds"], 0.01)
+                    self.assertEqual(summary["medians_by_concurrency"]["2"]["server_e2e_seconds"], 0.01)
         finally:
             server.shutdown()
             server.server_close()

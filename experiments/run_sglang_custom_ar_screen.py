@@ -115,6 +115,10 @@ def main() -> None:
     env = os.environ.copy()
     env["CUDA_VISIBLE_DEVICES"] = ",".join(args.gpus)
     env["PYTHONUNBUFFERED"] = "1"
+    env["SGLANG_ENABLE_PCIE_IPC_ALLREDUCE"] = "0"
+    summary["server_env"] = {
+        name: env[name] for name in ("CUDA_VISIBLE_DEVICES", "SGLANG_ENABLE_PCIE_IPC_ALLREDUCE")
+    }
     reference: Path | None = None
     for index, mode in enumerate(("custom", "nccl", "nccl", "custom")):
         allocation(args.reservation_id, args.gpus)
