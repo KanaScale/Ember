@@ -76,6 +76,8 @@ h20 已准备[干净的 Foundry-vLLM fork worktree](../docs/experiments/2026-11-
 
 正式同机计时给 Node 客户端传 `--expected-hostname <h20 上 hostname 的实际输出>`。脚本会核对运行主机并要求服务 URL 是 loopback；结果 JSON 记录 `client_hostname`、`expected_hostname` 和测量边界。主机名可能不是 SSH 别名 `h20`，先在服务器上运行 `hostname` 获取实际值。此校验用于防止在 Windows 客户端误测，服务进程仍需确认运行在同一台 h20 上。
 
+TP2 通信路径的原生开/关筛选使用 `python -m experiments.sglang_samehost_throughput --url http://127.0.0.1:31883 --expected-hostname "$(hostname)" --output /path/to/new-output`，在 h20 本机运行。默认每服务预热后分别测并发 1/8/32、每请求 64 token、各三轮，保存完整 token、逐 token SSE 间隔、服务器 e2e 字段和每轮吞吐。第二种通信配置加 `--reference /path/to/first-output/summary.json`，要求相同负载的完整输出一致。服务需至少允许 32 个运行中请求、关闭 radix cache、固定模型/Graph/采样配置；该脚本只衡量 HTTP 服务外部边界，不替代真实通信 dispatch 和服务内部计时的核查。
+
 定位客户端时间与 GPU worker 时间的差异时，启动 Ember 服务加 `--profile`，完成请求后读取 `GET /profile`。响应包含按 request ID 记录的入队至首 token、逐 token 间隔、入队至完成时间，以及 Graph/plan/显存计数；这是诊断模式，不能把开启诊断后的绝对延迟与此前未开启的运行直接比较。`GET /profile` 在未启用 `--profile` 时返回 409。
 
 `/profile.graph_steps` 逐次记录参与请求的 batch size、Graph bucket、request ID、输入填充、FlashInfer plan、Graph replay/forward 调用与采样同步的墙钟时间。`launch_seconds` 只统计 Python 调用到返回；CUDA 异步执行可能在后续 `sample_sync_seconds` 才完成，因此不要把前者单独视为 GPU kernel 时间。
