@@ -12,6 +12,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 from urllib.request import Request, urlopen
+from urllib.error import HTTPError
 
 from ember.cli import _make_handler
 
@@ -33,6 +34,9 @@ class FakeEngine:
             yield [7, 8]
 
         return events()
+
+    def profile_report(self) -> dict:
+        return {"requests": [{"prompt_tokens": 5, "ttft_seconds": 0.01}]}
 
 
 class HttpStreamTest(unittest.TestCase):
@@ -70,6 +74,19 @@ class HttpStreamTest(unittest.TestCase):
     def test_existing_json_endpoint(self) -> None:
         with self.post("/generate", {"prompt": "hello", "max_new_tokens": 2}) as response:
             self.assertEqual(json.load(response), {"text": "hello", "token_ids": [0, 1]})
+
+    def test_profile_endpoint_returns_internal_timings(self) -> None:
+        with urlopen(self.url + "/profile", timeout=3) as response:
+            self.assertEqual(json.load(response)["requests"][0]["ttft_seconds"], 0.01)
+
+    def test_profile_endpoint_requires_diagnostic_mode(self) -> None:
+        def unavailable():
+            raise RuntimeError("profiling disabled")
+
+        self.engine.profile_report = unavailable
+        with self.assertRaises(HTTPError) as raised:
+            urlopen(self.url + "/profile", timeout=3)
+        self.assertEqual(raised.exception.code, 409)
 
     def test_two_streams_can_emit_before_either_finishes(self) -> None:
         with ThreadPoolExecutor(max_workers=2) as pool:

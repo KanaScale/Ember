@@ -16,6 +16,12 @@ def _make_handler(engine):
                 payload = {"status": "ready"}
             elif self.path == "/stats":
                 payload = engine.execution_stats()
+            elif self.path == "/profile":
+                try:
+                    payload = engine.profile_report()
+                except RuntimeError:
+                    self.send_error(409, "start Ember with --profile")
+                    return
             else:
                 self.send_error(404)
                 return
@@ -118,6 +124,8 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--port", type=int, default=8000)
     parser.add_argument("--prompt", help="generate once and exit instead of serving HTTP")
     parser.add_argument("--max-new-tokens", type=int, default=32)
+    parser.add_argument("--profile", action="store_true",
+                        help="collect per-request internal timing for diagnostics")
     args = parser.parse_args(argv)
     if args.mode in ("save", "load") and not args.archive:
         parser.error("--archive is required in save/load mode")
@@ -139,6 +147,7 @@ def main(argv: list[str] | None = None) -> None:
         full_prefill=args.full_prefill,
         prefill_chunk_size=args.prefill_chunk_size,
         chunk_attention_backend=args.chunk_attention,
+        profile=args.profile,
     )
     if args.prompt is not None:
         try:
