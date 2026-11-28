@@ -62,3 +62,20 @@ Ember 新增 `/generate_stream` SSE 接口：GPU worker 每采样一个 token，
 这两组中 LOAD 的长请求完成时间分别比 native 高约 4.16 和 14.13 ms，但首 token 差值改变方向。两种模式的 Graph replay 批次计数始终不同（LOAD 24/16，native 26/15），因此还不能将完成时间差单独归因为 Foundry 的 Graph 恢复或切换成本。下一步应在相同 batch 转换序列下记录每次 decode forward 与 Graph 切换耗时，再做性能归因。
 
 同机实验的 claim `c_b8505f1737954c2c93213ac5b20f4509`（北京时间 20:22:59–20:25:15）与 `c_42d62d1ce8ea459c90cc2ab37b872b06`（20:26:19–20:28:43）均已在设备空闲后释放。
+
+## 相同 batch 序列下的 Graph 切换成本
+
+在 `d689f45` 的可选 `/profile.graph_steps` 中，逐次记录 request ID、batch size、bucket、输入填充、FlashInfer plan、Graph replay 调用、采样同步及完整 execute 墙钟时间。`launch_seconds` 在 `replay()` 返回时截点；CUDA 异步执行可能在后续 `sample_sync_seconds` 才完成。新代码在 h20 上按 native→LOAD、LOAD→native 各运行一次服务配对，每次仍先热身一组，再测三组。四个服务均通过完整输出校验。分析时用 `/profile.requests` 排除每个服务最初两条热身请求，只保留后六个 request ID 对应的 Graph 步骤。两组配对中的测量段**均为同一条 30 步 bucket 序列**，每组含 6 次 1↔2 切换，因此可直接比较调用成本。
+
+| 配对与模式 | 长 TTFT / 完成 | 短 TTFT / 完成 | 30 步 replay 调用总计 | 其中 6 次切换调用总计 | 30 步采样同步总计 | 原始数据 |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| 1 native | 106.12 / 150.70 ms | 29.44 / 124.04 ms | 0.80 ms | 0.18 ms | 157.03 ms | [summary](../../experiments/results/h20-2026-11-28-native-samehost-graphsteps3/summary.json) · [profile](../../experiments/results/h20-2026-11-28-native-samehost-graphsteps3/profile.json) |
+| 1 LOAD | 107.55 / 165.03 ms | 29.34 / 133.21 ms | 24.39 ms | 23.65 ms | 175.90 ms | [summary](../../experiments/results/h20-2026-11-28-load-samehost-graphsteps3/summary.json) · [profile](../../experiments/results/h20-2026-11-28-load-samehost-graphsteps3/profile.json) |
+| 2 LOAD | 107.42 / 164.66 ms | 29.21 / 132.95 ms | 23.39 ms | 22.69 ms | 175.88 ms | [summary](../../experiments/results/h20-2026-11-28-load-samehost-graphsteps3-repeat2/summary.json) · [profile](../../experiments/results/h20-2026-11-28-load-samehost-graphsteps3-repeat2/profile.json) |
+| 2 native | 104.89 / 149.58 ms | 28.46 / 122.94 ms | 0.83 ms | 0.19 ms | 157.01 ms | [summary](../../experiments/results/h20-2026-11-28-native-samehost-graphsteps3-repeat2/summary.json) · [profile](../../experiments/results/h20-2026-11-28-native-samehost-graphsteps3-repeat2/profile.json) |
+
+两次配对中 LOAD 的 6 个切换步各花 3.38–4.15 ms，native 约 0.02–0.04 ms；非切换步的 replay 调用总计均不到 0.8 ms。因此可以将约 **22.5–23.5 ms / 三组配对** 的 CPU 调用时间差定位到 Foundry LOAD 的 bucket 切换。Foundry 日志同时报告切换时的 on-demand graph update 约 2–3 ms/次，与应用层记录的方向一致，但边界不同，数值不应直接相减。
+
+LOAD 的 30 步采样同步总计还高约 18.9 ms。该字段包含排队的 CUDA 执行、argmax 和设备到 CPU 的同步，无法仅凭这组墙钟数据判断是恢复后的 Graph 执行本身、GPU 状态还是其他因素；不能将全部响应时间差都归因于 graph update。第二次配对两个服务的整体 replay bucket 计数同为 1:26、2:15；第一次热身段计数不同，但测量段序列一致。下一步可围绕 Foundry 的 bucket 切换策略和同步段加更细的 CUDA event/clock 对照，再决定是否优化 LOAD 路径。
+
+claim `c_22fa5d7130ae4549bcfc7dd57fbb06fa`（北京时间 20:33:32–20:35:53）与 `c_9c2f1b544a9b425fb77dc12c661e7f94`（20:37:13–20:39:30）均在服务结束、GPU 监测为空后释放。
