@@ -26,7 +26,7 @@ class Engine:
         max_batch: int = 4, max_context: int = 256, block_size: int = 16,
         num_blocks: int = 128, dtype: str = "bfloat16", attention_backend: str = "torch",
         profile: bool = False, graph_prefill: bool = False, full_prefill: bool = False,
-        prefill_chunk_size: int | None = None,
+        prefill_chunk_size: int | None = None, chunk_attention_backend: str = "torch",
     ):
         if not torch.cuda.is_available():
             raise RuntimeError("Ember requires one CUDA GPU")
@@ -43,11 +43,16 @@ class Engine:
                 raise ValueError("prefill_chunk_size must be positive")
             if graph_prefill or full_prefill:
                 raise ValueError("choose one prefill strategy")
+        if chunk_attention_backend not in ("torch", "flashinfer"):
+            raise ValueError("unknown chunk attention backend")
+        if chunk_attention_backend == "flashinfer" and prefill_chunk_size is None:
+            raise ValueError("FlashInfer chunk attention requires prefill_chunk_size")
         started = time.perf_counter()
         self.profile = profile
         self.graph_prefill = graph_prefill
         self.full_prefill = full_prefill
         self.prefill_chunk_size = prefill_chunk_size
+        self.chunk_attention_backend = chunk_attention_backend
         self.model_dir = Path(model_dir).resolve()
         config = Qwen3Config.from_directory(self.model_dir)
         self.tokenizer = AutoTokenizer.from_pretrained(
@@ -86,20 +91,29 @@ class Engine:
             "capability": torch.cuda.get_device_capability(0),
             "attention_backend": attention_backend,
         }
-        if attention_backend == "flashinfer":
+        if chunk_attention_backend == "flashinfer":
+            compatibility["chunk_attention_backend"] = chunk_attention_backend
+        if attention_backend == "flashinfer" or chunk_attention_backend == "flashinfer":
             import importlib.metadata
             compatibility["flashinfer"] = importlib.metadata.version("flashinfer-python")
         # JSON round-trip normalizes tuples for comparison with archive metadata.
         compatibility = json.loads(json.dumps(compatibility))
         self.graphs.materialize(compatibility)
         materialized = time.perf_counter()
+        self.chunk_attention = None
+        if chunk_attention_backend == "flashinfer":
+            from .prefill_attention import PagedChunkAttention
+
+            self.chunk_attention = PagedChunkAttention()
+        ready = time.perf_counter()
         self.startup_seconds = {
             "config_tokenizer": tokenizer_ready - started,
             "model_load": model_ready - tokenizer_ready,
             "kv_cache": cache_ready - model_ready,
             "graph_buffers": graph_buffers_ready - cache_ready,
             "graph_materialize": materialized - graph_buffers_ready,
-            "total_engine": materialized - started,
+            "chunk_attention": ready - materialized,
+            "total_engine": ready - started,
         }
         self._initial_plan_calls = self.graphs.plan_calls
         self._initial_plan_seconds = self.graphs.plan_seconds
@@ -159,6 +173,12 @@ class Engine:
             "full_prefill_requests": self._full_prefill_requests,
             "chunk_prefill_steps": self._chunk_prefill_steps,
             "mixed_chunk_decode_steps": self._mixed_chunk_decode_steps,
+            "chunk_attention_plan_calls": (
+                self.chunk_attention.plan_calls if self.chunk_attention is not None else 0
+            ),
+            "chunk_attention_plan_seconds": (
+                self.chunk_attention.plan_seconds if self.chunk_attention is not None else 0.0
+            ),
         }
 
     def profile_report(self) -> dict:
@@ -171,6 +191,9 @@ class Engine:
             "initial_flashinfer_plan_seconds": self._initial_plan_seconds,
             "runtime_flashinfer_plan_calls": self.graphs.plan_calls - self._initial_plan_calls,
             "runtime_flashinfer_plan_seconds": self.graphs.plan_seconds - self._initial_plan_seconds,
+            "chunk_attention_plan_seconds": (
+                self.chunk_attention.plan_seconds if self.chunk_attention is not None else 0.0
+            ),
             "requests": list(self.completed_metrics),
             "execution": self.execution_stats(),
             "cuda_allocated_bytes": torch.cuda.memory_allocated(),
@@ -259,9 +282,20 @@ class Engine:
                         token_ids = torch.tensor(chunk.token_ids, device="cuda", dtype=torch.long)
                         slot_ids = torch.tensor(chunk.write_slots, device="cuda", dtype=torch.long)
                         past_slots = torch.tensor(chunk.past_slots, device="cuda", dtype=torch.long)
+                        if self.chunk_attention is not None:
+                            request = self.scheduler.get(request_id)
+                            config = self.model.config
+                            self.chunk_attention.plan(
+                                past_slots=chunk.past_slots, write_slots=chunk.write_slots,
+                                blocks=request.blocks, page_size=self.cache.geometry.block_size,
+                                num_qo_heads=config.num_attention_heads,
+                                num_kv_heads=config.num_key_value_heads,
+                                head_dim=config.head_dim, dtype=self.cache.key.dtype,
+                            )
                         with torch.inference_mode():
                             logits = self.model.prefill_chunk(
                                 token_ids, slot_ids, past_slots, self.cache, sample=chunk.sample,
+                                prefill_attention=self.chunk_attention,
                             )
                             sampled = int(logits.argmax().item()) if logits is not None else None
                         if self.profile and sampled is not None:

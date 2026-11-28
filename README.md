@@ -11,7 +11,7 @@ Ember 是面向 CUDA Graph 跨进程持久化的单 GPU 推理原型。当前代
 - Linux、NVIDIA GPU、可用的 CUDA 驱动；进程只能看到一张 GPU。
 - 本地 Qwen3 **Dense** 模型目录，包含 `config.json`、tokenizer 文件和 `*.safetensors`。
 - 匹配的 PyTorch / CUDA 环境。SAVE / LOAD 还需要与该 PyTorch 版本配套的 Foundry wheel。
-- 使用 `--attention flashinfer` 时需要与 GPU/CUDA 环境匹配的 FlashInfer；h20 验证版本为 0.6.13。
+- 使用 `--attention flashinfer` 或 `--chunk-attention flashinfer` 时需要与 GPU/CUDA 环境匹配的 FlashInfer；h20 验证版本为 0.6.13。
 
 ```bash
 python -m pip install -e .
@@ -39,7 +39,7 @@ ember --model /path/to/Qwen3-0.6B --mode load \
   --archive /path/to/ember-archive --prompt '你好' --max-new-tokens 16
 ```
 
-默认 Graph batch bucket 为 1、2、4，最大上下文 256 token，KV block 大小 16、block 数量 128。可以通过 `--max-batch`、`--max-context`、`--block-size`、`--num-blocks`、`--region-size` 和 `--base-addr` 调整。Foundry 的虚拟地址区默认 16 GB；模型和 Graph 需要更多空间时须调大。Graph 默认只在整个 batch 都进入 decode 阶段时 replay；prefill 和混合 batch 走 PyTorch attention 的 eager 路径。因此默认配置下 `max_new_tokens=1` 不会使用 decode graph。`--attention flashinfer` 使 decode 调用 FlashInfer paged KV attention，默认 `torch` 保留为对照。再加 `--graph-prefill` 可让逐 token prefill 和混合阶段复用同一 FlashInfer Graph。实验开关 `--full-prefill` 使用 PyTorch SDPA 为每个新请求一次计算整段 prompt，将 KV 写入已有分页 slot，再进入 decode；每个请求的 prefill 仍依次执行。`--prefill-chunk-size 16` 则每轮最多处理单个请求的 16 个 prompt token，在 chunk 间轮转请求并执行已有 decode；三个 prefill 开关互斥。
+默认 Graph batch bucket 为 1、2、4，最大上下文 256 token，KV block 大小 16、block 数量 128。可以通过 `--max-batch`、`--max-context`、`--block-size`、`--num-blocks`、`--region-size` 和 `--base-addr` 调整。Foundry 的虚拟地址区默认 16 GB；模型和 Graph 需要更多空间时须调大。Graph 默认只在整个 batch 都进入 decode 阶段时 replay；prefill 和混合 batch 走 PyTorch attention 的 eager 路径。因此默认配置下 `max_new_tokens=1` 不会使用 decode graph。`--attention flashinfer` 使 decode 调用 FlashInfer paged KV attention，默认 `torch` 保留为对照。再加 `--graph-prefill` 可让逐 token prefill 和混合阶段复用同一 FlashInfer Graph。实验开关 `--full-prefill` 使用 PyTorch SDPA 为每个新请求一次计算整段 prompt，将 KV 写入已有分页 slot，再进入 decode；每个请求的 prefill 仍依次执行。`--prefill-chunk-size 16` 则每轮最多处理单个请求的 16 个 prompt token，在 chunk 间轮转请求并执行已有 decode；三个 prefill 开关互斥。可选 `--chunk-attention flashinfer` 让 chunk attention 直接读取分页 KV，默认仍为 PyTorch；[初步 GPU 验证](docs/experiments/2026-11-28-h20-paged-prefill.md)已通过输出检查，但未显示稳定的端到端收益。
 
 ## HTTP 服务
 
@@ -67,11 +67,13 @@ curl -s http://127.0.0.1:8000/generate \
 
 Graph 直接引用的权重、KV cache、静态输入、FlashInfer GPU workspace/metadata 以及 Graph 输出都由进程长期持有。Request、token 列表和调度元数据是动态资源，不写入 archive。Archive 中 `ember.json` 记录了配置、容量、GPU 环境、固定输入与 KV 地址；FlashInfer 模式还记录 workspace/metadata 地址，LOAD 在执行前校验。模型权重和 FlashInfer Python wrapper 在新进程重新创建。
 
+可选 paged chunk prefill 在 Graph materialize 后另建一个 FlashInfer workspace；它只用于 eager 的 chunk forward，不被 decode Graph 捕获。每个 chunk 的页表和 plan 在运行时重建，并在同一模型的各层复用。
+
 ## 当前限制与验证
 
-- 默认 prefill 仍逐 token 使用 PyTorch 固定最大上下文 attention；启用 `--graph-prefill` 后逐 token 使用 FlashInfer Graph。可选 `--full-prefill` 已实现单请求多 token forward，`--prefill-chunk-size` 已实现可轮转的多 token chunk；chunk 路径已通过 h20 的 batch、SAVE/LOAD 和 LOAD→HTTP 长 prompt 验证，详见[实验记录](docs/experiments/2026-11-27-h20-chunk-prefill.md)。跨请求批量 prefill 尚未实现。`plan()` 每步在 CPU 侧重算，后续需要继续优化与测量。
+- 默认 prefill 仍逐 token 使用 PyTorch 固定最大上下文 attention；启用 `--graph-prefill` 后逐 token 使用 FlashInfer Graph。可选 `--full-prefill` 已实现单请求多 token forward，`--prefill-chunk-size` 已实现可轮转的多 token chunk；原有 chunk 路径已通过 h20 的 batch、SAVE/LOAD 和 LOAD→HTTP 长 prompt 验证，详见[实验记录](docs/experiments/2026-11-27-h20-chunk-prefill.md)。新 paged chunk attention 已通过 batch、SAVE/LOAD 的输出验收，LOAD→HTTP 尚待验证。跨请求批量 prefill 尚未实现。`plan()` 每步在 CPU 侧重算，后续需要继续优化与测量。
 - 仅支持 Qwen3 Dense、未缩放 RoPE、单 GPU、贪心采样；没有 TP/EP、MoE、prefix cache 或 speculative decoding。
 - h20 上 Qwen3-1.7B BF16 的 eager、native、Foundry SAVE/LOAD 和 LOAD 后 HTTP 生成已与 Hugging Face 短 prompt 的贪心 token 对齐；详见[实验记录](docs/experiments/2026-11-27-h20-smoke.md)。本地机器仍缺少 PyTorch/Foundry/CUDA，不能运行 GPU 验收。
 - `python3 -m unittest discover -s tests -v` 检查不依赖 GPU 的分页分配与调度行为。
 
-下一步是对照 vLLM、SGLang 的成熟调度与 prefill 路径，定位 chunk 路径的额外开销，并测量短请求错峰到达的影响；具体见[成熟框架复用计划](docs/strategy/framework-reuse-plan.md)。
+下一步是在同卡交替比较 PyTorch 与 FlashInfer chunk attention，计量 FlashInfer `plan()` 成本，并继续对照 vLLM、SGLang 的混合 prefill/decode 路径；具体见[成熟框架复用计划](docs/strategy/framework-reuse-plan.md)。

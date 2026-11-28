@@ -1,0 +1,57 @@
+{
+  "model": "/home/kanascale/.cache/huggingface/hub/models--Qwen--Qwen3-1.7B/snapshots/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+  "pairs": 1,
+  "prefill_chunk_size": 16,
+  "chunk_attention": "flashinfer",
+  "stagger_ms": 10.0,
+  "runs": [
+    {
+      "pair": 0,
+      "strategy": "full",
+      "returncode": 0,
+      "passed": true,
+      "correctness_passed": true,
+      "overlap_observed": null,
+      "long_ttft_seconds": 0.01795635186135769,
+      "short_ttft_seconds": 0.025141599122434855,
+      "short_total_seconds": 0.1526504261419177,
+      "mixed_chunk_decode_steps": 0,
+      "actual_stagger_ms": 10.50859596580267
+    },
+    {
+      "pair": 0,
+      "strategy": "chunk",
+      "returncode": 0,
+      "passed": true,
+      "correctness_passed": true,
+      "overlap_observed": true,
+      "long_ttft_seconds": 0.12742310296744108,
+      "short_ttft_seconds": 0.026496118865907192,
+      "short_total_seconds": 0.20806046901270747,
+      "mixed_chunk_decode_steps": 3,
+      "actual_stagger_ms": 10.928445030003786
+    }
+  ],
+  "medians": {
+    "full": {
+      "long_ttft_seconds": 0.01795635186135769,
+      "short_ttft_seconds": 0.025141599122434855,
+      "short_total_seconds": 0.1526504261419177
+    },
+    "chunk": {
+      "long_ttft_seconds": 0.12742310296744108,
+      "short_ttft_seconds": 0.026496118865907192,
+      "short_total_seconds": 0.20806046901270747
+    }
+  },
+  "paired_deltas": [
+    {
+      "pair": 0,
+      "long_ttft_seconds": 0.1094667511060834,
+      "short_ttft_seconds": 0.0013545197434723377,
+      "short_total_seconds": 0.055410042870789766
+    }
+  ],
+  "all_passed": true,
+  "all_chunk_runs_overlapped": true
+}

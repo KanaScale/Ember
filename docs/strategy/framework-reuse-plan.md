@@ -1,6 +1,6 @@
 # Ember 借鉴与复用成熟推理框架的实施计划
 
-> 2026-11-27 制定。Ember 基线为 `codex/chunk-prefill` 的 `bd29e4d`。以下上游源码链接固定到审阅时的提交；能力描述只覆盖所引代码，不推断所有模型和配置均可直接移植。
+> 2026-11-28 更新。Ember 在 `codex/chunk-prefill` 上推进。以下上游源码链接固定到审阅时的提交；能力描述只覆盖所引代码，不推断所有模型和配置均可直接移植。
 
 ## 为什么调整
 
@@ -15,7 +15,7 @@ Ember 已完成单 GPU Qwen3、分页 KV、连续批处理、FlashInfer decode�
 | Token 调度 | [vLLM V1 Scheduler](https://github.com/vllm-project/vllm/blob/3fadb96f1caefc14a05b87bd33ace4084fd5e1e1/vllm/v1/core/sched/scheduler.py)按请求已计算 token 数和每步 token budget 调度，覆盖部分 prefill；[配置](https://github.com/vllm-project/vllm/blob/3fadb96f1caefc14a05b87bd33ace4084fd5e1e1/vllm/config/scheduler.py)提供完整输入长度预留和 prefill 间隔等选项。 | 用相同负载比较 Ember 当前按请求轮转的 chunk 路径与 token-budget 调度；若引入后能减少等待且不破坏 SAVE/LOAD，再把该策略接入 Ember。 |
 | 混合执行 | [SGLang `mix_with_running`](https://github.com/sgl-project/sglang/blob/c269302082327f0899ac3c470bf713fe1446a8fa/python/sglang/srt/managers/schedule_batch.py)将运行中的 decode 请求并入 prefill batch。 | 先验证同一次模型 forward 中混合 prefill/decode 是否比 Ember 当前“一个 chunk forward + 一个 decode forward”更有效；同时追踪 Graph、workspace 和 metadata 的恢复依赖。 |
 | KV 管理 | [vLLM 的 KV block pool 与 prefix cache 设计](https://docs.vllm.ai/en/stable/design/prefix_caching/)；SGLang 的请求与 KV 管理随其调度器一起实现。 | 对照容量预留、逐步分配、回收与前缀复用，先补压力测试和资源计数，再选最小可复用机制。 |
-| 算子与模型执行 | Ember 已复用 FlashInfer decode、PyTorch 和 Foundry；vLLM、SGLang 的 Qwen3 执行路径可作正确性和性能对照。 | 优先借鉴现成的高性能 prefill 接口、批量 metadata 布局和 warmup 过程。只对持久化要求显式资源所有权的部分加 Ember 适配层。 |
+| 算子与模型执行 | Ember 已复用 FlashInfer decode、PyTorch 和 Foundry；[可选 FlashInfer paged chunk prefill](../experiments/2026-11-28-h20-paged-prefill.md)已完成跨页与 SAVE/LOAD 输出验收；vLLM、SGLang 的 Qwen3 执行路径可作正确性和性能对照。 | 同卡比较 PyTorch 与 FlashInfer chunk 的延迟和 plan 成本，再借鉴批量 metadata 布局与混合执行；只对持久化要求显式资源所有权的部分加 Ember 适配层。 |
 
 表中的 vLLM 与 SGLang 源码均为快速演进的项目。上述机制是**参考和候选复用对象**，并非已在 Ember 完成集成。直接移入代码前，应固定上游版本、确认依赖与许可证要求、保留来源信息，并在原生 CUDA Graph 与 Foundry SAVE/LOAD 下分别验收。
 
@@ -32,4 +32,4 @@ Ember 已完成单 GPU Qwen3、分页 KV、连续批处理、FlashInfer decode�
 3. **做持久化对照。** 对每个候选优化分别比较原生 Graph、Foundry SAVE 和独立进程 LOAD，检查输出、真实 replay、地址/metadata、启动时间与稳态性能。若现有框架的小范围修改即可保留优化和恢复能力，优先在其集成路径推进。
 4. **决定 Ember 的范围。** 只有跨多个独立优化反复出现同一类资源生命周期或 Graph 管理问题，才把对应机制收进 Ember 核心；否则让 Ember 保持为可复现的持久化实验层。任何路线都沿用同一负载和测量口径，避免把框架成熟度差异当作持久化收益。
 
-近期最具体的检查点是：测量短请求错峰到达时的 prefill/decode 干扰，并拆分 Ember chunk 路径的模型 forward 与调度时间；同步建立 vLLM/SGLang 的匹配基线。这两项证据决定先接入现成 prefill 算子、改调度，还是直接推进现有框架的 Foundry 集成。
+10 ms 错峰和[同步 forward 计时](../experiments/2026-11-28-h20-prefill-stage-cost.md)已完成；单纯替换为 FlashInfer paged attention 的首组结果仍未解决完整响应延迟。近期检查点改为：同卡交替比较两种 chunk backend、分离 `plan()` 成本、验收 paged 路径的 LOAD→HTTP，并建立 vLLM/SGLang 的匹配基线。这些证据决定是否需要同一次 forward 混合 prefill/decode，或直接推进现有框架的 Foundry 集成。

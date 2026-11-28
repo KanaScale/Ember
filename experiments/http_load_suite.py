@@ -21,6 +21,7 @@ def main() -> None:
     parser.add_argument("--full-prefill", action="store_true")
     parser.add_argument("--graph-prefill", action="store_true")
     parser.add_argument("--prefill-chunk-size", type=int)
+    parser.add_argument("--chunk-attention", choices=("torch", "flashinfer"), default="torch")
     parser.add_argument("--boundary-reference", help="batch_suite summary for the long prompt")
     parser.add_argument("--max-context", type=int, default=64)
     parser.add_argument("--num-blocks", type=int, default=32)
@@ -56,6 +57,7 @@ def main() -> None:
         command.append("--graph-prefill")
     if args.prefill_chunk_size is not None:
         command.extend(["--prefill-chunk-size", str(args.prefill_chunk_size)])
+        command.extend(["--chunk-attention", args.chunk_attention])
     with (output / "http_server.stdout.log").open("w") as stdout, \
          (output / "http_server.stderr.log").open("w") as stderr:
         server = subprocess.Popen(command, stdout=stdout, stderr=stderr)

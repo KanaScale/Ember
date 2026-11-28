@@ -24,4 +24,6 @@
 
 ## 可复用接口的当前版本核对
 
-h20 安装的 FlashInfer 为 0.6.13。该版本提供 `BatchPrefillWithPagedKVCacheWrapper`：`plan()` 接受 query 与 paged KV 的 indptr、page indices、last page length、head 数和 page size；`run(q, paged_kv_cache)` 接受分页 KV。Ember 的 `PagedKVStore.paged(layer)` 已提供 NHD 排列的 `(key, value)` 页视图，因此可以在不改变 KV 存储形状的前提下做**可选的 attention 路径原型**。实现时须在当前 chunk 的 K/V 写入后按逻辑顺序构造 page table，验证含历史 token 的 causal 输出，并分别计量 `plan()` 与 `run()`；若只是替换 attention 算子，多次整模型 forward 和交错 decode 的调用次数仍在，不能预设端到端收益。原型先以 eager 对照现有 PyTorch 路径，正确性通过后再验证原生 Graph 与 Foundry SAVE/LOAD 的资源生命周期。
+h20 安装的 FlashInfer 为 0.6.13。该版本提供 `BatchPrefillWithPagedKVCacheWrapper`：`plan()` 接受 query 与 paged KV 的 indptr、page indices、last page length、head 数和 page size；`run(q, paged_kv_cache)` 接受分页 KV。Ember 的 `PagedKVStore.paged(layer)` 已提供 NHD 排列的 `(key, value)` 页视图，可以在不改变 KV 存储形状的前提下接入该接口。当前实现按逻辑顺序构造 page table，每个 chunk 只 `plan()` 一次，并在每层写入当前 K/V 后调用 `run()`。若只是替换 attention 算子，多次整模型 forward 和交错 decode 的调用次数仍在，不能预设端到端收益。
+
+上述[可选 paged attention 原型](../experiments/2026-11-28-h20-paged-prefill.md)现已完成跨页、eager、原生 Graph、Foundry SAVE/LOAD 的输出验收。它在每个 chunk 前构造 page table 并 `plan()`，在每层写入当前 K/V 后 `run()`；单组 10 ms 错峰测量中短请求完成时间仍比整段 prefill 多 55.4 ms。下一轮需要同卡交替比较两个 chunk backend，并把 `plan()` 成本从 forward 成本中分开。

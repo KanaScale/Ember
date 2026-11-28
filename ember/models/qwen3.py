@@ -153,7 +153,7 @@ class Attention(nn.Module):
 
     def prefill_chunk(self, x: torch.Tensor, layer: int, positions: torch.Tensor,
                       slots: torch.Tensor, past_slots: torch.Tensor,
-                      cache: PagedKVStore) -> torch.Tensor:
+                      cache: PagedKVStore, prefill_attention=None) -> torch.Tensor:
         """Attend to prior KV plus a causal chunk, then write this chunk's KV."""
         length = x.shape[0]
         past_length = past_slots.numel()
@@ -166,6 +166,10 @@ class Attention(nn.Module):
         sine = phases.sin().to(q.dtype).unsqueeze(1)
         q = q * cosine + _rotate_half(q) * sine
         k = k * cosine + _rotate_half(k) * sine
+        if prefill_attention is not None:
+            cache.write(layer, slots, k, v)
+            output = prefill_attention.run(q, cache.paged(layer))
+            return self.o_proj(output.reshape(length, -1))
         if past_length:
             past_k = cache.key[layer].index_select(0, past_slots)
             past_v = cache.value[layer].index_select(0, past_slots)
@@ -218,9 +222,10 @@ class DecoderLayer(nn.Module):
         )
         return x + self.mlp(self.post_attention_layernorm(x))
 
-    def prefill_chunk(self, x, index, positions, slots, past_slots, cache):
+    def prefill_chunk(self, x, index, positions, slots, past_slots, cache, prefill_attention=None):
         x = x + self.self_attn.prefill_chunk(
             self.input_layernorm(x), index, positions, slots, past_slots, cache,
+            prefill_attention,
         )
         return x + self.mlp(self.post_attention_layernorm(x))
 
@@ -245,12 +250,13 @@ class Backbone(nn.Module):
             x = layer.prefill(x, index, positions, slots, cache)
         return self.norm(x)
 
-    def prefill_chunk(self, token_ids, slots, past_slots, cache):
+    def prefill_chunk(self, token_ids, slots, past_slots, cache, prefill_attention=None):
         x = self.embed_tokens(token_ids)
         start = past_slots.numel()
         positions = torch.arange(start, start + len(token_ids), device=token_ids.device)
         for index, layer in enumerate(self.layers):
-            x = layer.prefill_chunk(x, index, positions, slots, past_slots, cache)
+            x = layer.prefill_chunk(x, index, positions, slots, past_slots, cache,
+                                    prefill_attention)
         return self.norm(x)
 
 
@@ -271,8 +277,10 @@ class Qwen3ForCausalLM(nn.Module):
     def prefill(self, token_ids, slots, cache):
         return self.lm_head(self.model.prefill(token_ids, slots, cache)[-1])
 
-    def prefill_chunk(self, token_ids, slots, past_slots, cache, *, sample: bool):
-        hidden = self.model.prefill_chunk(token_ids, slots, past_slots, cache)
+    def prefill_chunk(self, token_ids, slots, past_slots, cache, *, sample: bool,
+                      prefill_attention=None):
+        hidden = self.model.prefill_chunk(token_ids, slots, past_slots, cache,
+                                          prefill_attention)
         return self.lm_head(hidden[-1]) if sample else None
 
 

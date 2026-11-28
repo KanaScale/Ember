@@ -53,11 +53,14 @@ def main() -> None:
     parser.add_argument("--graph-prefill", action="store_true")
     parser.add_argument("--full-prefill", action="store_true")
     parser.add_argument("--prefill-chunk-size", type=int)
+    parser.add_argument("--chunk-attention", choices=("torch", "flashinfer"), default="torch")
     args = parser.parse_args()
     if args.prefill_chunk_size is not None and args.prefill_chunk_size < 1:
         parser.error("--prefill-chunk-size must be positive")
     if sum((args.graph_prefill, args.full_prefill, args.prefill_chunk_size is not None)) > 1:
         parser.error("choose one prefill strategy")
+    if args.chunk_attention == "flashinfer" and args.prefill_chunk_size is None:
+        parser.error("--chunk-attention flashinfer requires --prefill-chunk-size")
     output = Path(args.output).resolve()
     output.mkdir(parents=True, exist_ok=False)
     archive = output / "archive"
@@ -66,6 +69,7 @@ def main() -> None:
                      "graph_prefill": args.graph_prefill,
                      "full_prefill": args.full_prefill,
                      "prefill_chunk_size": args.prefill_chunk_size,
+                     "chunk_attention": args.chunk_attention,
                      "boundary": args.boundary,
                      "phases": {}, "references": {}}
 
@@ -97,6 +101,7 @@ def main() -> None:
             command.append("--full-prefill")
         if args.prefill_chunk_size is not None:
             command.extend(["--prefill-chunk-size", str(args.prefill_chunk_size)])
+            command.extend(["--chunk-attention", args.chunk_attention])
         if mode in ("save", "load"):
             command.extend(["--archive", str(archive)])
         record = phase(mode, command)

@@ -46,6 +46,10 @@ python -m experiments.profile_suite --model /path/to/Qwen3-1.7B \
 
 chunk 路径可用 `--prefill-chunk-size 16` 替换上述 prefill 开关；`batch_suite.py --boundary` 会检查与 HF 的 token 对照和 KV 回收，`profile_suite.py` 可测不同 chunk size 的 TTFT/TPOT。该路径按请求轮转 chunk，并在每个 chunk 后执行已有 decode 请求。[h20 的首轮 GPU 记录](../docs/experiments/2026-11-27-h20-chunk-prefill.md)已覆盖 batch、SAVE/LOAD、长 prompt HTTP 并发与单次 profile。复用 batch archive 做 HTTP 验收时，传入 `--prefill-chunk-size 16 --boundary-reference /path/to/batch-summary.json`；该模式检查四个长请求的参考 token、Graph replay 与至少八个 chunk step。
 
+加 `--chunk-attention flashinfer` 可让 chunk attention 读取已有分页 KV；默认 PyTorch 路径保留为对照。`batch_suite.py --boundary --attention flashinfer --prefill-chunk-size 16 --chunk-attention flashinfer` 已在 h20 完成 eager、原生 Graph、Foundry SAVE/LOAD 的[输出验收](../docs/experiments/2026-11-28-h20-paged-prefill.md)。`mixed_prefill_suite.py` 可用同一开关做错峰配对，并保存测量组内的 FlashInfer plan 调用次数和时间。
+
+要直接比较两种 chunk attention，在 `mixed_prefill_suite.py` 加 `--compare-chunk-backends --stagger-ms 10 --pairs 3`；每组交替执行 PyTorch chunk 与 FlashInfer chunk，配对差值定义为后者减前者。该对照尚待 GPU 运行。
+
 `mixed_prefill_profile.py --model /path/to/Qwen3-1.7B --prefill-chunk-size 16` 在同一进程预热后提交一个长 prompt 和一个短 prompt，记录两者 TTFT、完成时间及同一 worker 轮次中 chunk 与 decode 交错的次数。把最后一个开关改为 `--full-prefill` 可做整段路径对照；两条命令都需先领取 GPU，运行完释放。
 
 `mixed_prefill_suite.py --model /path/to/Qwen3-1.7B --output /path/to/new-output --pairs 3 --prefill-chunk-size 16` 则在独立进程中交替执行 full→chunk / chunk→full，保存每轮原始输出、配对差值和中位数。8-token 与 16-token 的[h20 结果](../docs/experiments/2026-11-27-h20-chunk-prefill.md#交替顺序的重复测量)均显示执行交错，但当前实现没有改善该同时到达负载的完整响应时间。

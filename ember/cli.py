@@ -78,6 +78,8 @@ def main(argv: list[str] | None = None) -> None:
                         help="compute each newly admitted prompt in one causal forward")
     parser.add_argument("--prefill-chunk-size", type=int,
                         help="prefill at most this many prompt tokens per worker turn")
+    parser.add_argument("--chunk-attention", choices=("torch", "flashinfer"), default="torch",
+                        help="attention kernel for chunk prefill")
     parser.add_argument("--base-addr", type=lambda value: int(value, 0), default=0x400000000000)
     parser.add_argument("--region-size", default="16GB")
     parser.add_argument("--host", default="127.0.0.1")
@@ -91,6 +93,8 @@ def main(argv: list[str] | None = None) -> None:
         parser.error("--prefill-chunk-size must be positive")
     if sum((args.graph_prefill, args.full_prefill, args.prefill_chunk_size is not None)) > 1:
         parser.error("choose one prefill strategy")
+    if args.chunk_attention == "flashinfer" and args.prefill_chunk_size is None:
+        parser.error("--chunk-attention flashinfer requires --prefill-chunk-size")
     ensure_foundry_hook(args.mode, "ember.cli")
     prepare_foundry(args.mode, args.archive, args.base_addr, args.region_size)
     from .engine import Engine
@@ -102,6 +106,7 @@ def main(argv: list[str] | None = None) -> None:
         graph_prefill=args.graph_prefill,
         full_prefill=args.full_prefill,
         prefill_chunk_size=args.prefill_chunk_size,
+        chunk_attention_backend=args.chunk_attention,
     )
     if args.prompt is not None:
         try:

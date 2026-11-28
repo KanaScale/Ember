@@ -16,6 +16,7 @@ def main() -> None:
     parser.add_argument("--mode", choices=("eager", "native", "save", "load"), default="eager")
     parser.add_argument("--archive")
     parser.add_argument("--prefill-chunk-size", type=int)
+    parser.add_argument("--chunk-attention", choices=("torch", "flashinfer"), default="torch")
     parser.add_argument("--full-prefill", action="store_true")
     parser.add_argument("--stagger-ms", type=float, default=0.0,
                         help="submit the short request this many milliseconds after the long request")
@@ -30,6 +31,8 @@ def main() -> None:
         parser.error("choose exactly one of --full-prefill and --prefill-chunk-size")
     if args.stagger_ms < 0:
         parser.error("--stagger-ms must be nonnegative")
+    if args.chunk_attention == "flashinfer" and args.prefill_chunk_size is None:
+        parser.error("--chunk-attention flashinfer requires --prefill-chunk-size")
 
     ensure_foundry_hook(args.mode, "experiments.mixed_prefill_profile")
     prepare_foundry(args.mode, args.archive, 0x400000000000, "16GB")
@@ -39,6 +42,7 @@ def main() -> None:
         args.model, mode=args.mode, archive=args.archive, attention_backend="flashinfer",
         max_batch=4, max_context=64, block_size=16, num_blocks=32, profile=True,
         full_prefill=args.full_prefill, prefill_chunk_size=args.prefill_chunk_size,
+        chunk_attention_backend=args.chunk_attention,
     )
     try:
         warmup = engine.submit_many([LONG_PROMPT, BASE_PROMPT], max_new_tokens=8)
@@ -92,6 +96,10 @@ def main() -> None:
     stats = profile["execution"]
     mixed_steps_delta = (stats["mixed_chunk_decode_steps"]
                          - before["mixed_chunk_decode_steps"])
+    chunk_plan_calls_delta = (stats["chunk_attention_plan_calls"]
+                              - before["chunk_attention_plan_calls"])
+    chunk_plan_seconds_delta = (stats["chunk_attention_plan_seconds"]
+                                - before["chunk_attention_plan_seconds"])
     correctness_passed = (
         outputs[0]["token_ids"][:4] == [3555, 374, 279, 1790]
         and outputs[1]["token_ids"][:4] == [12095, 13, 576, 6722]
@@ -107,12 +115,15 @@ def main() -> None:
         "overlap_observed": overlap_observed,
         "full_prefill": args.full_prefill,
         "prefill_chunk_size": args.prefill_chunk_size,
+        "chunk_attention": args.chunk_attention,
         "requested_stagger_ms": args.stagger_ms,
         "actual_stagger_ms": actual_stagger_ms,
         "sync_profile": args.sync_profile,
         "timed_calls": timed_calls,
         "requests": requests, "execution": stats,
         "mixed_chunk_decode_steps_delta": mixed_steps_delta,
+        "chunk_attention_plan_calls_delta": chunk_plan_calls_delta,
+        "chunk_attention_plan_seconds_delta": chunk_plan_seconds_delta,
         "free_blocks": free_blocks,
     }))
     raise SystemExit(0 if passed else 1)
