@@ -22,4 +22,14 @@ h20 GPU 6、Qwen3-1.7B BF16、FlashInfer decode、KV block size 16、max context
 
 下一轮在同卡交替运行 PyTorch chunk 与 FlashInfer chunk，并单独记录每个测量组的 FlashInfer `plan()` 耗时；然后决定继续优化 page metadata/plan，还是转向减少整模型 forward 次数的混合执行。Foundry LOAD→HTTP 并发和更长上下文也需验收。当前版本不应作为默认 prefill 路径。
 
+无 GPU 期间已补齐对照入口，下一次领取单卡后可运行：
+
+```bash
+CUDA_VISIBLE_DEVICES=<已分配的物理 GPU ID> python -m experiments.mixed_prefill_suite \
+  --model <同一个 Qwen3-1.7B 模型目录> --output <新的结果目录> \
+  --pairs 3 --stagger-ms 10 --prefill-chunk-size 16 --compare-chunk-backends
+```
+
+套件在独立进程中交替运行 PyTorch 与 FlashInfer chunk，逐配对检查长、短请求的完整输出 token 序列，并保存各次实际错峰间隔。`chunk_attention_plan_seconds` 现覆盖页表生成、CPU 张量构造和 FlashInfer wrapper `plan()`；三段分别写入 `chunk_attention_plan_stages_seconds`。这些值是 CPU 侧墙钟时间，GPU 操作可能异步，不能直接当成 GPU kernel 时间。配对差值和各阶段中位数写入 `summary.json`。本段只记录实验准备，不表示已得到新的 GPU 测量结论。
+
 GPU claim `c_a0938c0d61c446ffaf76ab96d5a2432f`（北京时间 10:54:43–10:57:55）用于跨模式验收；`c_17cd4839fefa4184826aad6516471bde`（10:58:48–10:59:25）用于单组延迟探索。均为 GPU 6，即时领取，结束后已释放。

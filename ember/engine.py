@@ -179,6 +179,15 @@ class Engine:
             "chunk_attention_plan_seconds": (
                 self.chunk_attention.plan_seconds if self.chunk_attention is not None else 0.0
             ),
+            "chunk_attention_metadata_seconds": (
+                self.chunk_attention.metadata_seconds if self.chunk_attention is not None else 0.0
+            ),
+            "chunk_attention_tensor_seconds": (
+                self.chunk_attention.tensor_seconds if self.chunk_attention is not None else 0.0
+            ),
+            "chunk_attention_wrapper_plan_seconds": (
+                self.chunk_attention.wrapper_plan_seconds if self.chunk_attention is not None else 0.0
+            ),
         }
 
     def profile_report(self) -> dict:

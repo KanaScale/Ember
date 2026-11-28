@@ -40,6 +40,9 @@ class PagedChunkAttention:
         self.workspace = workspace
         self.plan_calls = 0
         self.plan_seconds = 0.0
+        self.metadata_seconds = 0.0
+        self.tensor_seconds = 0.0
+        self.wrapper_plan_seconds = 0.0
 
     def plan(
         self, *, past_slots: tuple[int, ...], write_slots: tuple[int, ...],
@@ -47,15 +50,21 @@ class PagedChunkAttention:
         num_kv_heads: int, head_dim: int, dtype: torch.dtype,
     ) -> None:
         torch = self.torch
+        started = time.perf_counter()
         qo, kv, indices, last = chunk_page_metadata(
             past_slots, write_slots, blocks, page_size,
         )
-        started = time.perf_counter()
+        metadata_done = time.perf_counter()
+        qo_tensor = torch.tensor(qo, dtype=torch.int32)
+        kv_tensor = torch.tensor(kv, dtype=torch.int32)
+        indices_tensor = torch.tensor(indices, dtype=torch.int32)
+        last_tensor = torch.tensor(last, dtype=torch.int32)
+        tensors_done = time.perf_counter()
         self.wrapper.plan(
-            torch.tensor(qo, dtype=torch.int32),
-            torch.tensor(kv, dtype=torch.int32),
-            torch.tensor(indices, dtype=torch.int32),
-            torch.tensor(last, dtype=torch.int32),
+            qo_tensor,
+            kv_tensor,
+            indices_tensor,
+            last_tensor,
             num_qo_heads=num_qo_heads,
             num_kv_heads=num_kv_heads,
             head_dim_qk=head_dim,
@@ -65,8 +74,12 @@ class PagedChunkAttention:
             kv_data_type=dtype,
             non_blocking=False,
         )
+        finished = time.perf_counter()
         self.plan_calls += 1
-        self.plan_seconds += time.perf_counter() - started
+        self.plan_seconds += finished - started
+        self.metadata_seconds += metadata_done - started
+        self.tensor_seconds += tensors_done - metadata_done
+        self.wrapper_plan_seconds += finished - tensors_done
 
     def run(self, query: torch.Tensor, cache: tuple[torch.Tensor, torch.Tensor]) -> torch.Tensor:
         return self.wrapper.run(query, cache)

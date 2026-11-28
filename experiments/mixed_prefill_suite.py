@@ -36,7 +36,9 @@ def main() -> None:
                "prefill_chunk_size": args.prefill_chunk_size,
                "chunk_attention": args.chunk_attention,
                "comparison": f"{candidate} minus {baseline}",
-               "stagger_ms": args.stagger_ms, "runs": []}
+               "stagger_ms": args.stagger_ms,
+               "plan_timing_boundary": "CPU wall time for page metadata, tensor creation and FlashInfer wrapper.plan; GPU work may be asynchronous",
+               "runs": []}
 
     for pair in range(args.pairs):
         order = (baseline, candidate) if pair % 2 == 0 else (candidate, baseline)
@@ -71,7 +73,9 @@ def main() -> None:
                     mixed_chunk_decode_steps=payload["mixed_chunk_decode_steps_delta"],
                     chunk_attention_plan_calls=payload["chunk_attention_plan_calls_delta"],
                     chunk_attention_plan_seconds=payload["chunk_attention_plan_seconds_delta"],
+                    chunk_attention_plan_stages_seconds=payload["chunk_attention_plan_stages_seconds_delta"],
                     actual_stagger_ms=payload["actual_stagger_ms"],
+                    token_ids=payload["token_ids"],
                 )
                 if result.returncode != 0:
                     run["error"] = result.stderr[-2000:]
@@ -82,12 +86,30 @@ def main() -> None:
             if not run["passed"]:
                 raise RuntimeError(f"{name} failed; see {output}")
 
+        pair_runs = [run for run in summary["runs"] if run["pair"] == pair]
+        if pair_runs[0]["token_ids"] != pair_runs[1]["token_ids"]:
+            summary["all_passed"] = False
+            summary["error"] = f"pair{pair} produced different token sequences"
+            (output / "summary.json").write_text(json.dumps(summary, indent=2))
+            raise RuntimeError(f"pair{pair} token mismatch; see {output}")
+
     summary["medians"] = {
         strategy: {
             metric: statistics.median(run[metric] for run in summary["runs"]
                                       if run["strategy"] == strategy)
             for metric in ("long_ttft_seconds", "short_ttft_seconds",
-                           "short_total_seconds")
+                           "short_total_seconds", "chunk_attention_plan_seconds",
+                           "chunk_attention_plan_calls")
+        }
+        for strategy in (baseline, candidate)
+    }
+    summary["plan_stage_medians_seconds"] = {
+        strategy: {
+            stage: statistics.median(
+                run["chunk_attention_plan_stages_seconds"][stage]
+                for run in summary["runs"] if run["strategy"] == strategy
+            )
+            for stage in ("metadata", "tensor", "wrapper_plan")
         }
         for strategy in (baseline, candidate)
     }
@@ -100,7 +122,8 @@ def main() -> None:
                         - next(run[metric] for run in summary["runs"]
                                if run["pair"] == pair and run["strategy"] == baseline)
                 for metric in ("long_ttft_seconds", "short_ttft_seconds",
-                               "short_total_seconds")
+                               "short_total_seconds", "chunk_attention_plan_seconds",
+                               "chunk_attention_plan_calls", "actual_stagger_ms")
             },
         }
         for pair in range(args.pairs)

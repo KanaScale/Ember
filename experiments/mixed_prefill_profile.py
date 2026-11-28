@@ -100,6 +100,11 @@ def main() -> None:
                               - before["chunk_attention_plan_calls"])
     chunk_plan_seconds_delta = (stats["chunk_attention_plan_seconds"]
                                 - before["chunk_attention_plan_seconds"])
+    chunk_plan_stages_delta = {
+        stage: stats[f"chunk_attention_{stage}_seconds"]
+               - before[f"chunk_attention_{stage}_seconds"]
+        for stage in ("metadata", "tensor", "wrapper_plan")
+    }
     correctness_passed = (
         outputs[0]["token_ids"][:4] == [3555, 374, 279, 1790]
         and outputs[1]["token_ids"][:4] == [12095, 13, 576, 6722]
@@ -120,10 +125,13 @@ def main() -> None:
         "actual_stagger_ms": actual_stagger_ms,
         "sync_profile": args.sync_profile,
         "timed_calls": timed_calls,
+        "token_ids": {name: output["token_ids"]
+                      for name, output in zip(("long", "short"), outputs)},
         "requests": requests, "execution": stats,
         "mixed_chunk_decode_steps_delta": mixed_steps_delta,
         "chunk_attention_plan_calls_delta": chunk_plan_calls_delta,
         "chunk_attention_plan_seconds_delta": chunk_plan_seconds_delta,
+        "chunk_attention_plan_stages_seconds_delta": chunk_plan_stages_delta,
         "free_blocks": free_blocks,
     }))
     raise SystemExit(0 if passed else 1)

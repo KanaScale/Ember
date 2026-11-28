@@ -35,3 +35,5 @@ Ember 已完成单 GPU Qwen3、分页 KV、连续批处理、FlashInfer decode�
 4. **决定 Ember 的范围。** 只有跨多个独立优化反复出现同一类资源生命周期或 Graph 管理问题，才把对应机制收进 Ember 核心；否则让 Ember 保持为可复现的持久化实验层。任何路线都沿用同一负载和测量口径，避免把框架成熟度差异当作持久化收益。
 
 10 ms 错峰和[同步 forward 计时](../experiments/2026-11-28-h20-prefill-stage-cost.md)已完成；单纯替换为 FlashInfer paged attention 的首组结果仍未解决完整响应延迟。近期检查点改为：同卡交替比较两种 chunk backend、分离 `plan()` 成本、验收 paged 路径的 LOAD→HTTP，并建立 vLLM/SGLang 的匹配基线。这些证据决定是否需要同一次 forward 混合 prefill/decode，或直接推进现有框架的 Foundry 集成。
+
+同卡 chunk 后端对照的入口现已增加完整输出 token 配对校验，并把 FlashInfer 的页表生成、CPU 张量构造和 wrapper `plan()` 分开计时；[运行方式与计时边界](../experiments/2026-11-28-h20-paged-prefill.md#初步延迟)见实验记录。当前仅完成无 GPU 准备，尚未据此更新性能判断。
