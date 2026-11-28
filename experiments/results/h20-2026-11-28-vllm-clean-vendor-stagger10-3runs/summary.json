@@ -1,0 +1,199 @@
+{
+  "model": "/home/kanascale/.cache/huggingface/hub/models--Qwen--Qwen3-1.7B/snapshots/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+  "runs_requested": 3,
+  "stagger_ms": 10.0,
+  "expected_module_root": "/home/kanascale/ember-baselines/vllm-foundry-eed7819",
+  "runs": [
+    {
+      "index": 0,
+      "returncode": 0,
+      "passed": true,
+      "vllm_version": "0.1.dev18535+geed7819a2.precompiled",
+      "vllm_module": "/home/kanascale/ember-baselines/vllm-foundry-eed7819/vllm/__init__.py",
+      "actual_stagger_ms": 11.177582666277885,
+      "ready_seconds": 8.466743168886751,
+      "measured_seconds": 0.1034735282883048,
+      "requests": [
+        {
+          "name": "long",
+          "token_ids": [
+            3555,
+            374,
+            279,
+            1790,
+            1894,
+            304,
+            279,
+            8500
+          ],
+          "ttft_seconds": 0.025381534826010466,
+          "token_intervals_seconds": [
+            0.010823863092809916,
+            0.011086059734225273,
+            0.011307033244520426,
+            0.011138226836919785,
+            0.011278604157269001,
+            0.01106644095852971,
+            0.01119904313236475
+          ],
+          "total_seconds": 0.10328645259141922
+        },
+        {
+          "name": "short",
+          "token_ids": [
+            12095,
+            13,
+            576,
+            6722,
+            315,
+            279,
+            3639,
+            4180
+          ],
+          "ttft_seconds": 0.02503230608999729,
+          "token_intervals_seconds": [
+            0.01108613796532154,
+            0.011306562926620245,
+            0.011139008216559887,
+            0.011278069112449884,
+            0.011066365987062454,
+            0.01120882062241435,
+            0.00011811405420303345
+          ],
+          "total_seconds": 0.09223788417875767
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "returncode": 0,
+      "passed": true,
+      "vllm_version": "0.1.dev18535+geed7819a2.precompiled",
+      "vllm_module": "/home/kanascale/ember-baselines/vllm-foundry-eed7819/vllm/__init__.py",
+      "actual_stagger_ms": 11.096521746367216,
+      "ready_seconds": 8.35919482074678,
+      "measured_seconds": 0.09969690116122365,
+      "requests": [
+        {
+          "name": "long",
+          "token_ids": [
+            3555,
+            374,
+            279,
+            1790,
+            1894,
+            304,
+            279,
+            8500
+          ],
+          "ttft_seconds": 0.02414731914177537,
+          "token_intervals_seconds": [
+            0.010791716631501913,
+            0.010816925205290318,
+            0.010638885200023651,
+            0.010845277924090624,
+            0.010730654001235962,
+            0.01081512263044715,
+            0.010725368279963732
+          ],
+          "total_seconds": 0.09951681410893798
+        },
+        {
+          "name": "short",
+          "token_ids": [
+            12095,
+            13,
+            576,
+            6722,
+            315,
+            279,
+            3639,
+            4180
+          ],
+          "ttft_seconds": 0.023847148288041353,
+          "token_intervals_seconds": [
+            0.01081651309505105,
+            0.010638905689120293,
+            0.010844900272786617,
+            0.01073069591075182,
+            0.010814736131578684,
+            0.010735015850514174,
+            0.00011471100151538849
+          ],
+          "total_seconds": 0.08854497503489256
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "returncode": 0,
+      "passed": true,
+      "vllm_version": "0.1.dev18535+geed7819a2.precompiled",
+      "vllm_module": "/home/kanascale/ember-baselines/vllm-foundry-eed7819/vllm/__init__.py",
+      "actual_stagger_ms": 11.22731203213334,
+      "ready_seconds": 8.490363416261971,
+      "measured_seconds": 0.10045734792947769,
+      "requests": [
+        {
+          "name": "long",
+          "token_ids": [
+            3555,
+            374,
+            279,
+            1790,
+            1894,
+            304,
+            279,
+            8500
+          ],
+          "ttft_seconds": 0.02413506293669343,
+          "token_intervals_seconds": [
+            0.010848086327314377,
+            0.010830407962203026,
+            0.010840920731425285,
+            0.010962327010929585,
+            0.010774391237646341,
+            0.010946039110422134,
+            0.010936037637293339
+          ],
+          "total_seconds": 0.10027844924479723
+        },
+        {
+          "name": "short",
+          "token_ids": [
+            12095,
+            13,
+            576,
+            6722,
+            315,
+            279,
+            3639,
+            4180
+          ],
+          "ttft_seconds": 0.02376003097742796,
+          "token_intervals_seconds": [
+            0.010830356273800135,
+            0.01084091467782855,
+            0.010962084401398897,
+            0.010774796828627586,
+            0.010945838876068592,
+            0.010945231188088655,
+            0.00011751288548111916
+          ],
+          "total_seconds": 0.08917923225089908
+        }
+      ]
+    }
+  ],
+  "medians": {
+    "long": {
+      "ttft_seconds": 0.02414731914177537,
+      "total_seconds": 0.10027844924479723
+    },
+    "short": {
+      "ttft_seconds": 0.023847148288041353,
+      "total_seconds": 0.08917923225089908
+    }
+  },
+  "all_passed": true
+}

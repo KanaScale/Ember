@@ -20,9 +20,23 @@ h20 GPU 6、Qwen3-1.7B BF16、FlashInfer decode、KV block size 16、max context
 
 在同卡、10 ms 错峰下运行一组 full→FlashInfer chunk 配对，[原始摘要](../../experiments/results/h20-2026-11-28-paged-prefill-stagger10-pair1/summary.json)的两次运行均通过，chunk/decode 交错 3 次。full 的长请求 TTFT、短请求 TTFT、短请求完成时间分别为 18.0、25.1、152.7 ms；FlashInfer chunk 分别为 127.4、26.5、208.1 ms。chunk 减 full 为 +109.5、+1.4、+55.4 ms。单组结果仍显示明显的完整响应成本；与[此前 PyTorch chunk 的三组配对](2026-11-28-h20-mixed-prefill-stagger.md)跨实验比较不能证明算子替换有稳健收益。
 
-下一轮在同卡交替运行 PyTorch chunk 与 FlashInfer chunk，并单独记录每个测量组的 FlashInfer `plan()` 耗时；然后决定继续优化 page metadata/plan，还是转向减少整模型 forward 次数的混合执行。Foundry LOAD→HTTP 并发和更长上下文也需验收。当前版本不应作为默认 prefill 路径。
+## 同卡 backend 配对与 LOAD→HTTP（16:51–16:57）
 
-无 GPU 期间已补齐对照入口，下一次领取单卡后可运行：
+随后在 h20 GPU 6、同一模型上运行三组交替顺序的 PyTorch chunk 与 FlashInfer paged chunk 对照，chunk size 16、目标错峰 10 ms。[六次运行的原始摘要与日志](../../experiments/results/h20-2026-11-28-chunk-backends-stagger10-3pairs/summary.json)均通过各自的 Hugging Face token 检查，并观察到 3 次 chunk/decode 交错。服务器上部署的是较早版本的套件，它没有保存跨 backend 的 token 序列比对或 plan 分段时间；这里只能报告各运行分别与参考一致，以及 FlashInfer 的 plan 总时间。
+
+| FlashInfer chunk 减 PyTorch chunk | 配对 1 | 配对 2 | 配对 3 |
+| --- | ---: | ---: | ---: |
+| 长请求 TTFT | -6.5 ms | -30.0 ms | -12.4 ms |
+| 短请求 TTFT | +2.1 ms | +3.1 ms | +1.4 ms |
+| 短请求完成时间 | -5.5 ms | -57.4 ms | -16.8 ms |
+
+FlashInfer 每轮调用 5 次 plan，累计 CPU 墙钟时间 1.00–1.04 ms，计时包括现有实现的 metadata 准备与 `wrapper.plan()`，GPU 操作可能异步。替换 attention 算子给长请求和短请求完成时间带来一致方向的收益，但短请求首 token 有小幅回退；完整响应仍远慢于上面的整段 prefill 单组结果，继续优化应优先减少独立整模型 forward 次数。当前服务器版本无法拆出 metadata、张量构造与 wrapper plan 的占比。
+
+复用本页正确性验收产生的 archive，在新进程以 Foundry LOAD 启动 HTTP 服务，并发发送四个跨页长 prompt、每个生成 4 token。[HTTP 原始结果](../../experiments/results/h20-2026-11-28-paged-prefill-http-native-deps/http_batch.json)为 `passed=true`：四路 token 前缀与 HF 参考一致，计划 batch 1/2/3、Graph replay bucket 1/2/4，执行 16 次 paged chunk prefill 与 16 次 plan。服务器已自动关闭。首次启动遗漏仓库要求的 `LD_LIBRARY_PATH=/home/kanascale/envs/foundry-native-deps/lib`，在 Foundry 导入阶段失败且没有性能数据；补齐后通过验收。仍需更长 context 与不同模型配置的验证。当前 paged chunk 不作为默认 prefill 路径。
+
+本轮配对 claim `c_55623fab1b254316a775d979b01d7c7b`（北京时间 16:51:54–16:53:16），LOAD→HTTP 成功 claim `c_c315d9dc3d2746a7b636355644c13c3b`（16:56:38–16:57:12），首次失败 claim `c_c2be2f9be94f47d8b28b72c5a36c4e38`（16:55:17–16:55:49）；均为 GPU 6，作业结束后已释放。
+
+配对测量使用的命令形式：
 
 ```bash
 CUDA_VISIBLE_DEVICES=<已分配的物理 GPU ID> python -m experiments.mixed_prefill_suite \
@@ -30,6 +44,6 @@ CUDA_VISIBLE_DEVICES=<已分配的物理 GPU ID> python -m experiments.mixed_pre
   --pairs 3 --stagger-ms 10 --prefill-chunk-size 16 --compare-chunk-backends
 ```
 
-套件在独立进程中交替运行 PyTorch 与 FlashInfer chunk，逐配对检查长、短请求的完整输出 token 序列，并保存各次实际错峰间隔。`chunk_attention_plan_seconds` 现覆盖页表生成、CPU 张量构造和 FlashInfer wrapper `plan()`；三段分别写入 `chunk_attention_plan_stages_seconds`。这些值是 CPU 侧墙钟时间，GPU 操作可能异步，不能直接当成 GPU kernel 时间。配对差值和各阶段中位数写入 `summary.json`。本段只记录实验准备，不表示已得到新的 GPU 测量结论。
+本地新版套件可逐配对检查完整 token 序列，并把 `chunk_attention_plan_seconds` 拆成页表生成、CPU 张量构造和 `wrapper.plan()` 三段；本轮服务器端使用旧版，尚未取得这些新增字段的 GPU 结果。两版计时都是 CPU 墙钟时间，不能直接视为 GPU kernel 时间。
 
 GPU claim `c_a0938c0d61c446ffaf76ab96d5a2432f`（北京时间 10:54:43–10:57:55）用于跨模式验收；`c_17cd4839fefa4184826aad6516471bde`（10:58:48–10:59:25）用于单组延迟探索。均为 GPU 6，即时领取，结束后已释放。

@@ -1,0 +1,9 @@
+(EngineCore pid=3485731) 
+Loading safetensors checkpoint shards:   0% Completed | 0/2 [00:00<?, ?it/s]
+(EngineCore pid=3485731) 
+Loading safetensors checkpoint shards:  50% Completed | 1/2 [00:00<00:00,  1.95it/s]
+(EngineCore pid=3485731) 
+Loading safetensors checkpoint shards: 100% Completed | 2/2 [00:00<00:00,  3.91it/s]
+(EngineCore pid=3485731) 
+(EngineCore pid=3485731) 2026-11-28 16:50:23,476 - INFO - autotuner.py:651 - flashinfer.jit: [Autotuner]: Autotuning process starts ...
+(EngineCore pid=3485731) 2026-11-28 16:50:23,495 - INFO - autotuner.py:674 - flashinfer.jit: [Autotuner]: Autotuning process ends
