@@ -20,4 +20,8 @@
 
 [vLLM V1 Scheduler](https://github.com/vllm-project/vllm/blob/3fadb96f1caefc14a05b87bd33ace4084fd5e1e1/vllm/v1/core/sched/scheduler.py)用每步 token budget 表达部分 prefill；[SGLang 的混合 batch 路径](https://github.com/sgl-project/sglang/blob/c269302082327f0899ac3c470bf713fe1446a8fa/python/sglang/srt/managers/schedule_batch.py)可将运行中的 decode 并入 prefill。Ember 下一轮应先把上述成本分段，再验证复用成熟 paged prefill 算子或混合 forward 是否值得。若优化需要新增持久化资源，必须同时验证原生 Graph、Foundry SAVE 与新进程 LOAD 的地址、metadata 和输出。
 
-已在实验脚本中增加 `--stagger-ms`，可让短请求在长请求提交后若干毫秒到达；默认 0 保持原负载。下一轮先用 10 ms 错峰、16-token chunk 与整段 prefill 做交替配对，保存实际提交间隔、每路 TTFT/完成时间及 chunk/decode 是否真正交错，再决定是否扩展到更多间隔。错峰运行即使没有交错也保留正确性和延迟数据，分析时必须单独标明这一点。该实验尚未在 GPU 运行。
+已在实验脚本中增加 `--stagger-ms`，可让短请求在长请求提交后若干毫秒到达；默认 0 保持原负载。[10 ms 错峰、16-token chunk 的三组 GPU 配对](../experiments/2026-11-28-h20-mixed-prefill-stagger.md)全部正确且发生交错，但短请求 TTFT 仅变化 −0.7 至 +0.6 ms，完整响应增加 61.7–68.0 ms。[同步分段计时](../experiments/2026-11-28-h20-prefill-stage-cost.md)表明长请求的 51-token prefill 从一次约 19.7 ms 的 forward 变为四次合计约 79.2 ms，另有三次交错 decode。下一步优先验证成熟 paged prefill / 混合 forward 接口；若要归因到 KV gather、mask 或 SDPA，还需算子级测量。
+
+## 可复用接口的当前版本核对
+
+h20 安装的 FlashInfer 为 0.6.13。该版本提供 `BatchPrefillWithPagedKVCacheWrapper`：`plan()` 接受 query 与 paged KV 的 indptr、page indices、last page length、head 数和 page size；`run(q, paged_kv_cache)` 接受分页 KV。Ember 的 `PagedKVStore.paged(layer)` 已提供 NHD 排列的 `(key, value)` 页视图，因此可以在不改变 KV 存储形状的前提下做**可选的 attention 路径原型**。实现时须在当前 chunk 的 K/V 写入后按逻辑顺序构造 page table，验证含历史 token 的 causal 输出，并分别计量 `plan()` 与 `run()`；若只是替换 attention 算子，多次整模型 forward 和交错 decode 的调用次数仍在，不能预设端到端收益。原型先以 eager 对照现有 PyTorch 路径，正确性通过后再验证原生 Graph 与 Foundry SAVE/LOAD 的资源生命周期。

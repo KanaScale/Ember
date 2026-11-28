@@ -19,6 +19,8 @@ def main() -> None:
     parser.add_argument("--full-prefill", action="store_true")
     parser.add_argument("--stagger-ms", type=float, default=0.0,
                         help="submit the short request this many milliseconds after the long request")
+    parser.add_argument("--sync-profile", action="store_true",
+                        help="synchronize around measured forwards to locate execution cost")
     args = parser.parse_args()
     if args.mode in ("save", "load") and not args.archive:
         parser.error("--archive is required in save/load mode")
@@ -43,6 +45,31 @@ def main() -> None:
         for future in warmup:
             future.result(timeout=120)
         before = engine.execution_stats()
+        timed_calls = []
+        if args.sync_profile:
+            import torch
+
+            def timed(kind, original):
+                def call(*call_args, **call_kwargs):
+                    torch.cuda.synchronize()
+                    started = time.perf_counter()
+                    result = original(*call_args, **call_kwargs)
+                    torch.cuda.synchronize()
+                    item = {"kind": kind, "seconds": time.perf_counter() - started}
+                    if kind == "chunk":
+                        item.update(tokens=call_args[0].numel(), past_tokens=call_args[2].numel(),
+                                    sample=call_kwargs["sample"])
+                    elif kind == "full":
+                        item["tokens"] = call_args[0].numel()
+                    else:
+                        item["batch_size"] = len(call_args[0].tasks)
+                    timed_calls.append(item)
+                    return result
+                return call
+
+            engine.model.prefill = timed("full", engine.model.prefill)
+            engine.model.prefill_chunk = timed("chunk", engine.model.prefill_chunk)
+            engine.graphs.execute = timed("decode", engine.graphs.execute)
         if args.stagger_ms:
             submitted_at = time.perf_counter()
             long_future = engine.submit(LONG_PROMPT, max_new_tokens=8)
@@ -82,6 +109,8 @@ def main() -> None:
         "prefill_chunk_size": args.prefill_chunk_size,
         "requested_stagger_ms": args.stagger_ms,
         "actual_stagger_ms": actual_stagger_ms,
+        "sync_profile": args.sync_profile,
+        "timed_calls": timed_calls,
         "requests": requests, "execution": stats,
         "mixed_chunk_decode_steps_delta": mixed_steps_delta,
         "free_blocks": free_blocks,

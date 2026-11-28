@@ -1,6 +1,6 @@
 # Ember 原型近期执行计划
 
-> 2026-11-27 更新。依据 [Co-design 路线图](ember-co-design-roadmap.md)、[成熟框架复用计划](framework-reuse-plan.md)与 [h20 实验](../experiments/2026-11-27-h20-chunk-prefill.md)。本计划是可调整的实施顺序，不预设最终研究贡献。
+> 2026-11-28 更新。依据 [Co-design 路线图](ember-co-design-roadmap.md)、[成熟框架复用计划](framework-reuse-plan.md)与 [h20 实验](../experiments/2026-11-28-h20-mixed-prefill-stagger.md)。本计划是可调整的实施顺序，不预设最终研究贡献。
 
 ## 当前状态
 
@@ -10,10 +10,10 @@
 | 调度与 KV cache | 基础连续批处理调度、分页 KV block 分配与回收；20 项 CPU 测试与 [h20 多请求实验](../experiments/2026-11-27-h20-batch.md)通过 | 更长上下文与更高并发下的资源压力 |
 | Graph 与持久化 | 原生 CUDA Graph；Foundry SAVE → 进程退出 → LOAD → HTTP Serving 已在 batch 1/2/4 验证 | 更多模型/配置的布局稳定性与失败恢复 |
 | Attention | PyTorch prefill 与参考路径；FlashInfer 0.6.13 paged KV decode 已在 h20 完成短请求、跨页、batch 3、eager/native/SAVE/LOAD/HTTP 验证，详见[记录](../experiments/2026-11-27-h20-flashinfer.md) | FlashInfer prefill；plan/metadata 更新成本及更多配置 |
-| 性能 | 已增加启动阶段、TTFT、TPOT、输出速率、plan 时间与 PyTorch 显存计时；[逐 token Graph prefill](../experiments/2026-11-27-h20-prefill-profile.md)、[整段 prompt prefill](../experiments/2026-11-27-h20-full-prefill.md)及[chunk prefill](../experiments/2026-11-27-h20-chunk-prefill.md)都有单次模式对照，长短混合请求另有 8/16-token chunk 的三组配对测量；[archive 文件组成](../experiments/2026-11-27-h20-archive-inventory.md)已统计 | 完整服务的同卡重复测量、分离权重加载与 archive I/O、错峰到达请求的公平吞吐对照 |
+| 性能 | 已增加启动阶段、TTFT、TPOT、输出速率、plan 时间与 PyTorch 显存计时；[逐 token Graph prefill](../experiments/2026-11-27-h20-prefill-profile.md)、[整段 prompt prefill](../experiments/2026-11-27-h20-full-prefill.md)及[chunk prefill](../experiments/2026-11-27-h20-chunk-prefill.md)都有单次模式对照，长短混合请求另有 8/16-token 同时到达与 [10 ms 错峰](../experiments/2026-11-28-h20-mixed-prefill-stagger.md)的三组配对测量；[archive 文件组成](../experiments/2026-11-27-h20-archive-inventory.md)和[同步分段开销](../experiments/2026-11-28-h20-prefill-stage-cost.md)已记录 | 完整服务的同卡重复测量、分离权重加载与 archive I/O、成熟 prefill 算子对照 |
 | 成熟框架对照 | 现有 Foundry-vLLM fork 已通过同模型[离线与流式可行性检查](../experiments/2026-11-27-h20-vllm-fork-smoke.md)，可输出匹配 token 并记录客户端 TTFT | 干净 vLLM/SGLang 环境、统一计时口径和交替重复运行 |
 
-目前是 **V0/V1 的功能纵向切片**。截至本次更新，`codex/chunk-prefill` 的 `bd29e4d` 包含 chunk prefill、LOAD→HTTP 验收和 8/16-token 配对测量；已验证原型不意味着后续组件都必须自行实现。
+目前是 **V0/V1 的功能纵向切片**。`codex/chunk-prefill` 已包含 chunk prefill、LOAD→HTTP 验收、同时到达与错峰配对测量；已验证原型不意味着后续组件都必须自行实现。
 
 ## 接下来按顺序做
 
@@ -42,7 +42,7 @@
 
 ### 3. 改善执行路径并建立性能基线
 
-- 已用可选 `--graph-prefill` 让逐 token prefill 复用 FlashInfer Graph；`--full-prefill` 已对单个请求一次执行整段 prompt。`--prefill-chunk-size` 的跨页 token、KV 回收、SAVE/LOAD 和 LOAD→HTTP 并发已在 GPU 验收；长短混合请求的[交替配对测量](../experiments/2026-11-27-h20-chunk-prefill.md#交替顺序的重复测量)确认了 chunk 与 decode 交错执行，但 16-token 与 8-token chunk 均显著增加完整响应和长请求 TTFT，短请求 TTFT 至多改善约 1.6 ms。[开销假设与下一轮验证](../research/Ember_chunk_prefill_开销定位.md)已把代码路径和待测成本分开。下一步先测短请求错峰到达、拆分多次 PyTorch forward 开销；只有测得明确收益后再投入更复杂的调度机制。避免把当前全量预留 KV 和 FIFO 等待误当成最终设计。
+- 已用可选 `--graph-prefill` 让逐 token prefill 复用 FlashInfer Graph；`--full-prefill` 已对单个请求一次执行整段 prompt。`--prefill-chunk-size` 的跨页 token、KV 回收、SAVE/LOAD 和 LOAD→HTTP 并发已在 GPU 验收；长短混合请求的[同时到达配对](../experiments/2026-11-27-h20-chunk-prefill.md#交替顺序的重复测量)和[10 ms 错峰配对](../experiments/2026-11-28-h20-mixed-prefill-stagger.md)均确认了 chunk 与 decode 交错执行，但当前 chunk 显著增加完整响应和长请求 TTFT，短请求 TTFT 无稳定收益。[同步分段计时](../experiments/2026-11-28-h20-prefill-stage-cost.md)显示多次独立模型 forward 是直接成本；下一步验证成熟 paged prefill / 混合 forward 接口，再决定调度机制。避免把当前全量预留 KV 和 FIFO 等待误当成最终设计。
 - 用同一模型、attention backend、请求集合与 batch 配置比较 Ember eager、原生 Graph、Foundry SAVE/LOAD。已补充 Foundry binary 导入、Graph warmup、capture/save/pack 与 restore/build 的分段计时字段；首轮 GPU 测量已保存原始数据，长短混合请求已经按交替顺序重复三组。下一步同卡重复配对测量完整服务的启动至 ready、稳态 TPOT、吞吐和峰值显存，并结合 archive 大小定位开销。
 - 已对首次实验约 2.14 GB 与后续约 1.61 GB 的 archive 做[文件组成分析](../experiments/2026-11-27-h20-archive-inventory.md)；下一步在相同配置下拆分 kernel image、Graph 构建与 archive I/O 的实际时间成本。
 
