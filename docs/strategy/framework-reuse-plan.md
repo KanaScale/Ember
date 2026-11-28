@@ -25,7 +25,7 @@ Ember 已完成单 GPU Qwen3、分页 KV、连续批处理、FlashInfer decode�
 
 已用该 fork 做[同模型离线与流式 smoke](../experiments/2026-11-27-h20-vllm-fork-smoke.md)：输出 token 与参考一致，流式接口可记录逐请求 TTFT/完成时间。这验证了基线负载和测量入口可用；由于 checkout 非干净上游且只运行一次，数据仍是可行性检查。
 
-现已从 `eed7819` 准备[干净的 Foundry fork worktree](../experiments/2026-11-28-h20-vllm-clean-prep.md)，并完成[三轮 GPU 流式基线](../experiments/2026-11-28-h20-vllm-clean-baseline.md)。测量使用该 worktree 的 Python 源码与同提交现有安装中的预编译组件，排除了原 checkout 的未提交 Python 修改。另在独立 Python 环境运行了[真正上游 vLLM 0.33.0](../experiments/2026-11-28-h20-vllm-upstream-baseline.md)与[上游 SGLang 0.5.23](../experiments/2026-11-28-h20-sglang-baseline.md)基线，完整 8-token 序列一致。[统一外部 HTTP 客户端的部分交替](../experiments/2026-11-28-h20-upstream-http-comparison.md)已完成，跨次服务启动仍有较大延迟漂移，需要补齐诊断后再做排名。
+现已从 `eed7819` 准备[干净的 Foundry fork worktree](../experiments/2026-11-28-h20-vllm-clean-prep.md)，并完成[三轮 GPU 流式基线](../experiments/2026-11-28-h20-vllm-clean-baseline.md)。测量使用该 worktree 的 Python 源码与同提交现有安装中的预编译组件，排除了原 checkout 的未提交 Python 修改。另在独立 Python 环境运行了[真正上游 vLLM 0.33.0](../experiments/2026-11-28-h20-vllm-upstream-baseline.md)与[上游 SGLang 0.5.23](../experiments/2026-11-28-h20-sglang-baseline.md)基线，完整 8-token 序列一致。[统一外部 HTTP 客户端的部分交替](../experiments/2026-11-28-h20-upstream-http-comparison.md)已完成；[SGLang 服务器侧耗时与 GPU 时钟复测](../experiments/2026-11-28-h20-sglang-clock-and-server-timing.md)显示当前两个启动的内部完成时间接近，但客户端边界仍有波动。需补齐内部 TTFT 和对称交替后再排名。
 
 ## 实施顺序与决策点
 

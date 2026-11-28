@@ -40,12 +40,18 @@ function options() {
   return result;
 }
 
-function consumeEvent(event, sampleTimes, tokenIds, api) {
+function consumeEvent(event, sampleTimes, tokenIds, api, serverTimings) {
   const data = event.split(/\r?\n/).filter(line => line.startsWith("data:"))
     .map(line => line.slice(5).trim()).join("\n");
   if (!data || data === "[DONE]") return tokenIds;
   const payload = JSON.parse(data);
   if (payload.error) throw new Error(JSON.stringify(payload.error));
+  if (Number.isFinite(payload.meta_info?.e2e_latency)) {
+    serverTimings.e2e_seconds = payload.meta_info.e2e_latency;
+  }
+  if (Number.isFinite(payload.meta_info?.first_token_latency)) {
+    serverTimings.ttft_seconds = payload.meta_info.first_token_latency;
+  }
   if (api === "vllm") {
     const choices = payload.choices;
     if (!Array.isArray(choices) || choices.length !== 1) {
@@ -86,17 +92,20 @@ async function request(args, name, prompt) {
   let buffer = "";
   let tokenIds = [];
   const sampleTimes = [];
+  const serverTimings = {};
   const decoder = new TextDecoder();
   for await (const chunk of response.body) {
     buffer += decoder.decode(chunk, { stream: true });
     buffer = buffer.replaceAll("\r\n", "\n");
     let boundary;
     while ((boundary = buffer.indexOf("\n\n")) >= 0) {
-      tokenIds = consumeEvent(buffer.slice(0, boundary), sampleTimes, tokenIds, args.api);
+      tokenIds = consumeEvent(buffer.slice(0, boundary), sampleTimes, tokenIds,
+        args.api, serverTimings);
       buffer = buffer.slice(boundary + 2);
     }
   }
-  if (buffer.trim()) tokenIds = consumeEvent(buffer, sampleTimes, tokenIds, args.api);
+  if (buffer.trim()) tokenIds = consumeEvent(buffer, sampleTimes, tokenIds,
+    args.api, serverTimings);
   const finished = performance.now();
   return {
     name,
@@ -107,6 +116,7 @@ async function request(args, name, prompt) {
     token_intervals_seconds: sampleTimes.slice(1).map((value, i) =>
       (value - sampleTimes[i]) / 1000),
     total_seconds: (finished - started) / 1000,
+    server_timings_seconds: serverTimings,
   };
 }
 
