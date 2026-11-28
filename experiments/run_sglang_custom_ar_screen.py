@@ -7,6 +7,7 @@ import importlib.metadata
 import json
 import os
 import signal
+import socket
 import subprocess
 import sys
 import time
@@ -45,6 +46,14 @@ def wait_ready(url: str, server: subprocess.Popen, deadline: float) -> None:
     raise TimeoutError("SGLang did not become ready")
 
 
+def assert_port_free(port: int) -> None:
+    try:
+        with socket.create_connection(("127.0.0.1", port), timeout=1):
+            raise RuntimeError(f"port {port} already has a listener")
+    except OSError:
+        pass
+
+
 def stop_server(server: subprocess.Popen) -> None:
     try:
         os.killpg(server.pid, signal.SIGTERM)
@@ -58,6 +67,11 @@ def stop_server(server: subprocess.Popen) -> None:
         except ProcessLookupError:
             pass
         server.wait(timeout=20)
+    # The launcher can exit before its GPU workers; clear the whole session.
+    try:
+        os.killpg(server.pid, signal.SIGKILL)
+    except ProcessLookupError:
+        pass
 
 
 def wait_gpus_empty(gpu_ids: list[str], timeout: float = 30) -> None:
@@ -125,6 +139,7 @@ def main() -> None:
         remaining = (end - datetime.now(end.tzinfo)).total_seconds() - 120
         if remaining < 300:
             raise TimeoutError("not enough reservation time for another arm")
+        assert_port_free(args.port)
         arm_dir = args.output / f"arm{index}-{mode}"
         arm_dir.mkdir()
         command = server_base + (["--disable-custom-all-reduce"] if mode == "nccl" else [])
