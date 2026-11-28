@@ -1,0 +1,18 @@
+# Ember 流式 HTTP 服务 GPU 验收（2026-11-28）
+
+Ember 新增 `/generate_stream` SSE 接口：GPU worker 每采样一个 token，就发送一次累计 `output_ids`，请求结束发送 `[DONE]`。原有 `/generate` JSON 接口保留。为与上游服务使用同一个外部计时边界，本轮通过 SSH 本机端口转发，由仓库的 [`sglang_http_stream_profile.mjs`](../../experiments/sglang_http_stream_profile.mjs) 以 `--api ember` 测量 HTTP SSE 事件到达时间。h20 服务只监听 `127.0.0.1:31885`。
+
+服务器源码为 `b9c7c81`，模型为 Qwen3-1.7B BF16 快照 `70d244cc86ccca08cf5af4e1e306ecf908b1ad5e`。环境使用 PyTorch 2.11.0+cu130、FlashInfer 0.6.13 与原有 Foundry 依赖。统一设置 `max_context=64`、`max_batch=4`、KV block size 16、32 blocks、FlashInfer decode；长 prompt 51 token、短 prompt 5 token，目标错峰 10 ms、每请求贪心生成 8 token。每次服务先热身一组，再测三组；完整的长短输出 token 序列均与既有参考一致。服务器本机运行 5 项 HTTP 测试，其中 4 项通过、Node 联调项因未安装 Node 而跳过；本地 Node/Python 联调及 CPU 测试也通过。
+
+| Ember 服务模式 | 实际错峰 | 长 TTFT | 短 TTFT | 长完成 | 短完成 | 执行计数 | 原始结果 |
+| --- | ---: | ---: | ---: | ---: | ---: | --- | --- |
+| eager，整段 prefill | 10.03 ms | 214.43 ms | 204.70 ms | 370.18 ms | 360.36 ms | 8 次 full prefill；decode batch 2 共 28 步 | [SSE 与 stats](../../experiments/results/h20-2026-11-28-ember-eager-full-http-stagger10-3runs/summary.json) |
+| eager，FlashInfer paged chunk16 | 10.03 ms | 297.28 ms | 209.52 ms | 482.34 ms | 364.32 ms | 20 次 chunk、20 次 plan、14 次 chunk 后接 decode | [SSE 与 stats](../../experiments/results/h20-2026-11-28-ember-eager-flashinfer-chunk16-http-stagger10-3runs/summary.json) |
+| 原生 CUDA Graph，paged chunk16 | 10.02 ms | 269.37 ms | 181.65 ms | 293.98 ms | 259.79 ms | 20 次 chunk；Graph replay batch 1: 32、batch 2: 12 | [SSE 与 stats](../../experiments/results/h20-2026-11-28-ember-native-flashinfer-chunk16-http-stagger10-3runs/summary.json) |
+| Foundry LOAD，paged chunk16 | 10.03 ms | 292.68 ms | 205.22 ms | 321.16 ms | 283.08 ms | 20 次 chunk；Graph replay batch 1: 24、batch 2: 16 | [SSE 与 stats](../../experiments/results/h20-2026-11-28-ember-load-flashinfer-chunk16-http-stagger10-3runs/summary.json) |
+
+表中均为三轮客户端中位数。每个结果目录还保存 `/stats` 的 `stats.json` 和服务日志 `server.log`。`mixed_chunk_decode_steps` 的含义是 **一个 chunk forward 后另做一次 decode forward**，不是同一次 forward 混合 prefill/decode。原生与 LOAD 的 `graph_replay_buckets` 均非零，证明两条 Graph 路径不只是返回了正确 token，还执行了 replay。LOAD 复用此前[分页 prefill 验收](2026-11-28-h20-paged-prefill.md)产生的 archive，包含相同的模型、KV 几何、attention backend 与容量配置；新进程恢复日志显示 3 个 Graph 构建完成，没有重新 capture。
+
+服务按 eager full → eager chunk → LOAD chunk → native chunk 的顺序运行，各模式只单独测三轮，未按交替顺序配对。数据首先证明 SSE 功能及 Graph/LOAD 可用；不能把表中的数十毫秒差异直接归因于 Graph 或 Foundry，也不能与上游 vLLM/SGLang 的其他时段结果做严格排名。客户端时间包含本机 Node、SSH 转发及 HTTP 序列化开销；[SGLang 服务器侧计时实验](2026-11-28-h20-sglang-clock-and-server-timing.md)已经显示这个外部边界会波动。后续应做同卡交替服务顺序、记录服务内部阶段与 GPU 状态，再决定优化路径。
+
+本轮 GPU 6 claim `c_6857b78c103e42dd9f61a088b009e3be`（北京时间 19:28:55–19:38:02）在所有服务和端口转发关闭、设备监测为空后释放。

@@ -1,0 +1,11 @@
+Ember ready at http://127.0.0.1:31885
+127.0.0.1 - - [28/Nov/2026 19:30:03] "POST /generate_stream HTTP/1.1" 200 -
+127.0.0.1 - - [28/Nov/2026 19:30:03] "POST /generate_stream HTTP/1.1" 200 -
+127.0.0.1 - - [28/Nov/2026 19:30:04] "POST /generate_stream HTTP/1.1" 200 -
+127.0.0.1 - - [28/Nov/2026 19:30:04] "POST /generate_stream HTTP/1.1" 200 -
+127.0.0.1 - - [28/Nov/2026 19:30:04] "POST /generate_stream HTTP/1.1" 200 -
+127.0.0.1 - - [28/Nov/2026 19:30:04] "POST /generate_stream HTTP/1.1" 200 -
+127.0.0.1 - - [28/Nov/2026 19:30:05] "POST /generate_stream HTTP/1.1" 200 -
+127.0.0.1 - - [28/Nov/2026 19:30:05] "POST /generate_stream HTTP/1.1" 200 -
+127.0.0.1 - - [28/Nov/2026 19:30:17] "GET /stats HTTP/1.1" 200 -
+127.0.0.1 - - [28/Nov/2026 19:30:46] "GET /stats HTTP/1.1" 200 -

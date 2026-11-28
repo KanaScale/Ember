@@ -58,7 +58,7 @@ curl -N -s http://127.0.0.1:8000/generate_stream \
   -d '{"prompt":"你好","max_new_tokens":16}'
 ```
 
-`/generate_stream` 使用 SSE，每次发送累计的 `output_ids`，结束时发送 `[DONE]`；用于与上游服务在同一客户端边界测量 TTFT。当前已通过 CPU 端 HTTP 并发检查，GPU 端输出与时延仍待验收。`GET /health` 返回就绪状态，`GET /stats` 返回实际 batch 和 Graph replay 计数。多个 HTTP 请求会进入同一个 GPU worker，在 token 边界加入 batch；[h20 并发实验](docs/experiments/2026-11-27-h20-batch.md)已观察到四路请求形成 batch 4。当前调度器一次为请求预留全部 KV 容量，队首请求等不到 block 时后续请求也等待；这些是原型的简单策略。
+`/generate_stream` 使用 SSE，每次发送累计的 `output_ids`，结束时发送 `[DONE]`；用于与上游服务在同一客户端边界测量 TTFT。[GPU 验收](docs/experiments/2026-11-28-h20-ember-http-streaming.md)已覆盖 eager、原生 Graph、Foundry LOAD 的完整输出和 Graph replay。`GET /health` 返回就绪状态，`GET /stats` 返回实际 batch 和 Graph replay 计数。多个 HTTP 请求会进入同一个 GPU worker，在 token 边界加入 batch；[h20 并发实验](docs/experiments/2026-11-27-h20-batch.md)已观察到四路请求形成 batch 4。当前调度器一次为请求预留全部 KV 容量，队首请求等不到 block 时后续请求也等待；这些是原型的简单策略。
 
 ## 资源生命周期
 
