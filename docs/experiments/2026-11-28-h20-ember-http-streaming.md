@@ -16,3 +16,17 @@ Ember 新增 `/generate_stream` SSE 接口：GPU worker 每采样一个 token，
 服务按 eager full → eager chunk → LOAD chunk → native chunk 的顺序运行，各模式只单独测三轮，未按交替顺序配对。数据首先证明 SSE 功能及 Graph/LOAD 可用；不能把表中的数十毫秒差异直接归因于 Graph 或 Foundry，也不能与上游 vLLM/SGLang 的其他时段结果做严格排名。客户端时间包含本机 Node、SSH 转发及 HTTP 序列化开销；[SGLang 服务器侧计时实验](2026-11-28-h20-sglang-clock-and-server-timing.md)已经显示这个外部边界会波动。后续应做同卡交替服务顺序、记录服务内部阶段与 GPU 状态，再决定优化路径。
 
 本轮 GPU 6 claim `c_6857b78c103e42dd9f61a088b009e3be`（北京时间 19:28:55–19:38:02）在所有服务和端口转发关闭、设备监测为空后释放。
+
+## native 与 LOAD 跨服务配对复测
+
+随后保持相同模型、archive、容量、chunk/attention、客户端和 10 ms 目标错峰，另外独立启动两次 native 与两次 LOAD，形成三组服务配对：前两组 LOAD→native，第三组 native→LOAD。每次服务仍先热身一组、测三组，所有完整 8-token 输出一致；六个服务的 `/stats` 均有 batch 1/2 Graph replay。以下为每组的客户端三轮中位数之差，**LOAD 减 native**；原始结果及服务日志保存在各目录。
+
+| 配对与顺序 | 长 TTFT 差 | 短 TTFT 差 | 长完成差 | 短完成差 | LOAD / native 原始数据 |
+| --- | ---: | ---: | ---: | ---: | --- |
+| 1：LOAD→native | +23.31 ms | +23.57 ms | +27.18 ms | +23.29 ms | [LOAD](../../experiments/results/h20-2026-11-28-ember-load-flashinfer-chunk16-http-stagger10-3runs/summary.json) / [native](../../experiments/results/h20-2026-11-28-ember-native-flashinfer-chunk16-http-stagger10-3runs/summary.json) |
+| 2：LOAD→native | -24.62 ms | -25.20 ms | +1.20 ms | -9.39 ms | [LOAD](../../experiments/results/h20-2026-11-28-ember-load-flashinfer-chunk16-http-stagger10-repeat1-3runs/summary.json) / [native](../../experiments/results/h20-2026-11-28-ember-native-flashinfer-chunk16-http-stagger10-repeat1-3runs/summary.json) |
+| 3：native→LOAD | -4.34 ms | -8.14 ms | +22.13 ms | -4.35 ms | [LOAD](../../experiments/results/h20-2026-11-28-ember-load-flashinfer-chunk16-http-stagger10-repeat2-3runs/summary.json) / [native](../../experiments/results/h20-2026-11-28-ember-native-flashinfer-chunk16-http-stagger10-repeat2-3runs/summary.json) |
+
+第一组 LOAD 与 native 的 batch 计数不同；第二组两侧均为 replay batch 1: 26、batch 2: 15，第三组两侧均为 batch 1: 30、batch 2: 13。即使调度计数相同，客户端的 TTFT 与完成差也没有固定方向。三组中 LOAD 的长请求完成时间高出 1–27 ms，但短请求差值改变符号；不能从这组样本把差值归因于 Foundry 恢复。需要进一步记录每请求服务器内部入队、首次采样和完成时间，区分调度形态与外部传输。
+
+第二组使用 claim `c_28ea20f24be74c5aa95503222c204513`（北京时间 19:42:40–19:46:56），第三组使用 claim `c_017634ff35244ca286d2efc756a69bc4`（19:47:55–19:52:05）；两次均在服务退出且 GPU 6 无进程后释放。

@@ -1,0 +1,19 @@
+{
+  "planned_batch_sizes": {
+    "1": 30,
+    "2": 13
+  },
+  "graph_replay_buckets": {
+    "1": 30,
+    "2": 13
+  },
+  "eager_batch_sizes": {},
+  "full_prefill_requests": 0,
+  "chunk_prefill_steps": 20,
+  "mixed_chunk_decode_steps": 15,
+  "chunk_attention_plan_calls": 20,
+  "chunk_attention_plan_seconds": 0.018795703537762165,
+  "chunk_attention_metadata_seconds": 0.00015526870265603065,
+  "chunk_attention_tensor_seconds": 0.00024751946330070496,
+  "chunk_attention_wrapper_plan_seconds": 0.01839291537180543
+}
