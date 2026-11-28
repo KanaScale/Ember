@@ -1,6 +1,7 @@
 /** Measure Ember, SGLang or vLLM streaming APIs from the client side. Requires Node 20+. */
 
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { performance } from "node:perf_hooks";
 
@@ -16,12 +17,12 @@ const EXPECTED = {
 
 function options() {
   const result = { url: "http://127.0.0.1:30000", runs: 3,
-    staggerMs: 10, api: "sglang", model: null };
+    staggerMs: 10, api: "sglang", model: null, expectedHostname: null };
   for (let i = 2; i < process.argv.length; i += 2) {
     const key = process.argv[i];
     const value = process.argv[i + 1];
     if (!value || !["--url", "--output", "--runs", "--stagger-ms",
-      "--api", "--model"].includes(key)) {
+      "--api", "--model", "--expected-hostname"].includes(key)) {
       throw new Error(`invalid argument: ${key}`);
     }
     if (key === "--url") result.url = value.replace(/\/$/, "");
@@ -30,12 +31,22 @@ function options() {
     if (key === "--stagger-ms") result.staggerMs = Number(value);
     if (key === "--api") result.api = value;
     if (key === "--model") result.model = value;
+    if (key === "--expected-hostname") result.expectedHostname = value;
   }
   if (!result.output || !Number.isInteger(result.runs) || result.runs < 1 ||
       !Number.isFinite(result.staggerMs) || result.staggerMs < 0 ||
       !["ember", "sglang", "vllm"].includes(result.api) ||
       (result.api === "vllm" && !result.model)) {
     throw new Error("require --output, positive --runs, nonnegative --stagger-ms; vllm requires --model");
+  }
+  if (result.expectedHostname) {
+    if (os.hostname() !== result.expectedHostname) {
+      throw new Error(`timing host mismatch: expected ${result.expectedHostname}, got ${os.hostname()}`);
+    }
+    const host = new URL(result.url).hostname;
+    if (!["127.0.0.1", "localhost", "::1", "[::1]"].includes(host)) {
+      throw new Error("same-host timing requires a loopback service URL");
+    }
   }
   return result;
 }
@@ -142,7 +153,10 @@ async function pair(args) {
 const args = options();
 fs.mkdirSync(args.output, { recursive: false });
 const summary = { url: args.url, api: args.api, model: args.model, runs_requested: args.runs,
-  stagger_ms: args.staggerMs, measurement: "client HTTP SSE event arrival", runs: [] };
+  stagger_ms: args.staggerMs, client_hostname: os.hostname(),
+  expected_hostname: args.expectedHostname,
+  measurement: args.expectedHostname ? "same-host HTTP SSE event arrival"
+    : "client HTTP SSE event arrival; locality unverified", runs: [] };
 const save = () => fs.writeFileSync(path.join(args.output, "summary.json"),
   JSON.stringify(summary, null, 2));
 await pair(args);

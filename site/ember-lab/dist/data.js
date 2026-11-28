@@ -1,7 +1,7 @@
 window.EMBER_DATA = {
   updated: "2026-11-28",
   repository: "https://github.com/KanaScale/Ember",
-  sourceRoot: "https://github.com/KanaScale/Ember/blob/codex/chunk-prefill/",
+  sourceRoot: "https://github.com/KanaScale/Ember/blob/main/",
   experiments: [
     {
       id: "smoke", date: "2026-11-27", status: "已验证", type: "功能验收",
@@ -46,18 +46,25 @@ window.EMBER_DATA = {
       source: "docs/experiments/2026-11-28-h20-prefill-stage-cost.md"
     },
     {
-      id: "paged", date: "2026-11-28", status: "进行中", type: "可选算子路径",
+      id: "paged", date: "2026-11-28", status: "已验证", type: "功能与配对测量",
       title: "FlashInfer 分页 chunk prefill",
-      summary: "跨页、batch、eager、原生 Graph、Foundry SAVE/LOAD 输出验收通过。单组错峰配对中，chunk 的长请求 TTFT 与短请求完成时间仍高于 full。",
-      boundary: "同卡多组 PyTorch/FlashInfer 配对及分页路径 LOAD→HTTP 尚待验证；目前不作为默认 prefill。",
+      summary: "跨页、batch、eager、原生 Graph、Foundry SAVE/LOAD 与 LOAD→HTTP 输出验收通过；同卡配对改善部分时间，但没有稳定消除多次整模型 forward 的成本。",
+      boundary: "FlashInfer plan 和页表准备并非主要瓶颈；尚未证明稳定的端到端收益。",
       source: "docs/experiments/2026-11-28-h20-paged-prefill.md"
     },
     {
-      id: "fork", date: "2026-11-28", status: "进行中", type: "基线准备",
+      id: "fork", date: "2026-11-28", status: "已记录", type: "隔离基线",
       title: "Foundry-vLLM 隔离基线",
-      summary: "已建立干净的 Foundry fork worktree，流式入口支持 10 ms 错峰并记录实际导入路径。",
-      boundary: "隔离 worktree 尚未运行 GPU 配对；它不是上游 vLLM，跨框架 TTFT 计时边界也不同。",
-      source: "docs/experiments/2026-11-28-h20-vllm-clean-prep.md"
+      summary: "在干净的 Foundry-vLLM fork worktree 上完成三轮 Qwen3-1.7B 流式运行，核对导入路径与完整输出。",
+      boundary: "Python 源码隔离，但引用同提交的预编译组件；这不是上游 vLLM，也不能与经 SSH 转发的 HTTP 计时直接排名。",
+      source: "docs/experiments/2026-11-28-h20-vllm-clean-baseline.md"
+    },
+    {
+      id: "local-timing", date: "2026-11-28", status: "已定位", type: "计时边界",
+      title: "服务器同机 SSE 计时",
+      summary: "Windows 经 SSH 转发时 SSE 事件会成批到达；h20 同机客户端与 Ember 内部 /profile 通常仅差约 1–2 ms。",
+      boundary: "此前跨框架的转发计时只用于协议与输出核对；性能判断需在服务同机记录时间戳。",
+      source: "docs/experiments/2026-11-28-h20-ember-http-streaming.md"
     }
   ],
   questions: [
@@ -75,8 +82,8 @@ window.EMBER_DATA = {
     },
     {
       id: "prefill", status: "进行中", title: "Chunked prefill 的额外开销来自哪里？",
-      summary: "现有同步诊断指向多次独立整模型 forward；下一步同卡拆分页表、CPU 张量构造与 FlashInfer plan 成本。",
-      boundary: "尚未确定优化 metadata、合并 forward 或复用成熟框架何者更合适。",
+      summary: "同步诊断与同卡配对指向多次独立整模型 forward；五次 FlashInfer plan 约 0.94 ms，页表与 CPU 张量约 0.08 ms。",
+      boundary: "需直接核对成熟框架真正的混合 forward 次数，再决定是否在 Ember 实现。",
       source: "docs/strategy/framework-reuse-plan.md"
     },
     {
@@ -126,8 +133,13 @@ window.EMBER_DATA = {
     },
     {
       id: "reuse", date: "2026-11-28", title: "优先评估成熟框架机制复用",
-      summary: "先用 vLLM / SGLang 建立匹配基线，再决定复用调度、KV 管理和算子路径的最小单元。保留 Ember 的持久化资源与归档验证边界。",
+      summary: "先测原生优化开/关的收益，再比较 Foundry 集成与最小修复；若成熟框架能恢复收益，就复用现有机制。",
       source: "docs/strategy/framework-reuse-plan.md"
+    },
+    {
+      id: "timing", date: "2026-11-28", title: "性能计时固定在服务器同机",
+      summary: "在 h20 运行计时脚本，保存原始结果，结束后再传文件；SSH 转发链路不进入 TTFT 或 token 间隔。",
+      source: "experiments/README.md"
     }
   ]
 };

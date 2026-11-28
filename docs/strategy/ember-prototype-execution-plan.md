@@ -19,6 +19,10 @@
 
 ### 当前优先：成熟框架对照与复用判断
 
+研究决策先检验[具体的兼容性限制](../research/Foundry_框架兼容性损失与Ember机会_证据梳理.md)：选择原生框架确实会使用、且 Foundry 集成明确关闭或替代的优化；在同模型同负载下先做原生开/关对照，确认存在可回收的收益，再投入 Foundry SAVE/LOAD 对照和最小修复。若原生开关没有稳定收益，停止该候选，不为其扩建 Ember。下一项优先尝试 TP2 通信路径，记录真实 AllReduce dispatch、正确性、吞吐和服务内部时延；需两张按调度器分配的 GPU。[SGLang 0.5.23 官方说明](https://github.com/sgl-project/sglang/blob/v0.5.23/docs/docs/advanced_features/expert_parallelism.mdx#computation-and-communication-overlap)把 Two-Batch Overlap 放在 MoE/EP 的计算通信重叠场景；当前单卡 Qwen3-1.7B Dense 负载不适合验证它，不在此负载上做无效开关扫描。
+
+TP2 的第一轮只比较原生 SGLang 0.5.23 的 Custom AllReduce 开/关；`--disable-custom-all-reduce` 明确回退到 NCCL，`--enable-torch-symm-mem` 是另一种路径，不能混入首轮。固定同一模型快照、两张 GPU、batch 分布、Graph 配置、生成长度和贪心采样，保存实际选中的通信实现与完整 token 输出。先做功能烟测，再按 A→B→B→A 顺序重启服务并在每个服务内预热；计时脚本与服务同在 h20，保留每请求 SSE 与服务端指标。只有开/关差值在两个顺序中同向、明显超过组内波动且 dispatch 确认确实变化，才进入 Foundry 集成对照；否则记录负结果，转向下一个候选。启动和稳态指标分开记录。
+
 - 固定 vLLM、SGLang 上游版本，在隔离环境中用同一模型、输入、到达顺序和测量口径建立原生基线；记录调度形态与 KV 准入策略。
 - h20 上的 [Foundry-vLLM fork 隔离 worktree](../experiments/2026-11-28-h20-vllm-clean-baseline.md)、[真正上游 vLLM 0.33.0](../experiments/2026-11-28-h20-vllm-upstream-baseline.md)和[上游 SGLang 0.5.23](../experiments/2026-11-28-h20-sglang-baseline.md)均已完成 10 ms 错峰测量，完整 8-token 序列一致。[vLLM→SGLang→vLLM HTTP 部分交替](../experiments/2026-11-28-h20-upstream-http-comparison.md)已统一外部客户端边界；[SGLang 两次重启的 30 组复测](../experiments/2026-11-28-h20-sglang-clock-and-server-timing.md)显示服务器 e2e 近似稳定，客户端时延仍有波动，GPU 时钟在本次采样窗口稳定。[Ember SSE GPU 验收与 native/LOAD 配对](../experiments/2026-11-28-h20-ember-http-streaming.md)已通过，外部 TTFT 差改变方向。已给服务增加可选 `--profile` 与只读 `/profile` 诊断入口并通过 CPU HTTP 检查；下一步在 GPU 上用内部请求时间定位漂移，再作性能判断。
 - [FlashInfer paged chunk prefill](../experiments/2026-11-28-h20-paged-prefill.md)已通过跨页、SAVE/LOAD/HTTP 输出验收。同步后复测确认三组完整输出跨 backend 一致，5 次 plan 累计约 1.02 ms，其中 `wrapper.plan()` 约 0.94 ms；页表与 CPU 张量仅约 0.08 ms，不是当前完整响应延迟的主要来源。[SGLang 混合 chunk 初查](../experiments/2026-11-28-h20-sglang-baseline.md)在 10 ms 错峰下没有稳定收益，140 ms 定向重叠负载中长请求完成更快而短请求更慢，尚缺实际混合 batch 计数。下一步直接记录混合执行次数，再用交替服务顺序评估收益。
