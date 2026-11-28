@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101821">
+  <meta name="description" content="Ember Research Lab：CUDA Graph 持久化推理研究的实验、问题与架构决策。">
+  <title>Ember Research Lab</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./data.js" defer></script>
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar" aria-label="站点导航">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">E</span><span><strong>Ember</strong><small>RESEARCH LAB</small></span></div>
+      <div class="sidebar-kicker">研究工作台</div>
+      <nav class="navigation" aria-label="主导航">
+        <button data-view="overview" aria-current="page">总览</button>
+        <button data-view="experiments">实验记录 <span id="count-experiments"></span></button>
+        <button data-view="questions">研究问题 <span id="count-questions"></span></button>
+        <button data-view="mechanisms">Co-design <span id="count-mechanisms"></span></button>
+        <button data-view="decisions">决策日志 <span id="count-decisions"></span></button>
+      </nav>
+      <div class="sidebar-bottom">
+        <span class="status-light" aria-hidden="true"></span> 仓库文档是证据来源
+        <a id="repo-link" target="_blank" rel="noopener noreferrer">查看 GitHub 仓库 ↗</a>
+      </div>
+    </aside>
+
+    <main id="main" tabindex="-1">
+      <header class="topbar">
+        <div><span class="breadcrumb">EMBER / <span id="breadcrumb">总览</span></span><span class="updated" id="updated"></span></div>
+        <a class="top-link" id="top-repo" target="_blank" rel="noopener noreferrer">源代码 ↗</a>
+      </header>
+
+      <section id="overview" class="view" aria-labelledby="hero-title">
+        <div class="hero">
+          <div class="hero-copy">
+            <span class="eyebrow">RESEARCH IN PROGRESS · V0/V1</span>
+            <h1 id="hero-title">让 CUDA Graph 持久化<br>成为原生能力<span class="period">。</span></h1>
+            <p>Ember 研究 CUDA Graph 的跨进程保存与恢复。这里把已验证的功能、探索性的性能结果和下一步决策放在同一条证据链上。</p>
+            <div class="hero-actions"><button class="primary" data-go="experiments">阅读实验记录</button><button class="secondary" data-go="questions">查看待验证问题</button></div>
+          </div>
+          <div class="path-card" aria-label="执行生命周期">
+            <span class="path-label">PERSISTENCE PATH</span>
+            <div><b>Prepare</b><small>模型与资源</small></div>
+            <div><b>Materialize</b><small>稳定布局</small></div>
+            <div class="path-active"><b>Capture / Restore</b><small>两条正式执行分支</small></div>
+            <div><b>Plan → Execute</b><small>动态元数据与 Replay</small></div>
+          </div>
+        </div>
+
+        <div class="section-heading"><span class="eyebrow">CURRENT STATE</span><h2>研究快照</h2><p>截至 <span id="overview-date"></span>，基于仓库中的已保存记录。</p></div>
+        <div class="snapshot-grid">
+          <div class="snapshot"><span>功能闭环</span><strong>SAVE → LOAD → HTTP</strong><p>单 GPU Qwen3、FlashInfer decode、连续批处理已通过功能验收。</p></div>
+          <div class="snapshot"><span>性能判断</span><strong>仍需对照</strong><p>当前 chunked prefill 能与 decode 交错，但没有稳定延迟收益。</p></div>
+          <div class="snapshot"><span>当前优先</span><strong>框架复用</strong><p>建立 vLLM / SGLang 匹配基线，再决定 Ember 应保留哪些机制。</p></div>
+        </div>
+
+        <div class="split-grid">
+          <div class="focus-card"><span class="eyebrow">NEXT FOCUS</span><h2>下一轮证据</h2><p>同卡交替比较 PyTorch 与 FlashInfer chunk，拆分页表和 <code>plan()</code> 成本，验收分页路径 LOAD→HTTP；同时统一成熟框架基线的负载与计时边界。</p><button class="text-button" data-go="questions">查看研究问题 <span aria-hidden="true">↗</span></button></div>
+          <div class="focus-card muted"><span class="eyebrow">EVIDENCE BOUNDARY</span><h2>功能通过 ≠ 性能收益</h2><p>每条实验记录注明验证范围。单组结果、同步诊断和不同计时边界的跨框架数据不会被写成稳健的性能结论。</p><button class="text-button" data-go="experiments">查看验证边界 <span aria-hidden="true">↗</span></button></div>
+        </div>
+
+        <div class="section-heading recent-heading"><span class="eyebrow">LATEST EVIDENCE</span><h2>最近的实验</h2></div>
+        <div id="recent-list" class="record-grid"></div>
+      </section>
+
+      <section id="collection" class="view" hidden aria-labelledby="collection-title">
+        <div class="collection-intro"><span class="eyebrow" id="collection-kicker"></span><h1 id="collection-title"></h1><p id="collection-description"></p></div>
+        <div class="controls"><label class="search-label"><span class="sr-only">搜索记录</span><input id="search" type="search" placeholder="搜索标题、摘要或来源…" autocomplete="off"></label><label class="filter-label">状态 <select id="status-filter"><option value="all">全部状态</option></select></label></div>
+        <div class="list-summary" id="list-summary" aria-live="polite"></div>
+        <div id="record-list" class="record-grid"></div>
+        <p class="empty" id="empty" hidden>没有匹配的记录。试试清除搜索或切换状态。</p>
+      </section>
+
+      <footer>Ember Research Lab · 研究状态以 <a id="footer-repo" target="_blank" rel="noopener noreferrer">仓库文档</a> 为准 · 本站由 Ember 项目维护</footer>
+    </main>
+  </div>
+
+  <dialog id="detail" aria-labelledby="detail-title"><div class="dialog-inner"><button id="detail-close" class="close" aria-label="关闭详情">×</button><span class="eyebrow" id="detail-kicker"></span><h2 id="detail-title"></h2><p id="detail-summary"></p><div class="boundary"><b>验证边界</b><p id="detail-boundary"></p></div><a id="detail-source" class="source-link" target="_blank" rel="noopener noreferrer">阅读仓库原始记录 ↗</a></div></dialog>
+</body>
+</html>

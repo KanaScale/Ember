@@ -1,6 +1,6 @@
 # Ember 原型
 
-研究工作台：[Ember Research Lab](https://ember-research-lab.dustybasin128.chatgpt.site)。
+项目维护的研究工作台：[Ember Research Lab](https://ember-lab.pastel-hill-2334.chatgpt.site)（私有站点，需使用当前 ChatGPT 账号登录）。站点源码位于 [`site/ember-lab`](site/ember-lab/README.md)，实验与策略仍以本仓库文档为准。
 
 Ember 是面向 CUDA Graph 跨进程持久化的单 GPU 推理原型。当前代码实现了 Qwen3 Dense 的最小推理路径：本地 safetensors 加载、逐 token 或整段 prompt prefill、贪心 decode、分页 KV cache、基础 continuous batching，以及固定 batch 的 Decode Graph 管理。Graph 后端有 eager、原生 CUDA Graph、Foundry SAVE 和 Foundry LOAD 四种模式。
 
