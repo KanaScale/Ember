@@ -1,0 +1,313 @@
+{
+  "reservation_id": "r_b89b30afd7a747d1936abe212938ef9f",
+  "gpu_ids": [
+    "6",
+    "7"
+  ],
+  "reservation_start": "2026-11-28T15:00:00+00:00",
+  "reservation_end": "2026-11-28T16:00:00+00:00",
+  "model": "/home/kanascale/models/Qwen3-32B",
+  "sglang_version": "0.5.23",
+  "python": "/home/kanascale/ember-baselines/envs/sglang-upstream-0.5.23/bin/python",
+  "url": "http://127.0.0.1:31883",
+  "arms": [
+    {
+      "index": 0,
+      "mode": "custom",
+      "server_command": [
+        "/home/kanascale/ember-baselines/envs/sglang-upstream-0.5.23/bin/python",
+        "-m",
+        "sglang.launch_server",
+        "--model-path",
+        "/home/kanascale/models/Qwen3-32B",
+        "--tp-size",
+        "2",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "31883",
+        "--dtype",
+        "bfloat16",
+        "--context-length",
+        "256",
+        "--max-running-requests",
+        "32",
+        "--mem-fraction-static",
+        "0.6",
+        "--disable-radix-cache",
+        "--attention-backend",
+        "flashinfer",
+        "--cuda-graph-backend-decode",
+        "full",
+        "--cuda-graph-backend-prefill",
+        "disabled",
+        "--cuda-graph-bs-decode",
+        "1",
+        "8",
+        "32",
+        "--enforce-disable-flashinfer-allreduce-fusion"
+      ],
+      "client_command": [
+        "/home/kanascale/ember-baselines/envs/sglang-upstream-0.5.23/bin/python",
+        "/home/kanascale/Ember/experiments/sglang_samehost_throughput.py",
+        "--url",
+        "http://127.0.0.1:31883",
+        "--expected-hostname",
+        "iv-yexl3scidcxjd1ui20lh",
+        "--output",
+        "/home/kanascale/Ember/experiments/runs/tp2-custom-ar-2026-11-28d/arm0-custom/measure",
+        "--runs",
+        "3"
+      ],
+      "passed": true,
+      "medians_by_concurrency": {
+        "1": {
+          "output_tokens_per_second": 78.74476408618396,
+          "ttft_seconds": 0.04663426894694567,
+          "total_seconds": 0.8127524508163333,
+          "server_e2e_seconds": 0.8112551160156727
+        },
+        "8": {
+          "output_tokens_per_second": 554.884304606553,
+          "ttft_seconds": 0.10886321659199893,
+          "total_seconds": 0.9222735813818872,
+          "server_e2e_seconds": 0.9135957236867398
+        },
+        "32": {
+          "output_tokens_per_second": 1778.4229588265464,
+          "ttft_seconds": 0.2556940349750221,
+          "total_seconds": 1.1477615861222148,
+          "server_e2e_seconds": 1.1314602275379002
+        }
+      },
+      "all_outputs_match_reference": false
+    },
+    {
+      "index": 1,
+      "mode": "nccl",
+      "server_command": [
+        "/home/kanascale/ember-baselines/envs/sglang-upstream-0.5.23/bin/python",
+        "-m",
+        "sglang.launch_server",
+        "--model-path",
+        "/home/kanascale/models/Qwen3-32B",
+        "--tp-size",
+        "2",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "31883",
+        "--dtype",
+        "bfloat16",
+        "--context-length",
+        "256",
+        "--max-running-requests",
+        "32",
+        "--mem-fraction-static",
+        "0.6",
+        "--disable-radix-cache",
+        "--attention-backend",
+        "flashinfer",
+        "--cuda-graph-backend-decode",
+        "full",
+        "--cuda-graph-backend-prefill",
+        "disabled",
+        "--cuda-graph-bs-decode",
+        "1",
+        "8",
+        "32",
+        "--enforce-disable-flashinfer-allreduce-fusion",
+        "--disable-custom-all-reduce"
+      ],
+      "client_command": [
+        "/home/kanascale/ember-baselines/envs/sglang-upstream-0.5.23/bin/python",
+        "/home/kanascale/Ember/experiments/sglang_samehost_throughput.py",
+        "--url",
+        "http://127.0.0.1:31883",
+        "--expected-hostname",
+        "iv-yexl3scidcxjd1ui20lh",
+        "--output",
+        "/home/kanascale/Ember/experiments/runs/tp2-custom-ar-2026-11-28d/arm1-nccl/measure",
+        "--runs",
+        "3",
+        "--reference",
+        "/home/kanascale/Ember/experiments/runs/tp2-custom-ar-2026-11-28d/arm0-custom/measure/summary.json"
+      ],
+      "passed": true,
+      "medians_by_concurrency": {
+        "1": {
+          "output_tokens_per_second": 72.4914967784112,
+          "ttft_seconds": 0.057853135745972395,
+          "total_seconds": 0.8828621678985655,
+          "server_e2e_seconds": 0.8814668748527765
+        },
+        "8": {
+          "output_tokens_per_second": 518.8338500458804,
+          "ttft_seconds": 0.12216754956170917,
+          "total_seconds": 0.9860423025675118,
+          "server_e2e_seconds": 0.9788264136295766
+        },
+        "32": {
+          "output_tokens_per_second": 1688.376462195716,
+          "ttft_seconds": 0.2660194693598896,
+          "total_seconds": 1.2104934356175363,
+          "server_e2e_seconds": 1.1932844589464366
+        }
+      },
+      "all_outputs_match_reference": false
+    },
+    {
+      "index": 2,
+      "mode": "nccl",
+      "server_command": [
+        "/home/kanascale/ember-baselines/envs/sglang-upstream-0.5.23/bin/python",
+        "-m",
+        "sglang.launch_server",
+        "--model-path",
+        "/home/kanascale/models/Qwen3-32B",
+        "--tp-size",
+        "2",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "31883",
+        "--dtype",
+        "bfloat16",
+        "--context-length",
+        "256",
+        "--max-running-requests",
+        "32",
+        "--mem-fraction-static",
+        "0.6",
+        "--disable-radix-cache",
+        "--attention-backend",
+        "flashinfer",
+        "--cuda-graph-backend-decode",
+        "full",
+        "--cuda-graph-backend-prefill",
+        "disabled",
+        "--cuda-graph-bs-decode",
+        "1",
+        "8",
+        "32",
+        "--enforce-disable-flashinfer-allreduce-fusion",
+        "--disable-custom-all-reduce"
+      ],
+      "client_command": [
+        "/home/kanascale/ember-baselines/envs/sglang-upstream-0.5.23/bin/python",
+        "/home/kanascale/Ember/experiments/sglang_samehost_throughput.py",
+        "--url",
+        "http://127.0.0.1:31883",
+        "--expected-hostname",
+        "iv-yexl3scidcxjd1ui20lh",
+        "--output",
+        "/home/kanascale/Ember/experiments/runs/tp2-custom-ar-2026-11-28d/arm2-nccl/measure",
+        "--runs",
+        "3",
+        "--reference",
+        "/home/kanascale/Ember/experiments/runs/tp2-custom-ar-2026-11-28d/arm0-custom/measure/summary.json"
+      ],
+      "passed": true,
+      "medians_by_concurrency": {
+        "1": {
+          "output_tokens_per_second": 72.47682707298583,
+          "ttft_seconds": 0.05817901901900768,
+          "total_seconds": 0.883040864020586,
+          "server_e2e_seconds": 0.8817134648561478
+        },
+        "8": {
+          "output_tokens_per_second": 520.4304842862391,
+          "ttft_seconds": 0.11897328426130116,
+          "total_seconds": 0.9831205918453634,
+          "server_e2e_seconds": 0.9765728192869574
+        },
+        "32": {
+          "output_tokens_per_second": 1688.4642534984066,
+          "ttft_seconds": 0.2657836712896824,
+          "total_seconds": 1.210575603414327,
+          "server_e2e_seconds": 1.1941148943733424
+        }
+      },
+      "all_outputs_match_reference": false
+    },
+    {
+      "index": 3,
+      "mode": "custom",
+      "server_command": [
+        "/home/kanascale/ember-baselines/envs/sglang-upstream-0.5.23/bin/python",
+        "-m",
+        "sglang.launch_server",
+        "--model-path",
+        "/home/kanascale/models/Qwen3-32B",
+        "--tp-size",
+        "2",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "31883",
+        "--dtype",
+        "bfloat16",
+        "--context-length",
+        "256",
+        "--max-running-requests",
+        "32",
+        "--mem-fraction-static",
+        "0.6",
+        "--disable-radix-cache",
+        "--attention-backend",
+        "flashinfer",
+        "--cuda-graph-backend-decode",
+        "full",
+        "--cuda-graph-backend-prefill",
+        "disabled",
+        "--cuda-graph-bs-decode",
+        "1",
+        "8",
+        "32",
+        "--enforce-disable-flashinfer-allreduce-fusion"
+      ],
+      "client_command": [
+        "/home/kanascale/ember-baselines/envs/sglang-upstream-0.5.23/bin/python",
+        "/home/kanascale/Ember/experiments/sglang_samehost_throughput.py",
+        "--url",
+        "http://127.0.0.1:31883",
+        "--expected-hostname",
+        "iv-yexl3scidcxjd1ui20lh",
+        "--output",
+        "/home/kanascale/Ember/experiments/runs/tp2-custom-ar-2026-11-28d/arm3-custom/measure",
+        "--runs",
+        "3",
+        "--reference",
+        "/home/kanascale/Ember/experiments/runs/tp2-custom-ar-2026-11-28d/arm0-custom/measure/summary.json"
+      ],
+      "passed": true,
+      "medians_by_concurrency": {
+        "1": {
+          "output_tokens_per_second": 78.96439985990699,
+          "ttft_seconds": 0.044143125880509615,
+          "total_seconds": 0.8104918180033565,
+          "server_e2e_seconds": 0.80912732379511
+        },
+        "8": {
+          "output_tokens_per_second": 555.8678682046642,
+          "ttft_seconds": 0.10832948354072869,
+          "total_seconds": 0.9204428640659899,
+          "server_e2e_seconds": 0.9118763282895088
+        },
+        "32": {
+          "output_tokens_per_second": 1779.4079780423733,
+          "ttft_seconds": 0.2547580993268639,
+          "total_seconds": 1.148637461476028,
+          "server_e2e_seconds": 1.1323268951382488
+        }
+      },
+      "all_outputs_match_reference": false
+    }
+  ],
+  "server_env": {
+    "CUDA_VISIBLE_DEVICES": "6,7",
+    "SGLANG_ENABLE_PCIE_IPC_ALLREDUCE": "0"
+  },
+  "all_passed": true,
+  "all_outputs_match_reference": false
+}

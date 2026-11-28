@@ -29,11 +29,11 @@ Ember 已完成单 GPU Qwen3、分页 KV、连续批处理、FlashInfer decode�
 
 ## 实施顺序与决策点
 
-1. **筛选可回收的兼容性损失。** 固定一项被 Foundry 关闭或替代的优化，先在成熟框架原生路径比较开/关，并确认实际 dispatch 与完整输出。当前候选是 SGLang TP2 的 Custom AllReduce；使用已存在的 Qwen3-32B BF16 模型、h20 两张预约 GPU 和同机计时。差值未明显超过组内波动时，记录该负载的负结果并停止投入这个候选。
+1. **筛选可回收的兼容性损失。** 固定一项被 Foundry 关闭或替代的优化，先在成熟框架原生路径比较开/关，并确认实际 dispatch 与完整输出。[SGLang TP2 的首轮原生筛选](../experiments/2026-11-28-h20-sglang-tp2-custom-ar.md)在 Qwen3-32B BF16 上测得 Custom 对强制 NCCL 的 +5.3%–9.0% 配对吞吐优势，GPU trace 确认了内核切换；并发 8 的精确输出仍有分歧。下一步测 Foundry 可用的 torch symmetric memory 替代路径；若它追平 Custom，则停止把此候选当成性能恢复问题。
 2. **定位可复用的最小单元。** 先比较 token-budget 调度、KV 准入和混合 prefill/decode。对于算法，尽量采用成熟实现的状态与接口约束；对于可稳定调用的算子、loader 或运行时组件，优先直接复用。保留 Ember 的资源生命周期、Graph 兼容性和归档验证边界。
 3. **做持久化对照。** 对每个候选优化分别比较原生 Graph、Foundry SAVE 和独立进程 LOAD，检查输出、真实 replay、地址/metadata、启动时间与稳态性能。若现有框架的小范围修改即可保留优化和恢复能力，优先在其集成路径推进。
 4. **决定 Ember 的范围。** 只有跨多个独立优化反复出现同一类资源生命周期或 Graph 管理问题，才把对应机制收进 Ember 核心；否则让 Ember 保持为可复现的持久化实验层。任何路线都沿用同一负载和测量口径，避免把框架成熟度差异当作持久化收益。
 
-10 ms 错峰和[同步 forward 计时](../experiments/2026-11-28-h20-prefill-stage-cost.md)已完成；单纯替换为 FlashInfer paged attention 仍未解决完整响应延迟。三组同卡 backend 配对、paged 路径 LOAD→HTTP 与上游 vLLM/SGLang 流式基线已完成。[SGLang 定向重叠负载](../experiments/2026-11-28-h20-sglang-baseline.md)中，开启混合 chunk 后长请求完成更快、短请求更慢，现有日志缺少实际合并 batch 计数。[Ember 同机 SSE 与内部计时](../experiments/2026-11-28-h20-ember-http-streaming.md)已覆盖 eager、native、LOAD，也定位了 SSH 转发聚集事件的问题。近期先用[TP2 原生通信开关对照](ember-prototype-execution-plan.md#当前优先成熟框架对照与复用判断)寻找有实际收益的兼容性候选；混合 forward 的直接计数作为后续独立候选，只有在当前通信候选完成判定后继续。
+10 ms 错峰和[同步 forward 计时](../experiments/2026-11-28-h20-prefill-stage-cost.md)已完成；单纯替换为 FlashInfer paged attention 仍未解决完整响应延迟。三组同卡 backend 配对、paged 路径 LOAD→HTTP 与上游 vLLM/SGLang 流式基线已完成。[SGLang 定向重叠负载](../experiments/2026-11-28-h20-sglang-baseline.md)中，开启混合 chunk 后长请求完成更快、短请求更慢，现有日志缺少实际合并 batch 计数。[Ember 同机 SSE 与内部计时](../experiments/2026-11-28-h20-ember-http-streaming.md)已覆盖 eager、native、LOAD，也定位了 SSH 转发聚集事件的问题。近期把[TP2 原生通信筛选](../experiments/2026-11-28-h20-sglang-tp2-custom-ar.md)推进到 torch symmetric memory 和 Foundry 同口径对照；混合 forward 的直接计数作为后续独立候选。
 
 新版同卡 chunk 后端对照入口已增加完整输出 token 配对校验，并把 FlashInfer 的页表生成、CPU 张量构造和 wrapper `plan()` 分开计时；[同步后 GPU 复测](../experiments/2026-11-28-h20-paged-prefill.md)已通过完整序列配对。5 次 plan 合计中位数约 1.02 ms，其中 wrapper 约 0.94 ms，页表与 CPU 张量约 0.08 ms。继续减少完整响应延迟应优先处理多次独立整模型 forward 的结构性成本。

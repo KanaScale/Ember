@@ -1,0 +1,18 @@
+{
+  "method": "For each compressed torch profiler trace, count traceEvents with cat=kernel whose names match allreduce, nccl, push or pull.",
+  "note": "Profiler was run after the timing screen. Kernel counts are dispatch evidence, not comparable performance measurements.",
+  "arms": [
+    {
+      "mode": "custom",
+      "kernel": "void sglang::all_reduce_1shot_push_kernel<__nv_bfloat16, 2u, true>(sglang::AllReducePushParams<2u>)",
+      "tp0_count": 3096,
+      "tp1_count": 3096
+    },
+    {
+      "mode": "nccl",
+      "kernel": "ncclDevKernel_AllReduce_Sum_bf16_RING_LL(ncclDevKernelArgsStorage<4096ul>)",
+      "tp0_count": 2322,
+      "tp1_count": 2322
+    }
+  ]
+}
