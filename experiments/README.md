@@ -1,5 +1,9 @@
 # 单卡正确性实验
 
+## 计时实验原则
+
+在 h20 做延迟实验时，**计时逻辑和被测服务都运行在 h20**：服务内部阶段用 `/profile` 等服务端时间戳，HTTP/SSE 到达时间用 h20 本机客户端连接 `127.0.0.1` 记录。实验脚本先将每轮原始时间和结果写入文件，程序结束后再通过 SSH/SCP 读取或传回；文件传输不进入计时区间。Windows 客户端经 SSH 端口转发的实时 SSE 到达时间会受事件聚集影响，不用于 TTFT、TPOT 或跨框架性能排名。记录结果时同时写清计时位置、起止事件、预热、请求到达间隔和 GPU 分配。已有[转发链路定位](../docs/experiments/2026-11-28-h20-ember-http-streaming.md#服务内部计时与-sse-传输定位)说明了这个要求的依据。
+
 `gpu_smoke.py` 在五个独立进程中运行 Hugging Face 参考、Ember eager、原生 CUDA Graph、Foundry SAVE、Foundry LOAD。每阶段保留 stdout、stderr、耗时和 token ID；最终结果写入 `summary.json`。LOAD 只在 SAVE 写出完整 archive 后运行。
 
 需要先按实验室的 GPU scheduler 规范预约。`run_reserved_smoke.sh` 在启动时校验当前时间与本账号预约；校验成功后设置分配的物理 GPU ID，实验结束或失败时取消预约。它适合由用户级 systemd timer 在预约窗口内调用，所需环境变量为 `EMBER_RESERVATION_ID`、`EMBER_GPU_ID`、`EMBER_RESERVATION_START`、`EMBER_RESERVATION_END`、`EMBER_MODEL_DIR`、`EMBER_OUTPUT_DIR`、`EMBER_PYTHON`。若临时为这个定时作业启用了 user linger，可设置 `EMBER_RESTORE_LINGER=1`，脚本退出时会恢复为关闭状态。
@@ -67,6 +71,8 @@ h20 已准备[干净的 Foundry-vLLM fork worktree](../docs/experiments/2026-11-
 `vllm_stream_suite.py --model /path/to/Qwen3-1.7B --output /path/to/new-output --runs 3 --stagger-ms 10 --expected-module-root /path/to/clean-worktree` 在独立进程中重复流式测量并统计中位数；需同时设置 `PYTHONPATH=/path/to/clean-worktree`。每轮输出与错误日志单独保存，来源不匹配会停止。
 
 统一 HTTP 客户端可用 `node experiments/sglang_http_stream_profile.mjs --api ember --url http://127.0.0.1:8000 --output /path/to/new-output --runs 3 --stagger-ms 10` 调用 Ember 的 `/generate_stream`。`--api sglang` 使用原生 `/generate`，`--api vllm` 还需传 `--model`，使用 `/v1/completions` 与 `return_token_ids`。客户端检查完整 8-token 输出；测量结果含逐 token SSE 到达时间。[Ember GPU 验收](../docs/experiments/2026-11-28-h20-ember-http-streaming.md)已覆盖 eager、原生 Graph 和 Foundry LOAD；性能归因仍需交替重复服务测量。
+
+若该 Node 客户端在 Windows 上经 SSH 端口转发访问 h20，它的时间结果只用于检查协议和输出，不能作为延迟对照；要比较延迟，必须在 h20 上执行计时客户端或读取服务端计时。
 
 定位客户端时间与 GPU worker 时间的差异时，启动 Ember 服务加 `--profile`，完成请求后读取 `GET /profile`。响应包含按 request ID 记录的入队至首 token、逐 token 间隔、入队至完成时间，以及 Graph/plan/显存计数；这是诊断模式，不能把开启诊断后的绝对延迟与此前未开启的运行直接比较。`GET /profile` 在未启用 `--profile` 时返回 409。
 
