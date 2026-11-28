@@ -236,6 +236,7 @@ class Engine:
                 self.chunk_attention.plan_seconds if self.chunk_attention is not None else 0.0
             ),
             "requests": list(self.completed_metrics),
+            "graph_steps": list(self.graphs.execute_records),
             "execution": self.execution_stats(),
             "cuda_allocated_bytes": torch.cuda.memory_allocated(),
             "cuda_peak_allocated_bytes": torch.cuda.max_memory_allocated(),

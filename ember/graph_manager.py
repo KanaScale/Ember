@@ -74,6 +74,7 @@ class GraphManager:
         self.entries: dict[int, GraphEntry] = {}
         self.graph_replay_buckets: dict[int, int] = {}
         self.eager_batch_sizes: dict[int, int] = {}
+        self.execute_records: list[dict] = []
         if mode == "eager" and attention_backend == "torch":
             return
         self.capture_stream = torch.cuda.Stream()
@@ -307,12 +308,15 @@ class GraphManager:
     def execute(self, plan: StepPlan, *, use_graph: bool) -> dict[str, int]:
         if not plan.tasks:
             return {}
+        started = time.perf_counter() if self.profile else 0.0
+        plan_before = self.plan_seconds
         if use_graph and (self.mode != "eager" or self.attention_backend == "flashinfer"):
             size = min(size for size in self.entries if size >= len(plan.tasks))
             entry = self.entries[size]
         else:
             entry = self._allocate(len(plan.tasks), decode_bucket=False)
         self._fill(entry, plan)
+        filled = time.perf_counter() if self.profile else 0.0
         with torch.inference_mode():
             if use_graph and entry.graph is not None:
                 entry.graph.replay()
@@ -323,5 +327,19 @@ class GraphManager:
                 batch_size = len(plan.tasks)
                 self.eager_batch_sizes[batch_size] = self.eager_batch_sizes.get(batch_size, 0) + 1
             assert output is not None
+            launched = time.perf_counter() if self.profile else 0.0
             ids = output[:len(plan.tasks)].argmax(dim=-1).cpu().tolist()
+        if self.profile:
+            sampled = time.perf_counter()
+            self.execute_records.append({
+                "request_ids": [task.request_id for task in plan.tasks],
+                "batch_size": len(plan.tasks),
+                "bucket": entry.batch,
+                "graph_replay": use_graph and entry.graph is not None,
+                "fill_seconds": filled - started,
+                "plan_seconds": self.plan_seconds - plan_before,
+                "launch_seconds": launched - filled,
+                "sample_sync_seconds": sampled - launched,
+                "total_seconds": sampled - started,
+            })
         return {task.request_id: ids[row] for row, task in enumerate(plan.tasks) if task.sample}

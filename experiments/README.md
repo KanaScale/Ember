@@ -70,4 +70,6 @@ h20 已准备[干净的 Foundry-vLLM fork worktree](../docs/experiments/2026-11-
 
 定位客户端时间与 GPU worker 时间的差异时，启动 Ember 服务加 `--profile`，完成请求后读取 `GET /profile`。响应包含按 request ID 记录的入队至首 token、逐 token 间隔、入队至完成时间，以及 Graph/plan/显存计数；这是诊断模式，不能把开启诊断后的绝对延迟与此前未开启的运行直接比较。`GET /profile` 在未启用 `--profile` 时返回 409。
 
+`/profile.graph_steps` 逐次记录参与请求的 batch size、Graph bucket、request ID、输入填充、FlashInfer plan、Graph replay/forward 调用与采样同步的墙钟时间。`launch_seconds` 只统计 Python 调用到返回；CUDA 异步执行可能在后续 `sample_sync_seconds` 才完成，因此不要把前者单独视为 GPU kernel 时间。
+
 在 h20 本机测 SSE 到达时间可用 `python -m experiments.ember_local_http_profile --url http://127.0.0.1:31885 --output /path/to/new-output --runs 3 --stagger-ms 10`。它仅用 Python 标准库，先热身一组，再测三组长短 prompt，校验完整 8-token 输出，保存逐 token 间隔与中位数。须先为服务领取 GPU；测量脚本本身只访问本机服务。[转发链路定位](../docs/experiments/2026-11-28-h20-ember-http-streaming.md#服务内部计时与-sse-传输定位)说明为何应把客户端放在服务器上。
