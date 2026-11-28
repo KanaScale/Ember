@@ -11,7 +11,7 @@
 | Graph 与持久化 | 原生 CUDA Graph；Foundry SAVE → 进程退出 → LOAD → HTTP Serving 已在 batch 1/2/4 验证 | 更多模型/配置的布局稳定性与失败恢复 |
 | Attention | PyTorch prefill 与参考路径；FlashInfer 0.6.13 paged KV decode 已完成 eager/native/SAVE/LOAD/HTTP 验证；可选 [paged chunk prefill](../experiments/2026-11-28-h20-paged-prefill.md)已完成跨页、batch、eager/native/SAVE/LOAD/HTTP 输出验收及同卡 backend 配对 | paged prefill 的 plan/metadata 分段成本与更多配置 |
 | 性能 | 已增加启动阶段、TTFT、TPOT、输出速率、plan 时间与 PyTorch 显存计时；[逐 token Graph prefill](../experiments/2026-11-27-h20-prefill-profile.md)、[整段 prompt prefill](../experiments/2026-11-27-h20-full-prefill.md)及[chunk prefill](../experiments/2026-11-27-h20-chunk-prefill.md)都有单次模式对照，长短混合请求另有 8/16-token 同时到达与 [10 ms 错峰](../experiments/2026-11-28-h20-mixed-prefill-stagger.md)的三组配对测量；[archive 文件组成](../experiments/2026-11-27-h20-archive-inventory.md)和[同步分段开销](../experiments/2026-11-28-h20-prefill-stage-cost.md)已记录 | 完整服务的同卡重复测量、分离权重加载与 archive I/O、成熟 prefill 算子对照 |
-| 成熟框架对照 | Foundry-vLLM fork、[上游 vLLM 0.33.0](../experiments/2026-11-28-h20-vllm-upstream-baseline.md)与[上游 SGLang 0.5.23](../experiments/2026-11-28-h20-sglang-baseline.md)均完成同模型输出检查和三轮流式测量 | 统一外部服务计时口径、调度计数和交替重复运行 |
+| 成熟框架对照 | Foundry-vLLM fork、[上游 vLLM 0.33.0](../experiments/2026-11-28-h20-vllm-upstream-baseline.md)与[上游 SGLang 0.5.23](../experiments/2026-11-28-h20-sglang-baseline.md)均完成同模型输出检查和三轮流式测量；[上游 HTTP 部分交替](../experiments/2026-11-28-h20-upstream-http-comparison.md)已统一客户端边界 | Ember 同边界服务测量、调度计数和对称交替重复运行 |
 
 目前是 **V0/V1 的功能纵向切片**。`main` 已包含 chunk prefill、LOAD→HTTP 验收、同时到达与错峰配对测量；已验证原型不意味着后续组件都必须自行实现。
 
@@ -20,7 +20,7 @@
 ### 当前优先：成熟框架对照与复用判断
 
 - 固定 vLLM、SGLang 上游版本，在隔离环境中用同一模型、输入、到达顺序和测量口径建立原生基线；记录调度形态与 KV 准入策略。
-- h20 上的 [Foundry-vLLM fork 隔离 worktree](../experiments/2026-11-28-h20-vllm-clean-baseline.md)、[真正上游 vLLM 0.33.0](../experiments/2026-11-28-h20-vllm-upstream-baseline.md)和[真正上游 SGLang 0.5.23](../experiments/2026-11-28-h20-sglang-baseline.md)均已完成 10 ms 错峰测量，完整 8-token 序列一致；下一步统一外部服务计时边界与交替重复顺序，避免把进程内与 HTTP 客户端数据直接排名。
+- h20 上的 [Foundry-vLLM fork 隔离 worktree](../experiments/2026-11-28-h20-vllm-clean-baseline.md)、[真正上游 vLLM 0.33.0](../experiments/2026-11-28-h20-vllm-upstream-baseline.md)和[真正上游 SGLang 0.5.23](../experiments/2026-11-28-h20-sglang-baseline.md)均已完成 10 ms 错峰测量，完整 8-token 序列一致。[vLLM→SGLang→vLLM HTTP 部分交替](../experiments/2026-11-28-h20-upstream-http-comparison.md)已统一外部客户端边界，但发现跨次 SGLang 启动时延漂移；下一步补服务内部阶段、GPU 状态与 Ember 同边界数据，再做对称交替重复。
 - [FlashInfer paged chunk prefill](../experiments/2026-11-28-h20-paged-prefill.md)已通过跨页、SAVE/LOAD/HTTP 输出验收。三组同卡配对显示替换 attention 算子改善长请求 TTFT 和短请求完成时间，但短请求 TTFT 小幅增加；旧版服务器入口仅给出约 1 ms 的 plan 总时间。[SGLang 混合 chunk 初查](../experiments/2026-11-28-h20-sglang-baseline.md)在 10 ms 错峰下没有稳定收益，140 ms 定向重叠负载中长请求完成更快而短请求更慢，尚缺实际混合 batch 计数。下一步拆分 plan 成本，直接记录混合执行次数，再用交替服务顺序评估收益。
 - 具体来源、复用候选、许可与验收门槛见[成熟框架复用计划](framework-reuse-plan.md)。
 

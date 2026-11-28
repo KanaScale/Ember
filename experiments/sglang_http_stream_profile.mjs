@@ -1,4 +1,4 @@
-/** Measure SGLang's native streaming API from the client side. Requires Node 20+. */
+/** Measure SGLang or vLLM streaming APIs from the client side. Requires Node 20+. */
 
 import fs from "node:fs";
 import path from "node:path";
@@ -15,36 +15,52 @@ const EXPECTED = {
 };
 
 function options() {
-  const result = { url: "http://127.0.0.1:30000", runs: 3, staggerMs: 10 };
+  const result = { url: "http://127.0.0.1:30000", runs: 3,
+    staggerMs: 10, api: "sglang", model: null };
   for (let i = 2; i < process.argv.length; i += 2) {
     const key = process.argv[i];
     const value = process.argv[i + 1];
-    if (!value || !["--url", "--output", "--runs", "--stagger-ms"].includes(key)) {
+    if (!value || !["--url", "--output", "--runs", "--stagger-ms",
+      "--api", "--model"].includes(key)) {
       throw new Error(`invalid argument: ${key}`);
     }
     if (key === "--url") result.url = value.replace(/\/$/, "");
     if (key === "--output") result.output = value;
     if (key === "--runs") result.runs = Number(value);
     if (key === "--stagger-ms") result.staggerMs = Number(value);
+    if (key === "--api") result.api = value;
+    if (key === "--model") result.model = value;
   }
   if (!result.output || !Number.isInteger(result.runs) || result.runs < 1 ||
-      !Number.isFinite(result.staggerMs) || result.staggerMs < 0) {
-    throw new Error("require --output, positive --runs, nonnegative --stagger-ms");
+      !Number.isFinite(result.staggerMs) || result.staggerMs < 0 ||
+      !["sglang", "vllm"].includes(result.api) ||
+      (result.api === "vllm" && !result.model)) {
+    throw new Error("require --output, positive --runs, nonnegative --stagger-ms; vllm requires --model");
   }
   return result;
 }
 
-function consumeEvent(event, sampleTimes, tokenIds) {
+function consumeEvent(event, sampleTimes, tokenIds, api) {
   const data = event.split(/\r?\n/).filter(line => line.startsWith("data:"))
     .map(line => line.slice(5).trim()).join("\n");
   if (!data || data === "[DONE]") return tokenIds;
   const payload = JSON.parse(data);
   if (payload.error) throw new Error(JSON.stringify(payload.error));
+  if (api === "vllm") {
+    const choices = payload.choices;
+    if (!Array.isArray(choices) || choices.length !== 1) {
+      throw new Error("vLLM stream event must have one choice");
+    }
+    const delta = choices[0].token_ids;
+    if (!Array.isArray(delta)) throw new Error("vLLM stream has no delta token_ids");
+    sampleTimes.push(...Array(delta.length).fill(performance.now()));
+    return tokenIds.concat(delta);
+  }
   const current = payload.output_ids;
-  if (!Array.isArray(current)) throw new Error("stream event has no output_ids");
+  if (!Array.isArray(current)) throw new Error("SGLang stream event has no output_ids");
   if (current.length < tokenIds.length ||
       tokenIds.some((value, index) => value !== current[index])) {
-    throw new Error("stream output_ids are not cumulative");
+    throw new Error("SGLang stream output_ids are not cumulative");
   }
   if (current.length > tokenIds.length) {
     sampleTimes.push(...Array(current.length - tokenIds.length).fill(performance.now()));
@@ -52,16 +68,18 @@ function consumeEvent(event, sampleTimes, tokenIds) {
   return current;
 }
 
-async function request(url, name, prompt) {
+async function request(args, name, prompt) {
   const started = performance.now();
-  const response = await fetch(`${url}/generate`, {
+  const isVllm = args.api === "vllm";
+  const body = isVllm
+    ? { model: args.model, prompt, temperature: 0, max_tokens: 8,
+      stream: true, return_token_ids: true }
+    : { text: prompt, sampling_params: { temperature: 0, max_new_tokens: 8 },
+      stream: true };
+  const response = await fetch(`${args.url}${isVllm ? "/v1/completions" : "/generate"}`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({
-      text: prompt,
-      sampling_params: { temperature: 0, max_new_tokens: 8 },
-      stream: true,
-    }),
+    body: JSON.stringify(body),
     signal: AbortSignal.timeout(120_000),
   });
   if (!response.ok) throw new Error(`${name}: HTTP ${response.status}: ${await response.text()}`);
@@ -74,11 +92,11 @@ async function request(url, name, prompt) {
     buffer = buffer.replaceAll("\r\n", "\n");
     let boundary;
     while ((boundary = buffer.indexOf("\n\n")) >= 0) {
-      tokenIds = consumeEvent(buffer.slice(0, boundary), sampleTimes, tokenIds);
+      tokenIds = consumeEvent(buffer.slice(0, boundary), sampleTimes, tokenIds, args.api);
       buffer = buffer.slice(boundary + 2);
     }
   }
-  if (buffer.trim()) tokenIds = consumeEvent(buffer, sampleTimes, tokenIds);
+  if (buffer.trim()) tokenIds = consumeEvent(buffer, sampleTimes, tokenIds, args.api);
   const finished = performance.now();
   return {
     name,
@@ -92,15 +110,15 @@ async function request(url, name, prompt) {
   };
 }
 
-async function pair(url, staggerMs) {
+async function pair(args) {
   const firstStarted = performance.now();
-  const long = request(url, "long", LONG_PROMPT);
+  const long = request(args, "long", LONG_PROMPT);
   await new Promise(resolve => {
-    const tick = () => performance.now() - firstStarted >= staggerMs
+    const tick = () => performance.now() - firstStarted >= args.staggerMs
       ? resolve() : setImmediate(tick);
     tick();
   });
-  const short = request(url, "short", BASE_PROMPT);
+  const short = request(args, "short", BASE_PROMPT);
   const requests = await Promise.all([long, short]);
   const actualStaggerMs = requests[1]._started_at - requests[0]._started_at;
   for (const item of requests) delete item._started_at;
@@ -109,13 +127,13 @@ async function pair(url, staggerMs) {
 
 const args = options();
 fs.mkdirSync(args.output, { recursive: false });
-const summary = { url: args.url, runs_requested: args.runs,
+const summary = { url: args.url, api: args.api, model: args.model, runs_requested: args.runs,
   stagger_ms: args.staggerMs, measurement: "client HTTP SSE event arrival", runs: [] };
 const save = () => fs.writeFileSync(path.join(args.output, "summary.json"),
   JSON.stringify(summary, null, 2));
-await pair(args.url, args.staggerMs);
+await pair(args);
 for (let index = 0; index < args.runs; index++) {
-  const run = { index, ...await pair(args.url, args.staggerMs) };
+  const run = { index, ...await pair(args) };
   run.passed = run.requests.every(item =>
     JSON.stringify(item.token_ids) === JSON.stringify(EXPECTED[item.name]));
   summary.runs.push(run);
