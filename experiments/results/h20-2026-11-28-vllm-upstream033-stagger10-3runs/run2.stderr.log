@@ -1,0 +1,15 @@
+W1128 17:32:49.365000 3778210 torch/_opaque_base.py:6] torch._opaque_base is deprecated, use torch._custom_class_base instead
+W1128 17:32:49.366000 3778210 torch/_library/opaque_object.py:288] register_opaque_type is deprecated, use register_custom_class instead
+W1128 17:32:49.366000 3778210 torch/_library/opaque_object.py:211] typ='value' is deprecated, use typ='constant' instead
+
+Loading safetensors checkpoint shards:   0% Completed | 0/2 [00:00<?, ?it/s]
+
+Loading safetensors checkpoint shards:  50% Completed | 1/2 [00:00<00:00,  1.87it/s]
+
+Loading safetensors checkpoint shards: 100% Completed | 2/2 [00:00<00:00,  3.14it/s]
+
+Loading safetensors checkpoint shards: 100% Completed | 2/2 [00:00<00:00,  2.85it/s]
+
+2026-11-28 17:33:04,736 - INFO - autotuner.py:1048 - flashinfer.jit: [Autotuner]: Autotuning process starts ...
+2026-11-28 17:33:04,797 - INFO - autotune_cache.py:495 - flashinfer.jit: [Autotuner]: Managed autotune cache attached for this process: ManagedAutotuneCache(env_dir='/home/kanascale/.cache/flashinfer/autotune/v2/08a68b7dda49f3a4', hits=0, misses=0)
+2026-11-28 17:33:04,829 - INFO - autotuner.py:1071 - flashinfer.jit: [Autotuner]: Autotuning process ends
