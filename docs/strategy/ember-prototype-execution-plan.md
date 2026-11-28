@@ -21,7 +21,7 @@
 
 研究决策先检验[具体的兼容性限制](../research/Foundry_框架兼容性损失与Ember机会_证据梳理.md)：选择原生框架确实会使用、且 Foundry 集成明确关闭或替代的优化；在同模型同负载下先做原生开/关对照，确认有收益后，再测 Foundry 实际使用的替代路径、SAVE/LOAD 与最小修复。若兼容替代路径同等或更快，停止该候选，不为其扩建 Ember。[SGLang 0.5.23 官方说明](https://github.com/sgl-project/sglang/blob/v0.5.23/docs/docs/advanced_features/expert_parallelism.mdx#computation-and-communication-overlap)把 Two-Batch Overlap 放在 MoE/EP 的计算通信重叠场景；当前单卡 Qwen3-1.7B Dense 负载不适合验证它，不在此负载上做无效开关扫描。
 
-TP2 的[首轮原生 Custom→NCCL→NCCL→Custom 筛选](../experiments/2026-11-28-h20-sglang-tp2-custom-ar.md)已完成：Qwen3-32B BF16、并发 1/8/32 的两次相邻配对吞吐优势为 +5.3%–9.0%，两个 TP rank 的 GPU trace 证实了不同 AllReduce kernel 实际派发。下一步直接测 Foundry 配置可使用的 torch symmetric memory 替代路径，记录实际派发、吞吐和完整 token；并发 8 的 Custom 多一种输出序列，需单独核对分歧处 logits 与调度形状。不能用 Custom 相对 NCCL 的数字替代 Custom 相对 Foundry LOAD 的结论。
+TP2 的[原生 Custom/NCCL 四臂筛选](../experiments/2026-11-28-h20-sglang-tp2-custom-ar.md)与[原生 Custom/torch symmetric memory 四臂筛选](../experiments/2026-11-29-h20-sglang-tp2-torch-symm.md)均已完成。Qwen3-32B BF16、并发 1/8/32 下，Custom 对实际派发的 symmetric memory 替代路径有 +6.7%–10.2% 的两次相邻配对吞吐优势；两个 TP rank 的 GPU trace 证实通信内核确实变化。下一步固定 Foundry/SGLang 版本，做同配置 SAVE→进程退出→LOAD 的功能、派发与同机性能对照，再尝试最小资源生命周期修复。并发 8 的 Custom 多一种输出序列，需单独核对分歧处 logits 与调度形状。原生开关数字不能替代 Foundry LOAD 结论。
 
 负载适用性已由源码与 trace 两侧核对：[SGLang 0.5.23 的 SM90 配置](https://github.com/sgl-project/sglang/blob/v0.5.23/python/sglang/srt/distributed/device_communicators/configs/custom_all_reduce_v2.py)包含 TP2，Graph 路径的小消息阈值覆盖 Qwen3-32B 隐藏维度 5120、BF16、batch 1/8/32 对应约 10/80/320 KiB 的 AllReduce 输入；短请求 trace 中确有 Custom one-shot push kernel。trace 是派发证据，性能数字来自未开启 profiler 的同机测量。
 
