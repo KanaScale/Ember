@@ -21,6 +21,7 @@ def main() -> None:
     if output.exists():
         parser.error("--output must not already exist")
 
+    import vllm
     from vllm import LLM, SamplingParams
 
     started = time.perf_counter()
@@ -60,6 +61,7 @@ def main() -> None:
     summary = {
         "passed": passed, "model": str(Path(args.model).resolve()),
         "vllm_version": importlib.metadata.version("vllm"),
+        "vllm_module": str(Path(vllm.__file__).resolve()),
         "configuration": {"max_model_len": 64, "max_num_seqs": 4,
                           "max_num_batched_tokens": 64, "gpu_memory_utilization": 0.15,
                           "enforce_eager": True, "enable_prefix_caching": False},

@@ -25,6 +25,8 @@ Ember 已完成单 GPU Qwen3、分页 KV、连续批处理、FlashInfer decode�
 
 已用该 fork 做[同模型离线与流式 smoke](../experiments/2026-11-27-h20-vllm-fork-smoke.md)：输出 token 与参考一致，流式接口可记录逐请求 TTFT/完成时间。这验证了基线负载和测量入口可用；由于 checkout 非干净上游且只运行一次，数据仍是可行性检查。
 
+现已从 `eed7819` 准备[干净的 Foundry fork worktree](../experiments/2026-11-28-h20-vllm-clean-prep.md)，并为流式入口补 10 ms 错峰和导入路径记录。它消除了原 checkout 的未提交修改影响，但仍不能代表 vLLM 上游；GPU 配对测量尚待运行。
+
 ## 实施顺序与决策点
 
 1. **建立上游对照。** 在隔离环境中运行同一 Qwen3-1.7B、同一 prompt、到达顺序和输出长度的 vLLM / SGLang 基线；记录 token 正确性、TTFT、TPOT、吞吐、峰值显存与实际调度形态。将配置和上游提交与原始结果一起保存。此步先测原生性能，不假定 Foundry 集成具有相同路径。

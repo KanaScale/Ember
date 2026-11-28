@@ -20,7 +20,7 @@
 ### 当前优先：成熟框架对照与复用判断
 
 - 固定 vLLM、SGLang 上游版本，在隔离环境中用同一模型、输入、到达顺序和测量口径建立原生基线；记录调度形态与 KV 准入策略。
-- h20 上已有 Foundry-vLLM fork 的同模型 smoke 已通过；它带一处未提交改动，且离线接口不返回逐请求 TTFT。下一步使用隔离 checkout 做正式基线，保留流式测量入口；SGLang 仍需独立环境。
+- h20 上已有 Foundry-vLLM fork 的同模型 smoke；[干净的独立 worktree](../experiments/2026-11-28-h20-vllm-clean-prep.md)现已准备，流式入口支持 10 ms 错峰并记录实际导入路径。下一步在 GPU 上运行隔离 fork 配对，再建立真正上游 vLLM 与 SGLang 的独立环境；离线接口仍不返回逐请求 TTFT。
 - [FlashInfer paged chunk prefill 原型](../experiments/2026-11-28-h20-paged-prefill.md)已通过跨页与 SAVE/LOAD 输出验收，但单组错峰测量仍慢于整段 prefill。先同卡交替比较两种 chunk backend、拆分 plan 成本，再对照 vLLM 的 token-budget 调度和 SGLang 的混合 prefill/decode，判断是否需要减少独立整模型 forward 次数。
 - 具体来源、复用候选、许可与验收门槛见[成熟框架复用计划](framework-reuse-plan.md)。
 

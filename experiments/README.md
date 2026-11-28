@@ -61,3 +61,7 @@ chunk 路径可用 `--prefill-chunk-size 16` 替换上述 prefill 开关；`batc
 已有 Foundry archive 的磁盘组成可在不使用 GPU 的机器上用 `python -m experiments.archive_inventory /path/to/archive --output /path/to/report.json` 统计。脚本列出每类文件字节数、Graph bucket 的序列化节点数及 topology group 数；[现有三组结果](../docs/experiments/2026-11-27-h20-archive-inventory.md)供后续同配置对照。
 
 借鉴成熟框架时，可用 `vllm_baseline_smoke.py` 核对同模型的离线贪心输出，用 `vllm_stream_profile.py` 通过 vLLM AsyncLLM 的流式更新记录 TTFT 与完成时间。两者要求已安装 vLLM，且运行前须领取 GPU。现有 [Foundry-vLLM fork 可行性记录](../docs/experiments/2026-11-27-h20-vllm-fork-smoke.md)固定了版本与负载；正式比较仍需干净版本和统一计时口径。
+
+h20 已准备[干净的 Foundry-vLLM fork worktree](../docs/experiments/2026-11-28-h20-vllm-clean-prep.md)。运行流式测量时把 `PYTHONPATH` 指向该目录，并可加 `--stagger-ms 10`；结果会保存实际模块路径和协程启动间隔。此路径尚未运行 GPU，不能作为上游 vLLM 性能结论。
+
+`vllm_stream_suite.py --model /path/to/Qwen3-1.7B --output /path/to/new-output --runs 3 --stagger-ms 10 --expected-module-root /path/to/clean-worktree` 在独立进程中重复流式测量并统计中位数；需同时设置 `PYTHONPATH=/path/to/clean-worktree`。每轮输出与错误日志单独保存，来源不匹配会停止。
