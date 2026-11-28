@@ -1,6 +1,6 @@
 # Ember Research Lab Site
 
-本站是静态 Sites 项目。**Ember 主仓库中的这个目录是源码**；`sites/ember-lab/` 是独立的 Sites Git 发布检出目录，已从主仓库忽略。站点以 Ember 文档作为证据来源；卡片摘要维护在 `dist/data.js`，每条记录都链接到对应的仓库文件。更新实验结论时先更新仓库文档，再同步摘要与 `updated` 日期。
+本站是公开访问的静态 Sites 项目。**Ember 主仓库中的这个目录是源码**；`sites/ember-lab/` 是独立的 Sites Git 发布检出目录，已从主仓库忽略。站点以 Ember 文档作为证据来源；卡片摘要维护在 `dist/data.js`，每条记录都链接到对应的仓库文件。更新实验结论时先更新仓库文档，再同步摘要与 `updated` 日期。
 
 本地检查：
 
