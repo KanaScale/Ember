@@ -1,0 +1,50 @@
+BEGIN controlled-0-baseline
+load: measured
+load: stopped, GPUs empty
+{"all_passed": true, "output": "/home/kanascale/Ember/experiments/runs/tp4-template-model-2026-11-29b/controlled-0-baseline"}
+PASS controlled-0-baseline
+BEGIN controlled-1-template
+load: measured
+load: stopped, GPUs empty
+{"all_passed": true, "output": "/home/kanascale/Ember/experiments/runs/tp4-template-model-2026-11-29b/controlled-1-template"}
+PASS controlled-1-template
+BEGIN startup-0-baseline
+load: measured
+load: stopped, GPUs empty
+{"all_passed": true, "output": "/home/kanascale/Ember/experiments/runs/tp4-template-model-2026-11-29b/startup-0-baseline"}
+PASS startup-0-baseline
+BEGIN startup-1-template
+load: measured
+load: stopped, GPUs empty
+{"all_passed": true, "output": "/home/kanascale/Ember/experiments/runs/tp4-template-model-2026-11-29b/startup-1-template"}
+PASS startup-1-template
+BEGIN startup-2-template
+load: measured
+load: stopped, GPUs empty
+{"all_passed": true, "output": "/home/kanascale/Ember/experiments/runs/tp4-template-model-2026-11-29b/startup-2-template"}
+PASS startup-2-template
+BEGIN startup-3-baseline
+load: measured
+load: stopped, GPUs empty
+{"all_passed": true, "output": "/home/kanascale/Ember/experiments/runs/tp4-template-model-2026-11-29b/startup-3-baseline"}
+PASS startup-3-baseline
+BEGIN performance-0-baseline
+load: measured
+load: stopped, GPUs empty
+{"all_passed": true, "output": "/home/kanascale/Ember/experiments/runs/tp4-template-model-2026-11-29b/performance-0-baseline"}
+PASS performance-0-baseline
+BEGIN performance-1-template
+load: measured
+load: stopped, GPUs empty
+{"all_passed": true, "output": "/home/kanascale/Ember/experiments/runs/tp4-template-model-2026-11-29b/performance-1-template"}
+PASS performance-1-template
+BEGIN performance-2-template
+load: measured
+load: stopped, GPUs empty
+{"all_passed": true, "output": "/home/kanascale/Ember/experiments/runs/tp4-template-model-2026-11-29b/performance-2-template"}
+PASS performance-2-template
+BEGIN performance-3-baseline
+load: measured
+load: stopped, GPUs empty
+{"all_passed": true, "output": "/home/kanascale/Ember/experiments/runs/tp4-template-model-2026-11-29b/performance-3-baseline"}
+PASS performance-3-baseline

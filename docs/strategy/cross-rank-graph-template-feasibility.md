@@ -2,7 +2,7 @@
 
 日期：2026-11-29。基于现有 H20 / Qwen3-32B BF16 / 固定 SGLang TP4 归档与启动日志；本轮只运行 CPU 分析，未申请 GPU、未修改已验收归档。
 
-后续实施状态：`feature/cross-rank-graph-template` 分支已实现语义模板核心和[双 GPU 受控验收](../experiments/2026-11-29-h20-rank-template-proof.md)。该后续实验采用已知 ABI 的小程序，真实 SGLang 模型绑定仍未完成；下文保留实施前的评估依据。
+后续实施状态：`feature/cross-rank-graph-template` 分支已实现语义模板核心和[双 GPU 受控验收](../experiments/2026-11-29-h20-rank-template-proof.md)，并完成 [Qwen3-32B TP4 capture-backed 归档桥接实验](../experiments/2026-11-29-h20-foundry-template-model.md)。真实模型输出/实际形状通过，但还原加启动由 36.18 s 增至 47.97 s，未取得吞吐收益；该展开路线停止性能优化。整模型语义资源绑定及减少非代表 rank capture 仍未完成。下文保留实施前的评估依据，不将阶段 C 的中间验收当作最终架构验收。
 
 ## 1. 决策
 

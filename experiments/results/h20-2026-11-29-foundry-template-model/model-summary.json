@@ -1,0 +1,5591 @@
+{
+  "claim_id": "c_f7692f01ce6e4d459b3ddbe72090c246",
+  "gpu_ids": [
+    "4",
+    "5",
+    "6",
+    "7"
+  ],
+  "capture_backed": true,
+  "semantic_bindings": false,
+  "all_passed": true,
+  "arms": [
+    {
+      "key": "controlled-0-baseline",
+      "phase": "controlled",
+      "mode": "baseline",
+      "output": "/home/kanascale/Ember/experiments/runs/tp4-template-model-2026-11-29b/controlled-0-baseline",
+      "materialize_seconds": 0,
+      "model": {
+        "mode": "load",
+        "command": [
+          "/home/kanascale/ember-baselines/envs/sglang-foundry-push-probe/bin/python",
+          "-m",
+          "sglang.launch_server",
+          "--model-path",
+          "/home/kanascale/models/Qwen3-32B",
+          "--tp-size",
+          "4",
+          "--host",
+          "127.0.0.1",
+          "--port",
+          "31883",
+          "--dtype",
+          "bfloat16",
+          "--context-length",
+          "256",
+          "--max-running-requests",
+          "64",
+          "--mem-fraction-static",
+          "0.6",
+          "--disable-radix-cache",
+          "--attention-backend",
+          "flashinfer",
+          "--cuda-graph-backend-decode",
+          "full",
+          "--cuda-graph-backend-prefill",
+          "disabled",
+          "--disable-cuda-graph-padding",
+          "--cuda-graph-max-bs-decode",
+          "64",
+          "--cuda-graph-bs-decode",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "10",
+          "11",
+          "12",
+          "13",
+          "14",
+          "15",
+          "16",
+          "17",
+          "18",
+          "19",
+          "20",
+          "21",
+          "22",
+          "23",
+          "24",
+          "25",
+          "26",
+          "27",
+          "28",
+          "29",
+          "30",
+          "31",
+          "32",
+          "33",
+          "34",
+          "35",
+          "36",
+          "37",
+          "38",
+          "39",
+          "40",
+          "41",
+          "42",
+          "43",
+          "44",
+          "45",
+          "46",
+          "47",
+          "48",
+          "49",
+          "50",
+          "51",
+          "52",
+          "53",
+          "54",
+          "55",
+          "56",
+          "57",
+          "58",
+          "59",
+          "60",
+          "61",
+          "62",
+          "63",
+          "64",
+          "--enforce-disable-flashinfer-allreduce-fusion",
+          "--enable-tokenizer-batch-encode",
+          "--cuda-graph-persistence",
+          "load",
+          "--cuda-graph-persistence-config",
+          "/home/kanascale/Ember/experiments/runs/tp4-template-model-2026-11-29b/controlled-0-baseline.toml"
+        ],
+        "passed": true,
+        "ready_seconds": 34.02187693770975,
+        "client_command": [
+          "/home/kanascale/ember-baselines/envs/sglang-foundry-push-probe/bin/python",
+          "/home/kanascale/Ember/experiments/sglang_controlled_suite.py",
+          "--url",
+          "http://127.0.0.1:31883",
+          "--expected-hostname",
+          "iv-yexl3scidcxjd1ui20lh",
+          "--output",
+          "/home/kanascale/Ember/experiments/runs/tp4-template-model-2026-11-29b/controlled-0-baseline/arm0-load/measure",
+          "--runs",
+          "1",
+          "--suite",
+          "tp4-boundary"
+        ],
+        "foundry_active": true,
+        "foundry_fallback": false
+      },
+      "correctness": {
+        "arm": "arm0-load",
+        "cases": 6,
+        "requests": 308,
+        "tokens": 18100,
+        "eos_completions": 26,
+        "repeat_differences": [],
+        "execution_shapes": [
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 0,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 1,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 2,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 3,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 4,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 5,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 6,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 7,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 8,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 9,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 10,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 11,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 12,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 13,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 14,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 15,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 16,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 17,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 18,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 19,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 20,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 21,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 22,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 23,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 24,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 25,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 26,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 27,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 28,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 29,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 30,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 31,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 32,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 33,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 34,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 35,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 36,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 37,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 0,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 1,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 2,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 3,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 4,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 5,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 6,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 7,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 8,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 9,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 10,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 11,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 12,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 13,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 14,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 15,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 16,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 17,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 18,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 19,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 20,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 21,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 22,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 23,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 24,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 25,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 26,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 27,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 28,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 29,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 30,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 31,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 32,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 33,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 34,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 35,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 36,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 37,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 38,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 0,
+            "graph": true,
+            "count": 127
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 1,
+            "graph": true,
+            "count": 127
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 2,
+            "graph": true,
+            "count": 127
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 3,
+            "graph": true,
+            "count": 127
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 4,
+            "graph": true,
+            "count": 127
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 5,
+            "graph": true,
+            "count": 127
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 6,
+            "graph": true,
+            "count": 127
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 7,
+            "graph": true,
+            "count": 127
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 8,
+            "graph": true,
+            "count": 127
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 9,
+            "graph": true,
+            "count": 127
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 10,
+            "graph": true,
+            "count": 127
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 11,
+            "graph": true,
+            "count": 127
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 12,
+            "graph": true,
+            "count": 127
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 13,
+            "graph": true,
+            "count": 127
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 14,
+            "graph": true,
+            "count": 127
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 15,
+            "graph": true,
+            "count": 127
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 16,
+            "graph": true,
+            "count": 127
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 17,
+            "graph": true,
+            "count": 127
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 18,
+            "graph": true,
+            "count": 127
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 19,
+            "graph": true,
+            "count": 127
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 20,
+            "graph": true,
+            "count": 127
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 21,
+            "graph": true,
+            "count": 127
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 22,
+            "graph": true,
+            "count": 127
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 23,
+            "graph": true,
+            "count": 127
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 24,
+            "graph": true,
+            "count": 127
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 25,
+            "graph": true,
+            "count": 127
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 26,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 27,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 28,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 29,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 30,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 31,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 32,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 33,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 34,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 35,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 36,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 37,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 38,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 39,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 40,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 41,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 42,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 43,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 44,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 45,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 46,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 47,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 48,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 49,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 50,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 51,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 52,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 53,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 54,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 55,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 56,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 57,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 58,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 59,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 60,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 61,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 62,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 63,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 0,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 1,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 2,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 3,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 4,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 5,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 6,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 7,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 8,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 9,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 10,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 11,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 12,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 13,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 14,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 15,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 16,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 17,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 18,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 19,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 20,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 21,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 22,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 23,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 24,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 25,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 26,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 27,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 28,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 29,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 30,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 31,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 32,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 33,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 34,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 35,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 36,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 37,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 0,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 1,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 2,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 3,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 4,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 5,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 6,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 7,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 8,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 9,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 10,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 11,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 12,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 13,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 14,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 15,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 16,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 17,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 18,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 19,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 20,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 21,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 22,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 23,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 24,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 25,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 26,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 27,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 28,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 29,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 30,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 31,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 32,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 33,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 34,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 35,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 36,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 37,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 38,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 0,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 1,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 2,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 3,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 4,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 5,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 6,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 7,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 8,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 9,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 10,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 11,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 12,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 13,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 14,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 15,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 16,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 17,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 18,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 19,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 20,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 21,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 22,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 23,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 24,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 25,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 26,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 27,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 28,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 29,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 30,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 31,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 32,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 33,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 34,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 35,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 36,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 37,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 38,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 39,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 40,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 41,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 42,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 43,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 44,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 45,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 46,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 47,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 48,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 49,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 50,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 51,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 52,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 53,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 54,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 55,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 56,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 57,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 58,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 59,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 60,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 61,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 62,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 63,
+            "graph": false,
+            "count": 3
+          }
+        ],
+        "native_outputs_equal": true,
+        "baseline_shapes_equal": true
+      }
+    },
+    {
+      "key": "controlled-1-template",
+      "phase": "controlled",
+      "mode": "template",
+      "output": "/home/kanascale/Ember/experiments/runs/tp4-template-model-2026-11-29b/controlled-1-template",
+      "materialize_seconds": 0,
+      "model": {
+        "mode": "load",
+        "command": [
+          "/home/kanascale/ember-baselines/envs/sglang-foundry-push-probe/bin/python",
+          "-m",
+          "sglang.launch_server",
+          "--model-path",
+          "/home/kanascale/models/Qwen3-32B",
+          "--tp-size",
+          "4",
+          "--host",
+          "127.0.0.1",
+          "--port",
+          "31883",
+          "--dtype",
+          "bfloat16",
+          "--context-length",
+          "256",
+          "--max-running-requests",
+          "64",
+          "--mem-fraction-static",
+          "0.6",
+          "--disable-radix-cache",
+          "--attention-backend",
+          "flashinfer",
+          "--cuda-graph-backend-decode",
+          "full",
+          "--cuda-graph-backend-prefill",
+          "disabled",
+          "--disable-cuda-graph-padding",
+          "--cuda-graph-max-bs-decode",
+          "64",
+          "--cuda-graph-bs-decode",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "10",
+          "11",
+          "12",
+          "13",
+          "14",
+          "15",
+          "16",
+          "17",
+          "18",
+          "19",
+          "20",
+          "21",
+          "22",
+          "23",
+          "24",
+          "25",
+          "26",
+          "27",
+          "28",
+          "29",
+          "30",
+          "31",
+          "32",
+          "33",
+          "34",
+          "35",
+          "36",
+          "37",
+          "38",
+          "39",
+          "40",
+          "41",
+          "42",
+          "43",
+          "44",
+          "45",
+          "46",
+          "47",
+          "48",
+          "49",
+          "50",
+          "51",
+          "52",
+          "53",
+          "54",
+          "55",
+          "56",
+          "57",
+          "58",
+          "59",
+          "60",
+          "61",
+          "62",
+          "63",
+          "64",
+          "--enforce-disable-flashinfer-allreduce-fusion",
+          "--enable-tokenizer-batch-encode",
+          "--cuda-graph-persistence",
+          "load",
+          "--cuda-graph-persistence-config",
+          "/home/kanascale/Ember/experiments/runs/tp4-template-model-2026-11-29b/controlled-1-template.toml"
+        ],
+        "passed": true,
+        "ready_seconds": 34.15062144724652,
+        "client_command": [
+          "/home/kanascale/ember-baselines/envs/sglang-foundry-push-probe/bin/python",
+          "/home/kanascale/Ember/experiments/sglang_controlled_suite.py",
+          "--url",
+          "http://127.0.0.1:31883",
+          "--expected-hostname",
+          "iv-yexl3scidcxjd1ui20lh",
+          "--output",
+          "/home/kanascale/Ember/experiments/runs/tp4-template-model-2026-11-29b/controlled-1-template/arm0-load/measure",
+          "--runs",
+          "1",
+          "--suite",
+          "tp4-boundary"
+        ],
+        "foundry_active": true,
+        "foundry_fallback": false
+      },
+      "correctness": {
+        "arm": "arm0-load",
+        "cases": 6,
+        "requests": 308,
+        "tokens": 18100,
+        "eos_completions": 26,
+        "repeat_differences": [],
+        "execution_shapes": [
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 0,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 1,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 2,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 3,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 4,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 5,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 6,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 7,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 8,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 9,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 10,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 11,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 12,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 13,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 14,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 15,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 16,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 17,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 18,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 19,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 20,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 21,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 22,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 23,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 24,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 25,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 26,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 27,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 28,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 29,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 30,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 31,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 32,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 33,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 34,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 35,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 36,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 38,
+            "row": 37,
+            "graph": true,
+            "count": 124
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 0,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 1,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 2,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 3,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 4,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 5,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 6,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 7,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 8,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 9,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 10,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 11,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 12,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 13,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 14,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 15,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 16,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 17,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 18,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 19,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 20,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 21,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 22,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 23,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 24,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 25,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 26,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 27,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 28,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 29,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 30,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 31,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 32,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 33,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 34,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 35,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 36,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 37,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 39,
+            "row": 38,
+            "graph": true,
+            "count": 126
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 0,
+            "graph": true,
+            "count": 127
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 1,
+            "graph": true,
+            "count": 127
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 2,
+            "graph": true,
+            "count": 127
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 3,
+            "graph": true,
+            "count": 127
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 4,
+            "graph": true,
+            "count": 127
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 5,
+            "graph": true,
+            "count": 127
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 6,
+            "graph": true,
+            "count": 127
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 7,
+            "graph": true,
+            "count": 127
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 8,
+            "graph": true,
+            "count": 127
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 9,
+            "graph": true,
+            "count": 127
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 10,
+            "graph": true,
+            "count": 127
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 11,
+            "graph": true,
+            "count": 127
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 12,
+            "graph": true,
+            "count": 127
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 13,
+            "graph": true,
+            "count": 127
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 14,
+            "graph": true,
+            "count": 127
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 15,
+            "graph": true,
+            "count": 127
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 16,
+            "graph": true,
+            "count": 127
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 17,
+            "graph": true,
+            "count": 127
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 18,
+            "graph": true,
+            "count": 127
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 19,
+            "graph": true,
+            "count": 127
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 20,
+            "graph": true,
+            "count": 127
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 21,
+            "graph": true,
+            "count": 127
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 22,
+            "graph": true,
+            "count": 127
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 23,
+            "graph": true,
+            "count": 127
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 24,
+            "graph": true,
+            "count": 127
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 25,
+            "graph": true,
+            "count": 127
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 26,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 27,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 28,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 29,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 30,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 31,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 32,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 33,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 34,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 35,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 36,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 37,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 38,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 39,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 40,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 41,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 42,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 43,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 44,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 45,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 46,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 47,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 48,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 49,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 50,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 51,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 52,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 53,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 54,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 55,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 56,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 57,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 58,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 59,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 60,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 61,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 62,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "DECODE",
+            "size": 64,
+            "row": 63,
+            "graph": true,
+            "count": 128
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 0,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 1,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 2,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 3,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 4,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 5,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 6,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 7,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 8,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 9,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 10,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 11,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 12,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 13,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 14,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 15,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 16,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 17,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 18,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 19,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 20,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 21,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 22,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 23,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 24,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 25,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 26,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 27,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 28,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 29,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 30,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 31,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 32,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 33,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 34,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 35,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 36,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 38,
+            "row": 37,
+            "graph": false,
+            "count": 1
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 0,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 1,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 2,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 3,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 4,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 5,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 6,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 7,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 8,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 9,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 10,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 11,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 12,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 13,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 14,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 15,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 16,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 17,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 18,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 19,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 20,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 21,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 22,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 23,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 24,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 25,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 26,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 27,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 28,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 29,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 30,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 31,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 32,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 33,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 34,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 35,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 36,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 37,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 39,
+            "row": 38,
+            "graph": false,
+            "count": 2
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 0,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 1,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 2,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 3,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 4,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 5,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 6,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 7,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 8,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 9,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 10,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 11,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 12,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 13,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 14,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 15,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 16,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 17,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 18,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 19,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 20,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 21,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 22,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 23,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 24,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 25,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 26,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 27,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 28,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 29,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 30,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 31,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 32,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 33,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 34,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 35,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 36,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 37,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 38,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 39,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 40,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 41,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 42,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 43,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 44,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 45,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 46,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 47,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 48,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 49,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 50,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 51,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 52,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 53,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 54,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 55,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 56,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 57,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 58,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 59,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 60,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 61,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 62,
+            "graph": false,
+            "count": 3
+          },
+          {
+            "mode": "EXTEND",
+            "size": 64,
+            "row": 63,
+            "graph": false,
+            "count": 3
+          }
+        ],
+        "native_outputs_equal": true,
+        "baseline_shapes_equal": true
+      }
+    },
+    {
+      "key": "startup-0-baseline",
+      "phase": "startup",
+      "mode": "baseline",
+      "output": "/home/kanascale/Ember/experiments/runs/tp4-template-model-2026-11-29b/startup-0-baseline",
+      "materialize_seconds": 1.837544796988368,
+      "model": {
+        "mode": "load",
+        "command": [
+          "/home/kanascale/ember-baselines/envs/sglang-foundry-push-probe/bin/python",
+          "-m",
+          "sglang.launch_server",
+          "--model-path",
+          "/home/kanascale/models/Qwen3-32B",
+          "--tp-size",
+          "4",
+          "--host",
+          "127.0.0.1",
+          "--port",
+          "31883",
+          "--dtype",
+          "bfloat16",
+          "--context-length",
+          "256",
+          "--max-running-requests",
+          "64",
+          "--mem-fraction-static",
+          "0.6",
+          "--disable-radix-cache",
+          "--attention-backend",
+          "flashinfer",
+          "--cuda-graph-backend-decode",
+          "full",
+          "--cuda-graph-backend-prefill",
+          "disabled",
+          "--disable-cuda-graph-padding",
+          "--cuda-graph-max-bs-decode",
+          "64",
+          "--cuda-graph-bs-decode",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "10",
+          "11",
+          "12",
+          "13",
+          "14",
+          "15",
+          "16",
+          "17",
+          "18",
+          "19",
+          "20",
+          "21",
+          "22",
+          "23",
+          "24",
+          "25",
+          "26",
+          "27",
+          "28",
+          "29",
+          "30",
+          "31",
+          "32",
+          "33",
+          "34",
+          "35",
+          "36",
+          "37",
+          "38",
+          "39",
+          "40",
+          "41",
+          "42",
+          "43",
+          "44",
+          "45",
+          "46",
+          "47",
+          "48",
+          "49",
+          "50",
+          "51",
+          "52",
+          "53",
+          "54",
+          "55",
+          "56",
+          "57",
+          "58",
+          "59",
+          "60",
+          "61",
+          "62",
+          "63",
+          "64",
+          "--enforce-disable-flashinfer-allreduce-fusion",
+          "--cuda-graph-persistence",
+          "load",
+          "--cuda-graph-persistence-config",
+          "/home/kanascale/Ember/experiments/runs/tp4-template-model-2026-11-29b/startup-0-baseline.toml"
+        ],
+        "passed": true,
+        "ready_seconds": 34.229537641163915,
+        "process_to_first_token_seconds": 34.3103989851661,
+        "process_to_first_completion_seconds": 34.41905228421092,
+        "first_request": {
+          "token_ids": [
+            4878,
+            16576,
+            11,
+            57888,
+            11,
+            3691,
+            11,
+            4158,
+            13,
+            3555,
+            374,
+            279,
+            5383,
+            1588,
+            30,
+            576
+          ],
+          "request_id": "622de55ac1da4eb28f4571796bec285c",
+          "ttft_seconds": 0.07047415431588888,
+          "token_intervals_seconds": [
+            0.0059629627503454685,
+            0.0072546061128377914,
+            0.007285368163138628,
+            0.007321311626583338,
+            0.007328306324779987,
+            0.007285899017006159,
+            0.007306307088583708,
+            0.007331626955419779,
+            0.007369705941528082,
+            0.007258757948875427,
+            0.007343213073909283,
+            0.007308956701308489,
+            0.007316193077713251,
+            0.007300285156816244,
+            0.007589459884911776
+          ],
+          "total_seconds": 0.17912745336070657,
+          "server_e2e_seconds": 0.16829388169571757
+        },
+        "client_command": [
+          "/home/kanascale/ember-baselines/envs/sglang-foundry-push-probe/bin/python",
+          "/home/kanascale/Ember/experiments/sglang_samehost_throughput.py",
+          "--url",
+          "http://127.0.0.1:31883",
+          "--expected-hostname",
+          "iv-yexl3scidcxjd1ui20lh",
+          "--output",
+          "/home/kanascale/Ember/experiments/runs/tp4-template-model-2026-11-29b/startup-0-baseline/arm0-load/measure",
+          "--runs",
+          "1",
+          "--concurrency",
+          "1",
+          "--max-new-tokens",
+          "16"
+        ],
+        "all_outputs_match_reference": true,
+        "medians_by_concurrency": {
+          "1": {
+            "output_tokens_per_second": 103.06889234215636,
+            "ttft_seconds": 0.04601266700774431,
+            "total_seconds": 0.1552359750494361,
+            "server_e2e_seconds": 0.1541465292684734
+          }
+        },
+        "foundry_active": true,
+        "foundry_fallback": false
+      },
+      "stage_plus_process_to_first_completion_seconds": 36.25659708119929
+    },
+    {
+      "key": "startup-1-template",
+      "phase": "startup",
+      "mode": "template",
+      "output": "/home/kanascale/Ember/experiments/runs/tp4-template-model-2026-11-29b/startup-1-template",
+      "materialize_seconds": 13.485848776996136,
+      "model": {
+        "mode": "load",
+        "command": [
+          "/home/kanascale/ember-baselines/envs/sglang-foundry-push-probe/bin/python",
+          "-m",
+          "sglang.launch_server",
+          "--model-path",
+          "/home/kanascale/models/Qwen3-32B",
+          "--tp-size",
+          "4",
+          "--host",
+          "127.0.0.1",
+          "--port",
+          "31883",
+          "--dtype",
+          "bfloat16",
+          "--context-length",
+          "256",
+          "--max-running-requests",
+          "64",
+          "--mem-fraction-static",
+          "0.6",
+          "--disable-radix-cache",
+          "--attention-backend",
+          "flashinfer",
+          "--cuda-graph-backend-decode",
+          "full",
+          "--cuda-graph-backend-prefill",
+          "disabled",
+          "--disable-cuda-graph-padding",
+          "--cuda-graph-max-bs-decode",
+          "64",
+          "--cuda-graph-bs-decode",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "10",
+          "11",
+          "12",
+          "13",
+          "14",
+          "15",
+          "16",
+          "17",
+          "18",
+          "19",
+          "20",
+          "21",
+          "22",
+          "23",
+          "24",
+          "25",
+          "26",
+          "27",
+          "28",
+          "29",
+          "30",
+          "31",
+          "32",
+          "33",
+          "34",
+          "35",
+          "36",
+          "37",
+          "38",
+          "39",
+          "40",
+          "41",
+          "42",
+          "43",
+          "44",
+          "45",
+          "46",
+          "47",
+          "48",
+          "49",
+          "50",
+          "51",
+          "52",
+          "53",
+          "54",
+          "55",
+          "56",
+          "57",
+          "58",
+          "59",
+          "60",
+          "61",
+          "62",
+          "63",
+          "64",
+          "--enforce-disable-flashinfer-allreduce-fusion",
+          "--cuda-graph-persistence",
+          "load",
+          "--cuda-graph-persistence-config",
+          "/home/kanascale/Ember/experiments/runs/tp4-template-model-2026-11-29b/startup-1-template.toml"
+        ],
+        "passed": true,
+        "ready_seconds": 34.425912759732455,
+        "process_to_first_token_seconds": 34.495845607016236,
+        "process_to_first_completion_seconds": 34.60503264190629,
+        "first_request": {
+          "token_ids": [
+            4878,
+            16576,
+            11,
+            57888,
+            11,
+            3691,
+            11,
+            4158,
+            13,
+            3555,
+            374,
+            279,
+            5383,
+            1588,
+            30,
+            576
+          ],
+          "request_id": "ab73e2f3c81344e6b305d2b1d75394ff",
+          "ttft_seconds": 0.0698729888536036,
+          "token_intervals_seconds": [
+            0.006532000843435526,
+            0.007139167282730341,
+            0.007296318653970957,
+            0.0073258401826024055,
+            0.00729278102517128,
+            0.007341405842453241,
+            0.00731601333245635,
+            0.007303963880985975,
+            0.00734723312780261,
+            0.007317808922380209,
+            0.00733115104958415,
+            0.007334846071898937,
+            0.0072831809520721436,
+            0.0073614870198071,
+            0.007604594808071852
+          ],
+          "total_seconds": 0.17906002374365926,
+          "server_e2e_seconds": 0.16773672308772802
+        },
+        "client_command": [
+          "/home/kanascale/ember-baselines/envs/sglang-foundry-push-probe/bin/python",
+          "/home/kanascale/Ember/experiments/sglang_samehost_throughput.py",
+          "--url",
+          "http://127.0.0.1:31883",
+          "--expected-hostname",
+          "iv-yexl3scidcxjd1ui20lh",
+          "--output",
+          "/home/kanascale/Ember/experiments/runs/tp4-template-model-2026-11-29b/startup-1-template/arm0-load/measure",
+          "--runs",
+          "1",
+          "--concurrency",
+          "1",
+          "--max-new-tokens",
+          "16"
+        ],
+        "all_outputs_match_reference": true,
+        "medians_by_concurrency": {
+          "1": {
+            "output_tokens_per_second": 102.17344516264393,
+            "ttft_seconds": 0.046991809736937284,
+            "total_seconds": 0.156596461776644,
+            "server_e2e_seconds": 0.15519817359745502
+          }
+        },
+        "foundry_active": true,
+        "foundry_fallback": false
+      },
+      "stage_plus_process_to_first_completion_seconds": 48.09088141890243
+    },
+    {
+      "key": "startup-2-template",
+      "phase": "startup",
+      "mode": "template",
+      "output": "/home/kanascale/Ember/experiments/runs/tp4-template-model-2026-11-29b/startup-2-template",
+      "materialize_seconds": 13.477279646322131,
+      "model": {
+        "mode": "load",
+        "command": [
+          "/home/kanascale/ember-baselines/envs/sglang-foundry-push-probe/bin/python",
+          "-m",
+          "sglang.launch_server",
+          "--model-path",
+          "/home/kanascale/models/Qwen3-32B",
+          "--tp-size",
+          "4",
+          "--host",
+          "127.0.0.1",
+          "--port",
+          "31883",
+          "--dtype",
+          "bfloat16",
+          "--context-length",
+          "256",
+          "--max-running-requests",
+          "64",
+          "--mem-fraction-static",
+          "0.6",
+          "--disable-radix-cache",
+          "--attention-backend",
+          "flashinfer",
+          "--cuda-graph-backend-decode",
+          "full",
+          "--cuda-graph-backend-prefill",
+          "disabled",
+          "--disable-cuda-graph-padding",
+          "--cuda-graph-max-bs-decode",
+          "64",
+          "--cuda-graph-bs-decode",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "10",
+          "11",
+          "12",
+          "13",
+          "14",
+          "15",
+          "16",
+          "17",
+          "18",
+          "19",
+          "20",
+          "21",
+          "22",
+          "23",
+          "24",
+          "25",
+          "26",
+          "27",
+          "28",
+          "29",
+          "30",
+          "31",
+          "32",
+          "33",
+          "34",
+          "35",
+          "36",
+          "37",
+          "38",
+          "39",
+          "40",
+          "41",
+          "42",
+          "43",
+          "44",
+          "45",
+          "46",
+          "47",
+          "48",
+          "49",
+          "50",
+          "51",
+          "52",
+          "53",
+          "54",
+          "55",
+          "56",
+          "57",
+          "58",
+          "59",
+          "60",
+          "61",
+          "62",
+          "63",
+          "64",
+          "--enforce-disable-flashinfer-allreduce-fusion",
+          "--cuda-graph-persistence",
+          "load",
+          "--cuda-graph-persistence-config",
+          "/home/kanascale/Ember/experiments/runs/tp4-template-model-2026-11-29b/startup-2-template.toml"
+        ],
+        "passed": true,
+        "ready_seconds": 34.18990677408874,
+        "process_to_first_token_seconds": 34.26014838507399,
+        "process_to_first_completion_seconds": 34.368616519961506,
+        "first_request": {
+          "token_ids": [
+            4878,
+            16576,
+            11,
+            57888,
+            11,
+            3691,
+            11,
+            4158,
+            13,
+            3555,
+            374,
+            279,
+            5383,
+            1588,
+            30,
+            576
+          ],
+          "request_id": "d795ae48360841e9b5984e2e00566179",
+          "ttft_seconds": 0.07017988292500377,
+          "token_intervals_seconds": [
+            0.0057673146948218346,
+            0.007308392319828272,
+            0.007267149630934,
+            0.007310845423489809,
+            0.007255478762090206,
+            0.0073112910613417625,
+            0.007305795792490244,
+            0.007347753271460533,
+            0.007321547716856003,
+            0.007341830991208553,
+            0.007263248320668936,
+            0.007332543842494488,
+            0.007290133275091648,
+            0.007339184638112783,
+            0.007610319182276726
+          ],
+          "total_seconds": 0.17864801781252027,
+          "server_e2e_seconds": 0.16798222111538053
+        },
+        "client_command": [
+          "/home/kanascale/ember-baselines/envs/sglang-foundry-push-probe/bin/python",
+          "/home/kanascale/Ember/experiments/sglang_samehost_throughput.py",
+          "--url",
+          "http://127.0.0.1:31883",
+          "--expected-hostname",
+          "iv-yexl3scidcxjd1ui20lh",
+          "--output",
+          "/home/kanascale/Ember/experiments/runs/tp4-template-model-2026-11-29b/startup-2-template/arm0-load/measure",
+          "--runs",
+          "1",
+          "--concurrency",
+          "1",
+          "--max-new-tokens",
+          "16"
+        ],
+        "all_outputs_match_reference": true,
+        "medians_by_concurrency": {
+          "1": {
+            "output_tokens_per_second": 102.3256652677397,
+            "ttft_seconds": 0.04750798316672444,
+            "total_seconds": 0.15636350819841027,
+            "server_e2e_seconds": 0.1549063459970057
+          }
+        },
+        "foundry_active": true,
+        "foundry_fallback": false
+      },
+      "stage_plus_process_to_first_completion_seconds": 47.84589616628364
+    },
+    {
+      "key": "startup-3-baseline",
+      "phase": "startup",
+      "mode": "baseline",
+      "output": "/home/kanascale/Ember/experiments/runs/tp4-template-model-2026-11-29b/startup-3-baseline",
+      "materialize_seconds": 1.6943186968564987,
+      "model": {
+        "mode": "load",
+        "command": [
+          "/home/kanascale/ember-baselines/envs/sglang-foundry-push-probe/bin/python",
+          "-m",
+          "sglang.launch_server",
+          "--model-path",
+          "/home/kanascale/models/Qwen3-32B",
+          "--tp-size",
+          "4",
+          "--host",
+          "127.0.0.1",
+          "--port",
+          "31883",
+          "--dtype",
+          "bfloat16",
+          "--context-length",
+          "256",
+          "--max-running-requests",
+          "64",
+          "--mem-fraction-static",
+          "0.6",
+          "--disable-radix-cache",
+          "--attention-backend",
+          "flashinfer",
+          "--cuda-graph-backend-decode",
+          "full",
+          "--cuda-graph-backend-prefill",
+          "disabled",
+          "--disable-cuda-graph-padding",
+          "--cuda-graph-max-bs-decode",
+          "64",
+          "--cuda-graph-bs-decode",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "10",
+          "11",
+          "12",
+          "13",
+          "14",
+          "15",
+          "16",
+          "17",
+          "18",
+          "19",
+          "20",
+          "21",
+          "22",
+          "23",
+          "24",
+          "25",
+          "26",
+          "27",
+          "28",
+          "29",
+          "30",
+          "31",
+          "32",
+          "33",
+          "34",
+          "35",
+          "36",
+          "37",
+          "38",
+          "39",
+          "40",
+          "41",
+          "42",
+          "43",
+          "44",
+          "45",
+          "46",
+          "47",
+          "48",
+          "49",
+          "50",
+          "51",
+          "52",
+          "53",
+          "54",
+          "55",
+          "56",
+          "57",
+          "58",
+          "59",
+          "60",
+          "61",
+          "62",
+          "63",
+          "64",
+          "--enforce-disable-flashinfer-allreduce-fusion",
+          "--cuda-graph-persistence",
+          "load",
+          "--cuda-graph-persistence-config",
+          "/home/kanascale/Ember/experiments/runs/tp4-template-model-2026-11-29b/startup-3-baseline.toml"
+        ],
+        "passed": true,
+        "ready_seconds": 34.21943770395592,
+        "process_to_first_token_seconds": 34.2914823605679,
+        "process_to_first_completion_seconds": 34.40003399690613,
+        "first_request": {
+          "token_ids": [
+            4878,
+            16576,
+            11,
+            57888,
+            11,
+            3691,
+            11,
+            4158,
+            13,
+            3555,
+            374,
+            279,
+            5383,
+            1588,
+            30,
+            576
+          ],
+          "request_id": "39d2f12627ec436eb1c48c84cdb05ae7",
+          "ttft_seconds": 0.0719970716163516,
+          "token_intervals_seconds": [
+            0.005807063076645136,
+            0.007289909292012453,
+            0.007257679011672735,
+            0.007357251830399036,
+            0.007272731047123671,
+            0.007313835900276899,
+            0.0073018502444028854,
+            0.007284518796950579,
+            0.007338730152696371,
+            0.007362664677202702,
+            0.007277837023139,
+            0.007324403151869774,
+            0.007280393037945032,
+            0.00736849894747138,
+            0.00764845684170723
+          ],
+          "total_seconds": 0.18054870795458555,
+          "server_e2e_seconds": 0.16649983637034893
+        },
+        "client_command": [
+          "/home/kanascale/ember-baselines/envs/sglang-foundry-push-probe/bin/python",
+          "/home/kanascale/Ember/experiments/sglang_samehost_throughput.py",
+          "--url",
+          "http://127.0.0.1:31883",
+          "--expected-hostname",
+          "iv-yexl3scidcxjd1ui20lh",
+          "--output",
+          "/home/kanascale/Ember/experiments/runs/tp4-template-model-2026-11-29b/startup-3-baseline/arm0-load/measure",
+          "--runs",
+          "1",
+          "--concurrency",
+          "1",
+          "--max-new-tokens",
+          "16"
+        ],
+        "all_outputs_match_reference": true,
+        "medians_by_concurrency": {
+          "1": {
+            "output_tokens_per_second": 102.63898939638862,
+            "ttft_seconds": 0.04698701901361346,
+            "total_seconds": 0.15588618023321033,
+            "server_e2e_seconds": 0.15456937113776803
+          }
+        },
+        "foundry_active": true,
+        "foundry_fallback": false
+      },
+      "stage_plus_process_to_first_completion_seconds": 36.09435269376263
+    },
+    {
+      "key": "performance-0-baseline",
+      "phase": "performance",
+      "mode": "baseline",
+      "output": "/home/kanascale/Ember/experiments/runs/tp4-template-model-2026-11-29b/performance-0-baseline",
+      "materialize_seconds": 0,
+      "model": {
+        "mode": "load",
+        "command": [
+          "/home/kanascale/ember-baselines/envs/sglang-foundry-push-probe/bin/python",
+          "-m",
+          "sglang.launch_server",
+          "--model-path",
+          "/home/kanascale/models/Qwen3-32B",
+          "--tp-size",
+          "4",
+          "--host",
+          "127.0.0.1",
+          "--port",
+          "31883",
+          "--dtype",
+          "bfloat16",
+          "--context-length",
+          "256",
+          "--max-running-requests",
+          "64",
+          "--mem-fraction-static",
+          "0.6",
+          "--disable-radix-cache",
+          "--attention-backend",
+          "flashinfer",
+          "--cuda-graph-backend-decode",
+          "full",
+          "--cuda-graph-backend-prefill",
+          "disabled",
+          "--disable-cuda-graph-padding",
+          "--cuda-graph-max-bs-decode",
+          "64",
+          "--cuda-graph-bs-decode",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "10",
+          "11",
+          "12",
+          "13",
+          "14",
+          "15",
+          "16",
+          "17",
+          "18",
+          "19",
+          "20",
+          "21",
+          "22",
+          "23",
+          "24",
+          "25",
+          "26",
+          "27",
+          "28",
+          "29",
+          "30",
+          "31",
+          "32",
+          "33",
+          "34",
+          "35",
+          "36",
+          "37",
+          "38",
+          "39",
+          "40",
+          "41",
+          "42",
+          "43",
+          "44",
+          "45",
+          "46",
+          "47",
+          "48",
+          "49",
+          "50",
+          "51",
+          "52",
+          "53",
+          "54",
+          "55",
+          "56",
+          "57",
+          "58",
+          "59",
+          "60",
+          "61",
+          "62",
+          "63",
+          "64",
+          "--enforce-disable-flashinfer-allreduce-fusion",
+          "--cuda-graph-persistence",
+          "load",
+          "--cuda-graph-persistence-config",
+          "/home/kanascale/Ember/experiments/runs/tp4-template-model-2026-11-29b/performance-0-baseline.toml"
+        ],
+        "passed": true,
+        "ready_seconds": 34.142656268086284,
+        "client_command": [
+          "/home/kanascale/ember-baselines/envs/sglang-foundry-push-probe/bin/python",
+          "/home/kanascale/Ember/experiments/sglang_samehost_throughput.py",
+          "--url",
+          "http://127.0.0.1:31883",
+          "--expected-hostname",
+          "iv-yexl3scidcxjd1ui20lh",
+          "--output",
+          "/home/kanascale/Ember/experiments/runs/tp4-template-model-2026-11-29b/performance-0-baseline/arm0-load/measure",
+          "--runs",
+          "3",
+          "--concurrency",
+          "1",
+          "32",
+          "64"
+        ],
+        "all_outputs_match_reference": false,
+        "medians_by_concurrency": {
+          "1": {
+            "output_tokens_per_second": 126.00686693695742,
+            "ttft_seconds": 0.046854053158313036,
+            "total_seconds": 0.5079088271595538,
+            "server_e2e_seconds": 0.5064909281209111
+          },
+          "32": {
+            "output_tokens_per_second": 2584.086842524541,
+            "ttft_seconds": 0.16899719485081732,
+            "total_seconds": 0.7890008992981166,
+            "server_e2e_seconds": 0.7734818290919065
+          },
+          "64": {
+            "output_tokens_per_second": 3747.443751354658,
+            "ttft_seconds": 0.2839640809688717,
+            "total_seconds": 1.086394258076325,
+            "server_e2e_seconds": 1.050152474315837
+          }
+        },
+        "foundry_active": true,
+        "foundry_fallback": false
+      }
+    },
+    {
+      "key": "performance-1-template",
+      "phase": "performance",
+      "mode": "template",
+      "output": "/home/kanascale/Ember/experiments/runs/tp4-template-model-2026-11-29b/performance-1-template",
+      "materialize_seconds": 0,
+      "model": {
+        "mode": "load",
+        "command": [
+          "/home/kanascale/ember-baselines/envs/sglang-foundry-push-probe/bin/python",
+          "-m",
+          "sglang.launch_server",
+          "--model-path",
+          "/home/kanascale/models/Qwen3-32B",
+          "--tp-size",
+          "4",
+          "--host",
+          "127.0.0.1",
+          "--port",
+          "31883",
+          "--dtype",
+          "bfloat16",
+          "--context-length",
+          "256",
+          "--max-running-requests",
+          "64",
+          "--mem-fraction-static",
+          "0.6",
+          "--disable-radix-cache",
+          "--attention-backend",
+          "flashinfer",
+          "--cuda-graph-backend-decode",
+          "full",
+          "--cuda-graph-backend-prefill",
+          "disabled",
+          "--disable-cuda-graph-padding",
+          "--cuda-graph-max-bs-decode",
+          "64",
+          "--cuda-graph-bs-decode",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "10",
+          "11",
+          "12",
+          "13",
+          "14",
+          "15",
+          "16",
+          "17",
+          "18",
+          "19",
+          "20",
+          "21",
+          "22",
+          "23",
+          "24",
+          "25",
+          "26",
+          "27",
+          "28",
+          "29",
+          "30",
+          "31",
+          "32",
+          "33",
+          "34",
+          "35",
+          "36",
+          "37",
+          "38",
+          "39",
+          "40",
+          "41",
+          "42",
+          "43",
+          "44",
+          "45",
+          "46",
+          "47",
+          "48",
+          "49",
+          "50",
+          "51",
+          "52",
+          "53",
+          "54",
+          "55",
+          "56",
+          "57",
+          "58",
+          "59",
+          "60",
+          "61",
+          "62",
+          "63",
+          "64",
+          "--enforce-disable-flashinfer-allreduce-fusion",
+          "--cuda-graph-persistence",
+          "load",
+          "--cuda-graph-persistence-config",
+          "/home/kanascale/Ember/experiments/runs/tp4-template-model-2026-11-29b/performance-1-template.toml"
+        ],
+        "passed": true,
+        "ready_seconds": 34.39738514320925,
+        "client_command": [
+          "/home/kanascale/ember-baselines/envs/sglang-foundry-push-probe/bin/python",
+          "/home/kanascale/Ember/experiments/sglang_samehost_throughput.py",
+          "--url",
+          "http://127.0.0.1:31883",
+          "--expected-hostname",
+          "iv-yexl3scidcxjd1ui20lh",
+          "--output",
+          "/home/kanascale/Ember/experiments/runs/tp4-template-model-2026-11-29b/performance-1-template/arm0-load/measure",
+          "--runs",
+          "3",
+          "--concurrency",
+          "1",
+          "32",
+          "64"
+        ],
+        "all_outputs_match_reference": false,
+        "medians_by_concurrency": {
+          "1": {
+            "output_tokens_per_second": 125.61629372797923,
+            "ttft_seconds": 0.04854380898177624,
+            "total_seconds": 0.5094880457036197,
+            "server_e2e_seconds": 0.5079207280650735
+          },
+          "32": {
+            "output_tokens_per_second": 2584.722392037412,
+            "ttft_seconds": 0.16840469581075013,
+            "total_seconds": 0.7894232829567045,
+            "server_e2e_seconds": 0.775316352955997
+          },
+          "64": {
+            "output_tokens_per_second": 3724.594932908001,
+            "ttft_seconds": 0.29739424539729953,
+            "total_seconds": 1.093859117012471,
+            "server_e2e_seconds": 1.0647722429130226
+          }
+        },
+        "foundry_active": true,
+        "foundry_fallback": false
+      }
+    },
+    {
+      "key": "performance-2-template",
+      "phase": "performance",
+      "mode": "template",
+      "output": "/home/kanascale/Ember/experiments/runs/tp4-template-model-2026-11-29b/performance-2-template",
+      "materialize_seconds": 0,
+      "model": {
+        "mode": "load",
+        "command": [
+          "/home/kanascale/ember-baselines/envs/sglang-foundry-push-probe/bin/python",
+          "-m",
+          "sglang.launch_server",
+          "--model-path",
+          "/home/kanascale/models/Qwen3-32B",
+          "--tp-size",
+          "4",
+          "--host",
+          "127.0.0.1",
+          "--port",
+          "31883",
+          "--dtype",
+          "bfloat16",
+          "--context-length",
+          "256",
+          "--max-running-requests",
+          "64",
+          "--mem-fraction-static",
+          "0.6",
+          "--disable-radix-cache",
+          "--attention-backend",
+          "flashinfer",
+          "--cuda-graph-backend-decode",
+          "full",
+          "--cuda-graph-backend-prefill",
+          "disabled",
+          "--disable-cuda-graph-padding",
+          "--cuda-graph-max-bs-decode",
+          "64",
+          "--cuda-graph-bs-decode",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "10",
+          "11",
+          "12",
+          "13",
+          "14",
+          "15",
+          "16",
+          "17",
+          "18",
+          "19",
+          "20",
+          "21",
+          "22",
+          "23",
+          "24",
+          "25",
+          "26",
+          "27",
+          "28",
+          "29",
+          "30",
+          "31",
+          "32",
+          "33",
+          "34",
+          "35",
+          "36",
+          "37",
+          "38",
+          "39",
+          "40",
+          "41",
+          "42",
+          "43",
+          "44",
+          "45",
+          "46",
+          "47",
+          "48",
+          "49",
+          "50",
+          "51",
+          "52",
+          "53",
+          "54",
+          "55",
+          "56",
+          "57",
+          "58",
+          "59",
+          "60",
+          "61",
+          "62",
+          "63",
+          "64",
+          "--enforce-disable-flashinfer-allreduce-fusion",
+          "--cuda-graph-persistence",
+          "load",
+          "--cuda-graph-persistence-config",
+          "/home/kanascale/Ember/experiments/runs/tp4-template-model-2026-11-29b/performance-2-template.toml"
+        ],
+        "passed": true,
+        "ready_seconds": 35.02648847037926,
+        "client_command": [
+          "/home/kanascale/ember-baselines/envs/sglang-foundry-push-probe/bin/python",
+          "/home/kanascale/Ember/experiments/sglang_samehost_throughput.py",
+          "--url",
+          "http://127.0.0.1:31883",
+          "--expected-hostname",
+          "iv-yexl3scidcxjd1ui20lh",
+          "--output",
+          "/home/kanascale/Ember/experiments/runs/tp4-template-model-2026-11-29b/performance-2-template/arm0-load/measure",
+          "--runs",
+          "3",
+          "--concurrency",
+          "1",
+          "32",
+          "64"
+        ],
+        "all_outputs_match_reference": false,
+        "medians_by_concurrency": {
+          "1": {
+            "output_tokens_per_second": 125.60336221558823,
+            "ttft_seconds": 0.048428891226649284,
+            "total_seconds": 0.5095405001193285,
+            "server_e2e_seconds": 0.5080915410071611
+          },
+          "32": {
+            "output_tokens_per_second": 2587.5589878689902,
+            "ttft_seconds": 0.16751685249619186,
+            "total_seconds": 0.7882204961497337,
+            "server_e2e_seconds": 0.7747091494966298
+          },
+          "64": {
+            "output_tokens_per_second": 3702.498994929267,
+            "ttft_seconds": 0.3036271946039051,
+            "total_seconds": 1.0984228134620935,
+            "server_e2e_seconds": 1.0565375548321754
+          }
+        },
+        "foundry_active": true,
+        "foundry_fallback": false
+      }
+    },
+    {
+      "key": "performance-3-baseline",
+      "phase": "performance",
+      "mode": "baseline",
+      "output": "/home/kanascale/Ember/experiments/runs/tp4-template-model-2026-11-29b/performance-3-baseline",
+      "materialize_seconds": 0,
+      "model": {
+        "mode": "load",
+        "command": [
+          "/home/kanascale/ember-baselines/envs/sglang-foundry-push-probe/bin/python",
+          "-m",
+          "sglang.launch_server",
+          "--model-path",
+          "/home/kanascale/models/Qwen3-32B",
+          "--tp-size",
+          "4",
+          "--host",
+          "127.0.0.1",
+          "--port",
+          "31883",
+          "--dtype",
+          "bfloat16",
+          "--context-length",
+          "256",
+          "--max-running-requests",
+          "64",
+          "--mem-fraction-static",
+          "0.6",
+          "--disable-radix-cache",
+          "--attention-backend",
+          "flashinfer",
+          "--cuda-graph-backend-decode",
+          "full",
+          "--cuda-graph-backend-prefill",
+          "disabled",
+          "--disable-cuda-graph-padding",
+          "--cuda-graph-max-bs-decode",
+          "64",
+          "--cuda-graph-bs-decode",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "10",
+          "11",
+          "12",
+          "13",
+          "14",
+          "15",
+          "16",
+          "17",
+          "18",
+          "19",
+          "20",
+          "21",
+          "22",
+          "23",
+          "24",
+          "25",
+          "26",
+          "27",
+          "28",
+          "29",
+          "30",
+          "31",
+          "32",
+          "33",
+          "34",
+          "35",
+          "36",
+          "37",
+          "38",
+          "39",
+          "40",
+          "41",
+          "42",
+          "43",
+          "44",
+          "45",
+          "46",
+          "47",
+          "48",
+          "49",
+          "50",
+          "51",
+          "52",
+          "53",
+          "54",
+          "55",
+          "56",
+          "57",
+          "58",
+          "59",
+          "60",
+          "61",
+          "62",
+          "63",
+          "64",
+          "--enforce-disable-flashinfer-allreduce-fusion",
+          "--cuda-graph-persistence",
+          "load",
+          "--cuda-graph-persistence-config",
+          "/home/kanascale/Ember/experiments/runs/tp4-template-model-2026-11-29b/performance-3-baseline.toml"
+        ],
+        "passed": true,
+        "ready_seconds": 34.38780547166243,
+        "client_command": [
+          "/home/kanascale/ember-baselines/envs/sglang-foundry-push-probe/bin/python",
+          "/home/kanascale/Ember/experiments/sglang_samehost_throughput.py",
+          "--url",
+          "http://127.0.0.1:31883",
+          "--expected-hostname",
+          "iv-yexl3scidcxjd1ui20lh",
+          "--output",
+          "/home/kanascale/Ember/experiments/runs/tp4-template-model-2026-11-29b/performance-3-baseline/arm0-load/measure",
+          "--runs",
+          "3",
+          "--concurrency",
+          "1",
+          "32",
+          "64"
+        ],
+        "all_outputs_match_reference": false,
+        "medians_by_concurrency": {
+          "1": {
+            "output_tokens_per_second": 125.63020227977647,
+            "ttft_seconds": 0.047724111936986446,
+            "total_seconds": 0.5094316401518881,
+            "server_e2e_seconds": 0.5078578400425613
+          },
+          "32": {
+            "output_tokens_per_second": 2588.9674851609643,
+            "ttft_seconds": 0.16775423288345337,
+            "total_seconds": 0.7877093874849379,
+            "server_e2e_seconds": 0.7739129348192364
+          },
+          "64": {
+            "output_tokens_per_second": 3718.261245805431,
+            "ttft_seconds": 0.2980170347727835,
+            "total_seconds": 1.0952022320125252,
+            "server_e2e_seconds": 1.0636951883789152
+          }
+        },
+        "foundry_active": true,
+        "foundry_fallback": false
+      }
+    }
+  ],
+  "diagnostic_removed_before_timing": true
+}

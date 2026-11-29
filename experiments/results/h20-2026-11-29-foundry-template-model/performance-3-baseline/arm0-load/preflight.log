@@ -1,0 +1,3 @@
+[Foundry preflight] python /home/kanascale/ember-baselines/envs/sglang-foundry-push-probe/bin/python
+[Foundry preflight] ok: sglang 0.0.0.dev0 commit b8eab207d8 at /home/kanascale/ember-baselines/sglang-foundry-dep-b8eab/python/sglang calls Foundry directly (--cuda-graph-persistence; integration API 2.4)
+[Foundry preflight] ok: TOML /home/kanascale/Ember/experiments/runs/tp4-template-model-2026-11-29b/performance-3-baseline.toml mode=load, archive /home/kanascale/Ember/experiments/runs/tp4-template-model-2026-11-29b/baseline-check (4 rank dirs)

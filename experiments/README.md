@@ -151,3 +151,35 @@ Custom AR 的实验原型必须使用单独复制的环境。`prepare_foundry_cu
 需要单独观察并发 8 的候选 token 概率时，可加 `--logprob-probe`。它在每臂吞吐测量后提交三组非流式、同机并发请求，记录完整 token、top-5 和所选 token 的 logprob；其结果不能混入吞吐数字，也不能直接代替流式请求的调度形状。
 
 在 h20 本机测 SSE 到达时间可用 `python -m experiments.ember_local_http_profile --url http://127.0.0.1:31885 --output /path/to/new-output --runs 3 --stagger-ms 10`。它仅用 Python 标准库，先热身一组，再测三组长短 prompt，校验完整 8-token 输出，保存逐 token 间隔与中位数。须先为服务领取 GPU；测量脚本本身只访问本机服务。[转发链路定位](../docs/experiments/2026-11-28-h20-ember-http-streaming.md#服务内部计时与-sse-传输定位)说明为何应把客户端放在服务器上。
+
+## 跨 rank 模板的真实模型桥接实验
+
+`foundry_template_archive.py` 是限定 Foundry v2 / TP4 的 **capture-backed 归档桥接**，与 `ember.graph_template` 的语义资源绑定接口分开。它共享完整二进制结构、依赖和属性，保留每个 rank 的内核身份、原始参数及输出元数据，最终还原为普通 Foundry 归档。它仍需要原来的全部 rank capture，也不共享 CUDA GraphExec。
+
+CPU 准备先于 GPU 分配：
+
+```bash
+python -m experiments.foundry_template_archive pack SOURCE NEW_RUN/baseline \
+  --mode baseline --codec zstd --report NEW_RUN/baseline-pack.json
+python -m experiments.foundry_template_archive pack SOURCE NEW_RUN/template \
+  --codec zstd --report NEW_RUN/template-pack.json
+python -m experiments.foundry_template_archive materialize NEW_RUN/baseline \
+  NEW_RUN/baseline-check --report NEW_RUN/baseline-materialize.json
+python -m experiments.foundry_template_archive materialize NEW_RUN/template \
+  NEW_RUN/template-check --report NEW_RUN/template-materialize.json
+python -m experiments.run_foundry_template_model NEW_RUN --verify-source SOURCE
+```
+
+`NEW_RUN` 须先创建；所有目标包、还原目录和报告须为新路径。Linux zstd 使用系统共享库，默认 level 3；两种模式采用相同压缩器和内容寻址去重。模板重建逐文件核对原归档：`.cugraph` 和其他二进制要求字节相等，Graph JSON 要求解析值相等。JSON 的空白规范化也对普通压缩基线生效。
+
+GPU 控制器 `run_foundry_template_model.py` 固定使用 Qwen3-32B 和已验收的 TP4 pull overlay，不是通用 benchmark。运行前须将对应原生 TP4 受控结果放到 `NEW_RUN/native-controlled-reference.json`，用 `prepare_sglang_batch_diagnostic.py --worker PINNED_WORKER` 安装并核对形状钩子，确认选定源码 provenance，再申请专用四卡 claim。设置相同 overlay 和 Ember 的 `PYTHONPATH` 后运行：
+
+```bash
+python -m experiments.run_foundry_template_model NEW_RUN \
+  --claim-id DEDICATED_CLAIM --gpus 4 5 6 7 --worker PINNED_WORKER
+python -m experiments.analyze_foundry_template_model NEW_RUN --output NEW_REPORT
+```
+
+控制器先做两臂完整 token/EOS/实际形状验收，随后恢复原始 worker，再做四次 ABBA 启动和四次 ABBA 吞吐测量；每个吞吐进程测并发 1/32/64、各三轮。退出时先清理服务进程组，等待 GPU 监测清空，再自动释放传入 claim；不得传仍被其他作业使用的 claim。
+
+启动同时报告还原时间、模型进程至首请求完成、两者之和。后者不包含实验入口的源码检查、预约查询和 preflight，也不含下载；它不是冷存储部署时间。归档已准备好后的吞吐仅用来检查回退，不能把字节相同的执行路径之间的波动归为模板优化。若还原成本抵消包体积收益，就停止该桥接路径的性能优化，不继续扫描压缩参数。

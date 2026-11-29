@@ -12,7 +12,7 @@
 | LOAD 图外编译 | [正式 LOAD 同图 ABBA](../experiments/2026-11-29-h20-vllm-load-branch.md)通过输出、形状、Graph 身份检查，局部优势保留 | 关闭当前筛选，复用上游；尚无服务级吞吐结论，不为相同问题加扫矩阵 |
 | workspace / tactics / 直接 rank 文件共享 / 旧 Graph 切换 | 已有停止结论 | 只有新依赖或实测瓶颈才重开；不建设通用管理层 |
 | 复现流程 | 构建指纹、来源与歧义归档检查已实现；[第二阶段 SAVE 准备入口](../../experiments/README.md#vllm-两阶段-save-的准备与验收)已用真实容量种子完成 CPU 验证 | 不覆盖旧目录，不把准备记录当作 SAVE 成功；以后按入口执行，不为包装重新跑 GPU |
-| 跨 rank Graph Template | 在 `feature/cross-rank-graph-template` 实现语义模板核心；[双 GPU 受控算例](../experiments/2026-11-29-h20-rank-template-proof.md)两代新进程、3,072 值通过，无 capture/per-rank Graph 归档。TP4 batch 1/39 ABI 清点完成，真实模型尚不可语义绑定 | 当前主任务：Foundry adapter 的事件/属性/内核身份映射与有明确 ABI 的模型算子接入；不猜测 opaque 参数，不把受控算例当作 SGLang 整模型支持 |
+| 跨 rank Graph Template | 分支 `feature/cross-rank-graph-template` 的语义核心与[双 GPU 算例](../experiments/2026-11-29-h20-rank-template-proof.md)已通过；[Qwen3-32B TP4 归档桥接](../experiments/2026-11-29-h20-foundry-template-model.md)通过完整输出/实际形状验收，但还原加启动从约 36.18 s 增至 47.97 s。整模型仍依赖全部 rank capture | 停止“共享归档再展开”路径的性能优化。后续原型必须直接消费公共描述，并从框架资源接口生成至少一个非代表 rank 的绑定；先证明目标成本可减少，再启动模型实验 |
 | 通用资源管理层 | 尚缺跨独立子系统、相对最小补丁的增量证据 | 不扩建通用框架；模板原型仅定义 GraphTemplate、RankBinding、DistributedGraphPlan 的必要边界 |
 
 每次 GPU 实验先记录问题、准确版本及必需阶段、主要变量、正确性参考、计时边界和停止条件。失败先核对前提；没有能区分新解释的证据，不继续切换开关。原始日志即时保留，Sites 按稳定的研究阶段合并更新。
@@ -29,7 +29,9 @@
 
 这些局部适配不直接合并为通用资源管理器。根据后续研究方向，当前进入 **跨 rank Graph Template 的有界架构原型**：以公共程序描述和有语义的 rank 绑定为边界，检验能否减少各 rank 独立 capture 的依赖，而非继续增加通信补丁。完整[可行性、收益与分阶段门槛](cross-rank-graph-template-feasibility.md)已用现有归档和日志评估。
 
-batch 1/39 的 CPU 清点已覆盖四 rank、25 个内核符号，确认仍有未声明 ABI 与 event/PDL/属性要求。分支已用受控的已知 ABI 双 GPU 程序验证模板、当前资源绑定和组内 Ready；模型级语义绑定尚未完成。下一步沿同一接口接入具有明确 ABI 的算子及 Foundry backend，不能退化为任意字节 patch 或逐节点猜测私有参数。旧通信吞吐、编译等关闭结论保持关闭；不以受控算例或未压缩 JSON 降幅承诺整模型启动加速。
+batch 1/39 的 CPU 清点已覆盖四 rank、25 个内核符号，确认仍有未声明 ABI 与 event/PDL/属性要求。分支已用受控的已知 ABI 双 GPU 程序验证模板、当前资源绑定和组内 Ready；后续 capture-backed 桥接又验证了真实模型的字节保真与兼容性，但没有消除模型 capture，反而增加还原成本。**表示可共享、模型能运行、部署更快是三个独立验收项，不能互相替代。**
+
+下一阶段只保留一个架构问题：框架能否在常规初始化时，为公共图生成有来源、所有者、大小和恢复动作的当前资源绑定，而不重新执行非代表 rank 的完整模型 capture。cuBLAS 等 opaque 参数不能凭数值猜测；若目标路径无法提供完整接口，就保留明确的 unsupported 状态。直接消费公共描述也必须与 Foundry 已有并行 binary/template 路径比较，不能再展开完整旧归档后声称实现了执行层共享。旧通信吞吐、编译等关闭结论保持关闭，不为调优这个桥接器或追逐小幅吞吐波动重跑 GPU。
 
 以下为能力与已完成结果索引；末尾历史验收条件不构成新的待办列表。当前工作以本节为准。
 

@@ -1,0 +1,20 @@
+BEGIN controlled-0-baseline
+load: measured
+load: stopped, GPUs empty
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/kanascale/Ember/experiments/run_foundry_template_model.py", line 153, in <module>
+    main()
+  File "/home/kanascale/Ember/experiments/run_foundry_template_model.py", line 147, in main
+    run(args.root.resolve(), args.claim_id, args.gpus)
+  File "/home/kanascale/Ember/experiments/run_foundry_template_model.py", line 98, in run
+    runpy.run_path(argv[0], run_name='__main__')
+  File "<frozen runpy>", line 287, in run_path
+  File "<frozen runpy>", line 98, in _run_module_code
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/kanascale/Ember/experiments/run_sglang_foundry_tp2.py", line 348, in <module>
+    main()
+  File "/home/kanascale/Ember/experiments/run_sglang_foundry_tp2.py", line 335, in main
+    raise RuntimeError(f"{mode}: requested batch diagnostic hook is missing")
+RuntimeError: load: requested batch diagnostic hook is missing

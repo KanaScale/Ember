@@ -1,0 +1,12 @@
+{
+  "ember/captured_template.py": "25845d654ee7a7262725a5bc121d8f5f3f05d59d54e336bd9c9f6a48245eabf4",
+  "ember/foundry_template_archive.py": "b57b906275260110b7147878a42286f1a4d81dfff4bb92cb7efd287a4247462d",
+  "experiments/foundry_template_archive.py": "4ad7872625152eab607669aa7924418413f0919802a56b9e846a8519d798d56b",
+  "experiments/run_foundry_template_model.py": "7d418052af20bf4b798e4dfedb6adab133f7acde91a81c0379311f4513c935eb",
+  "experiments/analyze_foundry_template_model.py": "7b8e814897311936aff7ce4df08e5e7f65180383d0c494c6d778390a379a9d82",
+  "experiments/run_sglang_foundry_tp2.py": "124e5911a9765b7ffd4333d7193e06ff21d608127544d0684286aac3219622c1",
+  "experiments/sglang_samehost_throughput.py": "7450e7e7897238787a3713b89798bf81be5e9796caa9d4f6a937b1685d7431a4",
+  "experiments/sglang_controlled_suite.py": "7c09d5917dec406ce26c7c992b30f2eb5d79be6303d6c655bed526cdc25c1fe6",
+  "experiments/sglang_batch_diagnostic.py": "1e2e36e531ce46f3d0167c412ff27d6a8b16a11bf4ba376ee0a6684a6b0b56ea",
+  "experiments/prepare_sglang_batch_diagnostic.py": "0579f93ac61017523ec4e3b04e926da9b90ecea01e0a555f1416013c53ce222f"
+}

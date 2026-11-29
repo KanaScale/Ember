@@ -1,0 +1,7 @@
+{
+  "bytes": 43615292,
+  "compression_seconds": 4.119605581276119,
+  "codec": "zstd -3 --long=25",
+  "source": "same canonical baseline archive",
+  "scope": "stronger ordinary compression storage comparison only; not a measured model startup"
+}

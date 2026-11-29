@@ -1,0 +1,305 @@
+{
+  "all_passed": true,
+  "arms": {
+    "controlled-0-baseline": [
+      {
+        "rank": 3,
+        "registered_rows": 3354,
+        "local_inputs_match": true,
+        "peer_entries_nonzero": true,
+        "table_sha256": "c0e42e97cd8326e9e5c5715f1575283b648ce2b20d2071cbd66e93881342778b"
+      },
+      {
+        "rank": 1,
+        "registered_rows": 3354,
+        "local_inputs_match": true,
+        "peer_entries_nonzero": true,
+        "table_sha256": "e27aad54962c61959ec52626ce264241505130dd2d83e67cf83e65aae96b5ffe"
+      },
+      {
+        "rank": 2,
+        "registered_rows": 3354,
+        "local_inputs_match": true,
+        "peer_entries_nonzero": true,
+        "table_sha256": "eb6aab2bf89bf7a0c09572ae1194cad87fe9df2d75a1a69c44c5f6df5496491e"
+      },
+      {
+        "rank": 0,
+        "registered_rows": 3354,
+        "local_inputs_match": true,
+        "peer_entries_nonzero": true,
+        "table_sha256": "66909d56a1c51e5a45a8e48ee8156109b08fe6dac5153c6a6d62fd812a457bb7"
+      }
+    ],
+    "controlled-1-template": [
+      {
+        "rank": 1,
+        "registered_rows": 3354,
+        "local_inputs_match": true,
+        "peer_entries_nonzero": true,
+        "table_sha256": "e27aad54962c61959ec52626ce264241505130dd2d83e67cf83e65aae96b5ffe"
+      },
+      {
+        "rank": 0,
+        "registered_rows": 3354,
+        "local_inputs_match": true,
+        "peer_entries_nonzero": true,
+        "table_sha256": "66909d56a1c51e5a45a8e48ee8156109b08fe6dac5153c6a6d62fd812a457bb7"
+      },
+      {
+        "rank": 3,
+        "registered_rows": 3354,
+        "local_inputs_match": true,
+        "peer_entries_nonzero": true,
+        "table_sha256": "c0e42e97cd8326e9e5c5715f1575283b648ce2b20d2071cbd66e93881342778b"
+      },
+      {
+        "rank": 2,
+        "registered_rows": 3354,
+        "local_inputs_match": true,
+        "peer_entries_nonzero": true,
+        "table_sha256": "eb6aab2bf89bf7a0c09572ae1194cad87fe9df2d75a1a69c44c5f6df5496491e"
+      }
+    ],
+    "performance-0-baseline": [
+      {
+        "rank": 2,
+        "registered_rows": 3354,
+        "local_inputs_match": true,
+        "peer_entries_nonzero": true,
+        "table_sha256": "eb6aab2bf89bf7a0c09572ae1194cad87fe9df2d75a1a69c44c5f6df5496491e"
+      },
+      {
+        "rank": 1,
+        "registered_rows": 3354,
+        "local_inputs_match": true,
+        "peer_entries_nonzero": true,
+        "table_sha256": "e27aad54962c61959ec52626ce264241505130dd2d83e67cf83e65aae96b5ffe"
+      },
+      {
+        "rank": 3,
+        "registered_rows": 3354,
+        "local_inputs_match": true,
+        "peer_entries_nonzero": true,
+        "table_sha256": "c0e42e97cd8326e9e5c5715f1575283b648ce2b20d2071cbd66e93881342778b"
+      },
+      {
+        "rank": 0,
+        "registered_rows": 3354,
+        "local_inputs_match": true,
+        "peer_entries_nonzero": true,
+        "table_sha256": "66909d56a1c51e5a45a8e48ee8156109b08fe6dac5153c6a6d62fd812a457bb7"
+      }
+    ],
+    "performance-1-template": [
+      {
+        "rank": 2,
+        "registered_rows": 3354,
+        "local_inputs_match": true,
+        "peer_entries_nonzero": true,
+        "table_sha256": "eb6aab2bf89bf7a0c09572ae1194cad87fe9df2d75a1a69c44c5f6df5496491e"
+      },
+      {
+        "rank": 1,
+        "registered_rows": 3354,
+        "local_inputs_match": true,
+        "peer_entries_nonzero": true,
+        "table_sha256": "e27aad54962c61959ec52626ce264241505130dd2d83e67cf83e65aae96b5ffe"
+      },
+      {
+        "rank": 3,
+        "registered_rows": 3354,
+        "local_inputs_match": true,
+        "peer_entries_nonzero": true,
+        "table_sha256": "c0e42e97cd8326e9e5c5715f1575283b648ce2b20d2071cbd66e93881342778b"
+      },
+      {
+        "rank": 0,
+        "registered_rows": 3354,
+        "local_inputs_match": true,
+        "peer_entries_nonzero": true,
+        "table_sha256": "66909d56a1c51e5a45a8e48ee8156109b08fe6dac5153c6a6d62fd812a457bb7"
+      }
+    ],
+    "performance-2-template": [
+      {
+        "rank": 3,
+        "registered_rows": 3354,
+        "local_inputs_match": true,
+        "peer_entries_nonzero": true,
+        "table_sha256": "c0e42e97cd8326e9e5c5715f1575283b648ce2b20d2071cbd66e93881342778b"
+      },
+      {
+        "rank": 1,
+        "registered_rows": 3354,
+        "local_inputs_match": true,
+        "peer_entries_nonzero": true,
+        "table_sha256": "e27aad54962c61959ec52626ce264241505130dd2d83e67cf83e65aae96b5ffe"
+      },
+      {
+        "rank": 0,
+        "registered_rows": 3354,
+        "local_inputs_match": true,
+        "peer_entries_nonzero": true,
+        "table_sha256": "66909d56a1c51e5a45a8e48ee8156109b08fe6dac5153c6a6d62fd812a457bb7"
+      },
+      {
+        "rank": 2,
+        "registered_rows": 3354,
+        "local_inputs_match": true,
+        "peer_entries_nonzero": true,
+        "table_sha256": "eb6aab2bf89bf7a0c09572ae1194cad87fe9df2d75a1a69c44c5f6df5496491e"
+      }
+    ],
+    "performance-3-baseline": [
+      {
+        "rank": 3,
+        "registered_rows": 3354,
+        "local_inputs_match": true,
+        "peer_entries_nonzero": true,
+        "table_sha256": "c0e42e97cd8326e9e5c5715f1575283b648ce2b20d2071cbd66e93881342778b"
+      },
+      {
+        "rank": 1,
+        "registered_rows": 3354,
+        "local_inputs_match": true,
+        "peer_entries_nonzero": true,
+        "table_sha256": "e27aad54962c61959ec52626ce264241505130dd2d83e67cf83e65aae96b5ffe"
+      },
+      {
+        "rank": 2,
+        "registered_rows": 3354,
+        "local_inputs_match": true,
+        "peer_entries_nonzero": true,
+        "table_sha256": "eb6aab2bf89bf7a0c09572ae1194cad87fe9df2d75a1a69c44c5f6df5496491e"
+      },
+      {
+        "rank": 0,
+        "registered_rows": 3354,
+        "local_inputs_match": true,
+        "peer_entries_nonzero": true,
+        "table_sha256": "66909d56a1c51e5a45a8e48ee8156109b08fe6dac5153c6a6d62fd812a457bb7"
+      }
+    ],
+    "startup-0-baseline": [
+      {
+        "rank": 2,
+        "registered_rows": 3354,
+        "local_inputs_match": true,
+        "peer_entries_nonzero": true,
+        "table_sha256": "eb6aab2bf89bf7a0c09572ae1194cad87fe9df2d75a1a69c44c5f6df5496491e"
+      },
+      {
+        "rank": 1,
+        "registered_rows": 3354,
+        "local_inputs_match": true,
+        "peer_entries_nonzero": true,
+        "table_sha256": "e27aad54962c61959ec52626ce264241505130dd2d83e67cf83e65aae96b5ffe"
+      },
+      {
+        "rank": 0,
+        "registered_rows": 3354,
+        "local_inputs_match": true,
+        "peer_entries_nonzero": true,
+        "table_sha256": "66909d56a1c51e5a45a8e48ee8156109b08fe6dac5153c6a6d62fd812a457bb7"
+      },
+      {
+        "rank": 3,
+        "registered_rows": 3354,
+        "local_inputs_match": true,
+        "peer_entries_nonzero": true,
+        "table_sha256": "c0e42e97cd8326e9e5c5715f1575283b648ce2b20d2071cbd66e93881342778b"
+      }
+    ],
+    "startup-1-template": [
+      {
+        "rank": 2,
+        "registered_rows": 3354,
+        "local_inputs_match": true,
+        "peer_entries_nonzero": true,
+        "table_sha256": "eb6aab2bf89bf7a0c09572ae1194cad87fe9df2d75a1a69c44c5f6df5496491e"
+      },
+      {
+        "rank": 1,
+        "registered_rows": 3354,
+        "local_inputs_match": true,
+        "peer_entries_nonzero": true,
+        "table_sha256": "e27aad54962c61959ec52626ce264241505130dd2d83e67cf83e65aae96b5ffe"
+      },
+      {
+        "rank": 0,
+        "registered_rows": 3354,
+        "local_inputs_match": true,
+        "peer_entries_nonzero": true,
+        "table_sha256": "66909d56a1c51e5a45a8e48ee8156109b08fe6dac5153c6a6d62fd812a457bb7"
+      },
+      {
+        "rank": 3,
+        "registered_rows": 3354,
+        "local_inputs_match": true,
+        "peer_entries_nonzero": true,
+        "table_sha256": "c0e42e97cd8326e9e5c5715f1575283b648ce2b20d2071cbd66e93881342778b"
+      }
+    ],
+    "startup-2-template": [
+      {
+        "rank": 0,
+        "registered_rows": 3354,
+        "local_inputs_match": true,
+        "peer_entries_nonzero": true,
+        "table_sha256": "66909d56a1c51e5a45a8e48ee8156109b08fe6dac5153c6a6d62fd812a457bb7"
+      },
+      {
+        "rank": 2,
+        "registered_rows": 3354,
+        "local_inputs_match": true,
+        "peer_entries_nonzero": true,
+        "table_sha256": "eb6aab2bf89bf7a0c09572ae1194cad87fe9df2d75a1a69c44c5f6df5496491e"
+      },
+      {
+        "rank": 1,
+        "registered_rows": 3354,
+        "local_inputs_match": true,
+        "peer_entries_nonzero": true,
+        "table_sha256": "e27aad54962c61959ec52626ce264241505130dd2d83e67cf83e65aae96b5ffe"
+      },
+      {
+        "rank": 3,
+        "registered_rows": 3354,
+        "local_inputs_match": true,
+        "peer_entries_nonzero": true,
+        "table_sha256": "c0e42e97cd8326e9e5c5715f1575283b648ce2b20d2071cbd66e93881342778b"
+      }
+    ],
+    "startup-3-baseline": [
+      {
+        "rank": 1,
+        "registered_rows": 3354,
+        "local_inputs_match": true,
+        "peer_entries_nonzero": true,
+        "table_sha256": "e27aad54962c61959ec52626ce264241505130dd2d83e67cf83e65aae96b5ffe"
+      },
+      {
+        "rank": 2,
+        "registered_rows": 3354,
+        "local_inputs_match": true,
+        "peer_entries_nonzero": true,
+        "table_sha256": "eb6aab2bf89bf7a0c09572ae1194cad87fe9df2d75a1a69c44c5f6df5496491e"
+      },
+      {
+        "rank": 0,
+        "registered_rows": 3354,
+        "local_inputs_match": true,
+        "peer_entries_nonzero": true,
+        "table_sha256": "66909d56a1c51e5a45a8e48ee8156109b08fe6dac5153c6a6d62fd812a457bb7"
+      },
+      {
+        "rank": 3,
+        "registered_rows": 3354,
+        "local_inputs_match": true,
+        "peer_entries_nonzero": true,
+        "table_sha256": "c0e42e97cd8326e9e5c5715f1575283b648ce2b20d2071cbd66e93881342778b"
+      }
+    ]
+  }
+}

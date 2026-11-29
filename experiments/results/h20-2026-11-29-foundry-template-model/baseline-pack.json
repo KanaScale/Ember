@@ -1,0 +1,9 @@
+{
+  "mode": "baseline",
+  "graphs_per_rank": 64,
+  "package_bytes": 47457752,
+  "source_archive_bytes": 873009726,
+  "captured_bindings": true,
+  "semantic_bindings": false,
+  "wall_seconds": 6.661912887357175
+}
