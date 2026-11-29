@@ -5,7 +5,7 @@ import unittest
 from unittest.mock import patch
 from types import SimpleNamespace
 
-from experiments.foundry_tp4_pull_probe import observe_registration, probe_scope
+from experiments.foundry_tp4_pull_probe import observe_registration, probe_scope, restore_registration
 
 
 class Communicator:
@@ -22,6 +22,30 @@ class Communicator:
 
 
 class ObserverTest(unittest.TestCase):
+    def test_restore_supplies_inputs_at_original_registration_and_restores_method(self):
+        comm = Communicator()
+        comm._pending_graph_inputs.clear()
+        saved = [dict(completed=True, start_row=0, end_row=1, inputs=[[1234, 4096]])]
+        checked = []
+        with restore_registration(comm, saved, checked.append):
+            self.assertEqual(comm._pending_graph_inputs, [])
+            comm._register_graph_inputs()
+        self.assertEqual(comm._num_registered_rows, 1)
+        self.assertEqual(checked, [1])
+        self.assertNotIn('_register_graph_inputs', comm.__dict__)
+
+    def test_restore_rejects_missing_call_and_existing_inputs(self):
+        saved = [dict(completed=True, start_row=0, end_row=1, inputs=[[1234, 4096]])]
+        comm = Communicator()
+        with self.assertRaisesRegex(RuntimeError, 'state differs'):
+            with restore_registration(comm, saved):
+                comm._register_graph_inputs()
+        comm._pending_graph_inputs.clear()
+        with self.assertRaisesRegex(RuntimeError, 'skipped'):
+            with restore_registration(comm, saved):
+                pass
+        self.assertNotIn('_register_graph_inputs', comm.__dict__)
+
     def test_load_is_rejected_before_importing_cuda(self):
         config = SimpleNamespace(get_graph_extension_mode=lambda: SimpleNamespace(value='load'),
                                  get_config=lambda: None)

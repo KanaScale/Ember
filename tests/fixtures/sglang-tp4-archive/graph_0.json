@@ -1,0 +1,82 @@
+{
+  "nodes": [
+    {
+      "id": 2,
+      "type": "KernelNode",
+      "params": {
+        "blockDimX": 256,
+        "blockDimY": 1,
+        "blockDimZ": 1,
+        "gridDimX": 64,
+        "gridDimY": 1,
+        "gridDimZ": 1,
+        "sharedMemBytes": 0,
+        "kernel_node_attrs": {
+          "attrQueryAvailable": true,
+          "clusterSchedulingPolicyPreference": 1,
+          "memSyncDomainMapDefault": 0,
+          "memSyncDomainMapRemote": 1
+        },
+        "kernelParams": [
+          {
+            "index": 0,
+            "offset": 0,
+            "size": 104,
+            "value_hex": "0000806d0e60000000a00000000000000000e012006000000024d0470e600000002450490e6000000024d04a0e6000000024504c0e6000000024d0460e600000002450480e6000000024d0490e6000000024504b0e6000000024d04d0e6000000024d04c0e600000"
+          }
+        ],
+        "extra": [],
+        "extra_argBuffer_hex": "",
+        "function_name": "_ZN6sglang28all_reduce_2shot_pull_kernelINS_13LoadStoreImplINS_6device13AlignedVectorI14__nv_bfloat162Lm4EEELj4ELb1EEE13__nv_bfloat16Lj4ELb1EEEvNS_19AllReducePullParamsIXT1_EEE",
+        "kernel_source_binary_hash": 12822575677175411466,
+        "func_attrs": {
+          "max_dynamic_shared_size_bytes": 49152,
+          "preferred_shared_memory_carveout": -1,
+          "cluster_scheduling_policy_preference": 0,
+          "required_cluster_width": 0,
+          "required_cluster_height": 0,
+          "required_cluster_depth": 0
+        }
+      }
+    },
+    {
+      "id": 2,
+      "type": "KernelNode",
+      "params": {
+        "blockDimX": 128,
+        "blockDimY": 1,
+        "blockDimZ": 1,
+        "gridDimX": 78,
+        "gridDimY": 1,
+        "gridDimZ": 1,
+        "sharedMemBytes": 0,
+        "kernel_node_attrs": {
+          "attrQueryAvailable": true,
+          "clusterSchedulingPolicyPreference": 1,
+          "memSyncDomainMapDefault": 0,
+          "memSyncDomainMapRemote": 1
+        },
+        "kernelParams": [
+          {
+            "index": 0,
+            "offset": 0,
+            "size": 80,
+            "value_hex": "00049d6d0e600000002c9d6d0e6000008002000000000000002460460e6000000024e0470e600000002460490e6000000024e04a0e60000000645a06006000000024604c0e60000000000e00ff7f0000"
+          }
+        ],
+        "extra": [],
+        "extra_argBuffer_hex": "",
+        "function_name": "_ZN6sglang28all_reduce_1shot_push_kernelI13__nv_bfloat16Lj4ELb1EEEvNS_19AllReducePushParamsIXT0_EEE",
+        "kernel_source_binary_hash": 12822575677175411466,
+        "func_attrs": {
+          "max_dynamic_shared_size_bytes": 49152,
+          "preferred_shared_memory_carveout": -1,
+          "cluster_scheduling_policy_preference": 0,
+          "required_cluster_width": 0,
+          "required_cluster_height": 0,
+          "required_cluster_depth": 0
+        }
+      }
+    }
+  ]
+}

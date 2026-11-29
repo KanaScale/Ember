@@ -1,0 +1,190 @@
+[
+  {
+    "stage": "[Ember TP4 empty table]",
+    "data": {
+      "rank": 0,
+      "start_row": 0,
+      "rows": 3354
+    }
+  },
+  {
+    "stage": "[Ember TP4 empty table]",
+    "data": {
+      "rank": 1,
+      "start_row": 0,
+      "rows": 3354
+    }
+  },
+  {
+    "stage": "[Ember TP4 empty table]",
+    "data": {
+      "rank": 2,
+      "start_row": 0,
+      "rows": 3354
+    }
+  },
+  {
+    "stage": "[Ember TP4 empty table]",
+    "data": {
+      "rank": 3,
+      "start_row": 0,
+      "rows": 3354
+    }
+  },
+  {
+    "stage": "[Ember TP4 LOAD guard]",
+    "data": {
+      "rank": 2,
+      "registered_rows": 3354,
+      "archive": {
+        "rank": 2,
+        "graph_count": 64,
+        "registered_rows": 3354,
+        "push_node_count": 4902,
+        "pull_node_count": 3354,
+        "samples": [
+          {
+            "graph": "graph_0_FULL_t64_r64_UX_pcN.json",
+            "node": 2,
+            "function": "_ZN6sglang28all_reduce_2shot_pull_kernelINS_13LoadStoreImplINS_6device13AlignedVectorI14__nv_bfloat162Lm4EEELj4ELb1EEE13__nv_bfloat16Lj4ELb1EEEvNS_19AllReducePullParamsIXT1_EEE",
+            "row": 0,
+            "input": 105615082913792,
+            "nbytes": 655360,
+            "table_row": 105553432936448
+          },
+          {
+            "graph": "graph_0_FULL_t64_r64_UX_pcN.json",
+            "node": 16,
+            "function": "_ZN6sglang28all_reduce_2shot_pull_kernelINS_13LoadStoreImplINS_6device13AlignedVectorI14__nv_bfloat162Lm4EEELj4ELb1EEE13__nv_bfloat16Lj4ELb1EEEvNS_19AllReducePullParamsIXT1_EEE",
+            "row": 1,
+            "input": 105615118827520,
+            "nbytes": 655360,
+            "table_row": 105553432936480
+          }
+        ],
+        "communicator_source_sha256": "0411af65b3978402d2df48c3c53abbe7e85479b3a797bb9f51bb72a9110adff6",
+        "all_matched": true
+      },
+      "local_inputs_match": true,
+      "peer_entries_nonzero": true,
+      "table_sha256": "eb6aab2bf89bf7a0c09572ae1194cad87fe9df2d75a1a69c44c5f6df5496491e"
+    }
+  },
+  {
+    "stage": "[Ember TP4 LOAD guard]",
+    "data": {
+      "rank": 1,
+      "registered_rows": 3354,
+      "archive": {
+        "rank": 1,
+        "graph_count": 64,
+        "registered_rows": 3354,
+        "push_node_count": 4902,
+        "pull_node_count": 3354,
+        "samples": [
+          {
+            "graph": "graph_0_FULL_t64_r64_UX_pcN.json",
+            "node": 2,
+            "function": "_ZN6sglang28all_reduce_2shot_pull_kernelINS_13LoadStoreImplINS_6device13AlignedVectorI14__nv_bfloat162Lm4EEELj4ELb1EEE13__nv_bfloat16Lj4ELb1EEEvNS_19AllReducePullParamsIXT1_EEE",
+            "row": 0,
+            "input": 105615082913792,
+            "nbytes": 655360,
+            "table_row": 105553432936448
+          },
+          {
+            "graph": "graph_0_FULL_t64_r64_UX_pcN.json",
+            "node": 16,
+            "function": "_ZN6sglang28all_reduce_2shot_pull_kernelINS_13LoadStoreImplINS_6device13AlignedVectorI14__nv_bfloat162Lm4EEELj4ELb1EEE13__nv_bfloat16Lj4ELb1EEEvNS_19AllReducePullParamsIXT1_EEE",
+            "row": 1,
+            "input": 105615118827520,
+            "nbytes": 655360,
+            "table_row": 105553432936480
+          }
+        ],
+        "communicator_source_sha256": "0411af65b3978402d2df48c3c53abbe7e85479b3a797bb9f51bb72a9110adff6",
+        "all_matched": true
+      },
+      "local_inputs_match": true,
+      "peer_entries_nonzero": true,
+      "table_sha256": "e27aad54962c61959ec52626ce264241505130dd2d83e67cf83e65aae96b5ffe"
+    }
+  },
+  {
+    "stage": "[Ember TP4 LOAD guard]",
+    "data": {
+      "rank": 0,
+      "registered_rows": 3354,
+      "archive": {
+        "rank": 0,
+        "graph_count": 64,
+        "registered_rows": 3354,
+        "push_node_count": 4902,
+        "pull_node_count": 3354,
+        "samples": [
+          {
+            "graph": "graph_0_FULL_t64_r64_UX_pcN.json",
+            "node": 2,
+            "function": "_ZN6sglang28all_reduce_2shot_pull_kernelINS_13LoadStoreImplINS_6device13AlignedVectorI14__nv_bfloat162Lm4EEELj4ELb1EEE13__nv_bfloat16Lj4ELb1EEEvNS_19AllReducePullParamsIXT1_EEE",
+            "row": 0,
+            "input": 105615082913792,
+            "nbytes": 655360,
+            "table_row": 105553432936448
+          },
+          {
+            "graph": "graph_0_FULL_t64_r64_UX_pcN.json",
+            "node": 16,
+            "function": "_ZN6sglang28all_reduce_2shot_pull_kernelINS_13LoadStoreImplINS_6device13AlignedVectorI14__nv_bfloat162Lm4EEELj4ELb1EEE13__nv_bfloat16Lj4ELb1EEEvNS_19AllReducePullParamsIXT1_EEE",
+            "row": 1,
+            "input": 105615118827520,
+            "nbytes": 655360,
+            "table_row": 105553432936480
+          }
+        ],
+        "communicator_source_sha256": "0411af65b3978402d2df48c3c53abbe7e85479b3a797bb9f51bb72a9110adff6",
+        "all_matched": true
+      },
+      "local_inputs_match": true,
+      "peer_entries_nonzero": true,
+      "table_sha256": "66909d56a1c51e5a45a8e48ee8156109b08fe6dac5153c6a6d62fd812a457bb7"
+    }
+  },
+  {
+    "stage": "[Ember TP4 LOAD guard]",
+    "data": {
+      "rank": 3,
+      "registered_rows": 3354,
+      "archive": {
+        "rank": 3,
+        "graph_count": 64,
+        "registered_rows": 3354,
+        "push_node_count": 4902,
+        "pull_node_count": 3354,
+        "samples": [
+          {
+            "graph": "graph_0_FULL_t64_r64_UX_pcN.json",
+            "node": 2,
+            "function": "_ZN6sglang28all_reduce_2shot_pull_kernelINS_13LoadStoreImplINS_6device13AlignedVectorI14__nv_bfloat162Lm4EEELj4ELb1EEE13__nv_bfloat16Lj4ELb1EEEvNS_19AllReducePullParamsIXT1_EEE",
+            "row": 0,
+            "input": 105615082913792,
+            "nbytes": 655360,
+            "table_row": 105553432936448
+          },
+          {
+            "graph": "graph_0_FULL_t64_r64_UX_pcN.json",
+            "node": 16,
+            "function": "_ZN6sglang28all_reduce_2shot_pull_kernelINS_13LoadStoreImplINS_6device13AlignedVectorI14__nv_bfloat162Lm4EEELj4ELb1EEE13__nv_bfloat16Lj4ELb1EEEvNS_19AllReducePullParamsIXT1_EEE",
+            "row": 1,
+            "input": 105615118827520,
+            "nbytes": 655360,
+            "table_row": 105553432936480
+          }
+        ],
+        "communicator_source_sha256": "0411af65b3978402d2df48c3c53abbe7e85479b3a797bb9f51bb72a9110adff6",
+        "all_matched": true
+      },
+      "local_inputs_match": true,
+      "peer_entries_nonzero": true,
+      "table_sha256": "c0e42e97cd8326e9e5c5715f1575283b648ce2b20d2071cbd66e93881342778b"
+    }
+  }
+]

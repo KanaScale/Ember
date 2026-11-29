@@ -1,0 +1,127 @@
+{
+  "source": "experiments\\runs\\tp4-foundry-screen-2026-11-29a",
+  "all_passed": true,
+  "arms": [
+    {
+      "index": 0,
+      "mode": "native-custom",
+      "tokens_per_second": {
+        "1": 125.43676743455063,
+        "32": 2585.8725007019457,
+        "64": 3710.4205966390664
+      },
+      "strict_outputs": false,
+      "sequence_counts": {
+        "1": {
+          "1b95f8773a5ea7e8728051cc6837df18159afe877dbec38ebcbc77ca90838e86": 3
+        },
+        "32": {
+          "b7671f56b9ecb37bd778be79987e3edd9798251c66cc9d2cb90d2e71bc16f715": 93,
+          "1b95f8773a5ea7e8728051cc6837df18159afe877dbec38ebcbc77ca90838e86": 3
+        },
+        "64": {
+          "b7671f56b9ecb37bd778be79987e3edd9798251c66cc9d2cb90d2e71bc16f715": 189,
+          "2faaeb7e4c99ae470c3e8e2222a32efb62a27badc51838c4457d3ee7225cc00f": 3
+        }
+      }
+    },
+    {
+      "index": 1,
+      "mode": "native-symm",
+      "tokens_per_second": {
+        "1": 111.18995254373615,
+        "32": 2436.7541071527075,
+        "64": 3487.621299946665
+      },
+      "strict_outputs": false,
+      "sequence_counts": {
+        "1": {
+          "1b95f8773a5ea7e8728051cc6837df18159afe877dbec38ebcbc77ca90838e86": 3
+        },
+        "32": {
+          "b7671f56b9ecb37bd778be79987e3edd9798251c66cc9d2cb90d2e71bc16f715": 93,
+          "1b95f8773a5ea7e8728051cc6837df18159afe877dbec38ebcbc77ca90838e86": 3
+        },
+        "64": {
+          "b7671f56b9ecb37bd778be79987e3edd9798251c66cc9d2cb90d2e71bc16f715": 171,
+          "1b95f8773a5ea7e8728051cc6837df18159afe877dbec38ebcbc77ca90838e86": 9,
+          "2faaeb7e4c99ae470c3e8e2222a32efb62a27badc51838c4457d3ee7225cc00f": 3,
+          "986e492eba3c4b681defa8954a67a847fff5313fffa4f4728e769d84bb6054da": 9
+        }
+      }
+    },
+    {
+      "index": 2,
+      "mode": "save",
+      "tokens_per_second": {
+        "1": 111.20138662323868,
+        "32": 2437.0711987841523,
+        "64": 3487.9338835196886
+      },
+      "strict_outputs": false,
+      "sequence_counts": {
+        "1": {
+          "1b95f8773a5ea7e8728051cc6837df18159afe877dbec38ebcbc77ca90838e86": 3
+        },
+        "32": {
+          "b7671f56b9ecb37bd778be79987e3edd9798251c66cc9d2cb90d2e71bc16f715": 93,
+          "1b95f8773a5ea7e8728051cc6837df18159afe877dbec38ebcbc77ca90838e86": 3
+        },
+        "64": {
+          "b7671f56b9ecb37bd778be79987e3edd9798251c66cc9d2cb90d2e71bc16f715": 178,
+          "1b95f8773a5ea7e8728051cc6837df18159afe877dbec38ebcbc77ca90838e86": 9,
+          "2faaeb7e4c99ae470c3e8e2222a32efb62a27badc51838c4457d3ee7225cc00f": 3,
+          "986e492eba3c4b681defa8954a67a847fff5313fffa4f4728e769d84bb6054da": 2
+        }
+      }
+    },
+    {
+      "index": 3,
+      "mode": "load",
+      "tokens_per_second": {
+        "1": 110.85518763088723,
+        "32": 2437.6363799505884,
+        "64": 3479.2365504670747
+      },
+      "strict_outputs": false,
+      "sequence_counts": {
+        "1": {
+          "1b95f8773a5ea7e8728051cc6837df18159afe877dbec38ebcbc77ca90838e86": 3
+        },
+        "32": {
+          "b7671f56b9ecb37bd778be79987e3edd9798251c66cc9d2cb90d2e71bc16f715": 93,
+          "1b95f8773a5ea7e8728051cc6837df18159afe877dbec38ebcbc77ca90838e86": 3
+        },
+        "64": {
+          "b7671f56b9ecb37bd778be79987e3edd9798251c66cc9d2cb90d2e71bc16f715": 177,
+          "1b95f8773a5ea7e8728051cc6837df18159afe877dbec38ebcbc77ca90838e86": 12,
+          "2faaeb7e4c99ae470c3e8e2222a32efb62a27badc51838c4457d3ee7225cc00f": 3
+        }
+      }
+    },
+    {
+      "index": 4,
+      "mode": "native-custom",
+      "tokens_per_second": {
+        "1": 125.02351517651167,
+        "32": 2515.2844686355875,
+        "64": 3741.6965904189537
+      },
+      "strict_outputs": false,
+      "sequence_counts": {
+        "1": {
+          "1b95f8773a5ea7e8728051cc6837df18159afe877dbec38ebcbc77ca90838e86": 3
+        },
+        "32": {
+          "b7671f56b9ecb37bd778be79987e3edd9798251c66cc9d2cb90d2e71bc16f715": 92,
+          "1b95f8773a5ea7e8728051cc6837df18159afe877dbec38ebcbc77ca90838e86": 4
+        },
+        "64": {
+          "b7671f56b9ecb37bd778be79987e3edd9798251c66cc9d2cb90d2e71bc16f715": 175,
+          "2faaeb7e4c99ae470c3e8e2222a32efb62a27badc51838c4457d3ee7225cc00f": 3,
+          "1b95f8773a5ea7e8728051cc6837df18159afe877dbec38ebcbc77ca90838e86": 14
+        }
+      }
+    }
+  ]
+}

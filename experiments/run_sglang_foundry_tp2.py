@@ -51,6 +51,8 @@ def main() -> None:
                         help="probe Foundry Custom AR in an isolated patched environment")
     parser.add_argument('--tp4-pull-observe', action='store_true',
                         help='SAVE-only registration observation using a separate TP4 overlay')
+    parser.add_argument('--tp4-pull-restore', action='store_true',
+                        help='independent LOAD with checked registration from an observed SAVE')
     parser.add_argument("--smoke", action="store_true", help="one 16-token request at concurrency 1")
     args = parser.parse_args()
     if len(args.gpus) not in (2, 4) or len(set(args.gpus)) != len(args.gpus):
@@ -60,6 +62,10 @@ def main() -> None:
     if args.tp4_pull_observe and (len(args.gpus) != 4 or args.experimental_custom_ar
                                  or 'load' in args.modes or 'save' not in args.modes):
         parser.error('TP4 observation requires four GPUs, SAVE, no LOAD, and no TP2 probe')
+    if args.tp4_pull_restore and (len(args.gpus) != 4 or args.experimental_custom_ar
+                                 or args.tp4_pull_observe or 'save' in args.modes
+                                 or 'load' not in args.modes or not args.existing_config):
+        parser.error('TP4 restoration needs four GPUs, an observed archive, LOAD and no SAVE/other probe')
     if args.controlled_suite == 'tp4-boundary' and len(args.gpus) != 4:
         parser.error('TP4 boundary suite requires four allocated GPUs')
     if args.controlled_suite and (args.batch_diagnostic or args.smoke or args.logprob_probe):
@@ -119,10 +125,13 @@ def main() -> None:
     })
     env.pop("EMBER_FOUNDRY_CUSTOM_AR_PROBE", None)
     env.pop('EMBER_FOUNDRY_TP4_PULL_OBSERVE', None)
-    if args.experimental_custom_ar or args.tp4_pull_observe:
+    env.pop('EMBER_FOUNDRY_TP4_PULL_RESTORE', None)
+    if args.experimental_custom_ar or args.tp4_pull_observe or args.tp4_pull_restore:
         env["EMBER_FOUNDRY_CUSTOM_AR_PROBE"] = "1"
     if args.tp4_pull_observe:
         env['EMBER_FOUNDRY_TP4_PULL_OBSERVE'] = '1'
+    if args.tp4_pull_restore:
+        env['EMBER_FOUNDRY_TP4_PULL_RESTORE'] = '1'
     env.pop("EMBER_BATCH_DIAGNOSTIC", None)
     if args.batch_diagnostic:
         env["EMBER_BATCH_DIAGNOSTIC"] = "1"
@@ -166,9 +175,11 @@ def main() -> None:
         "archive": str(archive.resolve()),
         "experimental_custom_ar": args.experimental_custom_ar,
         'tp4_pull_observe': args.tp4_pull_observe,
+        'tp4_pull_restore': args.tp4_pull_restore,
         "batch_diagnostic": args.batch_diagnostic,
         "controlled_suite": args.controlled_suite,
-        "timings_valid_for_performance": not (args.batch_diagnostic or args.controlled_suite),
+        "timings_valid_for_performance": not (args.batch_diagnostic or args.controlled_suite
+                                               or args.tp4_pull_observe or args.smoke),
         "server_env": {key: env[key] for key in (
             "CUDA_VISIBLE_DEVICES", "SGLANG_ENABLE_PCIE_IPC_ALLREDUCE",
             "SGLANG_ENABLE_HEALTH_ENDPOINT_GENERATION",
@@ -177,10 +188,12 @@ def main() -> None:
             "NVSHMEM_REMOTE_TRANSPORT", "PYTORCH_CUDA_ALLOC_CONF")},
         "arms": [],
     }
-    if args.experimental_custom_ar or args.tp4_pull_observe:
+    if args.experimental_custom_ar or args.tp4_pull_observe or args.tp4_pull_restore:
         summary["server_env"]["EMBER_FOUNDRY_CUSTOM_AR_PROBE"] = "1"
     if args.tp4_pull_observe:
         summary['server_env']['EMBER_FOUNDRY_TP4_PULL_OBSERVE'] = '1'
+    if args.tp4_pull_restore:
+        summary['server_env']['EMBER_FOUNDRY_TP4_PULL_RESTORE'] = '1'
     if env.get('PYTHONPATH'):
         summary['server_env']['PYTHONPATH'] = env['PYTHONPATH']
     if args.batch_diagnostic:
@@ -197,7 +210,8 @@ def main() -> None:
         arm_dir = args.output / f"arm{index}-{mode}"
         arm_dir.mkdir()
         use_custom = mode == "native-custom" or (
-            (args.experimental_custom_ar or args.tp4_pull_observe) and mode in ("save", "load")
+            (args.experimental_custom_ar or args.tp4_pull_observe or args.tp4_pull_restore)
+            and mode in ("save", "load")
         )
         command = base + (
             [] if use_custom else
@@ -289,6 +303,8 @@ def main() -> None:
             raise RuntimeError(f"{mode}: requested batch diagnostic hook is missing")
         if args.tp4_pull_observe and mode == 'save' and '[Ember TP4 observation] ' not in server_log:
             raise RuntimeError('TP4 observation overlay was not active')
+        if args.tp4_pull_restore and mode == 'load' and '[Ember TP4 LOAD guard] ' not in server_log:
+            raise RuntimeError('TP4 LOAD guard was not active')
     summary["all_passed"] = all(arm["passed"] for arm in summary["arms"])
     (args.output / "summary.json").write_text(
         json.dumps(summary, indent=2) + "\n", encoding="utf-8")

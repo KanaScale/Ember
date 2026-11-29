@@ -1,8 +1,10 @@
-"""SAVE-only observation in a separate rc5 overlay; never permits LOAD replay."""
+"""Explicit TP4 SAVE observation and guarded LOAD registration in an rc5 overlay."""
 from contextlib import contextmanager
 import json
 import logging
 import os
+import hashlib
+import inspect
 from pathlib import Path
 
 
@@ -35,15 +37,63 @@ def observe_registration(comm, destination, observation):
 
 
 @contextmanager
+def restore_registration(comm, saved_calls, before_register=lambda count: None):
+    missing = object()
+    previous = comm.__dict__.get('_register_graph_inputs', missing)
+    original = comm._register_graph_inputs
+    completed = []
+
+    def register():
+        index = len(completed)
+        if index >= len(saved_calls):
+            raise RuntimeError('LOAD has an extra graph-input registration call')
+        saved = saved_calls[index]
+        if (not saved['completed'] or comm._pending_graph_inputs
+                or comm._num_registered_rows != saved['start_row']):
+            raise RuntimeError('LOAD registration state differs from SAVE')
+        before_register(len(saved['inputs']))
+        comm._pending_graph_inputs.extend(tuple(pair) for pair in saved['inputs'])
+        original()
+        if comm._pending_graph_inputs or comm._num_registered_rows != saved['end_row']:
+            raise RuntimeError('LOAD did not register the complete saved input list')
+        completed.append(index)
+
+    comm._register_graph_inputs = register
+    try:
+        yield completed
+        if len(completed) != len(saved_calls):
+            raise RuntimeError('LOAD skipped saved graph-input registration')
+    finally:
+        if previous is missing:
+            delattr(comm, '_register_graph_inputs')
+        else:
+            comm._register_graph_inputs = previous
+
+
+def validate_workspace(saved, current):
+    # Multicast fields are not read by the verified graph-input/push kernels.
+    keys = ('schema_version', 'rank', 'world_size', 'communicator_source_sha256',
+            'table', 'table_shape', 'push_slots', 'epoch', 'slot_bytes', 'pull_buffers', 'semaphores')
+    changed = [key for key in keys if saved[key] != current[key]]
+    if changed:
+        raise RuntimeError(f'LOAD communication state differs from SAVE: {changed}')
+
+
+@contextmanager
 def probe_scope(phase, kind):
     if os.environ.get('EMBER_FOUNDRY_CUSTOM_AR_PROBE') != '1':
         yield
         return
     from foundry.integration.sglang.config import get_graph_extension_mode, get_config
-    if os.environ.get('EMBER_FOUNDRY_TP4_PULL_OBSERVE') != '1':
-        raise RuntimeError('TP4 overlay requires explicit SAVE-only observation')
-    if get_graph_extension_mode().value != 'save':
-        raise RuntimeError('TP4 pull observation forbids LOAD; table restoration is not implemented')
+    mode = get_graph_extension_mode().value
+    observe = os.environ.get('EMBER_FOUNDRY_TP4_PULL_OBSERVE') == '1'
+    restore = os.environ.get('EMBER_FOUNDRY_TP4_PULL_RESTORE') == '1'
+    if observe == restore:
+        raise RuntimeError('choose exactly one TP4 observation or restoration opt-in')
+    if observe and mode != 'save':
+        raise RuntimeError('TP4 pull observation forbids LOAD')
+    if restore and mode != 'load':
+        raise RuntimeError('TP4 restoration only accepts an independent LOAD')
     if phase != 'decode' or kind != 'target_decode':
         raise RuntimeError('TP4 observation only supports target decode')
     import torch
@@ -62,7 +112,9 @@ def probe_scope(phase, kind):
     if (not ws.finalized or ws.multinode or comm._num_registered_rows
             or comm._pending_graph_inputs):
         raise RuntimeError('TP4 observation requires fresh finalized communication state')
-    observation = dict(rank=comm.rank, world_size=4,
+    source = Path(inspect.getfile(CustomAllReduceV2))
+    observation = dict(schema_version=1, rank=comm.rank, world_size=4,
+                       communicator_source_sha256=hashlib.sha256(source.read_bytes()).hexdigest(),
                        table=comm._peer_ptr_table.data_ptr(),
                        table_shape=list(comm._peer_ptr_table.shape),
                        push_slots=[t.data_ptr() for t in ws.data.push_slots],
@@ -71,9 +123,35 @@ def probe_scope(phase, kind):
                        semaphores=[t.data_ptr() for t in ws.control.semaphores],
                        pull_mc=ws.data.pull_mc, semaphore_mc=ws.control.semaphore_mc)
     destination = Path(get_config().workspace_dir) / 'ember-tp4-pull-observation.json'
-    with observe_registration(comm, destination, observation) as calls:
-        yield
-    if not calls or not any(c['inputs'] for c in calls) or not all(c['completed'] for c in calls):
-        raise RuntimeError('SAVE did not complete graph input registration')
-    logging.getLogger(__name__).warning('[Ember TP4 observation] %s', json.dumps(dict(
-        rank=comm.rank, registered_rows=comm._num_registered_rows, path=str(destination))))
+    if observe:
+        with observe_registration(comm, destination, observation) as calls:
+            yield
+        if not calls or not any(c['inputs'] for c in calls) or not all(c['completed'] for c in calls):
+            raise RuntimeError('SAVE did not complete graph input registration')
+        logging.getLogger(__name__).warning('[Ember TP4 observation] %s', json.dumps(dict(
+            rank=comm.rank, registered_rows=comm._num_registered_rows, path=str(destination))))
+    else:
+        from experiments.inspect_sglang_tp4_archive import inspect_rank
+        audit = inspect_rank(destination.parent)
+        saved = json.loads(destination.read_text())
+        validate_workspace(saved['observation'], observation)
+
+        def require_empty_table(count):
+            start = comm._num_registered_rows
+            rows = comm._peer_ptr_table[start:start + count].cpu().tolist()
+            if any(value for row in rows for value in row):
+                raise RuntimeError('LOAD table was unexpectedly populated before registration')
+            logging.getLogger(__name__).warning('[Ember TP4 empty table] %s', json.dumps(dict(
+                rank=comm.rank, start_row=start, rows=count)))
+
+        with restore_registration(comm, saved['calls'], require_empty_table):
+            yield
+        inputs = [pair for call in saved['calls'] for pair in call['inputs']]
+        rows = comm._peer_ptr_table[:len(inputs)].cpu().tolist()
+        if any(len(row) != 4 or not all(row) or row[comm.rank] != inputs[i][0]
+               for i, row in enumerate(rows)):
+            raise RuntimeError('rebuilt peer table has missing entries or wrong local inputs')
+        logging.getLogger(__name__).warning('[Ember TP4 LOAD guard] %s', json.dumps(dict(
+            rank=comm.rank, registered_rows=comm._num_registered_rows, archive=audit,
+            local_inputs_match=True, peer_entries_nonzero=True,
+            table_sha256=hashlib.sha256(json.dumps(rows).encode()).hexdigest())))
