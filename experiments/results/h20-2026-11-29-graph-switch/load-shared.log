@@ -1,0 +1,9 @@
+[HOOK] Initialized CUDA runtime primary context on device 0: ctx=(nil)
+[HOOK] loaded 1 recorded binaries (1 MB, mmapped) in 8 ms
+[foundry] Using graph_manifest.json (1 topology groups)
+[foundry] Phase 1: 2 graphs parsed in 0.8 ms (parse: 0.6, shell: 0.1), 1 topologies, 2 threads, 2 binary + 0 json
+[foundry] exec share: real cuGraphExecUpdate
+[foundry] exec share: 1 saved groups -> 1 templates (refined by DAG)
+[foundry BUILD] Template 0 (graph_0_decode_1.json): 129 nodes, done in 3.0 ms (binary: prep 2.4 on a worker, prep wait 2.1, add 0.2, node-attrs 0.0, deps 0.0, queued 0.0, instantiate 0.6)
+[foundry] Phase 2: 1 templates + 1 on-demand = 2 graphs built in 3.8 ms (members: 0 execs instantiated, param/attr rewrite 0.0 ms, instantiate 0.0 ms, 0 attribute calls), pipeline: template builds 2.3 ms, template instantiates 0.6 ms, build thread waited 0.6 ms for a free builder graph, instantiate thread busy 0.7 ms / idle 2.6 ms, exec pool prewarm not used, device memory taken during the instantiates 0 MB; Phase 2 start 1795949909.034 (epoch s)
+{"passed": true, "phase": "load", "exec_share": "1", "summary": {"repeat": {"count": 24, "launch_us_median": 5.219597369432449, "synchronized_step_us_median": 183.37788060307503}, "switch": {"count": 24, "launch_us_median": 179.13663759827614, "synchronized_step_us_median": 378.27808409929276}}}

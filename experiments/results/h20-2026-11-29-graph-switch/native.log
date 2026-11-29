@@ -1,0 +1,1 @@
+{"passed": true, "phase": "native", "exec_share": "0", "summary": {"repeat": {"count": 24, "launch_us_median": 3.448221832513809, "synchronized_step_us_median": 167.67182387411594}, "switch": {"count": 24, "launch_us_median": 3.5390257835388184, "synchronized_step_us_median": 167.53259114921093}}}
