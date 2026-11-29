@@ -40,6 +40,8 @@ def main() -> None:
     parser.add_argument("--concurrency", type=int, nargs="+", default=[1, 8, 32])
     parser.add_argument("--batch-diagnostic", action="store_true",
                         help="record pre-sample logits; diagnostic timings are not benchmarks")
+    parser.add_argument("--controlled-suite", choices=("core", "boundary"), nargs="?", const="core",
+                        help="batched multi-prompt correctness with CPU-only shape tracing")
     parser.add_argument("--modes", nargs="+", choices=MODES, default=MODES)
     parser.add_argument("--existing-config", type=Path,
                         help="reuse a completed SAVE archive for LOAD-only repeats")
@@ -49,6 +51,8 @@ def main() -> None:
                         help="probe Foundry Custom AR in an isolated patched environment")
     parser.add_argument("--smoke", action="store_true", help="one 16-token request at concurrency 1")
     args = parser.parse_args()
+    if args.controlled_suite and (args.batch_diagnostic or args.smoke or args.logprob_probe):
+        parser.error("controlled suite cannot be combined with other diagnostic workloads")
     if sys.platform != "linux" or args.runs < 1 or any(n < 1 for n in args.concurrency):
         parser.error("run on h20 Linux with a positive run count")
     if not (args.model / "model.safetensors.index.json").is_file():
@@ -86,10 +90,13 @@ def main() -> None:
         )
     url = f"http://127.0.0.1:{args.port}"
     suite = Path(__file__).with_name("sglang_samehost_throughput.py")
+    if args.controlled_suite:
+        suite = Path(__file__).with_name("sglang_controlled_suite.py")
     env = os.environ.copy()
     env.update({
         "CUDA_VISIBLE_DEVICES": ",".join(args.gpus),
         "PYTHONUNBUFFERED": "1",
+        "SGLANG_ENABLE_HEALTH_ENDPOINT_GENERATION": "0",
         "SGLANG_ENABLE_PCIE_IPC_ALLREDUCE": "0",
         "TORCHDYNAMO_DISABLE": "1",
         "SGLANG_JIT_DEEPGEMM_PRECOMPILE": "0",
@@ -104,6 +111,8 @@ def main() -> None:
     env.pop("EMBER_BATCH_DIAGNOSTIC", None)
     if args.batch_diagnostic:
         env["EMBER_BATCH_DIAGNOSTIC"] = "1"
+    if args.controlled_suite:
+        env["EMBER_BATCH_DIAGNOSTIC"] = "shape"
     base = [
         sys.executable, "-m", "sglang.launch_server",
         "--model-path", str(args.model), "--tp-size", "2",
@@ -118,6 +127,8 @@ def main() -> None:
         "--cuda-graph-bs-decode", *map(str, range(1, 33)),
         "--enforce-disable-flashinfer-allreduce-fusion",
     ]
+    if args.controlled_suite:
+        base.append("--enable-tokenizer-batch-encode")
     summary = {
         "reservation_id": lease_id,
         "allocation_kind": lease_kind,
@@ -135,9 +146,11 @@ def main() -> None:
         "archive": str(archive.resolve()),
         "experimental_custom_ar": args.experimental_custom_ar,
         "batch_diagnostic": args.batch_diagnostic,
-        "timings_valid_for_performance": not args.batch_diagnostic,
+        "controlled_suite": args.controlled_suite,
+        "timings_valid_for_performance": not (args.batch_diagnostic or args.controlled_suite),
         "server_env": {key: env[key] for key in (
             "CUDA_VISIBLE_DEVICES", "SGLANG_ENABLE_PCIE_IPC_ALLREDUCE",
+            "SGLANG_ENABLE_HEALTH_ENDPOINT_GENERATION",
             "TORCHDYNAMO_DISABLE", "SGLANG_JIT_DEEPGEMM_PRECOMPILE",
             "NVSHMEM_DISABLE_NCCL", "NCCL_IB_DISABLE",
             "NVSHMEM_REMOTE_TRANSPORT", "PYTORCH_CUDA_ALLOC_CONF")},
@@ -147,6 +160,8 @@ def main() -> None:
         summary["server_env"]["EMBER_FOUNDRY_CUSTOM_AR_PROBE"] = "1"
     if args.batch_diagnostic:
         summary["server_env"]["EMBER_BATCH_DIAGNOSTIC"] = "1"
+    if args.controlled_suite:
+        summary["server_env"]["EMBER_BATCH_DIAGNOSTIC"] = "shape"
     reference: Path | None = None
     for index, mode in enumerate(args.modes):
         allocation(lease_id, args.gpus, lease_kind)
@@ -180,7 +195,7 @@ def main() -> None:
             server = subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT,
                                       env=env, start_new_session=True)
             try:
-                wait_ready(url, server, time.monotonic() + min(900, remaining))
+                wait_ready(url, server, time.monotonic() + min(900, remaining), ready_path="/health")
                 record["ready_seconds"] = time.monotonic() - started
                 remaining = (end - datetime.now(end.tzinfo)).total_seconds() - 120
                 if remaining < 60:
@@ -189,11 +204,13 @@ def main() -> None:
                           "--expected-hostname", socket.gethostname(),
                           "--output", str(arm_dir / "measure"),
                           "--runs", str(args.runs)]
+                if args.controlled_suite:
+                    client.extend(["--suite", args.controlled_suite])
                 if args.smoke:
                     client.extend(["--concurrency", "1", "--max-new-tokens", "16"])
-                else:
+                elif not args.controlled_suite:
                     client.extend(["--concurrency", *map(str, args.concurrency)])
-                if reference:
+                if reference and not args.controlled_suite:
                     client.extend(["--reference", str(reference)])
                 record["client_command"] = client
                 with (arm_dir / "client.log").open("w", encoding="utf-8") as log:
@@ -203,9 +220,10 @@ def main() -> None:
                 result = json.loads(
                     (arm_dir / "measure" / "summary.json").read_text(encoding="utf-8"))
                 record["passed"] = bool(result["all_passed"])
-                record["all_outputs_match_reference"] = bool(
-                    result["all_outputs_match_reference"])
-                record["medians_by_concurrency"] = result["medians_by_concurrency"]
+                if not args.controlled_suite:
+                    record["all_outputs_match_reference"] = bool(
+                        result["all_outputs_match_reference"])
+                    record["medians_by_concurrency"] = result["medians_by_concurrency"]
                 if args.logprob_probe:
                     remaining = (end - datetime.now(end.tzinfo)).total_seconds() - 120
                     if remaining < 90:
@@ -242,7 +260,7 @@ def main() -> None:
             not record["foundry_active"] or record["foundry_fallback"]
         ):
             raise RuntimeError(f"{mode}: Foundry not confirmed active")
-        if args.batch_diagnostic and "[Ember batch diagnostic] " not in server_log:
+        if (args.batch_diagnostic or args.controlled_suite) and "[Ember batch diagnostic] " not in server_log:
             raise RuntimeError(f"{mode}: requested batch diagnostic hook is missing")
     summary["all_passed"] = all(arm["passed"] for arm in summary["arms"])
     (args.output / "summary.json").write_text(

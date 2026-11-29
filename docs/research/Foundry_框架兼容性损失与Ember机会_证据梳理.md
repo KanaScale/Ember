@@ -30,6 +30,8 @@ Foundry 已实现 CUDA Driver 拦截、VMM 确定性地址布局、Kernel/Fatbin
 
 ## 3. 证据总览
 
+**11 月 29 日 16:35 更新：**TP2 push 的[受控核心及边界验收](../experiments/2026-11-29-h20-sglang-push-controlled.md)已通过，补齐先前缺少的固定 prefill、多 prompt、batch 32 和 EOS 缩批证据。原生/SAVE/LOAD 核心每臂 218 个请求、原生/LOAD 边界每臂 144 个请求均完整配对一致。[最小集成](../experiments/sglang-custom-push-integration.md)显式限制算法和拓扑，无新增输入指针表 sidecar。下文保留原始性能实验的差异记录；它与后续受控验收是不同实验，不能相互替代。
+
 11 月 29 日下午的[push 最小原型](../experiments/2026-11-29-h20-sglang-custom-push.md)进一步发现：当前 H20 TP2 的 `1shot_push` 不依赖图输入指针表，其 slot/epoch 已能由现有路径在 LOAD 重建。受限实验解 pin 后，吞吐相对 Symm 恢复约 6.8%–10.3%，与原生 Custom 差异小于 0.8%；并发 8 严格输出等价尚未通过。下表的主线限制与该实验性原型应区分，不能将它直接推广到 pull、v1 或其他拓扑。
 
 | 机制 / 场景 | Foundry 当前措施或缺口 | 目前可确认的影响 | 证据与状态 |
@@ -103,7 +105,7 @@ vLLM 的 Foundry 集成曾把 `start_graph_builds()` 放在模型权重加载前
 
 | 优先级 | 最小实验 | 关键对照与判据 | 可能需要的共设计抽象 |
 |---|---|---|---|
-| 1. 通信 | 在已测 TP2 负载上尝试最小的 Custom AR IPC/通信资源重建；随后再判断 TP4 和 Fusion 是否值得扩展 | 验收真实 SAVE→退出→LOAD 后两个 rank 的 Custom kernel、完整输出和同机吞吐；并发 8 的原流式分歧须单独诊断 | 可重建的 IPC/Peer Pointer、Rank-local Collective State |
+| 1. 通信 | TP2 push 受控验收和最小集成已完成；下一候选先筛选 TP4 原生 Custom/Symm 收益与真实派发 | 原生确有收益才测真实 LOAD；区分 push、multicast、输入指针表 pull，不预设需要 sidecar | 按算法声明与核验通信资源；只有现有路径不能重建时才增加恢复机制 |
 | 2. Kernel/Workspace | 在 Issue #51 模型上复现失败；测试 Capture 前显式 prebuild，再测 V2 tactics 有/无时的实际吞吐 | 恢复正确性、SAVE/LOAD 地址一致、tactic 一致；若 prebuild 或缓存 API 小改动即可解决，优先 upstream | `prepare → capture → restore` 生命周期，显式 Kernel tactic 与 Workspace 所有权 |
 | 3. 编译路径 | 对用户 TP2 配置构造服务器内可确认的纯 Decode、纯 Prefill、混合 step，比较 LOAD 编译开/关 | 同时记录 init→health、init→首请求、TPOT/TTFT；区分 Graph Replay 与 Uncaptured Forward | 按执行路径配置编译，而非全局开关 |
 | 4. 多图与调度 | 逐一开启 TBO、Metadata Glue、Graph Pool 和 Breakable Prefill，先做正确性/地址检查，再量化 | 若只需扩展持久化的 Graph 集合/Host 状态，优先维护现有集成；若各路径反复要求重构同一生命周期，再考虑 Ember | 多 Graph/多流资源所有权和调度器到 Graph Runtime 的显式协议 |

@@ -1,0 +1,148 @@
+[
+  {
+    "arm": "arm1-save",
+    "rank": 0,
+    "kind": "[Ember push SAVE guard]",
+    "data": {
+      "graph_count": 32,
+      "push_node_count": 4128
+    }
+  },
+  {
+    "arm": "arm1-save",
+    "rank": 0,
+    "kind": "[Ember push dispatch guard]",
+    "data": {
+      "rank": 0,
+      "checked_input_bytes": [
+        10240,
+        20480,
+        30720,
+        40960,
+        51200,
+        61440,
+        71680,
+        81920,
+        92160,
+        102400,
+        112640,
+        122880,
+        133120,
+        143360,
+        153600,
+        163840,
+        174080,
+        184320,
+        194560,
+        204800,
+        215040,
+        225280,
+        235520,
+        245760,
+        256000,
+        266240,
+        276480,
+        286720,
+        296960,
+        307200,
+        317440,
+        327680
+      ],
+      "mode": "save",
+      "capture_only": true
+    }
+  },
+  {
+    "arm": "arm1-save",
+    "rank": 1,
+    "kind": "[Ember push SAVE guard]",
+    "data": {
+      "graph_count": 32,
+      "push_node_count": 4128
+    }
+  },
+  {
+    "arm": "arm1-save",
+    "rank": 1,
+    "kind": "[Ember push dispatch guard]",
+    "data": {
+      "rank": 1,
+      "checked_input_bytes": [
+        10240,
+        20480,
+        30720,
+        40960,
+        51200,
+        61440,
+        71680,
+        81920,
+        92160,
+        102400,
+        112640,
+        122880,
+        133120,
+        143360,
+        153600,
+        163840,
+        174080,
+        184320,
+        194560,
+        204800,
+        215040,
+        225280,
+        235520,
+        245760,
+        256000,
+        266240,
+        276480,
+        286720,
+        296960,
+        307200,
+        317440,
+        327680
+      ],
+      "mode": "save",
+      "capture_only": true
+    }
+  },
+  {
+    "arm": "arm2-load",
+    "rank": 1,
+    "kind": "[Ember push LOAD guard]",
+    "data": {
+      "graph_count": 32,
+      "push_node_count": 4128
+    }
+  },
+  {
+    "arm": "arm2-load",
+    "rank": 0,
+    "kind": "[Ember push LOAD guard]",
+    "data": {
+      "graph_count": 32,
+      "push_node_count": 4128
+    }
+  },
+  {
+    "arm": "arm2-load",
+    "rank": 1,
+    "kind": "[Ember push dispatch guard]",
+    "data": {
+      "rank": 1,
+      "checked_input_bytes": [],
+      "mode": "load",
+      "capture_only": true
+    }
+  },
+  {
+    "arm": "arm2-load",
+    "rank": 0,
+    "kind": "[Ember push dispatch guard]",
+    "data": {
+      "rank": 0,
+      "checked_input_bytes": [],
+      "mode": "load",
+      "capture_only": true
+    }
+  }
+]

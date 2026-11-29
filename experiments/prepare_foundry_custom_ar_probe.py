@@ -9,11 +9,13 @@ HASHES = {
 }
 
 
-def prepare(root: Path, apply: bool) -> None:
+def prepare(root: Path, apply: bool, restore: bool = False) -> None:
+    if apply and restore:
+        raise ValueError('apply and restore are mutually exclusive')
     changed = {}
     for name, expected in HASHES.items():
         path = root / name
-        raw = path.read_bytes()
+        raw = (path.with_suffix('.py.ember-original') if restore else path).read_bytes()
         if hashlib.sha256(raw).hexdigest() != expected:
             raise ValueError(f"unexpected source: {path}")
         source = raw.decode()
@@ -30,21 +32,30 @@ def prepare(root: Path, apply: bool) -> None:
             assert source.count(old) == 1
             source = source.replace(old, new)
         compile(source, str(path), "exec")
-        changed[path] = source
-    if apply:
+        changed[path] = (raw, source.encode())
+    if restore:
+        for path, (original, patched) in changed.items():
+            if path.read_bytes() != patched:
+                raise ValueError(f'patched source has other changes; refusing restore: {path}')
+        for path, (original, patched) in changed.items():
+            path.write_bytes(original)
+            path.with_suffix('.py.ember-original').unlink()
+    elif apply:
         for path, source in changed.items():
             backup = path.with_suffix('.py.ember-original')
             if backup.exists():
                 raise FileExistsError(backup)
-        for path, source in changed.items():
+        for path, (original, patched) in changed.items():
             path.with_suffix('.py.ember-original').write_bytes(path.read_bytes())
-            path.write_bytes(source.encode())
-    print(f"Verified {len(changed)} rc5 files; applied={apply}")
+            path.write_bytes(patched)
+    print(f"Verified {len(changed)} rc5 files; applied={apply}, restored={restore}")
 
 
 if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--integration-dir', type=Path, required=True)
-    p.add_argument('--apply', action='store_true')
+    mode = p.add_mutually_exclusive_group()
+    mode.add_argument('--apply', action='store_true')
+    mode.add_argument('--restore', action='store_true')
     args = p.parse_args()
-    prepare(args.integration_dir, args.apply)
+    prepare(args.integration_dir, args.apply, args.restore)

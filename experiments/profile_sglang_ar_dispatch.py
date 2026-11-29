@@ -9,6 +9,7 @@ import secrets
 import subprocess
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from pathlib import Path
 from urllib.request import Request, urlopen
@@ -18,24 +19,13 @@ from experiments.run_sglang_custom_ar_screen import (
     stop_server,
     wait_gpus_empty,
     wait_ready,
+    allocation,
 )
-from experiments.sglang_samehost_throughput import generate
+from experiments.sglang_samehost_throughput import batch
 
 
-def check_allocation(allocation_id: str, kind: str, gpu_ids: list[str]) -> None:
-    state = json.loads(subprocess.check_output(["scheduler", "status"], text=True))
-    lease = next((item for item in state["my_allocations"]
-                  if item["id"] == allocation_id), None)
-    if (lease is None or lease["kind"] != kind or lease["state"] != "active"
-            or set(lease["gpu_ids"]) != set(gpu_ids)):
-        raise RuntimeError("requested GPU allocation is not active on the specified devices")
-    if kind == "reservation":
-        now = datetime.fromisoformat(state["now"])
-        if not datetime.fromisoformat(lease["start"]) <= now < datetime.fromisoformat(lease["end"]):
-            raise RuntimeError("requested GPU reservation is outside its time window")
-    monitor = state["monitor"]
-    if not monitor["fresh"] or any(monitor["processes"].get(gpu_id) for gpu_id in gpu_ids):
-        raise RuntimeError("reserved GPUs have processes or stale monitor data")
+def check_allocation(allocation_id: str, kind: str, gpu_ids: list[str]) -> dict:
+    return allocation(allocation_id, gpu_ids, kind)
 
 
 def profile_request(url: str, endpoint: str, body: dict | None = None,
@@ -58,7 +48,8 @@ def main() -> None:
     allocation_group = parser.add_mutually_exclusive_group(required=True)
     allocation_group.add_argument("--claim-id")
     allocation_group.add_argument("--reservation-id")
-    parser.add_argument("--gpus", nargs=2, required=True)
+    parser.add_argument("--gpus", nargs="+", required=True)
+    parser.add_argument("--concurrency", type=int, default=1)
     parser.add_argument("--source-summary", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
@@ -67,6 +58,8 @@ def main() -> None:
     source = json.loads(args.source_summary.read_text(encoding="utf-8"))
     if not source["all_passed"] or source["gpu_ids"] != args.gpus:
         parser.error("source screen is incomplete or uses different GPUs")
+    if not 1 <= args.concurrency <= max(source.get("concurrency", [1, 8, 32])):
+        parser.error("profiling concurrency exceeds source workload")
     arms = [source["arms"][0], source["arms"][1]]
     if [item["mode"] for item in arms] != ["custom", source.get("baseline", "nccl")]:
         parser.error("expected a custom then baseline screen")
@@ -86,7 +79,11 @@ def main() -> None:
                "gpu_ids": args.gpus,
                "source_summary": str(args.source_summary), "arms": []}
     for source_arm in arms:
-        check_allocation(allocation_id, kind, args.gpus)
+        lease = check_allocation(allocation_id, kind, args.gpus)
+        end = datetime.fromisoformat(lease["end"])
+        remaining = (end - datetime.now(end.tzinfo)).total_seconds() - 120
+        if remaining < 600:
+            raise TimeoutError("insufficient allocation time for profiling arm")
         assert_port_free(port)
         mode = source_arm["mode"]
         directory = args.output / mode
@@ -101,18 +98,22 @@ def main() -> None:
                 stdout=log, stderr=subprocess.STDOUT, env=env, start_new_session=True,
             )
             try:
-                wait_ready(url, server, time.monotonic() + 900)
+                wait_ready(url, server, time.monotonic() + min(900, remaining), ready_path="/health")
+                if (end - datetime.now(end.tzinfo)).total_seconds() - 120 < 480:
+                    raise TimeoutError("allocation nearly over before profiler requests")
                 profile_request(url, "/start_profile", {
-                    "output_dir": str(trace_dir), "activities": ["CPU", "GPU"],
+                    "output_dir": str(trace_dir), "activities": ["GPU"],
                     "with_stack": False, "record_shapes": False,
                     "profile_id": mode,
                 }, admin_key=admin_key)
                 time.sleep(1)
                 try:
-                    result = generate(url, 16)
+                    with ThreadPoolExecutor(max_workers=args.concurrency) as pool:
+                        result = batch(pool, url, args.concurrency, 16, None)
                 finally:
                     profile_request(url, "/stop_profile", admin_key=admin_key)
-                record["token_ids"] = result["token_ids"]
+                record["concurrency"] = args.concurrency
+                record["token_ids_by_request"] = [r["token_ids"] for r in result["requests"]]
                 deadline = time.monotonic() + 30
                 while time.monotonic() < deadline and not list(trace_dir.rglob("*.json*")):
                     time.sleep(1)

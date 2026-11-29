@@ -13,11 +13,15 @@
 | 性能 | 已增加启动阶段、TTFT、TPOT、输出速率、plan 时间与 PyTorch 显存计时；[逐 token Graph prefill](../experiments/2026-11-27-h20-prefill-profile.md)、[整段 prompt prefill](../experiments/2026-11-27-h20-full-prefill.md)及[chunk prefill](../experiments/2026-11-27-h20-chunk-prefill.md)都有单次模式对照，长短混合请求另有 8/16-token 同时到达与 [10 ms 错峰](../experiments/2026-11-28-h20-mixed-prefill-stagger.md)的三组配对测量；[archive 文件组成](../experiments/2026-11-27-h20-archive-inventory.md)和[同步分段开销](../experiments/2026-11-28-h20-prefill-stage-cost.md)已记录 | 优先用可控开关实验量化兼容性损失；启动与 archive 细分只针对已发现的瓶颈继续测 |
 | 成熟框架对照 | Foundry-vLLM fork、[上游 vLLM 0.33.0](../experiments/2026-11-28-h20-vllm-upstream-baseline.md)与[上游 SGLang 0.5.23](../experiments/2026-11-28-h20-sglang-baseline.md)均完成同模型输出检查和三轮流式测量；[上游 HTTP 部分交替](../experiments/2026-11-28-h20-upstream-http-comparison.md)已统一协议，但旧客户端经 SSH 转发；[Ember SSE 同机计时及逐步 Graph 诊断](../experiments/2026-11-28-h20-ember-http-streaming.md)已把 LOAD 的 bucket 切换 CPU 调用成本定位到约 3.4–4.2 ms/次；[Foundry SGLang TP2 SAVE/LOAD](../experiments/2026-11-29-h20-sglang-foundry-tp2.md)完成同版本四臂与交替复测、双 rank 通信派发核验 | 完成并发 8 严格输出等价诊断，并收窄已恢复 Custom push 的兼容条件；跨框架排名仍须统一同机计时口径 |
 
-目前是 **V0/V1 的功能纵向切片**。`main` 已包含 chunk prefill、LOAD→HTTP 验收、同时到达与错峰配对测量；已验证原型不意味着后续组件都必须自行实现。
+目前是 **V0/V1 的功能纵向切片，并已有 TP2 成熟框架集成原型**。`main` 已包含 chunk prefill、LOAD→HTTP 验收、同时到达与错峰配对测量；已验证原型不意味着后续组件都必须自行实现。
 
 ## 接下来按顺序做
 
 ### 当前优先：成熟框架对照与复用判断
+
+**16:35 最新决策：**[受控核心与边界矩阵](../experiments/2026-11-29-h20-sglang-push-controlled.md)已完成。核心矩阵原生/SAVE/LOAD 每臂 218 个请求，边界矩阵原生/LOAD 每臂 144 个请求，完整 token、结束原因、实际执行形状以及进程内重复轮次全部一致；包含 batch 32、不同 prompt 与 EOS 后 8→5 的 Graph 切换。SAVE 的 BF16/push-only capture guard、SAVE 后及 LOAD 前的归档检查也通过。已整理[最小集成与回滚](../experiments/sglang-custom-push-integration.md)。下面按时间记录的“严格配对待完成”已被本项受控验收更新；任意异步调度的 bitwise 一致仍不是结论。
+
+当前停止 TP2 同一样例的重复扫描，转向 **TP4 原生筛选**：先在并发 1/32/64 比较 Custom 与 Symm，再用独立 trace 确认是否实际进入不同的通信算法。只有原生收益与真实资源依赖都成立才扩展恢复。TP2 默认消息上限内使用 push，不能人为强制 pull 制造问题；TP4 可能选择 multicast 或输入指针表 pull，必须以实际派发为准。现有 TP2 guard 不为探索 TP4 而放宽。
 
 **11 月 29 日下午更新：**[push 最小原型](../experiments/2026-11-29-h20-sglang-custom-push.md)已完成独立 SAVE/LOAD。两个 rank 的 8,256 个归档 push 节点与 LOAD 实际 slot/epoch 地址一致；输入指针表注册为零，故当前负载不需要先做该表 sidecar。局部解 pin 后 LOAD 相对 Symm 的配对吞吐增幅为约 6.8%–10.3%，与原生 Custom 差异小于 0.8%。下一步优先定位并发 8 的严格输出差异，并将开关收窄为可验证的 push-only 兼容条件；不预设还需要新增资源重建机制。以下原先的“最小 IPC 重建”安排据此调整。
 

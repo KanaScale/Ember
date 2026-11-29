@@ -53,13 +53,13 @@
 
         <div class="section-heading"><span class="eyebrow">CURRENT STATE</span><h2>研究快照</h2><p>截至 <span id="overview-date"></span>，基于仓库中的已保存记录。</p></div>
         <div class="snapshot-grid">
-          <div class="snapshot"><span>功能闭环</span><strong>SAVE → LOAD → HTTP</strong><p>单 GPU Qwen3、FlashInfer decode、连续批处理已通过功能验收。</p></div>
-          <div class="snapshot"><span>性能判断</span><strong>仍需对照</strong><p>当前 chunked prefill 能与 decode 交错，但没有稳定延迟收益。</p></div>
-          <div class="snapshot"><span>当前优先</span><strong>框架复用</strong><p>建立 vLLM / SGLang 匹配基线，再决定 Ember 应保留哪些机制。</p></div>
+          <div class="snapshot"><span>功能闭环</span><strong>SAVE → LOAD → HTTP</strong><p>单 GPU 纵向路径与 SGLang TP2 push 的独立进程恢复均已跑通。</p></div>
+          <div class="snapshot"><span>局部性能恢复</span><strong>+6.8%–10.3%</strong><p>固定 H20 TP2 负载下，push LOAD 对 Symm 的配对吞吐增幅。</p></div>
+          <div class="snapshot"><span>当前优先</span><strong>验证兼容边界</strong><p>把实际算法、workspace 和严格输出验收收敛成可复现的最小修复。</p></div>
         </div>
 
         <div class="split-grid">
-          <div class="focus-card"><span class="eyebrow">NEXT FOCUS</span><h2>下一轮证据</h2><p>同卡交替比较 PyTorch 与 FlashInfer chunk，拆分页表和 <code>plan()</code> 成本，验收分页路径 LOAD→HTTP；同时统一成熟框架基线的负载与计时边界。</p><button class="text-button" data-go="questions">查看研究问题 <span aria-hidden="true">↗</span></button></div>
+          <div class="focus-card"><span class="eyebrow">NEXT FOCUS</span><h2>由证据决定下一步</h2><p>受控 prefill 分组与多 prompt 对照检验输出；捕获前拒绝未验证算法，LOAD 前核对通信地址。随后评估这份最小修复能推广到哪些配置。</p><button class="text-button" data-go="questions">查看研究问题</button></div>
           <div class="focus-card muted"><span class="eyebrow">EVIDENCE BOUNDARY</span><h2>功能通过 ≠ 性能收益</h2><p>每条实验记录注明验证范围。单组结果、同步诊断和不同计时边界的跨框架数据不会被写成稳健的性能结论。</p><button class="text-button" data-go="experiments">查看验证边界 <span aria-hidden="true">↗</span></button></div>
         </div>
 

@@ -84,15 +84,36 @@ window.EMBER_DATA = {
       id: "tp2-foundry", date: "2026-11-29", status: "已测 LOAD", type: "TP2 兼容性损失",
       title: "SGLang TP2 Foundry SAVE/LOAD 直接对照",
       summary: "Qwen3-32B BF16、同版本四臂同机计时：原生 Custom 相对真实 LOAD 在并发 1/8/32 下的吞吐优势为 +10.24%/+8.48%/+6.93%；反向顺序复测仍同向。LOAD 与原生 Symm 仅差约 0.1%–0.2%。",
-      boundary: "双 rank trace 确认 LOAD 使用 Symm two-shot kernel；严格 token 等价未通过，尚未恢复 Custom，也不能宣称 Ember 已加速。",
+      boundary: "这是修复前的基线：LOAD 使用 Symm two-shot kernel。后续 push 原型已收回该负载的大部分差距；不能把它写成 Ember 引擎整体加速。",
       source: "docs/experiments/2026-11-29-h20-sglang-foundry-tp2.md"
+    },
+    {
+      id: "tp2-push", date: "2026-11-29", status: "局部已恢复", type: "最小兼容修复",
+      title: "恢复 Custom push：收回通信替代成本",
+      summary: "隔离环境中，Foundry LOAD 相对 Symm 的配对吞吐提高约 6.8%–10.3%，与原生 Custom 相差不到 0.8%。8,256 个 push 节点的 slot/epoch 与独立 LOAD 的 workspace 一致。",
+      boundary: "固定版本、H20 TP2、Qwen3-32B BF16 的局部结果；尚未证明冷启动收益，也不代表任意 Custom AllReduce 都能恢复。",
+      source: "docs/experiments/2026-11-29-h20-sglang-custom-push.md"
+    },
+    {
+      id: "push-output", date: "2026-11-29", status: "已定位", type: "输出分歧诊断",
+      title: "流式分歧：批次历史与候选并列",
+      summary: "四臂 12,288 个 token 与采样前 argmax 全部对齐。第 26/48 token 的分歧在原生 Custom 和 LOAD 中都出现，序列变化对应不同 prefill 分组。",
+      boundary: "同步诊断会影响调度，不能作为吞吐结果；没有发现 LOAD 独有的新序列，仍需受控批次配对验收。",
+      source: "docs/experiments/2026-11-29-h20-sglang-push-output-diagnostic.md"
+    },
+    {
+      id: "push-controlled", date: "2026-11-29", status: "受控已验证", type: "严格配对验收",
+      title: "多 prompt、batch 32 与 EOS 缩批通过",
+      summary: "核心矩阵中原生/SAVE/LOAD 各 218 个请求完整输出一致；边界矩阵原生/LOAD 另各 144 个请求一致，包含 batch 32 与 EOS 后 batch 8→5 的 Graph 切换。",
+      boundary: "完整 token、结束原因和实际执行形状均配对；仅限固定 H20 TP2、Qwen3-32B BF16 与软件版本，不等于任意异步调度下 bitwise 一致。",
+      source: "docs/experiments/2026-11-29-h20-sglang-push-controlled.md"
     }
   ],
   questions: [
     {
       id: "compat", status: "进行中", title: "持久化原生执行模型能恢复哪些兼容性损失？",
-      summary: "同版本的原生 Custom、原生 Symm、Foundry SAVE/LOAD 已完成真实对照；Custom 相对 LOAD 的吞吐优势在三种并发下均成立。下一步尝试最小 IPC/通信资源重建。",
-      boundary: "严格 token 等价未通过；当前结果只定位通信替代路径的损失，新框架的必要性尚未得到证明。",
+      summary: "当前 push 原型已恢复约 6.8%–10.3% 的局部吞吐差距。它依赖初始化时重建的 slot/epoch，不需要此前设想的输入指针表 sidecar；进一步按实际算法与资源依赖明确兼容边界。",
+      boundary: "这支持最小集成修复，尚不足以证明必须新建推理框架；pull、跨节点和其他模型不能沿用当前结论。",
       source: "docs/research/Foundry_框架兼容性损失与Ember机会_证据梳理.md"
     },
     {
@@ -109,12 +130,18 @@ window.EMBER_DATA = {
     },
     {
       id: "rank", status: "待验证", title: "跨 Rank Graph Template 能否减少重复 Capture？",
-      summary: "在单 GPU 纵向路径之后，再用 TP=2、通信资源重建与 Rank-specific 状态检验跨 Rank 共享。",
-      boundary: "TP2 通信路径已有原生实验，跨 Rank Graph Template 仍无实验结论。",
+      summary: "TP2 push 的独立 SAVE/LOAD 和地址核验已完成；下一步先区分可共享的 Graph 结构与必须保留的 rank-specific 通信地址，再决定是否开展模板共享实验。",
+      boundary: "当前仍是每 rank 独立归档，不能声称已实现跨 Rank Graph Template。",
       source: "docs/strategy/ember-co-design-roadmap.md"
     }
   ],
   mechanisms: [
+    {
+      id: "push-guard", stage: "实验实现", title: "Push-only 捕获与恢复检查",
+      summary: "捕获前拒绝未验证的算法、dtype 和通信回退，LOAD 前核对归档与实际 workspace。安装和回滚均校验原始源码，默认行为保持不变。",
+      boundary: "固定版本的 TP2 实验集成；不是任意 CUDA Graph 的通信依赖分析器。",
+      source: "docs/experiments/sglang-custom-push-integration.md"
+    },
     {
       id: "lifecycle", stage: "P0", title: "资源生命周期契约",
       summary: "把稳定地址、长期存活的 Graph 输入和 workspace 与动态请求状态分开；在 SAVE/LOAD 前后明确 materialize 顺序。",
@@ -163,9 +190,19 @@ window.EMBER_DATA = {
       source: "experiments/README.md"
     },
     {
-      id: "tp2-next", date: "2026-11-29", title: "优先验证通信资源的最小重建",
-      summary: "真实 Foundry LOAD 的 TP2 吞吐与原生 Symm 接近；先在现有集成中恢复 Custom AllReduce 的资源生命周期，再决定是否扩建 Ember 核心。",
+      id: "tp2-next", date: "2026-11-29", title: "TP2 首轮：先量化通信替代成本",
+      summary: "真实 Foundry LOAD 的 TP2 吞吐与原生 Symm 接近；先在成熟框架集成中尝试最小修复，再决定是否扩建 Ember 核心。",
       source: "docs/strategy/ember-prototype-execution-plan.md"
+    },
+    {
+      id: "push-boundary", date: "2026-11-29", title: "按实际算法限定持久化兼容范围",
+      summary: "源码与归档证明当前 one-shot push 不依赖输入指针表，停止 sidecar 预设。先核验 workspace 与捕获的算法，再扩展负载；没有证据需要的新机制不先建。",
+      source: "docs/strategy/ember-prototype-execution-plan.md"
+    },
+    {
+      id: "controlled-gate", date: "2026-11-29", title: "输出验收同时控制真实执行形状",
+      summary: "并发数不等于 prefill batch。等待后台 warmup 完成后一次提交请求组，按请求逐 token 对齐输出、EOS 与形状；已验证样例通过后转向新边界，不反复扫描同一计数差异。",
+      source: "docs/experiments/2026-11-29-h20-sglang-push-controlled.md"
     }
   ]
 };
