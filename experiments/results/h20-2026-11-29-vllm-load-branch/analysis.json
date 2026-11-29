@@ -1,0 +1,60 @@
+{
+  "all_passed": true,
+  "same_graphs": true,
+  "matches_corresponding_native_tokens": true,
+  "matches_native_execution_shapes": true,
+  "requests": 8,
+  "tokens": 128,
+  "steps": 80,
+  "scope": "one-process synchronous LOAD diagnostic; no serving or startup speedup claim",
+  "phases": [
+    {
+      "phase": "round-0-compiled",
+      "branch": "compiled",
+      "median_forward_ms": {
+        "prefill": 18.124773632735014,
+        "mixed": 8.702463936060667,
+        "decode": 1.9703477155417204
+      }
+    },
+    {
+      "phase": "round-1-uncompiled",
+      "branch": "uncompiled",
+      "median_forward_ms": {
+        "prefill": 787.0626500807703,
+        "mixed": 31.062806025147438,
+        "decode": 1.9688608590513468
+      }
+    },
+    {
+      "phase": "round-2-uncompiled",
+      "branch": "uncompiled",
+      "median_forward_ms": {
+        "prefill": 32.553414814174175,
+        "mixed": 31.071269884705544,
+        "decode": 1.9687756430357695
+      }
+    },
+    {
+      "phase": "round-3-compiled",
+      "branch": "compiled",
+      "median_forward_ms": {
+        "prefill": 9.058673866093159,
+        "mixed": 8.23794212192297,
+        "decode": 1.9681025296449661
+      }
+    }
+  ],
+  "adjacent_mixed_ratios": [
+    {
+      "compiled_phase": 0,
+      "uncompiled_phase": 1,
+      "uncompiled_over_compiled_mixed": 3.569426573137699
+    },
+    {
+      "compiled_phase": 3,
+      "uncompiled_phase": 2,
+      "uncompiled_over_compiled_mixed": 3.7717271406918584
+    }
+  ]
+}

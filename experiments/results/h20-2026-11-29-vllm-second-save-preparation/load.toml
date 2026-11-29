@@ -1,0 +1,5 @@
+mode = "load"
+base_addr = 0x400000000000
+region_size = "32GB"
+workspace_root = "/home/kanascale/Ember/experiments/runs/vllm-second-save-prepared-2026-11-29a/archive"
+scratch_space_size = "4096MB"

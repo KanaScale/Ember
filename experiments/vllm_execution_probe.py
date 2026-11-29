@@ -44,13 +44,29 @@ def main():
         allocation(args.claim_id, [args.gpu], 'claim')
     from ember.persistence import ensure_foundry_hook
     ensure_foundry_hook(args.mode, 'experiments.vllm_execution_probe')
-    os.environ['EMBER_VLLM_LOAD_COMPILE'] = '1' if args.arm == 'compiled' else '0'
+    # The shared-graph arm must initialize the compiled path on LOAD too;
+    # only the graph-external branch changes after restoration is complete.
+    os.environ['EMBER_VLLM_LOAD_COMPILE'] = '0' if args.arm == 'uncompiled' else '1'
     import torch
     import vllm
     import vllm.compilation.decorators as decorators
     from vllm.v1.worker.gpu_model_runner import GPUModelRunner
     from vllm.forward_context import get_forward_context
     from vllm import LLM, SamplingParams
+    from vllm.compilation.cuda_graph import CUDAGraphWrapper
+    from vllm.compilation.counter import compilation_counter
+
+    def graph_inventory():
+        entries = []
+        for wrapper in CUDAGraphWrapper._all_instances:
+            for descriptor, entry in wrapper.concrete_cudagraph_entries.items():
+                if entry.cudagraph is not None:
+                    entries.append(dict(wrapper_id=id(wrapper), descriptor=repr(descriptor),
+                                        graph_id=id(entry.cudagraph),
+                                        graph_type=type(entry.cudagraph).__module__ + '.' +
+                                        type(entry.cudagraph).__qualname__))
+        return dict(capture_counter=compilation_counter.num_cudagraph_captured,
+                    entries=sorted(entries, key=lambda item: (item['wrapper_id'], item['descriptor'])))
 
     fingerprints = {}
     for obj, expected in ((decorators, DECORATORS_SHA), (GPUModelRunner, RUNNER_SHA)):
@@ -152,6 +168,11 @@ def main():
         faulthandler.dump_traceback_later(30, repeat=False)
         sequence = ['compiled', 'uncompiled', 'uncompiled', 'compiled'] if args.arm == 'shared-graphs' else [args.arm] * 2
         result['sequence'] = sequence
+        if args.arm == 'shared-graphs':
+            result['graph_inventory_before'] = graph_inventory()
+            result['graph_inventory_after_rounds'] = []
+            if not result['graph_inventory_before']['entries']:
+                raise RuntimeError('no concrete graphs for the shared-graph comparison')
         for repeat, selected in enumerate(sequence):
             runtime_uncompiled = selected == 'uncompiled'
             phase = f'round-{repeat}-{selected}' if args.arm == 'shared-graphs' else f'round-{repeat}'
@@ -173,6 +194,11 @@ def main():
                 if out.finished:
                     result['requests'][out.request_id] = dict(
                         tokens=list(out.outputs[0].token_ids), finish_reason=out.outputs[0].finish_reason)
+            if args.arm == 'shared-graphs':
+                snapshot = graph_inventory()
+                result['graph_inventory_after_rounds'].append(snapshot)
+                if snapshot != result['graph_inventory_before']:
+                    raise RuntimeError('shared-graph comparison changed graph identities or capture count')
         observed = {s['kind'] for s in result['steps']}
         if observed != {'prefill', 'decode', 'mixed'}:
             raise RuntimeError(f'missing planned execution shape: {observed}')

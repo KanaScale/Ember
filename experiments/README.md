@@ -2,6 +2,40 @@
 
 TP2/TP4 通信实验另见[启动前源码检查](../docs/experiments/2026-11-29-h20-source-preflight.md)与[通信恢复契约](../docs/experiments/sglang-communication-resource-contract.md)。GPU 预约前可先用 CPU 核验实际包路径、commit 和已验收构建指纹，运行器也会在启动服务前自动检查。
 
+## vLLM 两阶段 SAVE 的准备与验收
+
+已验收的 vLLM `eed7819` / Foundry `pr_exact_20261118` 集成需要两阶段 SAVE。首次容量 profiling 写出种子；第二次跳过 profiling，生成正式归档。流程依据与成功结果见[两阶段更正](../docs/experiments/2026-11-29-h20-vllm-two-pass.md)。不要把首次 SAVE 完成或目录里已有 Graph 当作 LOAD 前提成立。
+
+在归档所在服务器用 Python 3.11+ 执行以下 **CPU 准备**，不需要领取 GPU：
+
+```bash
+python -m experiments.prepare_vllm_second_save \
+  --source-config /absolute/path/pass1/save.toml \
+  --output /absolute/path/new-pass2
+```
+
+父目录须已存在，输出目录必须是新目录且在原 archive 之外。脚本只接受当前单 rank 探针的五字段配置，保留 `base_addr`、`region_size`、`scratch_space_size`，生成新的 `save.toml` / `load.toml`，仅将 `warmup_state.json` 按原字节复制到新 archive。`preparation.json` 记录源配置和种子哈希、原容量元数据以及 `ready_for_load=false`。其他配置、多个 rank 或不完整种子会拒绝，须先审阅对应实际版本流程；脚本不替代运行环境与模型配置核验。
+
+准备后仍须按以下顺序执行，不能直接 LOAD：
+
+1. 核对源运行的模型、vLLM/Foundry 构建、编译及容量相关启动参数。种子文件中的版本字段只是来源声明，不是实际环境认证。
+2. 领取 GPU，在新配置上运行 `experiments.vllm_execution_probe --mode save --arm compiled --foundry-config /absolute/path/new-pass2/save.toml`，其余模型、claim、GPU、输出等必需参数与既定方案一致。检查成功退出与日志中跳过 KV profiling 的记录。
+3. 运行 `python -m experiments.vllm_archive_preflight /absolute/path/new-pass2/archive/rank_0 --output /absolute/path/new-audit.json`。无重复标识只是必要检查，不是 SAVE 完成或地址完全兼容的证明。
+4. 独立进程用 `--mode load` 和新 `load.toml` 运行，核对完整 token、实际执行形状及 Foundry 模式。完成或失败后停止自身进程、确认 GPU 清空并释放分配。
+
+第二阶段 SAVE 可能更新 warmup state；原始种子哈希保存在准备记录中，不能将该记录当作最终 archive 内容认证。[真实种子的 CPU 准备记录](results/h20-2026-11-29-vllm-second-save-preparation/)只验收步骤准备，没有再次运行 GPU。
+
+正式归档的同图编译开关诊断已[完成](../docs/experiments/2026-11-29-h20-vllm-load-branch.md)。复核已保存数据可以在 CPU 上运行：
+
+```bash
+python -m experiments.analyze_vllm_shared_load \
+  experiments/results/h20-2026-11-29-vllm-load-branch/load-shared.json \
+  --native-reference experiments/results/h20-2026-11-29-vllm-execution/shared-graphs.json \
+  --output /absolute/path/new-analysis.json
+```
+
+分析器先要求逐分支原生输出、执行形状、编译标志和 Graph 身份通过，再给出同步 forward 时间；不使用历史原生时间计算加速比，也不输出服务吞吐结论。
+
 ## 计时实验原则
 
 在 h20 做延迟实验时，**计时逻辑和被测服务都运行在 h20**：服务内部阶段用 `/profile` 等服务端时间戳，HTTP/SSE 到达时间用 h20 本机客户端连接 `127.0.0.1` 记录。实验脚本先将每轮原始时间和结果写入文件，程序结束后再通过 SSH/SCP 读取或传回；文件传输不进入计时区间。Windows 客户端经 SSH 端口转发的实时 SSE 到达时间会受事件聚集影响，不用于 TTFT、TPOT 或跨框架性能排名。记录结果时同时写清计时位置、起止事件、预热、请求到达间隔和 GPU 分配。已有[转发链路定位](../docs/experiments/2026-11-28-h20-ember-http-streaming.md#服务内部计时与-sse-传输定位)说明了这个要求的依据。

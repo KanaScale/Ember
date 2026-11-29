@@ -1,0 +1,19 @@
+{
+  "question": "Does existing LOAD preserve graph-external compilation benefit with identical restored graph objects?",
+  "decision_if_pass": "Reuse upstream compile support; no new Ember compile restore layer.",
+  "stop": "One LOAD process, 90 seconds. Any output, shape, graph identity or branch failure invalidates timing. No blind switch retries.",
+  "timing": "h20 synchronous forward diagnostic, not serving throughput or startup",
+  "prerequisites": {
+    "save_pass2_log_verified": true,
+    "previous_load_passed": true,
+    "archive_json_unchanged": true
+  },
+  "source_hashes": {
+    "/home/kanascale/ember-baselines/overlays/vllm-compile-probe/vllm/compilation/decorators.py": "a6941fdc4ec47eabeec448307d37ed6074c03c017a7224f648befc5a28021eef",
+    "/home/kanascale/ember-baselines/overlays/vllm-compile-probe/vllm/v1/worker/gpu_model_runner.py": "6c92ded8468f44d6df863a617ce588f132fa6df7031feecc0cc421702a41610e",
+    "/home/kanascale/foundry-vllm-next/pr_exact_20261118/foundry/python/foundry/graph.py": "343d496fa4a4e94fcb8137b219100a159cb9ba0b050ca93fd3aed5d38aef3900",
+    "/home/kanascale/foundry-vllm-next/pr_exact_20261118/foundry/python/foundry/integration/vllm/hooks.py": "02094b5b3f5a5ac9b60e96e15a5a38b74f581bdb1445c474b518b2ffec562663",
+    "/home/kanascale/foundry-vllm-next/pr_exact_20261118/foundry/python/foundry/integration/vllm/graph_ops.py": "944639e4b9660dfff1c689efd1b23ec79cb40eb9bd30d6ffc13a4623da5cf98a",
+    "/home/kanascale/foundry-vllm-next/pr_exact_20261118/foundry/python/foundry/ops.cpython-312-x86_64-linux-gnu.so": "5c2649e4fc867d2e0787a76ffbc55f6c76e3b4b0079d9f83e0bf0318e5e8d9a6"
+  }
+}

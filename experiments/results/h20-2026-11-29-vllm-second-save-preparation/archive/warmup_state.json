@@ -1,0 +1,14 @@
+{
+  "vllm_version": "0.1.dev18535+geed7819a2",
+  "timestamp": "2026-11-29T18:25:42.790188",
+  "cuda_version": "13.0",
+  "gpu_name": "NVIDIA H20",
+  "gpu_total_memory": 102085361664,
+  "available_gpu_memory": [
+    16017447629
+  ],
+  "num_gpu_blocks": 8728,
+  "num_cpu_blocks": 0,
+  "gpu_memory_utilization": 0.2,
+  "final_alloc_offset": 25251807232
+}

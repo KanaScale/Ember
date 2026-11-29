@@ -1,0 +1,28 @@
+{
+  "command": [
+    "/home/kanascale/envs/foundry-vllm/bin/python",
+    "-m",
+    "experiments.vllm_execution_probe",
+    "--mode",
+    "load",
+    "--foundry-config",
+    "/home/kanascale/Ember/experiments/runs/vllm-foundry-two-pass-2026-11-29a/load.toml",
+    "--arm",
+    "shared-graphs",
+    "--model",
+    "/home/kanascale/.cache/huggingface/hub/models--Qwen--Qwen3-1.7B/snapshots/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+    "--output",
+    "/home/kanascale/Ember/experiments/runs/vllm-load-branch-2026-11-29a/load-shared.json",
+    "--claim-id",
+    "c_88dc06830c1e4277a93fd02b4d5d7f25",
+    "--gpu",
+    "4"
+  ],
+  "environment": {
+    "CUDA_VISIBLE_DEVICES": "4",
+    "PYTHONPATH": "/home/kanascale/ember-baselines/overlays/vllm-compile-probe:/home/kanascale/foundry-vllm-next/pr_exact_20261118/foundry/python:/home/kanascale/Ember",
+    "LD_LIBRARY_PATH": "/home/kanascale/envs/foundry-native-deps/lib",
+    "VLLM_CACHE_ROOT": "/home/kanascale/Ember/experiments/runs/vllm-foundry-compile-2026-11-29a/cache"
+  },
+  "probe_sha256": "a6cb6d94cd739f9ec6aa77123eb9eedfe7956fb0e6bc4d1fcf21af20f1cb5083"
+}

@@ -1,0 +1,34 @@
+{
+  "stage": "prepared_for_save_pass_2",
+  "ready_for_load": false,
+  "prepared_at_utc": "2026-11-29T12:00:26.865030+00:00",
+  "source_config": "/home/kanascale/Ember/experiments/runs/vllm-foundry-compile-2026-11-29a/save.toml",
+  "source_config_sha256": "21daebcc359ec9a4f87d5f0f32be33fca218878fe9a54f058b6a7e5db57d5141",
+  "source_warmup_state": "/home/kanascale/Ember/experiments/runs/vllm-foundry-compile-2026-11-29a/archive/warmup_state.json",
+  "warmup_state_sha256": "b7dc9322f76f3aba7684f81b9ece2d47821558057db32d0ab6af3afb1ab26516",
+  "source_warmup_state_metadata": {
+    "vllm_version": "0.1.dev18535+geed7819a2",
+    "timestamp": "2026-11-29T18:25:42.790188",
+    "cuda_version": "13.0",
+    "gpu_name": "NVIDIA H20",
+    "gpu_total_memory": 102085361664,
+    "available_gpu_memory": [
+      16017447629
+    ],
+    "num_gpu_blocks": 8728,
+    "num_cpu_blocks": 0,
+    "gpu_memory_utilization": 0.2,
+    "final_alloc_offset": 25251807232
+  },
+  "destination_archive": "/home/kanascale/Ember/experiments/runs/vllm-second-save-prepared-2026-11-29a/archive",
+  "generated_config_sha256": {
+    "save": "1d63bc3a89848d3e4b49d3e6baa5f91234eac112fca06c3aab945844825949a8",
+    "load": "d115e632c51d262b6d8fe668833edecea76772560ae94935dd0ae7639654df82"
+  },
+  "scope": "capacity-seed preparation only; not proof of runtime identity or completed SAVE",
+  "next_steps": [
+    "Verify runtime/model/launch settings against the source run before GPU allocation.",
+    "Run SAVE using save.toml; verify profiling was skipped and process succeeded.",
+    "Audit fresh rank archives before an independent LOAD and native-output check."
+  ]
+}

@@ -1,0 +1,2413 @@
+{
+  "arm": "shared-graphs",
+  "mode": "load",
+  "claim_id": "c_88dc06830c1e4277a93fd02b4d5d7f25",
+  "gpu": "4",
+  "passed": true,
+  "vllm_module": "/home/kanascale/ember-baselines/overlays/vllm-compile-probe/vllm/__init__.py",
+  "torch_version": "2.11.0+cu130",
+  "source_sha256": {
+    "/home/kanascale/ember-baselines/overlays/vllm-compile-probe/vllm/compilation/decorators.py": "a6941fdc4ec47eabeec448307d37ed6074c03c017a7224f648befc5a28021eef",
+    "/home/kanascale/ember-baselines/overlays/vllm-compile-probe/vllm/v1/worker/gpu_model_runner.py": "6c92ded8468f44d6df863a617ce588f132fa6df7031feecc0cc421702a41610e"
+  },
+  "steps": [
+    {
+      "phase": "round-0-compiled",
+      "kind": "prefill",
+      "requests": [
+        {
+          "id": "round-0-compiled-short-bd0beab5",
+          "scheduled": 16,
+          "computed": 0,
+          "prompt": 16,
+          "kind": "prefill"
+        }
+      ],
+      "cudagraph_mode": "NONE",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 18.124773632735014
+    },
+    {
+      "phase": "round-0-compiled",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-0-compiled-short-bd0beab5",
+          "scheduled": 1,
+          "computed": 16,
+          "prompt": 16,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 2.4049319326877594
+    },
+    {
+      "phase": "round-0-compiled",
+      "kind": "mixed",
+      "requests": [
+        {
+          "id": "round-0-compiled-short-bd0beab5",
+          "scheduled": 1,
+          "computed": 17,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-0-compiled-long-90e7e59d",
+          "scheduled": 63,
+          "computed": 0,
+          "prompt": 128,
+          "kind": "prefill"
+        }
+      ],
+      "cudagraph_mode": "NONE",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 17.45535945519805
+    },
+    {
+      "phase": "round-0-compiled",
+      "kind": "mixed",
+      "requests": [
+        {
+          "id": "round-0-compiled-short-bd0beab5",
+          "scheduled": 1,
+          "computed": 18,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-0-compiled-long-90e7e59d",
+          "scheduled": 63,
+          "computed": 63,
+          "prompt": 128,
+          "kind": "prefill"
+        }
+      ],
+      "cudagraph_mode": "NONE",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 8.183217141777277
+    },
+    {
+      "phase": "round-0-compiled",
+      "kind": "mixed",
+      "requests": [
+        {
+          "id": "round-0-compiled-short-bd0beab5",
+          "scheduled": 1,
+          "computed": 19,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-0-compiled-long-90e7e59d",
+          "scheduled": 2,
+          "computed": 126,
+          "prompt": 128,
+          "kind": "prefill"
+        }
+      ],
+      "cudagraph_mode": "NONE",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 8.702463936060667
+    },
+    {
+      "phase": "round-0-compiled",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-0-compiled-short-bd0beab5",
+          "scheduled": 1,
+          "computed": 20,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-0-compiled-long-90e7e59d",
+          "scheduled": 1,
+          "computed": 128,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 2.364089246839285
+    },
+    {
+      "phase": "round-0-compiled",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-0-compiled-short-bd0beab5",
+          "scheduled": 1,
+          "computed": 21,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-0-compiled-long-90e7e59d",
+          "scheduled": 1,
+          "computed": 129,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 1.9773859530687332
+    },
+    {
+      "phase": "round-0-compiled",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-0-compiled-short-bd0beab5",
+          "scheduled": 1,
+          "computed": 22,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-0-compiled-long-90e7e59d",
+          "scheduled": 1,
+          "computed": 130,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 1.9714729860424995
+    },
+    {
+      "phase": "round-0-compiled",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-0-compiled-short-bd0beab5",
+          "scheduled": 1,
+          "computed": 23,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-0-compiled-long-90e7e59d",
+          "scheduled": 1,
+          "computed": 131,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 1.9701621495187283
+    },
+    {
+      "phase": "round-0-compiled",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-0-compiled-short-bd0beab5",
+          "scheduled": 1,
+          "computed": 24,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-0-compiled-long-90e7e59d",
+          "scheduled": 1,
+          "computed": 132,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 1.9689821638166904
+    },
+    {
+      "phase": "round-0-compiled",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-0-compiled-short-bd0beab5",
+          "scheduled": 1,
+          "computed": 25,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-0-compiled-long-90e7e59d",
+          "scheduled": 1,
+          "computed": 133,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 1.9711880013346672
+    },
+    {
+      "phase": "round-0-compiled",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-0-compiled-short-bd0beab5",
+          "scheduled": 1,
+          "computed": 26,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-0-compiled-long-90e7e59d",
+          "scheduled": 1,
+          "computed": 134,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 1.9715330563485622
+    },
+    {
+      "phase": "round-0-compiled",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-0-compiled-short-bd0beab5",
+          "scheduled": 1,
+          "computed": 27,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-0-compiled-long-90e7e59d",
+          "scheduled": 1,
+          "computed": 135,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 1.9705332815647125
+    },
+    {
+      "phase": "round-0-compiled",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-0-compiled-short-bd0beab5",
+          "scheduled": 1,
+          "computed": 28,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-0-compiled-long-90e7e59d",
+          "scheduled": 1,
+          "computed": 136,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 1.968970987945795
+    },
+    {
+      "phase": "round-0-compiled",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-0-compiled-short-bd0beab5",
+          "scheduled": 1,
+          "computed": 29,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-0-compiled-long-90e7e59d",
+          "scheduled": 1,
+          "computed": 137,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 1.9674352370202541
+    },
+    {
+      "phase": "round-0-compiled",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-0-compiled-short-bd0beab5",
+          "scheduled": 1,
+          "computed": 30,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-0-compiled-long-90e7e59d",
+          "scheduled": 1,
+          "computed": 138,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 1.9728918559849262
+    },
+    {
+      "phase": "round-0-compiled",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-0-compiled-long-90e7e59d",
+          "scheduled": 1,
+          "computed": 139,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 1.9434131681919098
+    },
+    {
+      "phase": "round-0-compiled",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-0-compiled-long-90e7e59d",
+          "scheduled": 1,
+          "computed": 140,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 1.958593726158142
+    },
+    {
+      "phase": "round-0-compiled",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-0-compiled-long-90e7e59d",
+          "scheduled": 1,
+          "computed": 141,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 1.9475496374070644
+    },
+    {
+      "phase": "round-0-compiled",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-0-compiled-long-90e7e59d",
+          "scheduled": 1,
+          "computed": 142,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 1.9461032934486866
+    },
+    {
+      "phase": "round-1-uncompiled",
+      "kind": "prefill",
+      "requests": [
+        {
+          "id": "round-1-uncompiled-short-82aa85e8",
+          "scheduled": 16,
+          "computed": 0,
+          "prompt": 16,
+          "kind": "prefill"
+        }
+      ],
+      "cudagraph_mode": "NONE",
+      "compile_flags": [
+        [
+          "model",
+          true
+        ]
+      ],
+      "synchronized_forward_ms": 787.0626500807703
+    },
+    {
+      "phase": "round-1-uncompiled",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-1-uncompiled-short-82aa85e8",
+          "scheduled": 1,
+          "computed": 16,
+          "prompt": 16,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          true
+        ]
+      ],
+      "synchronized_forward_ms": 1.9636312499642372
+    },
+    {
+      "phase": "round-1-uncompiled",
+      "kind": "mixed",
+      "requests": [
+        {
+          "id": "round-1-uncompiled-short-82aa85e8",
+          "scheduled": 1,
+          "computed": 17,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-1-uncompiled-long-a033286a",
+          "scheduled": 63,
+          "computed": 0,
+          "prompt": 128,
+          "kind": "prefill"
+        }
+      ],
+      "cudagraph_mode": "NONE",
+      "compile_flags": [
+        [
+          "model",
+          true
+        ]
+      ],
+      "synchronized_forward_ms": 31.755270902067423
+    },
+    {
+      "phase": "round-1-uncompiled",
+      "kind": "mixed",
+      "requests": [
+        {
+          "id": "round-1-uncompiled-short-82aa85e8",
+          "scheduled": 1,
+          "computed": 18,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-1-uncompiled-long-a033286a",
+          "scheduled": 63,
+          "computed": 63,
+          "prompt": 128,
+          "kind": "prefill"
+        }
+      ],
+      "cudagraph_mode": "NONE",
+      "compile_flags": [
+        [
+          "model",
+          true
+        ]
+      ],
+      "synchronized_forward_ms": 31.062806025147438
+    },
+    {
+      "phase": "round-1-uncompiled",
+      "kind": "mixed",
+      "requests": [
+        {
+          "id": "round-1-uncompiled-short-82aa85e8",
+          "scheduled": 1,
+          "computed": 19,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-1-uncompiled-long-a033286a",
+          "scheduled": 2,
+          "computed": 126,
+          "prompt": 128,
+          "kind": "prefill"
+        }
+      ],
+      "cudagraph_mode": "NONE",
+      "compile_flags": [
+        [
+          "model",
+          true
+        ]
+      ],
+      "synchronized_forward_ms": 30.144987162202597
+    },
+    {
+      "phase": "round-1-uncompiled",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-1-uncompiled-short-82aa85e8",
+          "scheduled": 1,
+          "computed": 20,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-1-uncompiled-long-a033286a",
+          "scheduled": 1,
+          "computed": 128,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          true
+        ]
+      ],
+      "synchronized_forward_ms": 1.9824556075036526
+    },
+    {
+      "phase": "round-1-uncompiled",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-1-uncompiled-short-82aa85e8",
+          "scheduled": 1,
+          "computed": 21,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-1-uncompiled-long-a033286a",
+          "scheduled": 1,
+          "computed": 129,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          true
+        ]
+      ],
+      "synchronized_forward_ms": 1.9732150249183178
+    },
+    {
+      "phase": "round-1-uncompiled",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-1-uncompiled-short-82aa85e8",
+          "scheduled": 1,
+          "computed": 22,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-1-uncompiled-long-a033286a",
+          "scheduled": 1,
+          "computed": 130,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          true
+        ]
+      ],
+      "synchronized_forward_ms": 1.9701961427927017
+    },
+    {
+      "phase": "round-1-uncompiled",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-1-uncompiled-short-82aa85e8",
+          "scheduled": 1,
+          "computed": 23,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-1-uncompiled-long-a033286a",
+          "scheduled": 1,
+          "computed": 131,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          true
+        ]
+      ],
+      "synchronized_forward_ms": 1.9659209065139294
+    },
+    {
+      "phase": "round-1-uncompiled",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-1-uncompiled-short-82aa85e8",
+          "scheduled": 1,
+          "computed": 24,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-1-uncompiled-long-a033286a",
+          "scheduled": 1,
+          "computed": 132,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          true
+        ]
+      ],
+      "synchronized_forward_ms": 1.9706119783222675
+    },
+    {
+      "phase": "round-1-uncompiled",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-1-uncompiled-short-82aa85e8",
+          "scheduled": 1,
+          "computed": 25,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-1-uncompiled-long-a033286a",
+          "scheduled": 1,
+          "computed": 133,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          true
+        ]
+      ],
+      "synchronized_forward_ms": 1.9711917266249657
+    },
+    {
+      "phase": "round-1-uncompiled",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-1-uncompiled-short-82aa85e8",
+          "scheduled": 1,
+          "computed": 26,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-1-uncompiled-long-a033286a",
+          "scheduled": 1,
+          "computed": 134,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          true
+        ]
+      ],
+      "synchronized_forward_ms": 1.96760892868042
+    },
+    {
+      "phase": "round-1-uncompiled",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-1-uncompiled-short-82aa85e8",
+          "scheduled": 1,
+          "computed": 27,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-1-uncompiled-long-a033286a",
+          "scheduled": 1,
+          "computed": 135,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          true
+        ]
+      ],
+      "synchronized_forward_ms": 1.969486940652132
+    },
+    {
+      "phase": "round-1-uncompiled",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-1-uncompiled-short-82aa85e8",
+          "scheduled": 1,
+          "computed": 28,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-1-uncompiled-long-a033286a",
+          "scheduled": 1,
+          "computed": 136,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          true
+        ]
+      ],
+      "synchronized_forward_ms": 1.9700340926647186
+    },
+    {
+      "phase": "round-1-uncompiled",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-1-uncompiled-short-82aa85e8",
+          "scheduled": 1,
+          "computed": 29,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-1-uncompiled-long-a033286a",
+          "scheduled": 1,
+          "computed": 137,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          true
+        ]
+      ],
+      "synchronized_forward_ms": 1.9746129401028156
+    },
+    {
+      "phase": "round-1-uncompiled",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-1-uncompiled-short-82aa85e8",
+          "scheduled": 1,
+          "computed": 30,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-1-uncompiled-long-a033286a",
+          "scheduled": 1,
+          "computed": 138,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          true
+        ]
+      ],
+      "synchronized_forward_ms": 1.9682347774505615
+    },
+    {
+      "phase": "round-1-uncompiled",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-1-uncompiled-long-a033286a",
+          "scheduled": 1,
+          "computed": 139,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          true
+        ]
+      ],
+      "synchronized_forward_ms": 1.9511678256094456
+    },
+    {
+      "phase": "round-1-uncompiled",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-1-uncompiled-long-a033286a",
+          "scheduled": 1,
+          "computed": 140,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          true
+        ]
+      ],
+      "synchronized_forward_ms": 1.9453922286629677
+    },
+    {
+      "phase": "round-1-uncompiled",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-1-uncompiled-long-a033286a",
+          "scheduled": 1,
+          "computed": 141,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          true
+        ]
+      ],
+      "synchronized_forward_ms": 1.9442862831056118
+    },
+    {
+      "phase": "round-1-uncompiled",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-1-uncompiled-long-a033286a",
+          "scheduled": 1,
+          "computed": 142,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          true
+        ]
+      ],
+      "synchronized_forward_ms": 1.9431989639997482
+    },
+    {
+      "phase": "round-2-uncompiled",
+      "kind": "prefill",
+      "requests": [
+        {
+          "id": "round-2-uncompiled-short-94655b9d",
+          "scheduled": 16,
+          "computed": 0,
+          "prompt": 16,
+          "kind": "prefill"
+        }
+      ],
+      "cudagraph_mode": "NONE",
+      "compile_flags": [
+        [
+          "model",
+          true
+        ]
+      ],
+      "synchronized_forward_ms": 32.553414814174175
+    },
+    {
+      "phase": "round-2-uncompiled",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-2-uncompiled-short-94655b9d",
+          "scheduled": 1,
+          "computed": 16,
+          "prompt": 16,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          true
+        ]
+      ],
+      "synchronized_forward_ms": 1.965292263776064
+    },
+    {
+      "phase": "round-2-uncompiled",
+      "kind": "mixed",
+      "requests": [
+        {
+          "id": "round-2-uncompiled-short-94655b9d",
+          "scheduled": 1,
+          "computed": 17,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-2-uncompiled-long-a721749c",
+          "scheduled": 63,
+          "computed": 0,
+          "prompt": 128,
+          "kind": "prefill"
+        }
+      ],
+      "cudagraph_mode": "NONE",
+      "compile_flags": [
+        [
+          "model",
+          true
+        ]
+      ],
+      "synchronized_forward_ms": 31.128888949751854
+    },
+    {
+      "phase": "round-2-uncompiled",
+      "kind": "mixed",
+      "requests": [
+        {
+          "id": "round-2-uncompiled-short-94655b9d",
+          "scheduled": 1,
+          "computed": 18,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-2-uncompiled-long-a721749c",
+          "scheduled": 63,
+          "computed": 63,
+          "prompt": 128,
+          "kind": "prefill"
+        }
+      ],
+      "cudagraph_mode": "NONE",
+      "compile_flags": [
+        [
+          "model",
+          true
+        ]
+      ],
+      "synchronized_forward_ms": 31.071269884705544
+    },
+    {
+      "phase": "round-2-uncompiled",
+      "kind": "mixed",
+      "requests": [
+        {
+          "id": "round-2-uncompiled-short-94655b9d",
+          "scheduled": 1,
+          "computed": 19,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-2-uncompiled-long-a721749c",
+          "scheduled": 2,
+          "computed": 126,
+          "prompt": 128,
+          "kind": "prefill"
+        }
+      ],
+      "cudagraph_mode": "NONE",
+      "compile_flags": [
+        [
+          "model",
+          true
+        ]
+      ],
+      "synchronized_forward_ms": 30.241918284446
+    },
+    {
+      "phase": "round-2-uncompiled",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-2-uncompiled-short-94655b9d",
+          "scheduled": 1,
+          "computed": 20,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-2-uncompiled-long-a721749c",
+          "scheduled": 1,
+          "computed": 128,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          true
+        ]
+      ],
+      "synchronized_forward_ms": 2.00712401419878
+    },
+    {
+      "phase": "round-2-uncompiled",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-2-uncompiled-short-94655b9d",
+          "scheduled": 1,
+          "computed": 21,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-2-uncompiled-long-a721749c",
+          "scheduled": 1,
+          "computed": 129,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          true
+        ]
+      ],
+      "synchronized_forward_ms": 1.9877459853887558
+    },
+    {
+      "phase": "round-2-uncompiled",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-2-uncompiled-short-94655b9d",
+          "scheduled": 1,
+          "computed": 22,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-2-uncompiled-long-a721749c",
+          "scheduled": 1,
+          "computed": 130,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          true
+        ]
+      ],
+      "synchronized_forward_ms": 1.9686948508024216
+    },
+    {
+      "phase": "round-2-uncompiled",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-2-uncompiled-short-94655b9d",
+          "scheduled": 1,
+          "computed": 23,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-2-uncompiled-long-a721749c",
+          "scheduled": 1,
+          "computed": 131,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          true
+        ]
+      ],
+      "synchronized_forward_ms": 1.9682878628373146
+    },
+    {
+      "phase": "round-2-uncompiled",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-2-uncompiled-short-94655b9d",
+          "scheduled": 1,
+          "computed": 24,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-2-uncompiled-long-a721749c",
+          "scheduled": 1,
+          "computed": 132,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          true
+        ]
+      ],
+      "synchronized_forward_ms": 1.970512792468071
+    },
+    {
+      "phase": "round-2-uncompiled",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-2-uncompiled-short-94655b9d",
+          "scheduled": 1,
+          "computed": 25,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-2-uncompiled-long-a721749c",
+          "scheduled": 1,
+          "computed": 133,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          true
+        ]
+      ],
+      "synchronized_forward_ms": 1.9722441211342812
+    },
+    {
+      "phase": "round-2-uncompiled",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-2-uncompiled-short-94655b9d",
+          "scheduled": 1,
+          "computed": 26,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-2-uncompiled-long-a721749c",
+          "scheduled": 1,
+          "computed": 134,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          true
+        ]
+      ],
+      "synchronized_forward_ms": 1.970555167645216
+    },
+    {
+      "phase": "round-2-uncompiled",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-2-uncompiled-short-94655b9d",
+          "scheduled": 1,
+          "computed": 27,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-2-uncompiled-long-a721749c",
+          "scheduled": 1,
+          "computed": 135,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          true
+        ]
+      ],
+      "synchronized_forward_ms": 1.9742879085242748
+    },
+    {
+      "phase": "round-2-uncompiled",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-2-uncompiled-short-94655b9d",
+          "scheduled": 1,
+          "computed": 28,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-2-uncompiled-long-a721749c",
+          "scheduled": 1,
+          "computed": 136,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          true
+        ]
+      ],
+      "synchronized_forward_ms": 1.9710129126906395
+    },
+    {
+      "phase": "round-2-uncompiled",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-2-uncompiled-short-94655b9d",
+          "scheduled": 1,
+          "computed": 29,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-2-uncompiled-long-a721749c",
+          "scheduled": 1,
+          "computed": 137,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          true
+        ]
+      ],
+      "synchronized_forward_ms": 1.9688564352691174
+    },
+    {
+      "phase": "round-2-uncompiled",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-2-uncompiled-short-94655b9d",
+          "scheduled": 1,
+          "computed": 30,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-2-uncompiled-long-a721749c",
+          "scheduled": 1,
+          "computed": 138,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          true
+        ]
+      ],
+      "synchronized_forward_ms": 1.9672843627631664
+    },
+    {
+      "phase": "round-2-uncompiled",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-2-uncompiled-long-a721749c",
+          "scheduled": 1,
+          "computed": 139,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          true
+        ]
+      ],
+      "synchronized_forward_ms": 1.9431700929999352
+    },
+    {
+      "phase": "round-2-uncompiled",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-2-uncompiled-long-a721749c",
+          "scheduled": 1,
+          "computed": 140,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          true
+        ]
+      ],
+      "synchronized_forward_ms": 1.9453377462923527
+    },
+    {
+      "phase": "round-2-uncompiled",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-2-uncompiled-long-a721749c",
+          "scheduled": 1,
+          "computed": 141,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          true
+        ]
+      ],
+      "synchronized_forward_ms": 1.944107934832573
+    },
+    {
+      "phase": "round-2-uncompiled",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-2-uncompiled-long-a721749c",
+          "scheduled": 1,
+          "computed": 142,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          true
+        ]
+      ],
+      "synchronized_forward_ms": 1.9451440311968327
+    },
+    {
+      "phase": "round-3-compiled",
+      "kind": "prefill",
+      "requests": [
+        {
+          "id": "round-3-compiled-short-805a1063",
+          "scheduled": 16,
+          "computed": 0,
+          "prompt": 16,
+          "kind": "prefill"
+        }
+      ],
+      "cudagraph_mode": "NONE",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 9.058673866093159
+    },
+    {
+      "phase": "round-3-compiled",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-3-compiled-short-805a1063",
+          "scheduled": 1,
+          "computed": 16,
+          "prompt": 16,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 1.9335746765136719
+    },
+    {
+      "phase": "round-3-compiled",
+      "kind": "mixed",
+      "requests": [
+        {
+          "id": "round-3-compiled-short-805a1063",
+          "scheduled": 1,
+          "computed": 17,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-3-compiled-long-ac6a04c3",
+          "scheduled": 63,
+          "computed": 0,
+          "prompt": 128,
+          "kind": "prefill"
+        }
+      ],
+      "cudagraph_mode": "NONE",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 8.457141928374767
+    },
+    {
+      "phase": "round-3-compiled",
+      "kind": "mixed",
+      "requests": [
+        {
+          "id": "round-3-compiled-short-805a1063",
+          "scheduled": 1,
+          "computed": 18,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-3-compiled-long-ac6a04c3",
+          "scheduled": 63,
+          "computed": 63,
+          "prompt": 128,
+          "kind": "prefill"
+        }
+      ],
+      "cudagraph_mode": "NONE",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 8.23794212192297
+    },
+    {
+      "phase": "round-3-compiled",
+      "kind": "mixed",
+      "requests": [
+        {
+          "id": "round-3-compiled-short-805a1063",
+          "scheduled": 1,
+          "computed": 19,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-3-compiled-long-ac6a04c3",
+          "scheduled": 2,
+          "computed": 126,
+          "prompt": 128,
+          "kind": "prefill"
+        }
+      ],
+      "cudagraph_mode": "NONE",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 8.035900071263313
+    },
+    {
+      "phase": "round-3-compiled",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-3-compiled-short-805a1063",
+          "scheduled": 1,
+          "computed": 20,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-3-compiled-long-ac6a04c3",
+          "scheduled": 1,
+          "computed": 128,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 1.979128923267126
+    },
+    {
+      "phase": "round-3-compiled",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-3-compiled-short-805a1063",
+          "scheduled": 1,
+          "computed": 21,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-3-compiled-long-ac6a04c3",
+          "scheduled": 1,
+          "computed": 129,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 1.9702077843248844
+    },
+    {
+      "phase": "round-3-compiled",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-3-compiled-short-805a1063",
+          "scheduled": 1,
+          "computed": 22,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-3-compiled-long-ac6a04c3",
+          "scheduled": 1,
+          "computed": 130,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 1.9707218743860722
+    },
+    {
+      "phase": "round-3-compiled",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-3-compiled-short-805a1063",
+          "scheduled": 1,
+          "computed": 23,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-3-compiled-long-ac6a04c3",
+          "scheduled": 1,
+          "computed": 131,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 1.9691619090735912
+    },
+    {
+      "phase": "round-3-compiled",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-3-compiled-short-805a1063",
+          "scheduled": 1,
+          "computed": 24,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-3-compiled-long-ac6a04c3",
+          "scheduled": 1,
+          "computed": 132,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 1.9684811122715473
+    },
+    {
+      "phase": "round-3-compiled",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-3-compiled-short-805a1063",
+          "scheduled": 1,
+          "computed": 25,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-3-compiled-long-ac6a04c3",
+          "scheduled": 1,
+          "computed": 133,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 1.9669323228299618
+    },
+    {
+      "phase": "round-3-compiled",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-3-compiled-short-805a1063",
+          "scheduled": 1,
+          "computed": 26,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-3-compiled-long-ac6a04c3",
+          "scheduled": 1,
+          "computed": 134,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 1.9699381664395332
+    },
+    {
+      "phase": "round-3-compiled",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-3-compiled-short-805a1063",
+          "scheduled": 1,
+          "computed": 27,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-3-compiled-long-ac6a04c3",
+          "scheduled": 1,
+          "computed": 135,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 1.9711018539965153
+    },
+    {
+      "phase": "round-3-compiled",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-3-compiled-short-805a1063",
+          "scheduled": 1,
+          "computed": 28,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-3-compiled-long-ac6a04c3",
+          "scheduled": 1,
+          "computed": 136,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 1.9699116237461567
+    },
+    {
+      "phase": "round-3-compiled",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-3-compiled-short-805a1063",
+          "scheduled": 1,
+          "computed": 29,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-3-compiled-long-ac6a04c3",
+          "scheduled": 1,
+          "computed": 137,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 1.9675670191645622
+    },
+    {
+      "phase": "round-3-compiled",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-3-compiled-short-805a1063",
+          "scheduled": 1,
+          "computed": 30,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-3-compiled-long-ac6a04c3",
+          "scheduled": 1,
+          "computed": 138,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 1.967723947018385
+    },
+    {
+      "phase": "round-3-compiled",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-3-compiled-long-ac6a04c3",
+          "scheduled": 1,
+          "computed": 139,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 1.9400231540203094
+    },
+    {
+      "phase": "round-3-compiled",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-3-compiled-long-ac6a04c3",
+          "scheduled": 1,
+          "computed": 140,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 1.947212964296341
+    },
+    {
+      "phase": "round-3-compiled",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-3-compiled-long-ac6a04c3",
+          "scheduled": 1,
+          "computed": 141,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 1.9442038610577583
+    },
+    {
+      "phase": "round-3-compiled",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-3-compiled-long-ac6a04c3",
+          "scheduled": 1,
+          "computed": 142,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 1.9430299289524555
+    }
+  ],
+  "requests": {
+    "round-0-compiled-short": {
+      "tokens": [
+        264,
+        19415,
+        28475,
+        2530,
+        2038,
+        1119,
+        5662,
+        11221,
+        13,
+        220,
+        81917,
+        1246,
+        264,
+        19415,
+        28475,
+        2530
+      ],
+      "finish_reason": "length"
+    },
+    "round-0-compiled-long": {
+      "tokens": [
+        13,
+        220,
+        840,
+        20772,
+        1246,
+        264,
+        19415,
+        28475,
+        2530,
+        2038,
+        1119,
+        5662,
+        11221,
+        13,
+        220,
+        1374
+      ],
+      "finish_reason": "length"
+    },
+    "round-1-uncompiled-short": {
+      "tokens": [
+        264,
+        19415,
+        28475,
+        2530,
+        2038,
+        1119,
+        5662,
+        11221,
+        13,
+        220,
+        16,
+        13,
+        220,
+        17,
+        13,
+        220
+      ],
+      "finish_reason": "length"
+    },
+    "round-1-uncompiled-long": {
+      "tokens": [
+        13,
+        220,
+        840,
+        20772,
+        1246,
+        264,
+        19415,
+        28475,
+        2530,
+        2038,
+        1119,
+        5662,
+        11221,
+        13,
+        220,
+        1374
+      ],
+      "finish_reason": "length"
+    },
+    "round-2-uncompiled-short": {
+      "tokens": [
+        264,
+        19415,
+        28475,
+        2530,
+        2038,
+        1119,
+        5662,
+        11221,
+        13,
+        220,
+        16,
+        13,
+        220,
+        17,
+        13,
+        220
+      ],
+      "finish_reason": "length"
+    },
+    "round-2-uncompiled-long": {
+      "tokens": [
+        13,
+        220,
+        840,
+        20772,
+        1246,
+        264,
+        19415,
+        28475,
+        2530,
+        2038,
+        1119,
+        5662,
+        11221,
+        13,
+        220,
+        1374
+      ],
+      "finish_reason": "length"
+    },
+    "round-3-compiled-short": {
+      "tokens": [
+        264,
+        19415,
+        28475,
+        2530,
+        2038,
+        1119,
+        5662,
+        11221,
+        13,
+        220,
+        81917,
+        1246,
+        264,
+        19415,
+        28475,
+        2530
+      ],
+      "finish_reason": "length"
+    },
+    "round-3-compiled-long": {
+      "tokens": [
+        13,
+        220,
+        840,
+        20772,
+        1246,
+        264,
+        19415,
+        28475,
+        2530,
+        2038,
+        1119,
+        5662,
+        11221,
+        13,
+        220,
+        1374
+      ],
+      "finish_reason": "length"
+    }
+  },
+  "ready_seconds": 10.24947257898748,
+  "foundry_module": "/home/kanascale/foundry-vllm-next/pr_exact_20261118/foundry/python/foundry/__init__.py",
+  "foundry_active_mode": "load",
+  "sequence": [
+    "compiled",
+    "uncompiled",
+    "uncompiled",
+    "compiled"
+  ],
+  "graph_inventory_before": {
+    "capture_counter": 4,
+    "entries": [
+      {
+        "wrapper_id": 140638472724720,
+        "descriptor": "BatchDescriptor(num_tokens=1, num_reqs=1, uniform=True, has_lora=False, num_active_loras=0)",
+        "graph_id": 140637433633712,
+        "graph_type": "foundry.ops.CUDAGraph"
+      },
+      {
+        "wrapper_id": 140638472724720,
+        "descriptor": "BatchDescriptor(num_tokens=2, num_reqs=2, uniform=True, has_lora=False, num_active_loras=0)",
+        "graph_id": 140637430093808,
+        "graph_type": "foundry.ops.CUDAGraph"
+      },
+      {
+        "wrapper_id": 140638472724720,
+        "descriptor": "BatchDescriptor(num_tokens=4, num_reqs=4, uniform=True, has_lora=False, num_active_loras=0)",
+        "graph_id": 140637433632112,
+        "graph_type": "foundry.ops.CUDAGraph"
+      },
+      {
+        "wrapper_id": 140638472724720,
+        "descriptor": "BatchDescriptor(num_tokens=8, num_reqs=8, uniform=True, has_lora=False, num_active_loras=0)",
+        "graph_id": 140637168085808,
+        "graph_type": "foundry.ops.CUDAGraph"
+      }
+    ]
+  },
+  "graph_inventory_after_rounds": [
+    {
+      "capture_counter": 4,
+      "entries": [
+        {
+          "wrapper_id": 140638472724720,
+          "descriptor": "BatchDescriptor(num_tokens=1, num_reqs=1, uniform=True, has_lora=False, num_active_loras=0)",
+          "graph_id": 140637433633712,
+          "graph_type": "foundry.ops.CUDAGraph"
+        },
+        {
+          "wrapper_id": 140638472724720,
+          "descriptor": "BatchDescriptor(num_tokens=2, num_reqs=2, uniform=True, has_lora=False, num_active_loras=0)",
+          "graph_id": 140637430093808,
+          "graph_type": "foundry.ops.CUDAGraph"
+        },
+        {
+          "wrapper_id": 140638472724720,
+          "descriptor": "BatchDescriptor(num_tokens=4, num_reqs=4, uniform=True, has_lora=False, num_active_loras=0)",
+          "graph_id": 140637433632112,
+          "graph_type": "foundry.ops.CUDAGraph"
+        },
+        {
+          "wrapper_id": 140638472724720,
+          "descriptor": "BatchDescriptor(num_tokens=8, num_reqs=8, uniform=True, has_lora=False, num_active_loras=0)",
+          "graph_id": 140637168085808,
+          "graph_type": "foundry.ops.CUDAGraph"
+        }
+      ]
+    },
+    {
+      "capture_counter": 4,
+      "entries": [
+        {
+          "wrapper_id": 140638472724720,
+          "descriptor": "BatchDescriptor(num_tokens=1, num_reqs=1, uniform=True, has_lora=False, num_active_loras=0)",
+          "graph_id": 140637433633712,
+          "graph_type": "foundry.ops.CUDAGraph"
+        },
+        {
+          "wrapper_id": 140638472724720,
+          "descriptor": "BatchDescriptor(num_tokens=2, num_reqs=2, uniform=True, has_lora=False, num_active_loras=0)",
+          "graph_id": 140637430093808,
+          "graph_type": "foundry.ops.CUDAGraph"
+        },
+        {
+          "wrapper_id": 140638472724720,
+          "descriptor": "BatchDescriptor(num_tokens=4, num_reqs=4, uniform=True, has_lora=False, num_active_loras=0)",
+          "graph_id": 140637433632112,
+          "graph_type": "foundry.ops.CUDAGraph"
+        },
+        {
+          "wrapper_id": 140638472724720,
+          "descriptor": "BatchDescriptor(num_tokens=8, num_reqs=8, uniform=True, has_lora=False, num_active_loras=0)",
+          "graph_id": 140637168085808,
+          "graph_type": "foundry.ops.CUDAGraph"
+        }
+      ]
+    },
+    {
+      "capture_counter": 4,
+      "entries": [
+        {
+          "wrapper_id": 140638472724720,
+          "descriptor": "BatchDescriptor(num_tokens=1, num_reqs=1, uniform=True, has_lora=False, num_active_loras=0)",
+          "graph_id": 140637433633712,
+          "graph_type": "foundry.ops.CUDAGraph"
+        },
+        {
+          "wrapper_id": 140638472724720,
+          "descriptor": "BatchDescriptor(num_tokens=2, num_reqs=2, uniform=True, has_lora=False, num_active_loras=0)",
+          "graph_id": 140637430093808,
+          "graph_type": "foundry.ops.CUDAGraph"
+        },
+        {
+          "wrapper_id": 140638472724720,
+          "descriptor": "BatchDescriptor(num_tokens=4, num_reqs=4, uniform=True, has_lora=False, num_active_loras=0)",
+          "graph_id": 140637433632112,
+          "graph_type": "foundry.ops.CUDAGraph"
+        },
+        {
+          "wrapper_id": 140638472724720,
+          "descriptor": "BatchDescriptor(num_tokens=8, num_reqs=8, uniform=True, has_lora=False, num_active_loras=0)",
+          "graph_id": 140637168085808,
+          "graph_type": "foundry.ops.CUDAGraph"
+        }
+      ]
+    },
+    {
+      "capture_counter": 4,
+      "entries": [
+        {
+          "wrapper_id": 140638472724720,
+          "descriptor": "BatchDescriptor(num_tokens=1, num_reqs=1, uniform=True, has_lora=False, num_active_loras=0)",
+          "graph_id": 140637433633712,
+          "graph_type": "foundry.ops.CUDAGraph"
+        },
+        {
+          "wrapper_id": 140638472724720,
+          "descriptor": "BatchDescriptor(num_tokens=2, num_reqs=2, uniform=True, has_lora=False, num_active_loras=0)",
+          "graph_id": 140637430093808,
+          "graph_type": "foundry.ops.CUDAGraph"
+        },
+        {
+          "wrapper_id": 140638472724720,
+          "descriptor": "BatchDescriptor(num_tokens=4, num_reqs=4, uniform=True, has_lora=False, num_active_loras=0)",
+          "graph_id": 140637433632112,
+          "graph_type": "foundry.ops.CUDAGraph"
+        },
+        {
+          "wrapper_id": 140638472724720,
+          "descriptor": "BatchDescriptor(num_tokens=8, num_reqs=8, uniform=True, has_lora=False, num_active_loras=0)",
+          "graph_id": 140637168085808,
+          "graph_type": "foundry.ops.CUDAGraph"
+        }
+      ]
+    }
+  ]
+}

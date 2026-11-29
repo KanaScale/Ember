@@ -1,6 +1,6 @@
 # Ember 借鉴与复用成熟推理框架的实施计划
 
-> 2026-11-28 更新。Ember 在 `main` 上推进。以下上游源码链接固定到审阅时的提交；能力描述只覆盖所引代码，不推断所有模型和配置均可直接移植。
+> 2026-11-29 状态更新。本文保留复用策略与早期候选依据，唯一当前任务入口为[执行计划顶部](ember-prototype-execution-plan.md)。下文历史筛选顺序不再作为待办。源码链接固定到审阅时提交，不推断所有配置可直接移植。
 
 ## 为什么调整
 
@@ -29,7 +29,7 @@ Ember 已完成单 GPU Qwen3、分页 KV、连续批处理、FlashInfer decode�
 
 ## 实施顺序与决策点
 
-**2026-11-29 状态校正：**下方保留的是原筛选顺序。通信候选已经完成 [TP2 push 受控验收](../experiments/2026-11-29-h20-sglang-push-controlled.md)与[TP4 表项 pull 的完整闭环](../experiments/2026-11-29-h20-sglang-tp4-pull.md)，不再执行旧的“进入 Foundry SAVE/LOAD”待办。TP4 已用原生注册重建输入表，恢复局部吞吐并保留热缓存重启优势；[资源契约](../experiments/sglang-communication-resource-contract.md)支持继续维护最小集成层，尚不支持重建完整推理框架。当前唯一主线见[执行计划](ember-prototype-execution-plan.md)：先用上游新捕获实现筛选独立 workspace 候选。
+**当前状态：**通信恢复已完成，workspace/tactics/旧切换与直接 rank 文件共享已有停止结论；[正式 LOAD 的图外编译对照](../experiments/2026-11-29-h20-vllm-load-branch.md)也已通过，优先复用上游能力，不建设专用编译层。[通信资源契约](../experiments/sglang-communication-resource-contract.md)支持维护最小集成，尚不足以证明必须重建完整框架。当前动作与重新进入条件只维护在[执行计划](ember-prototype-execution-plan.md)。下列内容为历史筛选依据。
 
 1. **筛选可回收的兼容性损失。** 固定一项被 Foundry 关闭或替代的优化，先在成熟框架原生路径比较开/关，并确认实际 dispatch 与完整输出。[SGLang TP2 的 Custom/NCCL](../experiments/2026-11-28-h20-sglang-tp2-custom-ar.md)与[Custom/torch symmetric memory](../experiments/2026-11-29-h20-sglang-tp2-torch-symm.md)两轮原生筛选均已完成：后者在 Qwen3-32B BF16 上有 +6.7%–10.2% 的配对吞吐优势，GPU trace 确认内核切换；并发 8 的精确输出仍有分歧。下一步进入 Foundry SAVE/LOAD 同口径验收，尚不能把原生差额直接称为 Foundry 损失。
 2. **定位可复用的最小单元。** 先比较 token-budget 调度、KV 准入和混合 prefill/decode。对于算法，尽量采用成熟实现的状态与接口约束；对于可稳定调用的算子、loader 或运行时组件，优先直接复用。保留 Ember 的资源生命周期、Graph 兼容性和归档验证边界。

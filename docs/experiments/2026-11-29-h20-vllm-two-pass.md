@@ -37,6 +37,8 @@ CPU 先检查目标 rank（Python 3.11+，无需 Torch/GPU）：
 python -m experiments.vllm_archive_preflight /path/to/archive/rank_0 --output /new/path/audit.json
 ```
 
-正式运行仍使用 `experiments.vllm_execution_probe --mode save/load --foundry-config ... --arm compiled`；必须先完成该 Foundry checkout 文档规定的两阶段 SAVE，不能把 SGLang 的单次 SAVE 流程套到 vLLM。当前工作按用户要求暂停；后续若继续量化恢复收益，应在这份通过验收的正式归档上设置同图、同形状的编译开关对照。无需新增编译恢复机制，不能把修正流程当作新的 co-design 贡献。
+正式运行仍使用 `experiments.vllm_execution_probe --mode save/load --foundry-config ... --arm compiled`；必须先完成该 Foundry checkout 文档规定的两阶段 SAVE，不能把 SGLang 的单次 SAVE 流程套到 vLLM。后续已完成[正式 LOAD 同图编译开关对照](2026-11-29-h20-vllm-load-branch.md)，支持复用现有能力，无需新增编译恢复机制。不能把修正流程当作新的 co-design 贡献。
+
+手工复制步骤现已固化为 [`prepare_vllm_second_save.py`](../../experiments/prepare_vllm_second_save.py)，[操作顺序](../../experiments/README.md#vllm-两阶段-save-的准备与验收)明确区分 CPU 准备、正式 SAVE、审计和独立 LOAD。真实容量种子的 CPU 验证通过，哈希与本次干预相同；保留[准备记录](../../experiments/results/h20-2026-11-29-vllm-second-save-preparation/)。该新目录尚未运行正式 SAVE，不能用作 LOAD 归档。
 
 本次复盘：在陌生集成上先读实际版本的生命周期要求，再建立实验矩阵。第一次失败应先核查前置条件，不能先增加第二个 GPU 开关臂。入口保护与可追溯阶段记录比继续扩大扫描更直接。
