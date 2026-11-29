@@ -77,15 +77,22 @@ window.EMBER_DATA = {
       id: "tp2-symm", date: "2026-11-29", status: "已测原生", type: "TP2 通信筛选",
       title: "SGLang Custom 与 torch symmetric memory",
       summary: "同配置四臂交替测量中，Custom 对实际派发的 symmetric memory 路径有约 6.7%–10.2% 的相邻配对吞吐优势；双 rank trace 确认 one-shot 与 two-shot 内核切换。",
-      boundary: "仅覆盖一个模型和短上下文；SAVE/LOAD 尚未实测，严格逐请求 token 等价仍未通过。",
+      boundary: "这是旧版原生筛选；后续已用固定版本实测 Foundry SAVE/LOAD。严格逐请求 token 等价仍未通过。",
       source: "docs/experiments/2026-11-29-h20-sglang-tp2-torch-symm.md"
+    },
+    {
+      id: "tp2-foundry", date: "2026-11-29", status: "已测 LOAD", type: "TP2 兼容性损失",
+      title: "SGLang TP2 Foundry SAVE/LOAD 直接对照",
+      summary: "Qwen3-32B BF16、同版本四臂同机计时：原生 Custom 相对真实 LOAD 在并发 1/8/32 下的吞吐优势为 +10.24%/+8.48%/+6.93%；反向顺序复测仍同向。LOAD 与原生 Symm 仅差约 0.1%–0.2%。",
+      boundary: "双 rank trace 确认 LOAD 使用 Symm two-shot kernel；严格 token 等价未通过，尚未恢复 Custom，也不能宣称 Ember 已加速。",
+      source: "docs/experiments/2026-11-29-h20-sglang-foundry-tp2.md"
     }
   ],
   questions: [
     {
       id: "compat", status: "进行中", title: "持久化原生执行模型能恢复哪些兼容性损失？",
-      summary: "原生 TP2 对照已确认 Custom AllReduce 在当前负载快于 torch symmetric memory；下一步测同版本 Foundry SAVE/LOAD 的真实派发、输出和性能。",
-      boundary: "原生差异不能直接算作 Foundry 损失；新框架的必要性尚未得到证明。",
+      summary: "同版本的原生 Custom、原生 Symm、Foundry SAVE/LOAD 已完成真实对照；Custom 相对 LOAD 的吞吐优势在三种并发下均成立。下一步尝试最小 IPC/通信资源重建。",
+      boundary: "严格 token 等价未通过；当前结果只定位通信替代路径的损失，新框架的必要性尚未得到证明。",
       source: "docs/research/Foundry_框架兼容性损失与Ember机会_证据梳理.md"
     },
     {
@@ -154,6 +161,11 @@ window.EMBER_DATA = {
       id: "timing", date: "2026-11-28", title: "性能计时固定在服务器同机",
       summary: "在 h20 运行计时脚本，保存原始结果，结束后再传文件；SSH 转发链路不进入 TTFT 或 token 间隔。",
       source: "experiments/README.md"
+    },
+    {
+      id: "tp2-next", date: "2026-11-29", title: "优先验证通信资源的最小重建",
+      summary: "真实 Foundry LOAD 的 TP2 吞吐与原生 Symm 接近；先在现有集成中恢复 Custom AllReduce 的资源生命周期，再决定是否扩建 Ember 核心。",
+      source: "docs/strategy/ember-prototype-execution-plan.md"
     }
   ]
 };
