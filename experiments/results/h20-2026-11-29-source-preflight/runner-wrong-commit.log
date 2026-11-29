@@ -1,0 +1,19 @@
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/kanascale/Ember/experiments/sglang_source_preflight.py", line 95, in <module>
+    main()
+  File "/home/kanascale/Ember/experiments/sglang_source_preflight.py", line 84, in main
+    result = inspect_sources(package_root('sglang'), package_root('foundry'),
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kanascale/Ember/experiments/sglang_source_preflight.py", line 54, in inspect_sources
+    raise ValueError(f'actual SGLang commit {actual} differs from requested {expected_commit}')
+ValueError: actual SGLang commit b8eab207d843333be3a5a6739678dd59fe47e89a differs from requested 0000000000000000000000000000000000000000
+Traceback (most recent call last):
+  File "/home/kanascale/Ember/experiments/run_sglang_foundry_tp2.py", line 348, in <module>
+    main()
+  File "/home/kanascale/Ember/experiments/run_sglang_foundry_tp2.py", line 99, in main
+    subprocess.run(command, check=True, stdout=subprocess.DEVNULL, timeout=120,
+  File "/home/kanascale/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/home/kanascale/ember-baselines/envs/sglang-foundry-push-probe/bin/python', '-m', 'experiments.sglang_source_preflight', '--sglang-commit', '0000000000000000000000000000000000000000', '--output', '/tmp/ember-source-preflight-o2tjawsy/source.json']' returned non-zero exit status 1.

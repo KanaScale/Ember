@@ -33,6 +33,8 @@
 
 从 Ember 根目录设置 `PYTHONPATH=/home/kanascale/Ember`。隔离环境已经安装补丁，不要重复 `--apply`；若准备新环境，先复制基线，再对新环境的 `site-packages/foundry/integration/sglang` 运行安装脚本的默认 dry-run，确认两个 hash 后执行 `--apply`。不要向原基线环境安装。
 
+预约 GPU 前先运行[CPU 源码核验](2026-11-29-h20-source-preflight.md)，TP2 选择 `--probe-kind push`。运行器也会自动核对实际包路径、SGLang commit 与已验收 Foundry 的源码/二进制指纹；`--sglang-commit` 不再只是一个写入结果的标签。相同 rc5 版本号不能替代这些核验。
+
 GPU 工作前先查询 scheduler 并取得真实分配。运行器通过 `--claim-id` 或 `--reservation-id` 核验分配、时段、GPU 进程状态；`--gpus` 指定获配的物理编号。以下是工作负载入口（分配 ID 与输出目录必须按当前作业填写）：
 
 ```bash

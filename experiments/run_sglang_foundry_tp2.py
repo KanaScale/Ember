@@ -85,6 +85,20 @@ def main() -> None:
     if ("load" in args.modes and "save" in args.modes
             and args.modes.index("load") < args.modes.index("save")):
         parser.error("save must precede load")
+    # Resolve packages with the server's `python -m` search path (cwd first),
+    # before touching scheduler state or starting any CUDA process.
+    import tempfile
+    probe_kind = ('tp4-pull' if args.tp4_pull_observe or args.tp4_pull_restore else
+                  'push' if args.experimental_custom_ar else None)
+    with tempfile.TemporaryDirectory(prefix='ember-source-preflight-') as temp:
+        provenance_path = Path(temp) / 'source.json'
+        command = [sys.executable, '-m', 'experiments.sglang_source_preflight',
+                   '--sglang-commit', args.sglang_commit, '--output', str(provenance_path)]
+        if probe_kind:
+            command += ['--probe-kind', probe_kind]
+        subprocess.run(command, check=True, stdout=subprocess.DEVNULL, timeout=120,
+                       env={**os.environ, 'CUDA_VISIBLE_DEVICES': ''})
+        provenance = json.loads(provenance_path.read_text())
     lease_id = args.reservation_id or args.claim_id
     lease_kind = "reservation" if args.reservation_id else "claim"
     lease = allocation(lease_id, args.gpus, lease_kind)
@@ -92,6 +106,7 @@ def main() -> None:
     if (end - datetime.now(end.tzinfo)).total_seconds() < 900:
         parser.error("less than fifteen minutes remain in reservation")
     args.output.mkdir(parents=True, exist_ok=False)
+    (args.output / 'source-provenance.json').write_text(json.dumps(provenance, indent=2) + '\n')
     if args.existing_config:
         config = args.existing_config.resolve()
         if not config.is_file():
@@ -170,6 +185,8 @@ def main() -> None:
         "reservation_end": lease["end"],
         "model": str(args.model.resolve()),
         "sglang_commit": args.sglang_commit,
+        "actual_sglang_commit": provenance['actual_sglang_commit'],
+        "source_provenance": str((args.output / 'source-provenance.json').resolve()),
         "sglang_version": importlib.metadata.version("sglang"),
         "foundry_core_version": importlib.metadata.version("foundry-core"),
         "python": sys.executable,

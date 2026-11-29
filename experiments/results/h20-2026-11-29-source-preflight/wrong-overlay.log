@@ -1,0 +1,11 @@
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/kanascale/Ember/experiments/sglang_source_preflight.py", line 95, in <module>
+    main()
+  File "/home/kanascale/Ember/experiments/sglang_source_preflight.py", line 84, in main
+    result = inspect_sources(package_root('sglang'), package_root('foundry'),
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kanascale/Ember/experiments/sglang_source_preflight.py", line 69, in inspect_sources
+    raise ValueError(f'unqualified Foundry build or wrong probe overlay: {mismatches}')
+ValueError: unqualified Foundry build or wrong probe overlay: ['integration/sglang/hooks.py']

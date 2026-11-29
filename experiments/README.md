@@ -1,5 +1,7 @@
 # 单卡正确性实验
 
+TP2/TP4 通信实验另见[启动前源码检查](../docs/experiments/2026-11-29-h20-source-preflight.md)与[通信恢复契约](../docs/experiments/sglang-communication-resource-contract.md)。GPU 预约前可先用 CPU 核验实际包路径、commit 和已验收构建指纹，运行器也会在启动服务前自动检查。
+
 ## 计时实验原则
 
 在 h20 做延迟实验时，**计时逻辑和被测服务都运行在 h20**：服务内部阶段用 `/profile` 等服务端时间戳，HTTP/SSE 到达时间用 h20 本机客户端连接 `127.0.0.1` 记录。实验脚本先将每轮原始时间和结果写入文件，程序结束后再通过 SSH/SCP 读取或传回；文件传输不进入计时区间。Windows 客户端经 SSH 端口转发的实时 SSE 到达时间会受事件聚集影响，不用于 TTFT、TPOT 或跨框架性能排名。记录结果时同时写清计时位置、起止事件、预热、请求到达间隔和 GPU 分配。已有[转发链路定位](../docs/experiments/2026-11-28-h20-ember-http-streaming.md#服务内部计时与-sse-传输定位)说明了这个要求的依据。

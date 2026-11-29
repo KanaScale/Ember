@@ -38,6 +38,8 @@ TP4 的 eager multicast 并不等于 multicast Graph 已恢复。本轮归档只
 
 TP2 见[已验收集成步骤](sglang-custom-push-integration.md)。TP4 使用独立包副本 `overlays/sglang-tp4-pull/foundry`，安装器选择 `--probe-kind tp4-pull`，不要扩大 TP2 的准入条件。
 
+两种路径均接入[启动前源码核验](2026-11-29-h20-source-preflight.md)：在 CPU 阶段区分实际 commit、已验收二进制和两种 hooks，防止同名版本或错误 overlay 混入。它记录所选文件指纹，不代替表项重建、GPU 输出或性能验收。
+
 | 工作 | 代码入口 | 失败时保留的证据 |
 | --- | --- | --- |
 | pin/scope 安装和恢复 | `prepare_foundry_custom_ar_probe.py` | 原文件指纹、备份、当前补丁校验 |

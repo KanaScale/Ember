@@ -1,0 +1,23 @@
+[
+  {
+    "case": "wrong-overlay",
+    "returncode": 1,
+    "expected_error": "wrong probe overlay",
+    "output_not_created": true,
+    "passed": true
+  },
+  {
+    "case": "new-rc5",
+    "returncode": 1,
+    "expected_error": "unqualified Foundry build",
+    "output_not_created": true,
+    "passed": true
+  },
+  {
+    "case": "runner-wrong-commit",
+    "returncode": 1,
+    "expected_error": "actual SGLang commit",
+    "output_not_created": true,
+    "passed": true
+  }
+]
