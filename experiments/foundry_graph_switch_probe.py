@@ -42,7 +42,8 @@ def main():
         saved = json.loads((a.archive / 'switch.json').read_text())
         if saved['source_sha256'] != source:
             raise ValueError('archive source differs')
-    prepare_foundry(a.phase, str(a.archive), 0x600000000000, '1GB')
+    prepare_foundry(a.phase, str(a.archive), 0x600000000000, '1GB',
+                    require_ember_archive=False)
     stream = torch.cuda.Stream()
     foundry.graph.default_capture_stream = stream
     xs = [torch.ones(n, device='cuda') for n in (16384, 32768)]

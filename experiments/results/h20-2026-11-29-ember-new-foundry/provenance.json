@@ -1,0 +1,49 @@
+{
+  "scope": "post-run source identity; batch_smoke optional profiling added after initial batch suite",
+  "initial_batch_smoke_sha256": "31eaa7789bddf1f500ac81f39d46403f4104fe86c0445d44db1005ce8bfcd796",
+  "foundry_source_commit": "8ebf121eb0a6503da0d672eb34ba6b295bf3f7a1",
+  "files": {
+    "/home/kanascale/Ember/ember/scheduler.py": "259e46d211bce43a1448a271df95d90d5b13fb4972efdfcc7335f55a68c2dc55",
+    "/home/kanascale/Ember/ember/._cli.py": "30f9678f651f6bb71160a4fc50425e66d4138d60c712aa428a02ea223516e7e6",
+    "/home/kanascale/Ember/ember/._prefill_attention.py": "30f9678f651f6bb71160a4fc50425e66d4138d60c712aa428a02ea223516e7e6",
+    "/home/kanascale/Ember/ember/__init__.py": "ad7e4c79ead597f9d18c495262a8058415b8ea0136c2bc90e5a59196ce1d0e34",
+    "/home/kanascale/Ember/ember/engine.py": "666e0b578a57b6b2c59fb6db4fb950e13da18919aacc5b5b34a515db1dc720cb",
+    "/home/kanascale/Ember/ember/cli.py": "99f3e2005505cb88e1bcb8179f0f75cd88c501572f5bdb52a7f9853c63905fdd",
+    "/home/kanascale/Ember/ember/._engine.py": "30f9678f651f6bb71160a4fc50425e66d4138d60c712aa428a02ea223516e7e6",
+    "/home/kanascale/Ember/ember/prefill_attention.py": "46287a4c05ec36a71702deaecd853d00cf9807b6df39055b1d85855176f75964",
+    "/home/kanascale/Ember/ember/kv_cache.py": "8472f65a5f0917b749184c3e2aac477712d7aceec2602067edee56a5c057082c",
+    "/home/kanascale/Ember/ember/graph_manager.py": "fa92a1d50f5328d923f16885547dfe177b936f94b25ac369e9082d806eebb693",
+    "/home/kanascale/Ember/ember/persistence.py": "f36de2e6c09d0de0086d9145d2978f40699d4d47ebc7d922a205875a40ce2ab0",
+    "/home/kanascale/Ember/ember/models/__init__.py": "e0668b82e4b14c01b0702bb68a1978a6dc3572e28be433248efce6d82d16666c",
+    "/home/kanascale/Ember/ember/models/qwen3.py": "4e1c0fcd8d983980a5efae67ffd11bd5aeaf3efc38230c88baa63f204163933e",
+    "/home/kanascale/Ember/ember/models/._qwen3.py": "30f9678f651f6bb71160a4fc50425e66d4138d60c712aa428a02ea223516e7e6",
+    "/home/kanascale/Ember/experiments/batch_smoke.py": "112446e682a94553b25318b7465a3085c601a0b5c2af7bd5c87b76efdda1f57b",
+    "/home/kanascale/Ember/experiments/batch_suite.py": "dfde855292614de31dea774514bf9963c8ee06ad6890831cab987776049631f7",
+    "/home/kanascale/ember-baselines/overlays/foundry-8ebf121/foundry/graph.py": "8d63b68d2b6ea5fc42c558116205648d80a548e7530304b353da3832373afd20",
+    "/home/kanascale/ember-baselines/overlays/foundry-8ebf121/foundry/libcuda_hook.so": "e011175215eac81c15029dd6a6d4dbc8b613887adb2263494931b0784ee16adc"
+  },
+  "versions": {
+    "torch": "2.14.1+cu130",
+    "foundry-core": "0.1.0rc5",
+    "flashinfer-python": "0.7.4",
+    "transformers": "5.19.0"
+  },
+  "foundry_build_supplement": {
+    "scope": "Re-read unchanged Foundry overlay after model qualification, during archive-format-2 acceptance. Original ops*.so glob omitted new libfoundry_ops.so layout; original Ember source hashes above remain unchanged.",
+    "observed_at": "2026-11-29T19:18:00+08:00",
+    "identity": {
+      "schema_version": 1,
+      "foundry_version": "0.1.0rc5",
+      "files": {
+        "__init__.py": "9c5f70bb76ad804a34a13f292d4fd539aa07fe1f93f09f3e4f89a6a303396409",
+        "_build_info.py": "bbf287ebb81b6ca0e8a0a23925d6789bab32efd9581ce47dd4a03db866e1ada8",
+        "_loader.py": "cb615fc7187fa280076569ec8d8b455adde7cd1d9e83a4bd120d27b9841b95c4",
+        "allocation_region.py": "e182384f21ec476828b6e2c42df7ed8002951a76c6094f90f7acc6f3c6609270",
+        "graph.py": "8d63b68d2b6ea5fc42c558116205648d80a548e7530304b353da3832373afd20",
+        "ops.py": "0c8690f11c441dfccbe0687c3fb0246da2f584d26167700a41d633c3344a38ff",
+        "libcuda_hook.so": "e011175215eac81c15029dd6a6d4dbc8b613887adb2263494931b0784ee16adc",
+        "libfoundry_ops.so": "fe8f5bafb86a66b785823319703d5f44f5516b0cadf6629b36fbfa920d77c03f"
+      }
+    }
+  }
+}

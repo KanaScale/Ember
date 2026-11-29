@@ -1,0 +1,683 @@
+{
+  "model": "/home/kanascale/.cache/huggingface/hub/models--Qwen--Qwen3-1.7B/snapshots/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+  "attention": "flashinfer",
+  "graph_prefill": false,
+  "full_prefill": true,
+  "prefill_chunk_size": null,
+  "chunk_attention": "torch",
+  "boundary": false,
+  "phases": {
+    "hf_0": {
+      "command": [
+        "/home/kanascale/ember-baselines/envs/sglang-foundry-push-probe/bin/python",
+        "-m",
+        "experiments.hf_reference",
+        "--model",
+        "/home/kanascale/.cache/huggingface/hub/models--Qwen--Qwen3-1.7B/snapshots/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+        "--prompt",
+        "The capital of France is",
+        "--max-new-tokens",
+        "4"
+      ],
+      "returncode": 0,
+      "status": "ok",
+      "payload": {
+        "token_ids": [
+          12095,
+          13,
+          576,
+          6722
+        ],
+        "text": " Paris. The capital"
+      },
+      "elapsed_seconds": 8.171
+    },
+    "hf_1": {
+      "command": [
+        "/home/kanascale/ember-baselines/envs/sglang-foundry-push-probe/bin/python",
+        "-m",
+        "experiments.hf_reference",
+        "--model",
+        "/home/kanascale/.cache/huggingface/hub/models--Qwen--Qwen3-1.7B/snapshots/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+        "--prompt",
+        "Hello",
+        "--max-new-tokens",
+        "4"
+      ],
+      "returncode": 0,
+      "status": "ok",
+      "payload": {
+        "token_ids": [
+          25,
+          358,
+          2776,
+          4460
+        ],
+        "text": ": I'm trying"
+      },
+      "elapsed_seconds": 6.997
+    },
+    "hf_2": {
+      "command": [
+        "/home/kanascale/ember-baselines/envs/sglang-foundry-push-probe/bin/python",
+        "-m",
+        "experiments.hf_reference",
+        "--model",
+        "/home/kanascale/.cache/huggingface/hub/models--Qwen--Qwen3-1.7B/snapshots/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+        "--prompt",
+        "Mount Everest is located in",
+        "--max-new-tokens",
+        "4"
+      ],
+      "returncode": 0,
+      "status": "ok",
+      "payload": {
+        "token_ids": [
+          279,
+          75338,
+          97340,
+          11
+        ],
+        "text": " the Himalayas,"
+      },
+      "elapsed_seconds": 7.245
+    },
+    "eager": {
+      "command": [
+        "/home/kanascale/ember-baselines/envs/sglang-foundry-push-probe/bin/python",
+        "-m",
+        "experiments.batch_smoke",
+        "--model",
+        "/home/kanascale/.cache/huggingface/hub/models--Qwen--Qwen3-1.7B/snapshots/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+        "--mode",
+        "eager",
+        "--attention",
+        "flashinfer",
+        "--full-prefill"
+      ],
+      "returncode": 0,
+      "status": "ok",
+      "payload": {
+        "mode": "eager",
+        "attention": "flashinfer",
+        "graph_prefill": false,
+        "full_prefill": true,
+        "prefill_chunk_size": null,
+        "chunk_attention": "torch",
+        "groups": [
+          {
+            "prompts": [
+              "The capital of France is",
+              "The capital of France is",
+              "The capital of France is",
+              "The capital of France is"
+            ],
+            "token_ids": [
+              [
+                12095,
+                13,
+                576,
+                6722
+              ],
+              [
+                12095,
+                13,
+                576,
+                6722
+              ],
+              [
+                12095,
+                13,
+                576,
+                6722
+              ],
+              [
+                12095,
+                13,
+                576,
+                6722
+              ]
+            ]
+          },
+          {
+            "prompts": [
+              "The capital of France is",
+              "The capital of France is"
+            ],
+            "token_ids": [
+              [
+                12095,
+                13,
+                576,
+                6722
+              ],
+              [
+                12095,
+                13,
+                576,
+                6722
+              ]
+            ]
+          },
+          {
+            "prompts": [
+              "Hello"
+            ],
+            "token_ids": [
+              [
+                25,
+                358,
+                2776,
+                4460
+              ]
+            ]
+          },
+          {
+            "prompts": [
+              "The capital of France is",
+              "Mount Everest is located in"
+            ],
+            "token_ids": [
+              [
+                12095,
+                13,
+                576,
+                6722
+              ],
+              [
+                279,
+                75338,
+                97340,
+                11
+              ]
+            ]
+          }
+        ],
+        "stats": {
+          "planned_batch_sizes": {
+            "4": 3,
+            "2": 6,
+            "1": 3
+          },
+          "graph_replay_buckets": {},
+          "eager_batch_sizes": {
+            "4": 3,
+            "2": 6,
+            "1": 3
+          },
+          "full_prefill_requests": 9,
+          "chunk_prefill_steps": 0,
+          "mixed_chunk_decode_steps": 0,
+          "chunk_attention_plan_calls": 0,
+          "chunk_attention_plan_seconds": 0.0,
+          "chunk_attention_metadata_seconds": 0.0,
+          "chunk_attention_tensor_seconds": 0.0,
+          "chunk_attention_wrapper_plan_seconds": 0.0
+        },
+        "free_blocks": 15
+      },
+      "elapsed_seconds": 16.565,
+      "checks": {
+        "matches_hf": true,
+        "planned_batches": true,
+        "replayed_buckets": true,
+        "all_blocks_released": true,
+        "chunk_prefill_used": true
+      }
+    },
+    "native": {
+      "command": [
+        "/home/kanascale/ember-baselines/envs/sglang-foundry-push-probe/bin/python",
+        "-m",
+        "experiments.batch_smoke",
+        "--model",
+        "/home/kanascale/.cache/huggingface/hub/models--Qwen--Qwen3-1.7B/snapshots/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+        "--mode",
+        "native",
+        "--attention",
+        "flashinfer",
+        "--full-prefill"
+      ],
+      "returncode": 0,
+      "status": "ok",
+      "payload": {
+        "mode": "native",
+        "attention": "flashinfer",
+        "graph_prefill": false,
+        "full_prefill": true,
+        "prefill_chunk_size": null,
+        "chunk_attention": "torch",
+        "groups": [
+          {
+            "prompts": [
+              "The capital of France is",
+              "The capital of France is",
+              "The capital of France is",
+              "The capital of France is"
+            ],
+            "token_ids": [
+              [
+                12095,
+                13,
+                576,
+                6722
+              ],
+              [
+                12095,
+                13,
+                576,
+                6722
+              ],
+              [
+                12095,
+                13,
+                576,
+                6722
+              ],
+              [
+                12095,
+                13,
+                576,
+                6722
+              ]
+            ]
+          },
+          {
+            "prompts": [
+              "The capital of France is",
+              "The capital of France is"
+            ],
+            "token_ids": [
+              [
+                12095,
+                13,
+                576,
+                6722
+              ],
+              [
+                12095,
+                13,
+                576,
+                6722
+              ]
+            ]
+          },
+          {
+            "prompts": [
+              "Hello"
+            ],
+            "token_ids": [
+              [
+                25,
+                358,
+                2776,
+                4460
+              ]
+            ]
+          },
+          {
+            "prompts": [
+              "The capital of France is",
+              "Mount Everest is located in"
+            ],
+            "token_ids": [
+              [
+                12095,
+                13,
+                576,
+                6722
+              ],
+              [
+                279,
+                75338,
+                97340,
+                11
+              ]
+            ]
+          }
+        ],
+        "stats": {
+          "planned_batch_sizes": {
+            "4": 3,
+            "2": 6,
+            "1": 3
+          },
+          "graph_replay_buckets": {
+            "4": 3,
+            "2": 6,
+            "1": 3
+          },
+          "eager_batch_sizes": {},
+          "full_prefill_requests": 9,
+          "chunk_prefill_steps": 0,
+          "mixed_chunk_decode_steps": 0,
+          "chunk_attention_plan_calls": 0,
+          "chunk_attention_plan_seconds": 0.0,
+          "chunk_attention_metadata_seconds": 0.0,
+          "chunk_attention_tensor_seconds": 0.0,
+          "chunk_attention_wrapper_plan_seconds": 0.0
+        },
+        "free_blocks": 15
+      },
+      "elapsed_seconds": 9.006,
+      "checks": {
+        "matches_hf": true,
+        "planned_batches": true,
+        "replayed_buckets": true,
+        "all_blocks_released": true,
+        "chunk_prefill_used": true
+      }
+    },
+    "save": {
+      "command": [
+        "/home/kanascale/ember-baselines/envs/sglang-foundry-push-probe/bin/python",
+        "-m",
+        "experiments.batch_smoke",
+        "--model",
+        "/home/kanascale/.cache/huggingface/hub/models--Qwen--Qwen3-1.7B/snapshots/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+        "--mode",
+        "save",
+        "--attention",
+        "flashinfer",
+        "--full-prefill",
+        "--archive",
+        "/home/kanascale/Ember/experiments/runs/ember-new-foundry-batch-2026-11-29a/archive"
+      ],
+      "returncode": 0,
+      "status": "ok",
+      "payload": {
+        "mode": "save",
+        "attention": "flashinfer",
+        "graph_prefill": false,
+        "full_prefill": true,
+        "prefill_chunk_size": null,
+        "chunk_attention": "torch",
+        "groups": [
+          {
+            "prompts": [
+              "The capital of France is",
+              "The capital of France is",
+              "The capital of France is",
+              "The capital of France is"
+            ],
+            "token_ids": [
+              [
+                12095,
+                13,
+                576,
+                6722
+              ],
+              [
+                12095,
+                13,
+                576,
+                6722
+              ],
+              [
+                12095,
+                13,
+                576,
+                6722
+              ],
+              [
+                12095,
+                13,
+                576,
+                6722
+              ]
+            ]
+          },
+          {
+            "prompts": [
+              "The capital of France is",
+              "The capital of France is"
+            ],
+            "token_ids": [
+              [
+                12095,
+                13,
+                576,
+                6722
+              ],
+              [
+                12095,
+                13,
+                576,
+                6722
+              ]
+            ]
+          },
+          {
+            "prompts": [
+              "Hello"
+            ],
+            "token_ids": [
+              [
+                25,
+                358,
+                2776,
+                4460
+              ]
+            ]
+          },
+          {
+            "prompts": [
+              "The capital of France is",
+              "Mount Everest is located in"
+            ],
+            "token_ids": [
+              [
+                12095,
+                13,
+                576,
+                6722
+              ],
+              [
+                279,
+                75338,
+                97340,
+                11
+              ]
+            ]
+          }
+        ],
+        "stats": {
+          "planned_batch_sizes": {
+            "4": 3,
+            "2": 6,
+            "1": 3
+          },
+          "graph_replay_buckets": {
+            "4": 3,
+            "2": 6,
+            "1": 3
+          },
+          "eager_batch_sizes": {},
+          "full_prefill_requests": 9,
+          "chunk_prefill_steps": 0,
+          "mixed_chunk_decode_steps": 0,
+          "chunk_attention_plan_calls": 0,
+          "chunk_attention_plan_seconds": 0.0,
+          "chunk_attention_metadata_seconds": 0.0,
+          "chunk_attention_tensor_seconds": 0.0,
+          "chunk_attention_wrapper_plan_seconds": 0.0
+        },
+        "free_blocks": 15
+      },
+      "elapsed_seconds": 10.56,
+      "checks": {
+        "matches_hf": true,
+        "planned_batches": true,
+        "replayed_buckets": true,
+        "all_blocks_released": true,
+        "chunk_prefill_used": true
+      }
+    },
+    "load": {
+      "command": [
+        "/home/kanascale/ember-baselines/envs/sglang-foundry-push-probe/bin/python",
+        "-m",
+        "experiments.batch_smoke",
+        "--model",
+        "/home/kanascale/.cache/huggingface/hub/models--Qwen--Qwen3-1.7B/snapshots/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+        "--mode",
+        "load",
+        "--attention",
+        "flashinfer",
+        "--full-prefill",
+        "--archive",
+        "/home/kanascale/Ember/experiments/runs/ember-new-foundry-batch-2026-11-29a/archive"
+      ],
+      "returncode": 0,
+      "status": "ok",
+      "payload": {
+        "mode": "load",
+        "attention": "flashinfer",
+        "graph_prefill": false,
+        "full_prefill": true,
+        "prefill_chunk_size": null,
+        "chunk_attention": "torch",
+        "groups": [
+          {
+            "prompts": [
+              "The capital of France is",
+              "The capital of France is",
+              "The capital of France is",
+              "The capital of France is"
+            ],
+            "token_ids": [
+              [
+                12095,
+                13,
+                576,
+                6722
+              ],
+              [
+                12095,
+                13,
+                576,
+                6722
+              ],
+              [
+                12095,
+                13,
+                576,
+                6722
+              ],
+              [
+                12095,
+                13,
+                576,
+                6722
+              ]
+            ]
+          },
+          {
+            "prompts": [
+              "The capital of France is",
+              "The capital of France is"
+            ],
+            "token_ids": [
+              [
+                12095,
+                13,
+                576,
+                6722
+              ],
+              [
+                12095,
+                13,
+                576,
+                6722
+              ]
+            ]
+          },
+          {
+            "prompts": [
+              "Hello"
+            ],
+            "token_ids": [
+              [
+                25,
+                358,
+                2776,
+                4460
+              ]
+            ]
+          },
+          {
+            "prompts": [
+              "The capital of France is",
+              "Mount Everest is located in"
+            ],
+            "token_ids": [
+              [
+                12095,
+                13,
+                576,
+                6722
+              ],
+              [
+                279,
+                75338,
+                97340,
+                11
+              ]
+            ]
+          }
+        ],
+        "stats": {
+          "planned_batch_sizes": {
+            "4": 3,
+            "2": 6,
+            "1": 3
+          },
+          "graph_replay_buckets": {
+            "4": 3,
+            "2": 6,
+            "1": 3
+          },
+          "eager_batch_sizes": {},
+          "full_prefill_requests": 9,
+          "chunk_prefill_steps": 0,
+          "mixed_chunk_decode_steps": 0,
+          "chunk_attention_plan_calls": 0,
+          "chunk_attention_plan_seconds": 0.0,
+          "chunk_attention_metadata_seconds": 0.0,
+          "chunk_attention_tensor_seconds": 0.0,
+          "chunk_attention_wrapper_plan_seconds": 0.0
+        },
+        "free_blocks": 15
+      },
+      "elapsed_seconds": 9.932,
+      "checks": {
+        "matches_hf": true,
+        "planned_batches": true,
+        "replayed_buckets": true,
+        "all_blocks_released": true,
+        "chunk_prefill_used": true
+      }
+    }
+  },
+  "references": {
+    "The capital of France is": [
+      12095,
+      13,
+      576,
+      6722
+    ],
+    "Hello": [
+      25,
+      358,
+      2776,
+      4460
+    ],
+    "Mount Everest is located in": [
+      279,
+      75338,
+      97340,
+      11
+    ]
+  },
+  "all_passed": true
+}

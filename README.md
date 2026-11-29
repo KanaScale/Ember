@@ -13,7 +13,7 @@ Ember 是面向 CUDA Graph 跨进程持久化的单 GPU 推理原型。当前代
 - Linux、NVIDIA GPU、可用的 CUDA 驱动；进程只能看到一张 GPU。
 - 本地 Qwen3 **Dense** 模型目录，包含 `config.json`、tokenizer 文件和 `*.safetensors`。
 - 匹配的 PyTorch / CUDA 环境。SAVE / LOAD 还需要与该 PyTorch 版本配套的 Foundry wheel。
-- 使用 `--attention flashinfer` 或 `--chunk-attention flashinfer` 时需要与 GPU/CUDA 环境匹配的 FlashInfer；h20 验证版本为 0.6.13。
+- 使用 `--attention flashinfer` 或 `--chunk-attention flashinfer` 时需要与 GPU/CUDA 环境匹配的 FlashInfer；历史 h20 验证为 0.6.13，[新版 full-prefill / decode 验收](docs/experiments/2026-11-29-h20-foundry-graph-switch.md)为 0.7.4。
 
 ```bash
 python -m pip install -e .
@@ -32,6 +32,8 @@ ember --model /path/to/Qwen3-0.6B --mode native --attention flashinfer --prompt 
 ```
 
 SAVE 与 LOAD 必须使用相同模型、GPU、PyTorch/CUDA 和所有容量参数。SAVE 的 archive 路径须不存在，LOAD 使用同一目录。每个命令都是独立进程：
+
+当前归档格式 2 还记录 Foundry 实际构建文件的指纹；版本名称相同但文件不同会提前拒绝 LOAD。格式 1 请保留原环境复现，或使用新目录重新 SAVE，不能给旧归档回填当前指纹。具体范围见[运行库身份与迁移说明](docs/experiments/2026-11-29-h20-archive-runtime-identity.md)。
 
 ```bash
 ember --model /path/to/Qwen3-0.6B --mode save \
@@ -66,7 +68,7 @@ curl -N -s http://127.0.0.1:8000/generate_stream \
 
 | 阶段 | Ember 资源与行为 |
 | --- | --- |
-| Prepare | 读取模型配置和 tokenizer；LOAD 先导入 Foundry 的 kernel binary。 |
+| Prepare | LOAD 校验归档与 Foundry 构建身份，再导入 kernel binary；读取模型配置和 tokenizer。 |
 | Materialize | Foundry 预留虚拟地址区；按同一顺序创建模型权重、KV cache 和固定 Graph 输入缓冲区。FlashInfer 模式还为每个 batch bucket 创建 wrapper、128 MiB float workspace、内部 int workspace 和 page metadata 缓冲区。 |
 | Capture / Restore | SAVE/LOAD 均在 capture/restore 前对固定 bucket 调用 FlashInfer `plan()` 并 warmup。SAVE 捕获 Graph；LOAD 校验配置和静态 GPU 地址，恢复 Graph，不重新 capture。 |
 | Plan / Execute | Scheduler 分配 block；每个使用 FlashInfer 的 step 在 Graph 外重新 `plan()` 并同步复制 page metadata 到固定 GPU 缓冲区；随后 Graph replay 或 eager forward。 |
@@ -82,4 +84,4 @@ Graph 直接引用的权重、KV cache、静态输入、FlashInfer GPU workspace
 - h20 上 Qwen3-1.7B BF16 的 eager、native、Foundry SAVE/LOAD 和 LOAD 后 HTTP 生成已与 Hugging Face 短 prompt 的贪心 token 对齐；详见[实验记录](docs/experiments/2026-11-27-h20-smoke.md)。本地机器仍缺少 PyTorch/Foundry/CUDA，不能运行 GPU 验收。
 - `python3 -m unittest discover -s tests -v` 检查不依赖 GPU 的分页分配与调度行为。
 
-下一步是在同卡交替比较 PyTorch 与 FlashInfer chunk attention，计量 FlashInfer `plan()` 成本，并继续对照 vLLM、SGLang 的混合 prefill/decode 路径；具体见[成熟框架复用计划](docs/strategy/framework-reuse-plan.md)。
+当前已完成 chunk attention 成本定位、TP2/TP4 通信恢复及新版 Foundry 的 bucket 切换验证。继续项与停止条件统一维护在[近期执行计划](docs/strategy/ember-prototype-execution-plan.md)；已经由上游解决或没有原生收益的候选不再扩大实现。

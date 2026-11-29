@@ -31,7 +31,8 @@ class FoundryBootstrapTests(unittest.TestCase):
             _C=SimpleNamespace(_cuda_getCurrentBlasHandle=lambda: record("blas")),
         )
         with patch.dict(sys.modules, {"foundry": foundry, "torch": torch}):
-            stages = prepare_foundry(mode, "/tmp/archive", 4096, "16GB")
+            stages = prepare_foundry(mode, "/tmp/archive", 4096, "16GB",
+                                     require_ember_archive=False)
         return calls, stages
 
     def test_legacy_none_return_succeeds_after_cuda_init(self):

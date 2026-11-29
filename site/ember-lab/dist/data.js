@@ -4,6 +4,27 @@ window.EMBER_DATA = {
   sourceRoot: "https://github.com/KanaScale/Ember/blob/main/",
   experiments: [
     {
+      id: "new-foundry-buckets", date: "2026-11-29", status: "已验证", type: "整模型功能与诊断",
+      title: "新版 Foundry：实际 bucket 切换验收",
+      summary: "Qwen3-1.7B 四模式输出通过；native/LOAD/LOAD/native 每臂 36 请求完整 token 一致。LOAD 切换调用约 54–55 μs，native 约 48 μs。",
+      boundary: "当前固定组负载没有旧版毫秒级切换开销；复用上游默认策略。不是旧负载倍速或服务吞吐结论。",
+      source: "docs/experiments/2026-11-29-h20-foundry-graph-switch.md"
+    },
+    {
+      id: "archive-identity", date: "2026-11-29", status: "已验证", type: "兼容边界",
+      title: "归档格式 2：校验实际 Foundry 构建",
+      summary: "同名 rc5 可能对应不同构建。新归档保存运行库文件指纹；独立 SAVE/LOAD 输出通过，错误构建与旧格式三个 CPU 负例提前拒绝。",
+      boundary: "所选运行库身份不是完整环境锁；旧归档需保留原环境或新目录重新 SAVE。SGLang 既有归档协议不受影响。",
+      source: "docs/experiments/2026-11-29-h20-archive-runtime-identity.md"
+    },
+    {
+      id: "source-preflight", date: "2026-11-29", status: "已验证", type: "复现检查",
+      title: "SGLang 启动前核验源码与构建",
+      summary: "TP2/TP4 两个有效环境通过；错误 commit、错误 overlay 和同名新版 rc5 在服务启动前拒绝。",
+      boundary: "限定已有通信验收环境，不是任意依赖的兼容认证；未为包装重新跑吞吐。",
+      source: "docs/experiments/2026-11-29-h20-source-preflight.md"
+    },
+    {
       id: "smoke", date: "2026-11-27", status: "已验证", type: "功能验收",
       title: "SAVE → 新进程 LOAD → HTTP Serving",
       summary: "H20、Qwen3-1.7B BF16：eager、原生 Graph、Foundry SAVE/LOAD 的短 prompt 输出与 Hugging Face 参考 token 一致；LOAD 后 HTTP 生成通过。",
@@ -223,6 +244,11 @@ window.EMBER_DATA = {
     }
   ],
   decisions: [
+    {
+      id: "exec-default", date: "2026-11-29", title: "复用已验收的上游 Graph 执行策略",
+      summary: "新版默认独立 executable 已通过小图与整模型诊断，停止专用切换缓存。先收敛编译 LOAD 失败证据，有新因果线索再安排 GPU。",
+      source: "docs/strategy/ember-prototype-execution-plan.md"
+    },
     {
       id: "candidate-gate", date: "2026-11-29", title: "上游已修复或原生收益不足时停止扩建",
       summary: "旧捕获错误由上游解决，停止专用补丁；V2 cuBLAS 筛选收益不足，停止该负载适配。保留可复现边界，继续有新证据的候选。",

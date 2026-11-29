@@ -26,3 +26,24 @@
 没有测显存收益，没有扫描更多 bucket 或节点规模。默认路径已有正确性和切换开销证据，停止在合成负载上扩大参数扫描，转入现有 Ember 模型的独立进程功能验收。
 
 完整结果与日志：[graph-switch](../../experiments/results/h20-2026-11-29-graph-switch/)。GPU claim `c_c14aa6ae2d564a83a901f3c0d2d7e7cb`，北京时间 **18:58:01–18:58:29**；四进程结束且监测为空后释放。
+
+## Ember 整模型验收与同序列诊断
+
+随后使用已有 Qwen3-1.7B BF16、FlashInfer decode、full prefill 和 bucket 1/2/4 验收实际模型。环境为 Torch 2.14.1+cu130、FlashInfer 0.7.4、Transformers 5.19.0，隔离 Foundry 8ebf121，`FOUNDRY_ENABLE_EXEC_SHARE=0`。未修改原 SGLang TP2/TP4 的已验收运行库。
+
+第一轮独立 eager/native/SAVE/LOAD：每臂四组、9 请求、36 个生成 token，全部与三个 Hugging Face 参考一致；KV blocks 全部归还，Graph 三种模式均实际 replay bucket 1/2/4。这里只做功能验收，进程总时长不作为启动性能结论。
+
+第二轮按 native → LOAD → LOAD → native 顺序运行；每臂四次重复四组请求，36 请求、144 token 全部与参考一致。剔除第一轮九个完成请求作为热身后，每臂 36 个 decode step、12 次 bucket 切换，实际 batch/bucket 序列完全一致。计时来自 h20 进程内 `perf_counter()`，取回文件后分析，无 SSH 传输计时。
+
+| 臂 | 重复 replay 调用 μs | 切换 replay 调用 μs | 切换后采样/同步 μs | 切换 step 总计 μs |
+| --- | ---: | ---: | ---: | ---: |
+| Native 0 | 19.33 | 47.93 | 5208.75 | 5582.27 |
+| LOAD 1 | 22.23 | 54.09 | 5218.49 | 5585.24 |
+| LOAD 2 | 22.98 | 55.43 | 5215.60 | 5600.51 |
+| Native 3 | 19.74 | 47.91 | 5209.25 | 5572.34 |
+
+步级中位数显示：**当前配置没有再出现旧版本的毫秒级 LOAD bucket 切换成本，因此复用上游默认策略，停止自行实现 executable 缓存。** `sample_sync` 含采样和等待 GPU 完成，不是单个 kernel 时长。当前 full-prefill 固定组负载与旧 chunk/HTTP 负载不同，不能据此给出旧→新倍速、异步 serving 吞吐或跨框架排名。
+
+分析入口：[`analyze_ember_bucket_profile.py`](../../experiments/analyze_ember_bucket_profile.py)；[完整结果、实际源码哈希及日志](../../experiments/results/h20-2026-11-29-ember-new-foundry/)。此轮使用格式 1 归档，后续新增的格式 2 检查不会追溯改变这些运行证据；请用新目录重新 SAVE，勿给历史归档补写当前指纹。
+
+GPU 4 claims（北京时间）：`c_f474cdac3e8649b9af37ff90b7a0fbdb` **19:00:43–19:02:11**，`c_3fe19056f2de4d6aa24d07f588e781c6` **19:04:20–19:05:20**，均完成清理和释放。随后[归档运行库校验](2026-11-29-h20-archive-runtime-identity.md)另做了一次新格式 SAVE/LOAD 验收。

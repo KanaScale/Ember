@@ -53,7 +53,8 @@ def main():
             saved.setdefault('workload', 'bytes')  # initial byte-only probe archive
             if any(saved[k] != v for k, v in signature.items()):
                 raise RuntimeError('archive source/preparation mismatch')
-        prepare_foundry(args.phase, str(args.archive), 0x600000000000, '1GB')
+        prepare_foundry(args.phase, str(args.archive), 0x600000000000, '1GB',
+                        require_ember_archive=False)
         stream = torch.cuda.Stream()
         foundry.graph.default_capture_stream = stream
         device = torch.device('cuda', 0)

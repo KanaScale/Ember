@@ -1,0 +1,6 @@
+/home/kanascale/Ember/ember/persistence.py:56: UserWarning: Attempting to run cuBLAS, but there was no current CUDA context! Attempting to set the primary context... (Triggered internally at /__w/pytorch/pytorch/aten/src/ATen/cuda/CublasHandlePool.cpp:410.)
+  torch._C._cuda_getCurrentBlasHandle()
+[foundry] /home/kanascale/Ember/experiments/runs/ember-new-foundry-batch-2026-11-29a/archive/graph_0_decode_1.json: attribute queries on 1943 kernel node(s): 0 saved without attribute data (attrQueryAvailable=false); failed queries, not recorded: attr 11 x1943 (CUDA_ERROR_INVALID_VALUE)
+[foundry] /home/kanascale/Ember/experiments/runs/ember-new-foundry-batch-2026-11-29a/archive/graph_1_decode_2.json: attribute queries on 1943 kernel node(s): 0 saved without attribute data (attrQueryAvailable=false); failed queries, not recorded: attr 11 x1943 (CUDA_ERROR_INVALID_VALUE)
+[foundry] /home/kanascale/Ember/experiments/runs/ember-new-foundry-batch-2026-11-29a/archive/graph_2_decode_4.json: attribute queries on 1943 kernel node(s): 0 saved without attribute data (attrQueryAvailable=false); failed queries, not recorded: attr 11 x1943 (CUDA_ERROR_INVALID_VALUE)
+[foundry] Saved graph_manifest.json (templates=off): 3 topology groups (3 templates, 0 on-demand, 0 stripped)

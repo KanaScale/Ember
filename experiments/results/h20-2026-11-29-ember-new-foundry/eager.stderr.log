@@ -1,0 +1,1 @@
+2026-11-29 19:01:22,265 - INFO - core.py:635 - flashinfer.jit: Building JIT module batch_decode_with_kv_cache_dtype_q_bf16_dtype_kv_bf16_dtype_o_bf16_dtype_idx_i32_head_dim_qk_128_head_dim_vo_128_posenc_0_use_swa_False_use_logits_cap_False; this can take several minutes on first use.

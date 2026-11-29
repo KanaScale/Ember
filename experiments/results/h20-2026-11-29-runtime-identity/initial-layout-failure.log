@@ -1,0 +1,24 @@
+/home/kanascale/Ember/ember/persistence.py:113: UserWarning: Attempting to run cuBLAS, but there was no current CUDA context! Attempting to set the primary context... (Triggered internally at /__w/pytorch/pytorch/aten/src/ATen/cuda/CublasHandlePool.cpp:410.)
+  torch._C._cuda_getCurrentBlasHandle()
+[foundry] /home/kanascale/Ember/experiments/runs/ember-runtime-identity-2026-11-29a/archive/graph_0_decode_1.json: attribute queries on 1943 kernel node(s): 0 saved without attribute data (attrQueryAvailable=false); failed queries, not recorded: attr 11 x1943 (CUDA_ERROR_INVALID_VALUE)
+[foundry] /home/kanascale/Ember/experiments/runs/ember-runtime-identity-2026-11-29a/archive/graph_1_decode_2.json: attribute queries on 1943 kernel node(s): 0 saved without attribute data (attrQueryAvailable=false); failed queries, not recorded: attr 11 x1943 (CUDA_ERROR_INVALID_VALUE)
+[foundry] /home/kanascale/Ember/experiments/runs/ember-runtime-identity-2026-11-29a/archive/graph_2_decode_4.json: attribute queries on 1943 kernel node(s): 0 saved without attribute data (attrQueryAvailable=false); failed queries, not recorded: attr 11 x1943 (CUDA_ERROR_INVALID_VALUE)
+[foundry] Saved graph_manifest.json (templates=off): 3 topology groups (3 templates, 0 on-demand, 0 stripped)
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/kanascale/Ember/experiments/batch_smoke.py", line 92, in <module>
+    main()
+  File "/home/kanascale/Ember/experiments/batch_smoke.py", line 51, in main
+    engine = Engine(
+             ^^^^^^^
+  File "/home/kanascale/Ember/ember/engine.py", line 102, in __init__
+    self.graphs.materialize(compatibility)
+  File "/home/kanascale/Ember/ember/graph_manager.py", line 178, in materialize
+    self._capture_foundry(compatibility)
+  File "/home/kanascale/Ember/ember/graph_manager.py", line 223, in _capture_foundry
+    "runtime_identity": foundry_runtime_identity(),
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kanascale/Ember/ember/persistence.py", line 28, in foundry_runtime_identity
+    raise RuntimeError('expected one Foundry native extension for this Linux runtime')
+RuntimeError: expected one Foundry native extension for this Linux runtime

@@ -1,0 +1,9 @@
+[HOOK] Initialized CUDA runtime primary context on device 0: ctx=(nil)
+[HOOK] loaded 20 recorded binaries (21 MB, mmapped) in 128 ms
+[HOOK] INFO: preallocate_ranges: mapped 28 MB in 1 segments of the 28 MB span [0x4000fc800000, 0x4000fe400000)
+[foundry] Using graph_manifest.json (3 topology groups)
+[foundry] Phase 1: 3 graphs parsed in 1.6 ms (parse: 1.3, shell: 0.1), 3 topologies, 3 threads, 3 binary + 0 json
+[foundry BUILD] Template 2 (graph_2_decode_4.json): 1944 nodes, done in 58.0 ms (binary: prep 40.5 on a worker, prep wait 40.5, add 3.4, node-attrs 0.4, deps 0.4, queued 0.0, instantiate 12.9)
+[foundry BUILD] Template 1 (graph_1_decode_2.json): 1944 nodes, done in 23.2 ms (binary: prep 40.3 on a worker, prep wait 0.0, add 6.4, node-attrs 0.5, deps 0.6, queued 5.1, instantiate 10.2)
+[foundry BUILD] Template 0 (graph_0_decode_1.json): 1944 nodes, done in 23.5 ms (binary: prep 40.4 on a worker, prep wait 0.0, add 5.8, node-attrs 3.2, deps 0.5, queued 5.4, instantiate 8.2)
+[foundry] Phase 2: 3 templates + 0 on-demand = 3 graphs built in 76.6 ms (members: 0 execs instantiated, param/attr rewrite 0.0 ms, instantiate 0.0 ms, 0 attribute calls), pipeline: template builds 62.8 ms, template instantiates 31.3 ms, build thread waited 0.0 ms for a free builder graph, instantiate thread busy 31.5 ms / idle 44.9 ms, exec pool prewarm not used, device memory taken during the instantiates 16 MB; Phase 2 start 1795950119.882 (epoch s)

@@ -1,0 +1,380 @@
+{
+  "mode": "native",
+  "attention": "flashinfer",
+  "graph_prefill": false,
+  "full_prefill": true,
+  "prefill_chunk_size": null,
+  "chunk_attention": "torch",
+  "groups": [
+    {
+      "prompts": [
+        "The capital of France is",
+        "The capital of France is",
+        "The capital of France is",
+        "The capital of France is"
+      ],
+      "token_ids": [
+        [
+          12095,
+          13,
+          576,
+          6722
+        ],
+        [
+          12095,
+          13,
+          576,
+          6722
+        ],
+        [
+          12095,
+          13,
+          576,
+          6722
+        ],
+        [
+          12095,
+          13,
+          576,
+          6722
+        ]
+      ]
+    },
+    {
+      "prompts": [
+        "The capital of France is",
+        "The capital of France is"
+      ],
+      "token_ids": [
+        [
+          12095,
+          13,
+          576,
+          6722
+        ],
+        [
+          12095,
+          13,
+          576,
+          6722
+        ]
+      ]
+    },
+    {
+      "prompts": [
+        "Hello"
+      ],
+      "token_ids": [
+        [
+          25,
+          358,
+          2776,
+          4460
+        ]
+      ]
+    },
+    {
+      "prompts": [
+        "The capital of France is",
+        "Mount Everest is located in"
+      ],
+      "token_ids": [
+        [
+          12095,
+          13,
+          576,
+          6722
+        ],
+        [
+          279,
+          75338,
+          97340,
+          11
+        ]
+      ]
+    },
+    {
+      "prompts": [
+        "The capital of France is",
+        "The capital of France is",
+        "The capital of France is",
+        "The capital of France is"
+      ],
+      "token_ids": [
+        [
+          12095,
+          13,
+          576,
+          6722
+        ],
+        [
+          12095,
+          13,
+          576,
+          6722
+        ],
+        [
+          12095,
+          13,
+          576,
+          6722
+        ],
+        [
+          12095,
+          13,
+          576,
+          6722
+        ]
+      ]
+    },
+    {
+      "prompts": [
+        "The capital of France is",
+        "The capital of France is"
+      ],
+      "token_ids": [
+        [
+          12095,
+          13,
+          576,
+          6722
+        ],
+        [
+          12095,
+          13,
+          576,
+          6722
+        ]
+      ]
+    },
+    {
+      "prompts": [
+        "Hello"
+      ],
+      "token_ids": [
+        [
+          25,
+          358,
+          2776,
+          4460
+        ]
+      ]
+    },
+    {
+      "prompts": [
+        "The capital of France is",
+        "Mount Everest is located in"
+      ],
+      "token_ids": [
+        [
+          12095,
+          13,
+          576,
+          6722
+        ],
+        [
+          279,
+          75338,
+          97340,
+          11
+        ]
+      ]
+    },
+    {
+      "prompts": [
+        "The capital of France is",
+        "The capital of France is",
+        "The capital of France is",
+        "The capital of France is"
+      ],
+      "token_ids": [
+        [
+          12095,
+          13,
+          576,
+          6722
+        ],
+        [
+          12095,
+          13,
+          576,
+          6722
+        ],
+        [
+          12095,
+          13,
+          576,
+          6722
+        ],
+        [
+          12095,
+          13,
+          576,
+          6722
+        ]
+      ]
+    },
+    {
+      "prompts": [
+        "The capital of France is",
+        "The capital of France is"
+      ],
+      "token_ids": [
+        [
+          12095,
+          13,
+          576,
+          6722
+        ],
+        [
+          12095,
+          13,
+          576,
+          6722
+        ]
+      ]
+    },
+    {
+      "prompts": [
+        "Hello"
+      ],
+      "token_ids": [
+        [
+          25,
+          358,
+          2776,
+          4460
+        ]
+      ]
+    },
+    {
+      "prompts": [
+        "The capital of France is",
+        "Mount Everest is located in"
+      ],
+      "token_ids": [
+        [
+          12095,
+          13,
+          576,
+          6722
+        ],
+        [
+          279,
+          75338,
+          97340,
+          11
+        ]
+      ]
+    },
+    {
+      "prompts": [
+        "The capital of France is",
+        "The capital of France is",
+        "The capital of France is",
+        "The capital of France is"
+      ],
+      "token_ids": [
+        [
+          12095,
+          13,
+          576,
+          6722
+        ],
+        [
+          12095,
+          13,
+          576,
+          6722
+        ],
+        [
+          12095,
+          13,
+          576,
+          6722
+        ],
+        [
+          12095,
+          13,
+          576,
+          6722
+        ]
+      ]
+    },
+    {
+      "prompts": [
+        "The capital of France is",
+        "The capital of France is"
+      ],
+      "token_ids": [
+        [
+          12095,
+          13,
+          576,
+          6722
+        ],
+        [
+          12095,
+          13,
+          576,
+          6722
+        ]
+      ]
+    },
+    {
+      "prompts": [
+        "Hello"
+      ],
+      "token_ids": [
+        [
+          25,
+          358,
+          2776,
+          4460
+        ]
+      ]
+    },
+    {
+      "prompts": [
+        "The capital of France is",
+        "Mount Everest is located in"
+      ],
+      "token_ids": [
+        [
+          12095,
+          13,
+          576,
+          6722
+        ],
+        [
+          279,
+          75338,
+          97340,
+          11
+        ]
+      ]
+    }
+  ],
+  "stats": {
+    "planned_batch_sizes": {
+      "4": 12,
+      "2": 24,
+      "1": 12
+    },
+    "graph_replay_buckets": {
+      "4": 12,
+      "2": 24,
+      "1": 12
+    },
+    "eager_batch_sizes": {},
+    "full_prefill_requests": 36,
+    "chunk_prefill_steps": 0,
+    "mixed_chunk_decode_steps": 0,
+    "chunk_attention_plan_calls": 0,
+    "chunk_attention_plan_seconds": 0.0,
+    "chunk_attention_metadata_seconds": 0.0,
+    "chunk_attention_tensor_seconds": 0.0,
+    "chunk_attention_wrapper_plan_seconds": 0.0
+  },
+  "free_blocks": 15
+}

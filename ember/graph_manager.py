@@ -17,6 +17,7 @@ import torch
 
 from .kv_cache import PagedKVStore
 from .scheduler import StepPlan
+from .persistence import foundry_runtime_identity, validate_ember_archive_runtime
 
 Mode = Literal["eager", "native", "save", "load"]
 
@@ -218,7 +219,8 @@ class GraphManager:
         self.materialize_seconds["fatbin_pack"] = time.perf_counter() - stage_started
         foundry.ops.set_pack_fatbins_on_exit(False)
         record = {
-            "format_version": 1,
+            "format_version": 2,
+            "runtime_identity": foundry_runtime_identity(),
             "compatibility": compatibility,
             "final_alloc_offset": foundry.get_current_alloc_offset(),
             "buffers": {str(size): entry.pointers() for size, entry in self.entries.items()},
@@ -234,9 +236,9 @@ class GraphManager:
 
         assert self.archive is not None
         stage_started = time.perf_counter()
-        record = json.loads((self.archive / "ember.json").read_text())
+        record = validate_ember_archive_runtime(self.archive)
         self.materialize_seconds["metadata_read"] = time.perf_counter() - stage_started
-        if record["format_version"] != 1 or record["compatibility"] != compatibility:
+        if record["compatibility"] != compatibility:
             raise ValueError("archive and current Ember configuration differ")
         pointers = {str(size): entry.pointers() for size, entry in self.entries.items()}
         if pointers != record["buffers"]:

@@ -1,0 +1,272 @@
+{
+  "all_passed": true,
+  "scope": "same-host synchronous diagnostic; no serving throughput claim",
+  "identical_execution_sequence": [
+    [
+      4,
+      4,
+      4
+    ],
+    [
+      4,
+      4,
+      4
+    ],
+    [
+      4,
+      4,
+      4
+    ],
+    [
+      2,
+      2,
+      2
+    ],
+    [
+      2,
+      2,
+      2
+    ],
+    [
+      2,
+      2,
+      2
+    ],
+    [
+      1,
+      1,
+      1
+    ],
+    [
+      1,
+      1,
+      1
+    ],
+    [
+      1,
+      1,
+      1
+    ],
+    [
+      2,
+      2,
+      2
+    ],
+    [
+      2,
+      2,
+      2
+    ],
+    [
+      2,
+      2,
+      2
+    ],
+    [
+      4,
+      4,
+      4
+    ],
+    [
+      4,
+      4,
+      4
+    ],
+    [
+      4,
+      4,
+      4
+    ],
+    [
+      2,
+      2,
+      2
+    ],
+    [
+      2,
+      2,
+      2
+    ],
+    [
+      2,
+      2,
+      2
+    ],
+    [
+      1,
+      1,
+      1
+    ],
+    [
+      1,
+      1,
+      1
+    ],
+    [
+      1,
+      1,
+      1
+    ],
+    [
+      2,
+      2,
+      2
+    ],
+    [
+      2,
+      2,
+      2
+    ],
+    [
+      2,
+      2,
+      2
+    ],
+    [
+      4,
+      4,
+      4
+    ],
+    [
+      4,
+      4,
+      4
+    ],
+    [
+      4,
+      4,
+      4
+    ],
+    [
+      2,
+      2,
+      2
+    ],
+    [
+      2,
+      2,
+      2
+    ],
+    [
+      2,
+      2,
+      2
+    ],
+    [
+      1,
+      1,
+      1
+    ],
+    [
+      1,
+      1,
+      1
+    ],
+    [
+      1,
+      1,
+      1
+    ],
+    [
+      2,
+      2,
+      2
+    ],
+    [
+      2,
+      2,
+      2
+    ],
+    [
+      2,
+      2,
+      2
+    ]
+  ],
+  "arms": [
+    {
+      "arm": "0-native",
+      "requests": 36,
+      "tokens": 144,
+      "matches_reference": true,
+      "blocks_released": true,
+      "measured_steps": 36,
+      "switches": 12,
+      "medians": {
+        "repeat": {
+          "launch_us": 19.332394003868103,
+          "sample_sync_us": 5206.09668456018,
+          "total_us": 5478.312959894538
+        },
+        "switch": {
+          "launch_us": 47.93400876224041,
+          "sample_sync_us": 5208.746297284961,
+          "total_us": 5582.271609455347
+        }
+      }
+    },
+    {
+      "arm": "1-load",
+      "requests": 36,
+      "tokens": 144,
+      "matches_reference": true,
+      "blocks_released": true,
+      "measured_steps": 36,
+      "switches": 12,
+      "medians": {
+        "repeat": {
+          "launch_us": 22.23299816250801,
+          "sample_sync_us": 5215.051583945751,
+          "total_us": 5478.033097460866
+        },
+        "switch": {
+          "launch_us": 54.091447964310646,
+          "sample_sync_us": 5218.490259721875,
+          "total_us": 5585.24439111352
+        }
+      }
+    },
+    {
+      "arm": "2-load",
+      "requests": 36,
+      "tokens": 144,
+      "matches_reference": true,
+      "blocks_released": true,
+      "measured_steps": 36,
+      "switches": 12,
+      "medians": {
+        "repeat": {
+          "launch_us": 22.97665923833847,
+          "sample_sync_us": 5216.001765802503,
+          "total_us": 5490.210605785251
+        },
+        "switch": {
+          "launch_us": 55.42603321373463,
+          "sample_sync_us": 5215.5982702970505,
+          "total_us": 5600.509466603398
+        }
+      }
+    },
+    {
+      "arm": "3-native",
+      "requests": 36,
+      "tokens": 144,
+      "matches_reference": true,
+      "blocks_released": true,
+      "measured_steps": 36,
+      "switches": 12,
+      "medians": {
+        "repeat": {
+          "launch_us": 19.73845064640045,
+          "sample_sync_us": 5206.709029152989,
+          "total_us": 5476.3678926974535
+        },
+        "switch": {
+          "launch_us": 47.90560342371464,
+          "sample_sync_us": 5209.245253354311,
+          "total_us": 5572.342313826084
+        }
+      }
+    }
+  ]
+}
