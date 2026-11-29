@@ -29,6 +29,7 @@ def read_arm(arm):
     shapes = Counter()
     for case in summary["cases"]:
         size = len(case["prompts"])
+        decode_sizes = set()
         if len(case["requests"]) != size:
             raise ValueError("request count differs from submitted batch")
         for index, request in enumerate(case["requests"]):
@@ -41,6 +42,7 @@ def read_arm(arm):
                 raise ValueError(f"unexpected decode execution: {rid}")
             if case["ignore_eos"] and any(bs != size for _, bs, _, _ in trace):
                 raise ValueError(f"fixed-length batch was split: {rid}")
+            decode_sizes.update(bs for mode, bs, _, _ in trace if mode == 'DECODE')
             key = f"{case['key']}/r{case['run']}/i{index}"
             if key in compared:
                 raise ValueError(f"duplicate case key: {key}")
@@ -53,6 +55,8 @@ def read_arm(arm):
             tokens += len(ids)
             eos += request["finish_reason"]["type"] == "stop"
             shapes.update(trace)
+        if not set(case.get('expected_decode_sizes', [])).issubset(decode_sizes):
+            raise ValueError(f"expected decode transition missing: {case['key']} {decode_sizes}")
     return compared, dict(arm=arm.name, cases=len(summary["cases"]), requests=len(compared),
                           tokens=tokens, eos_completions=eos,
                           repeat_differences=repeat_differences,
@@ -96,3 +100,4 @@ if __name__ == "__main__":
     args.output.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({"all_passed": result["all_passed"], "arms": len(result["arms"]),
                       "differences": [len(c["differences"]) for c in result["comparisons"]]}))
+    raise SystemExit(0 if result['all_passed'] else 1)

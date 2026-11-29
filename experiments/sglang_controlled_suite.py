@@ -26,6 +26,13 @@ PROMPTS = {
 
 
 def cases(suite="core"):
+    if suite == 'tp4-boundary':
+        return [dict(key=f'{key}-b{size}', prompts=[PROMPTS[key]] * size,
+                     ignore_eos=True, max_new_tokens=64)
+                for key, size in (('code', 38), ('code', 39), ('code', 64),
+                                  ('long_context', 39), ('long_context', 64))] + [
+            dict(key='mixed-eos-b64-to38', prompts=[PROMPTS['eos']] * 26 + [PROMPTS['code']] * 38,
+                 ignore_eos=False, max_new_tokens=64, expected_decode_sizes=[64, 38])]
     if suite == "boundary":
         return [
             dict(key=f"{key}-b32", prompts=[PROMPTS[key]] * 32,
@@ -33,6 +40,8 @@ def cases(suite="core"):
         ] + [dict(key="mixed-eos-b8", prompts=[PROMPTS[k] for k in
                   ("eos", "arithmetic", "code", "eos", "chinese", "extraction", "long_context", "eos")],
                   ignore_eos=False, max_new_tokens=64)]
+    if suite != 'core':
+        raise ValueError(f'unknown controlled suite: {suite}')
     result = []
     for key, prompt in PROMPTS.items():
         sizes = [1, 3, 4, 7, 8] if key == "colors" else [1, 4, 8]
@@ -119,7 +128,7 @@ def main():
     p.add_argument("--expected-hostname", required=True)
     p.add_argument("--output", type=Path, required=True)
     p.add_argument("--runs", type=int, default=2)
-    p.add_argument("--suite", choices=("core", "boundary"), default="core")
+    p.add_argument("--suite", choices=("core", "boundary", "tp4-boundary"), default="core")
     args = p.parse_args()
     if socket.gethostname() != args.expected_hostname or urlsplit(args.url).hostname not in ("127.0.0.1", "localhost", "::1"):
         p.error("run on the expected host with a loopback URL")

@@ -1,0 +1,86 @@
+{
+  "source": "experiments\\runs\\tp4-native-dispatch-2026-11-29a",
+  "gpu_ids": [
+    "4",
+    "5",
+    "6",
+    "7"
+  ],
+  "use": "dispatch evidence only; not performance timing",
+  "arms": [
+    {
+      "mode": "custom",
+      "traces": [
+        {
+          "file": "custom-TP-0.trace.json.gz",
+          "sha256": "63fe408c59c513627b44c7e6bfb9a85903483b902cd2cf23eb40e807204e45a6",
+          "kernels": {
+            "void sglang::all_reduce_1shot_push_kernel<__nv_bfloat16, 4u, true>(sglang::AllReducePushParams<4u>)": 129,
+            "void sglang::all_reduce_2shot_pull_kernel<sglang::MultiCastImpl<sglang::device::AlignedVector<__nv_bfloat162, 4ul>, 4u, false>, __nv_bfloat16, 4u, true>(sglang::AllReducePullParams<4u>)": 258,
+            "void sglang::all_reduce_2shot_pull_kernel<sglang::LoadStoreImpl<sglang::device::AlignedVector<__nv_bfloat162, 4ul>, 4u, true>, __nv_bfloat16, 4u, true>(sglang::AllReducePullParams<4u>)": 1935
+          }
+        },
+        {
+          "file": "custom-TP-1.trace.json.gz",
+          "sha256": "c158b1eff7b112d0b6eaa3a7a292372e74be34918c84792ab0790ef2e6f9fc50",
+          "kernels": {
+            "void sglang::all_reduce_1shot_push_kernel<__nv_bfloat16, 4u, true>(sglang::AllReducePushParams<4u>)": 129,
+            "void sglang::all_reduce_2shot_pull_kernel<sglang::MultiCastImpl<sglang::device::AlignedVector<__nv_bfloat162, 4ul>, 4u, false>, __nv_bfloat16, 4u, true>(sglang::AllReducePullParams<4u>)": 258,
+            "void sglang::all_reduce_2shot_pull_kernel<sglang::LoadStoreImpl<sglang::device::AlignedVector<__nv_bfloat162, 4ul>, 4u, true>, __nv_bfloat16, 4u, true>(sglang::AllReducePullParams<4u>)": 1935
+          }
+        },
+        {
+          "file": "custom-TP-2.trace.json.gz",
+          "sha256": "00e8019e8134ce551e38e402cffbfc6194430d0f3bff74cfa26a83e3534dded2",
+          "kernels": {
+            "void sglang::all_reduce_1shot_push_kernel<__nv_bfloat16, 4u, true>(sglang::AllReducePushParams<4u>)": 129,
+            "void sglang::all_reduce_2shot_pull_kernel<sglang::MultiCastImpl<sglang::device::AlignedVector<__nv_bfloat162, 4ul>, 4u, false>, __nv_bfloat16, 4u, true>(sglang::AllReducePullParams<4u>)": 258,
+            "void sglang::all_reduce_2shot_pull_kernel<sglang::LoadStoreImpl<sglang::device::AlignedVector<__nv_bfloat162, 4ul>, 4u, true>, __nv_bfloat16, 4u, true>(sglang::AllReducePullParams<4u>)": 1935
+          }
+        },
+        {
+          "file": "custom-TP-3.trace.json.gz",
+          "sha256": "acc4f115e1cb29e1870649472ced3b669b9eef5cd0213cde35a655172bf20fc6",
+          "kernels": {
+            "void sglang::all_reduce_1shot_push_kernel<__nv_bfloat16, 4u, true>(sglang::AllReducePushParams<4u>)": 129,
+            "void sglang::all_reduce_2shot_pull_kernel<sglang::MultiCastImpl<sglang::device::AlignedVector<__nv_bfloat162, 4ul>, 4u, false>, __nv_bfloat16, 4u, true>(sglang::AllReducePullParams<4u>)": 258,
+            "void sglang::all_reduce_2shot_pull_kernel<sglang::LoadStoreImpl<sglang::device::AlignedVector<__nv_bfloat162, 4ul>, 4u, true>, __nv_bfloat16, 4u, true>(sglang::AllReducePullParams<4u>)": 1935
+          }
+        }
+      ]
+    },
+    {
+      "mode": "torch-symm",
+      "traces": [
+        {
+          "file": "torch-symm-TP-0.trace.json.gz",
+          "sha256": "890cb420f540afa379ca8a7a8ef45b91bb6981cf34d37119934304647ff7200f",
+          "kernels": {
+            "void (anonymous namespace)::multimem_all_reduce_kernel<c10::BFloat16, 16>(c10::BFloat16*, unsigned long, unsigned int**, unsigned long, unsigned long)": 2322
+          }
+        },
+        {
+          "file": "torch-symm-TP-1.trace.json.gz",
+          "sha256": "f3e25e7cabfa2c77443cc825dd45456ef749b6c4ead4dd1563fe7b0f3ac3d245",
+          "kernels": {
+            "void (anonymous namespace)::multimem_all_reduce_kernel<c10::BFloat16, 16>(c10::BFloat16*, unsigned long, unsigned int**, unsigned long, unsigned long)": 2322
+          }
+        },
+        {
+          "file": "torch-symm-TP-2.trace.json.gz",
+          "sha256": "235fccd58f3f1e09e8061d1309e6191360763a16c6844bc6149ebe00bb15a13e",
+          "kernels": {
+            "void (anonymous namespace)::multimem_all_reduce_kernel<c10::BFloat16, 16>(c10::BFloat16*, unsigned long, unsigned int**, unsigned long, unsigned long)": 2322
+          }
+        },
+        {
+          "file": "torch-symm-TP-3.trace.json.gz",
+          "sha256": "1c2b294095e41d194d3a9f2d8af7bd25d123ca3608b3af96afcb366099a89666",
+          "kernels": {
+            "void (anonymous namespace)::multimem_all_reduce_kernel<c10::BFloat16, 16>(c10::BFloat16*, unsigned long, unsigned int**, unsigned long, unsigned long)": 2322
+          }
+        }
+      ]
+    }
+  ]
+}

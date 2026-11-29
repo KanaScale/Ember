@@ -1,5 +1,7 @@
 # SGLang Custom AllReduce 的 LOAD 恢复切入点
 
+**后续状态：**TP2 push 已完成[受控核心与边界验收](2026-11-29-h20-sglang-push-controlled.md)及[最小集成/回滚](sglang-custom-push-integration.md)。新的 [TP4 原生筛选](2026-11-29-h20-sglang-tp4-native.md)在四 rank trace 中确认了读取输入指针表的 two-shot pull；该候选与下述已收敛的 TP2 push 分开推进。
+
 后续已完成[push 最小原型的 SAVE/LOAD、地址核验和吞吐复测](2026-11-29-h20-sglang-custom-push.md)：该配置暂不需要输入指针表 sidecar，吞吐接近原生 Custom；并发 8 严格输出等价仍未通过。下文保留修正后的分析过程与验收思路。
 
 > 2026-11-29 CPU 源码分析；依据隔离的 SGLang fork `b8eab207d843333be3a5a6739678dd59fe47e89a` 和 Foundry 源码 `8ebf121eb0a6503da0d672eb34ba6b295bf3f7a1`。实验实际安装 `foundry-core==0.1.0rc5`，已在发布包中核对相同的严格 pin 与 LOAD 替代 forward 调用点。这是下一轮原型设计，**尚未完成 GPU 验证**。性能动机见[真实 TP2 四臂实验](2026-11-29-h20-sglang-foundry-tp2.md)。

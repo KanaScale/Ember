@@ -2,6 +2,8 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+import subprocess
+import sys
 
 from experiments.sglang_controlled_suite import read_stream
 from experiments.analyze_sglang_controlled_suite import analyze, MARKER
@@ -52,6 +54,29 @@ class ControlledSuiteTest(unittest.TestCase):
             self.write_arm(root, "arm0-native")
             self.write_arm(root, "arm1-load", bs=2)
             with self.assertRaisesRegex(ValueError, "prefill was not"):
+                analyze(root)
+
+    def test_analysis_cli_rejects_mismatch(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            self.write_arm(root, 'arm0-native')
+            self.write_arm(root, 'arm1-load', token=10)
+            result = subprocess.run([sys.executable, '-m', 'experiments.analyze_sglang_controlled_suite',
+                                     str(root), '--output', str(root / 'analysis.json')],
+                                    capture_output=True, text=True)
+            self.assertEqual(result.returncode, 1, result.stderr)
+            self.assertFalse(json.loads((root / 'analysis.json').read_text())['all_passed'])
+
+    def test_rejects_missing_requested_graph_transition(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            for name in ('arm0-native', 'arm1-load'):
+                self.write_arm(root, name)
+                path = root / name / 'measure/summary.json'
+                data = json.loads(path.read_text())
+                data['cases'][0]['expected_decode_sizes'] = [64, 38]
+                path.write_text(json.dumps(data))
+            with self.assertRaisesRegex(ValueError, 'transition missing'):
                 analyze(root)
 
 

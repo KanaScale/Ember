@@ -1,4 +1,4 @@
-"""Check native, Foundry SAVE and independent LOAD on one reserved TP2 pair."""
+"""Check native, Foundry SAVE and independent LOAD on reserved TP2/TP4 GPUs."""
 
 from __future__ import annotations
 
@@ -31,7 +31,7 @@ def main() -> None:
     lease_args = parser.add_mutually_exclusive_group(required=True)
     lease_args.add_argument("--reservation-id")
     lease_args.add_argument("--claim-id")
-    parser.add_argument("--gpus", nargs=2, required=True)
+    parser.add_argument("--gpus", nargs="+", required=True)
     parser.add_argument("--model", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--sglang-commit", required=True)
@@ -40,7 +40,7 @@ def main() -> None:
     parser.add_argument("--concurrency", type=int, nargs="+", default=[1, 8, 32])
     parser.add_argument("--batch-diagnostic", action="store_true",
                         help="record pre-sample logits; diagnostic timings are not benchmarks")
-    parser.add_argument("--controlled-suite", choices=("core", "boundary"), nargs="?", const="core",
+    parser.add_argument("--controlled-suite", choices=("core", "boundary", "tp4-boundary"), nargs="?", const="core",
                         help="batched multi-prompt correctness with CPU-only shape tracing")
     parser.add_argument("--modes", nargs="+", choices=MODES, default=MODES)
     parser.add_argument("--existing-config", type=Path,
@@ -51,6 +51,12 @@ def main() -> None:
                         help="probe Foundry Custom AR in an isolated patched environment")
     parser.add_argument("--smoke", action="store_true", help="one 16-token request at concurrency 1")
     args = parser.parse_args()
+    if len(args.gpus) not in (2, 4) or len(set(args.gpus)) != len(args.gpus):
+        parser.error("choose two or four distinct allocated GPUs")
+    if args.experimental_custom_ar and len(args.gpus) != 2:
+        parser.error("experimental push integration remains TP2 only")
+    if args.controlled_suite == 'tp4-boundary' and len(args.gpus) != 4:
+        parser.error('TP4 boundary suite requires four allocated GPUs')
     if args.controlled_suite and (args.batch_diagnostic or args.smoke or args.logprob_probe):
         parser.error("controlled suite cannot be combined with other diagnostic workloads")
     if sys.platform != "linux" or args.runs < 1 or any(n < 1 for n in args.concurrency):
@@ -106,6 +112,7 @@ def main() -> None:
         "PYTORCH_CUDA_ALLOC_CONF":
             "pinned_use_cuda_host_register:True,pinned_num_register_threads:8",
     })
+    env.pop("EMBER_FOUNDRY_CUSTOM_AR_PROBE", None)
     if args.experimental_custom_ar:
         env["EMBER_FOUNDRY_CUSTOM_AR_PROBE"] = "1"
     env.pop("EMBER_BATCH_DIAGNOSTIC", None)
@@ -113,18 +120,21 @@ def main() -> None:
         env["EMBER_BATCH_DIAGNOSTIC"] = "1"
     if args.controlled_suite:
         env["EMBER_BATCH_DIAGNOSTIC"] = "shape"
+    max_batch = max(32 if args.controlled_suite else 1, max(args.concurrency))
+    if args.controlled_suite == 'tp4-boundary':
+        max_batch = max(64, max_batch)
     base = [
         sys.executable, "-m", "sglang.launch_server",
-        "--model-path", str(args.model), "--tp-size", "2",
+        "--model-path", str(args.model), "--tp-size", str(len(args.gpus)),
         "--host", "127.0.0.1", "--port", str(args.port),
         "--dtype", "bfloat16", "--context-length", "256",
-        "--max-running-requests", "32", "--mem-fraction-static", "0.6",
+        "--max-running-requests", str(max_batch), "--mem-fraction-static", "0.6",
         "--disable-radix-cache", "--attention-backend", "flashinfer",
         "--cuda-graph-backend-decode", "full",
         "--cuda-graph-backend-prefill", "disabled",
         "--disable-cuda-graph-padding",
-        "--cuda-graph-max-bs-decode", "32",
-        "--cuda-graph-bs-decode", *map(str, range(1, 33)),
+        "--cuda-graph-max-bs-decode", str(max_batch),
+        "--cuda-graph-bs-decode", *map(str, range(1, max_batch + 1)),
         "--enforce-disable-flashinfer-allreduce-fusion",
     ]
     if args.controlled_suite:
@@ -133,6 +143,8 @@ def main() -> None:
         "reservation_id": lease_id,
         "allocation_kind": lease_kind,
         "gpu_ids": args.gpus,
+        "tp_size": len(args.gpus),
+        "concurrency": args.concurrency,
         "reservation_start": lease["start"],
         "reservation_end": lease["end"],
         "model": str(args.model.resolve()),

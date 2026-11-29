@@ -1,0 +1,102 @@
+{
+  "source": "experiments\\runs\\tp4-native-screen-2026-11-29a",
+  "all_passed": true,
+  "arms": [
+    {
+      "index": 0,
+      "mode": "custom",
+      "tokens_per_second": {
+        "1": 124.99541083275884,
+        "32": 2581.3207029962305,
+        "64": 3740.3183768059416
+      },
+      "strict_outputs": false,
+      "sequence_counts": {
+        "1": {
+          "1b95f8773a5ea7e8728051cc6837df18159afe877dbec38ebcbc77ca90838e86": 3
+        },
+        "32": {
+          "b7671f56b9ecb37bd778be79987e3edd9798251c66cc9d2cb90d2e71bc16f715": 93,
+          "1b95f8773a5ea7e8728051cc6837df18159afe877dbec38ebcbc77ca90838e86": 3
+        },
+        "64": {
+          "b7671f56b9ecb37bd778be79987e3edd9798251c66cc9d2cb90d2e71bc16f715": 189,
+          "2faaeb7e4c99ae470c3e8e2222a32efb62a27badc51838c4457d3ee7225cc00f": 3
+        }
+      }
+    },
+    {
+      "index": 1,
+      "mode": "torch-symm",
+      "tokens_per_second": {
+        "1": 111.23297203740742,
+        "32": 2441.1184241240376,
+        "64": 3494.4424353940067
+      },
+      "strict_outputs": false,
+      "sequence_counts": {
+        "1": {
+          "1b95f8773a5ea7e8728051cc6837df18159afe877dbec38ebcbc77ca90838e86": 3
+        },
+        "32": {
+          "b7671f56b9ecb37bd778be79987e3edd9798251c66cc9d2cb90d2e71bc16f715": 93,
+          "1b95f8773a5ea7e8728051cc6837df18159afe877dbec38ebcbc77ca90838e86": 3
+        },
+        "64": {
+          "1b95f8773a5ea7e8728051cc6837df18159afe877dbec38ebcbc77ca90838e86": 7,
+          "b7671f56b9ecb37bd778be79987e3edd9798251c66cc9d2cb90d2e71bc16f715": 179,
+          "2faaeb7e4c99ae470c3e8e2222a32efb62a27badc51838c4457d3ee7225cc00f": 4,
+          "986e492eba3c4b681defa8954a67a847fff5313fffa4f4728e769d84bb6054da": 2
+        }
+      }
+    },
+    {
+      "index": 2,
+      "mode": "torch-symm",
+      "tokens_per_second": {
+        "1": 111.31629956792035,
+        "32": 2440.339400603417,
+        "64": 3498.954284052958
+      },
+      "strict_outputs": false,
+      "sequence_counts": {
+        "1": {
+          "1b95f8773a5ea7e8728051cc6837df18159afe877dbec38ebcbc77ca90838e86": 3
+        },
+        "32": {
+          "b7671f56b9ecb37bd778be79987e3edd9798251c66cc9d2cb90d2e71bc16f715": 93,
+          "1b95f8773a5ea7e8728051cc6837df18159afe877dbec38ebcbc77ca90838e86": 3
+        },
+        "64": {
+          "b7671f56b9ecb37bd778be79987e3edd9798251c66cc9d2cb90d2e71bc16f715": 180,
+          "2faaeb7e4c99ae470c3e8e2222a32efb62a27badc51838c4457d3ee7225cc00f": 3,
+          "1b95f8773a5ea7e8728051cc6837df18159afe877dbec38ebcbc77ca90838e86": 9
+        }
+      }
+    },
+    {
+      "index": 3,
+      "mode": "custom",
+      "tokens_per_second": {
+        "1": 124.89837319120919,
+        "32": 2574.545817180378,
+        "64": 3727.14972470837
+      },
+      "strict_outputs": false,
+      "sequence_counts": {
+        "1": {
+          "1b95f8773a5ea7e8728051cc6837df18159afe877dbec38ebcbc77ca90838e86": 3
+        },
+        "32": {
+          "1b95f8773a5ea7e8728051cc6837df18159afe877dbec38ebcbc77ca90838e86": 3,
+          "b7671f56b9ecb37bd778be79987e3edd9798251c66cc9d2cb90d2e71bc16f715": 93
+        },
+        "64": {
+          "b7671f56b9ecb37bd778be79987e3edd9798251c66cc9d2cb90d2e71bc16f715": 180,
+          "2faaeb7e4c99ae470c3e8e2222a32efb62a27badc51838c4457d3ee7225cc00f": 3,
+          "1b95f8773a5ea7e8728051cc6837df18159afe877dbec38ebcbc77ca90838e86": 9
+        }
+      }
+    }
+  ]
+}

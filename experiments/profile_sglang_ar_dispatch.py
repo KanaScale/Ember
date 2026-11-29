@@ -1,4 +1,4 @@
-"""Capture short native SGLang GPU traces for the TP2 AllReduce screen."""
+"""Capture short SGLang collective traces separately from performance timing."""
 
 from __future__ import annotations
 
@@ -50,6 +50,8 @@ def main() -> None:
     allocation_group.add_argument("--reservation-id")
     parser.add_argument("--gpus", nargs="+", required=True)
     parser.add_argument("--concurrency", type=int, default=1)
+    parser.add_argument("--modes", nargs=2,
+                        help="two source modes, e.g. native-custom load; defaults to native screen")
     parser.add_argument("--source-summary", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
@@ -60,9 +62,17 @@ def main() -> None:
         parser.error("source screen is incomplete or uses different GPUs")
     if not 1 <= args.concurrency <= max(source.get("concurrency", [1, 8, 32])):
         parser.error("profiling concurrency exceeds source workload")
-    arms = [source["arms"][0], source["arms"][1]]
-    if [item["mode"] for item in arms] != ["custom", source.get("baseline", "nccl")]:
-        parser.error("expected a custom then baseline screen")
+    modes = args.modes or ["custom", source.get("baseline", "nccl")]
+    if len(set(modes)) != 2:
+        parser.error("profile two different modes")
+    arms = [next((a for a in source['arms'] if a['mode'] == mode), None) for mode in modes]
+    if any(a is None for a in arms):
+        parser.error("requested mode missing from completed source screen")
+    if any(a['mode'] in ('save', 'load') and
+           (not a.get('foundry_active') or a.get('foundry_fallback')) for a in arms):
+        parser.error("source persistence was not confirmed active")
+    if 'save' in modes:
+        parser.error("profile independent LOAD; never overwrite a source SAVE archive")
     allocation_id = args.claim_id or args.reservation_id
     kind = "claim" if args.claim_id else "reservation"
     check_allocation(allocation_id, kind, args.gpus)
@@ -70,6 +80,8 @@ def main() -> None:
     url = source["url"]
     port = int(url.rsplit(":", 1)[1])
     env = os.environ.copy()
+    for key in ('EMBER_FOUNDRY_CUSTOM_AR_PROBE', 'EMBER_BATCH_DIAGNOSTIC'):
+        env.pop(key, None)
     env.update(source["server_env"])
     env["PYTHONUNBUFFERED"] = "1"
     # Newer SGLang versions require an admin key for profiling endpoints.
@@ -89,12 +101,20 @@ def main() -> None:
         directory = args.output / mode
         trace_dir = directory / "trace"
         trace_dir.mkdir(parents=True)
-        record = {"mode": mode, "server_command": source_arm["server_command"],
+        command = source_arm.get('server_command', source_arm.get('command'))
+        if not command:
+            raise ValueError('source arm has no server command')
+        record = {"mode": mode, "server_command": command,
                   "trace_dir": str(trace_dir), "passed": False}
         summary["arms"].append(record)
+        if mode == 'load':
+            with (directory / 'preflight.log').open('w') as log:
+                subprocess.run([sys.executable, '-P', '-m', 'foundry.integration.sglang.preflight',
+                                '--toml', source['config'], '--load'],
+                               stdout=log, stderr=subprocess.STDOUT, check=True, env=env, timeout=120)
         with (directory / "server.log").open("w", encoding="utf-8") as log:
             server = subprocess.Popen(
-                source_arm["server_command"], cwd=Path(__file__).resolve().parents[1],
+                command, cwd=Path(__file__).resolve().parents[1],
                 stdout=log, stderr=subprocess.STDOUT, env=env, start_new_session=True,
             )
             try:
@@ -124,9 +144,19 @@ def main() -> None:
             finally:
                 stop_server(server)
                 wait_gpus_empty(args.gpus)
+                if mode == 'load':
+                    server_text = (directory / 'server.log').read_text(errors='replace')
+                    record['foundry_active'] = ('[Foundry] cuda graph persistence active:' in server_text
+                                                and 'mode=load' in server_text)
+                    record['foundry_fallback'] = ('cuda-graph persistence disabled, continuing natively'
+                                                  in server_text)
+                    record['passed'] = (record['passed'] and record['foundry_active']
+                                        and not record['foundry_fallback'])
                 (args.output / "summary.json").write_text(
                     json.dumps(summary, indent=2) + "\n", encoding="utf-8")
                 print(f"{mode}: stopped; trace={record.get('trace_files')}", flush=True)
+        if not record['passed']:
+            raise RuntimeError(f'{mode}: profiling validation failed')
     summary["all_passed"] = all(item["passed"] for item in summary["arms"])
     (args.output / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
 

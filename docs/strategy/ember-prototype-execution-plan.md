@@ -23,6 +23,8 @@
 
 当前停止 TP2 同一样例的重复扫描，转向 **TP4 原生筛选**：先在并发 1/32/64 比较 Custom 与 Symm，再用独立 trace 确认是否实际进入不同的通信算法。只有原生收益与真实资源依赖都成立才扩展恢复。TP2 默认消息上限内使用 push，不能人为强制 pull 制造问题；TP4 可能选择 multicast 或输入指针表 pull，必须以实际派发为准。现有 TP2 guard 不为探索 TP4 而放宽。
 
+**16:50 更新：**[TP4 原生筛选](../experiments/2026-11-29-h20-sglang-tp4-native.md)完成，Custom/Symm 相邻配对优势约 5.5%–12.4%；四 rank trace 确认 graph 输入指针表 two-shot pull。源码进一步区分了 TP4 eager multicast 与 graph pull，未强制算法。接下来进行真实 Foundry 对照，再按[表项注册切入点](../experiments/2026-11-29-sglang-tp4-pull-analysis.md)做隔离 SAVE-only 观察。站点第 5 版已发布受控 TP2 验收与集成说明，维持公开访问。
+
 **11 月 29 日下午更新：**[push 最小原型](../experiments/2026-11-29-h20-sglang-custom-push.md)已完成独立 SAVE/LOAD。两个 rank 的 8,256 个归档 push 节点与 LOAD 实际 slot/epoch 地址一致；输入指针表注册为零，故当前负载不需要先做该表 sidecar。局部解 pin 后 LOAD 相对 Symm 的配对吞吐增幅为约 6.8%–10.3%，与原生 Custom 差异小于 0.8%。下一步优先定位并发 8 的严格输出差异，并将开关收窄为可验证的 push-only 兼容条件；不预设还需要新增资源重建机制。以下原先的“最小 IPC 重建”安排据此调整。
 
 **16:00 后续更新：**[流式采样前诊断](../experiments/2026-11-29-h20-sglang-push-output-diagnostic.md)已复现第 26/48 token 分歧；四臂 12,288 个 token 与 argmax 全部对齐，原生 Custom 和 LOAD 的首轮序列集合与计数相同，输出变化与 prefill 分组对应。已有证据不支持把这项差异归因为 LOAD 独有错误，但严格配对门槛不取消。LOAD replay 前的 push 归档/workspace 检查已通过真实归档及独立 LOAD 短验收。下一步按顺序：①受控 prefill 分组与多 prompt 的原生/SAVE/LOAD 配对；②补齐 SAVE 配置准入与不支持算法的拒绝条件；③验收完成后整理最小集成补丁与公开站点证据。停止重复同一颜色 prompt 的吞吐/序列计数扫描，不实现无证据需要的 sidecar。
