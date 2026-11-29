@@ -65,3 +65,7 @@ rank 1/2/3 分别与 rank 0 比较：
 停止“直接复用 rank 0 文件”的预设。当前没有归档 I/O 或重复构建成本的瓶颈证据，单独边表的共享空间也小；不继续开发共享文件格式、不做 GPU 共享实验。以后只有明确测得重复 capture/build 成本，且能逐项提供正确的 rank 内核和参数绑定时，才重新进入这个候选。
 
 完整结果：[第一轮字节/字段审计](../../experiments/results/h20-2026-11-29-tp4-rank-structure/rank-structure.json)、[补齐依赖边的完整审计](../../experiments/results/h20-2026-11-29-tp4-rank-structure/rank-dag.json)。本轮没有 GPU 分配，没有修改已验收归档。
+
+## 后续：参数化模板评估
+
+2026-11-29 后续根据跨 rank Graph Template 的研究安排，另行评估了“公共描述 + rank 绑定”，并完成 256 图的无损 CPU 分解及强压缩基线。它不同于本页否定的直接文件互换；单独边表的 0.297% 也不能作为全部模板收益的上限。新的[可行性与实施决策](../strategy/cross-rank-graph-template-feasibility.md)保留这里的结构/绑定约束，以减少完整 capture 依赖作为架构目标，尚未实现模板 GPU LOAD。

@@ -2,6 +2,8 @@
 
 TP2/TP4 通信实验另见[启动前源码检查](../docs/experiments/2026-11-29-h20-source-preflight.md)与[通信恢复契约](../docs/experiments/sglang-communication-resource-contract.md)。GPU 预约前可先用 CPU 核验实际包路径、commit 和已验收构建指纹，运行器也会在启动服务前自动检查。
 
+跨 rank Graph Template 当前处于[可行性评估与语义绑定设计](../docs/strategy/cross-rank-graph-template-feasibility.md)阶段。`evaluate_rank_template.py` 仅用 CPU 检查现有 rank 归档能否分解为公共描述和不透明绑定、逐项还原，并比较 gzip / 大窗口 zstd；它不是可运行的模板 LOAD，也不消除 capture。复现命令、收益边界和下一阶段验收见评估文档。
+
 ## vLLM 两阶段 SAVE 的准备与验收
 
 已验收的 vLLM `eed7819` / Foundry `pr_exact_20261118` 集成需要两阶段 SAVE。首次容量 profiling 写出种子；第二次跳过 profiling，生成正式归档。流程依据与成功结果见[两阶段更正](../docs/experiments/2026-11-29-h20-vllm-two-pass.md)。不要把首次 SAVE 完成或目录里已有 Graph 当作 LOAD 前提成立。

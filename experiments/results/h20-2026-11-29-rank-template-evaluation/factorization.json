@@ -1,0 +1,1578 @@
+{
+  "scope": "CPU lossless JSON+dependency factorization, not executable or capture elimination",
+  "hostname": "iv-yexl3scidcxjd1ui20lh",
+  "archive": "experiments/runs/tp4-pull-observe-2026-11-29a/archive",
+  "ranks": [
+    "rank_0",
+    "rank_1",
+    "rank_2",
+    "rank_3"
+  ],
+  "graphs_per_rank": 64,
+  "all_reconstructed": true,
+  "totals": {
+    "original_json_bytes": 616050676,
+    "original_json_gzip_bytes": 35803824,
+    "normalized_bytes": 598408696,
+    "normalized_individual_gzip_bytes": 36962613,
+    "normalized_joint_gzip_bytes": 36957241,
+    "template_bytes": 143220707,
+    "binding_bytes": 42389336,
+    "factored_bytes": 185611963,
+    "factored_joint_gzip_bytes": 5883085,
+    "binary_bytes": 216042816,
+    "slots": 45314
+  },
+  "original_archive_bytes": 873009726,
+  "varying_fields": {
+    "graph.nodes.*.params.kernel_source_binary_hash": 128,
+    "graph.nodes.*.params.kernelParams.*.value_hex": 45122,
+    "graph.output_tensors.tensors.*.device_index": 64
+  },
+  "graphs": [
+    {
+      "graph": "graph_0_FULL_t64_r64_UX_pcN.json",
+      "structural_sha256": "1c2817092a3dcbe679a568e9be714dcea692a474139e753627501682456d2ce4",
+      "source_json_sha256": [
+        "680363c52657d84d1e961843061e6bed48914c450e1ba5e7d2be56f309e9f524",
+        "997ae6b187eeb770102ebd383f6d6ab382071484ae4c3f78d2908b015a83d9d8",
+        "8ef5fbfed3aeb881f4cd2f8c24b103b0d6b51f1268a2ac64f6d80c06c06ea933",
+        "9fb86cc812932f3e57b19cdca98ad005cf00f898c9ffd10f49edb952fa151591"
+      ],
+      "counts": {
+        "original_json_bytes": 9202910,
+        "original_json_gzip_bytes": 571363,
+        "normalized_bytes": 9273162,
+        "normalized_individual_gzip_bytes": 596395,
+        "normalized_joint_gzip_bytes": 596427,
+        "template_bytes": 2208003,
+        "binding_bytes": 681854,
+        "factored_bytes": 2889887,
+        "factored_joint_gzip_bytes": 57835,
+        "binary_bytes": 3319520,
+        "slots": 647
+      },
+      "exact_json_and_dependencies_reconstructed": true
+    },
+    {
+      "graph": "graph_10_FULL_t54_r54_UX_pcN.json",
+      "structural_sha256": "c9da39d7a3198e43747aaf822660cd5ca6ebf93fdfa5430f9b6d6619fa401346",
+      "source_json_sha256": [
+        "342bd6c3fa3fb3c8965da7f2410355edcc699d690e1ba9b600c1f0ae0df4f6ca",
+        "5cbe35e1733b42fd695f92f755ef236323d2fbec24b94b4265ca79ff799fd74e",
+        "3dcab40aabcd2f9b82aeec65111de71e71b007a1ed7a72d790a4863288f59762",
+        "18fb1ad57f7f645be0e841dcc658d9ac11e1a7027b31e9b7376eff012e267c26"
+      ],
+      "counts": {
+        "original_json_bytes": 9379726,
+        "original_json_gzip_bytes": 551771,
+        "normalized_bytes": 9072214,
+        "normalized_individual_gzip_bytes": 568439,
+        "normalized_joint_gzip_bytes": 568154,
+        "template_bytes": 2158946,
+        "binding_bytes": 676390,
+        "factored_bytes": 2835366,
+        "factored_joint_gzip_bytes": 49766,
+        "binary_bytes": 3310944,
+        "slots": 645
+      },
+      "exact_json_and_dependencies_reconstructed": true
+    },
+    {
+      "graph": "graph_11_FULL_t53_r53_UX_pcN.json",
+      "structural_sha256": "c9da39d7a3198e43747aaf822660cd5ca6ebf93fdfa5430f9b6d6619fa401346",
+      "source_json_sha256": [
+        "40715d7044f89984fae4ffeb93e2f39d28d4a2e209d2448bf161a7951be8bb9a",
+        "df1aa1c5fa5e22f3d229dac398f203bc35a7173265ce23e0afff4a03cf3016e5",
+        "7406eb37ca7f242f643f6c9a5577ac8bb4921608bf68e8654cb62d18adb68793",
+        "051c6a3db36065bc8f83a748e26fbc47b5e900cdfc88048fd783510df5bd6862"
+      ],
+      "counts": {
+        "original_json_bytes": 9379726,
+        "original_json_gzip_bytes": 552934,
+        "normalized_bytes": 9072214,
+        "normalized_individual_gzip_bytes": 569658,
+        "normalized_joint_gzip_bytes": 569569,
+        "template_bytes": 2158946,
+        "binding_bytes": 676390,
+        "factored_bytes": 2835366,
+        "factored_joint_gzip_bytes": 49662,
+        "binary_bytes": 3310944,
+        "slots": 645
+      },
+      "exact_json_and_dependencies_reconstructed": true
+    },
+    {
+      "graph": "graph_12_FULL_t52_r52_UX_pcN.json",
+      "structural_sha256": "c9da39d7a3198e43747aaf822660cd5ca6ebf93fdfa5430f9b6d6619fa401346",
+      "source_json_sha256": [
+        "a2db221255d2e56d9718d4888b5f941dd8356dd803c69fe582f5d4fca489ca88",
+        "20ec922e40e1671422cd0709c774a7962cc8c315134631fd5ac4b72779f12666",
+        "0cb112aa726d9c6628137c649ac6051b03ada0c413dfd27996477c7d96b88e97",
+        "00387468f3c6aad3f1541bcd64ec54397c2278e8fc5490695c17fd41ab60be9c"
+      ],
+      "counts": {
+        "original_json_bytes": 9379726,
+        "original_json_gzip_bytes": 552304,
+        "normalized_bytes": 9072214,
+        "normalized_individual_gzip_bytes": 568951,
+        "normalized_joint_gzip_bytes": 568673,
+        "template_bytes": 2158946,
+        "binding_bytes": 676390,
+        "factored_bytes": 2835366,
+        "factored_joint_gzip_bytes": 49729,
+        "binary_bytes": 3310944,
+        "slots": 645
+      },
+      "exact_json_and_dependencies_reconstructed": true
+    },
+    {
+      "graph": "graph_13_FULL_t51_r51_UX_pcN.json",
+      "structural_sha256": "c9da39d7a3198e43747aaf822660cd5ca6ebf93fdfa5430f9b6d6619fa401346",
+      "source_json_sha256": [
+        "993a16af79caf9741332fe05ffdba1a37639a841d4023d6289f8fb322de07bb4",
+        "f05de28ade87d313190c12edecb3e67ac5a3dce5756d915f8f49e814a2fb045a",
+        "f51d1480d8bc80029d2ee0bb7e8e6c01e54070dcd02a1edcfc27de98ee849d1e",
+        "d962a6c30eaebd7051116b409c8a83abc7545ead35c583bd90c7fb76beb65d0b"
+      ],
+      "counts": {
+        "original_json_bytes": 9379726,
+        "original_json_gzip_bytes": 551665,
+        "normalized_bytes": 9072214,
+        "normalized_individual_gzip_bytes": 568809,
+        "normalized_joint_gzip_bytes": 568734,
+        "template_bytes": 2158946,
+        "binding_bytes": 676390,
+        "factored_bytes": 2835366,
+        "factored_joint_gzip_bytes": 49704,
+        "binary_bytes": 3310944,
+        "slots": 645
+      },
+      "exact_json_and_dependencies_reconstructed": true
+    },
+    {
+      "graph": "graph_14_FULL_t50_r50_UX_pcN.json",
+      "structural_sha256": "c9da39d7a3198e43747aaf822660cd5ca6ebf93fdfa5430f9b6d6619fa401346",
+      "source_json_sha256": [
+        "f2b49ad895417dceb42fe4a5083a30682fbdc7b077ef53c819a85c1dc1943bce",
+        "15be8a17cbe99daec62eeff32fe5f31614bbc95abe61a5cc814e056c5239e896",
+        "1c91c37050199a4673e16e96ec7b82d0309013f691dbdbe58f2999e0e50a306c",
+        "6b31988ff6446438a4ab5080b3ea53cf0c5fb612ca19884e200716072f81ea4e"
+      ],
+      "counts": {
+        "original_json_bytes": 9379726,
+        "original_json_gzip_bytes": 551338,
+        "normalized_bytes": 9072214,
+        "normalized_individual_gzip_bytes": 568810,
+        "normalized_joint_gzip_bytes": 568684,
+        "template_bytes": 2158946,
+        "binding_bytes": 676390,
+        "factored_bytes": 2835366,
+        "factored_joint_gzip_bytes": 49509,
+        "binary_bytes": 3310944,
+        "slots": 645
+      },
+      "exact_json_and_dependencies_reconstructed": true
+    },
+    {
+      "graph": "graph_15_FULL_t49_r49_UX_pcN.json",
+      "structural_sha256": "c9da39d7a3198e43747aaf822660cd5ca6ebf93fdfa5430f9b6d6619fa401346",
+      "source_json_sha256": [
+        "be88b0aa6e96db6e27a1dbb644e278e1426d39939d544b2efb48093c40d01cbc",
+        "850c43fdda9d862230452705ef4682a97e91ad8fe0e22d4cce262562b3a2e22e",
+        "09cc0ac42e982245bdaedb291f22ce905b965321bd502bea034ca7104466e43a",
+        "06ba4fe5c474fafc823647853623ea5236239768d6b5be2a035942635838cb70"
+      ],
+      "counts": {
+        "original_json_bytes": 9379726,
+        "original_json_gzip_bytes": 550218,
+        "normalized_bytes": 9072214,
+        "normalized_individual_gzip_bytes": 568049,
+        "normalized_joint_gzip_bytes": 567896,
+        "template_bytes": 2158946,
+        "binding_bytes": 676390,
+        "factored_bytes": 2835366,
+        "factored_joint_gzip_bytes": 49452,
+        "binary_bytes": 3310944,
+        "slots": 645
+      },
+      "exact_json_and_dependencies_reconstructed": true
+    },
+    {
+      "graph": "graph_16_FULL_t48_r48_UX_pcN.json",
+      "structural_sha256": "c9da39d7a3198e43747aaf822660cd5ca6ebf93fdfa5430f9b6d6619fa401346",
+      "source_json_sha256": [
+        "4e947611b652794fc2235a397ea90064a75a2b2126ae45becfd1df39be44ecbc",
+        "1894a1e801971d790d3f84776b0a63b3dd96706a2a66331ba003ec2ca7df7f45",
+        "580382270b29730e407c57dfd08972de6550b1164298d479d810be30d3f0a333",
+        "0a93b0144b4d08bd7934f3e7a491b71308f398bf47d60b4ecce6acf611ad3c5c"
+      ],
+      "counts": {
+        "original_json_bytes": 9184898,
+        "original_json_gzip_bytes": 570570,
+        "normalized_bytes": 9254934,
+        "normalized_individual_gzip_bytes": 593847,
+        "normalized_joint_gzip_bytes": 593927,
+        "template_bytes": 2204626,
+        "binding_bytes": 676390,
+        "factored_bytes": 2881046,
+        "factored_joint_gzip_bytes": 56140,
+        "binary_bytes": 3310944,
+        "slots": 645
+      },
+      "exact_json_and_dependencies_reconstructed": true
+    },
+    {
+      "graph": "graph_17_FULL_t47_r47_UX_pcN.json",
+      "structural_sha256": "c9da39d7a3198e43747aaf822660cd5ca6ebf93fdfa5430f9b6d6619fa401346",
+      "source_json_sha256": [
+        "7ff312de46802b1728c3b9d3754ffb152d791403097eda1aaa62da02d00818f0",
+        "fb5482ba7761d169c1f7044d5393f1e72058af40831d7d98a284e4e863769a4e",
+        "4c8fa74d30a37409e88c9c2fa6503ea0d07ff4daacfee738c59c2612c903695e",
+        "51e0f76e54d4dfd54fb9baef324298aaba1f9ff0efa89baf31f829b78bf40248"
+      ],
+      "counts": {
+        "original_json_bytes": 9379982,
+        "original_json_gzip_bytes": 555445,
+        "normalized_bytes": 9072470,
+        "normalized_individual_gzip_bytes": 569604,
+        "normalized_joint_gzip_bytes": 569445,
+        "template_bytes": 2159010,
+        "binding_bytes": 676390,
+        "factored_bytes": 2835430,
+        "factored_joint_gzip_bytes": 49667,
+        "binary_bytes": 3310944,
+        "slots": 645
+      },
+      "exact_json_and_dependencies_reconstructed": true
+    },
+    {
+      "graph": "graph_18_FULL_t46_r46_UX_pcN.json",
+      "structural_sha256": "c9da39d7a3198e43747aaf822660cd5ca6ebf93fdfa5430f9b6d6619fa401346",
+      "source_json_sha256": [
+        "18c6f6281febfe2f45b737af74fc8dfe8ea10aa647d97f26a403e1bbfa815350",
+        "a98a4e9f6194e5070584c64177d2dd91023ea42e84c70d06d10179cfd11abe55",
+        "bdf192a3b383ca5797f6aa35d116bd03199ea01eadaa8dfb41b0f48e15c616c1",
+        "d12e02055528a37ee853c86d56ebd1fa9be9f08290175c33be5d87f58cc9f0a3"
+      ],
+      "counts": {
+        "original_json_bytes": 9379982,
+        "original_json_gzip_bytes": 553991,
+        "normalized_bytes": 9072470,
+        "normalized_individual_gzip_bytes": 567506,
+        "normalized_joint_gzip_bytes": 567370,
+        "template_bytes": 2159010,
+        "binding_bytes": 676390,
+        "factored_bytes": 2835430,
+        "factored_joint_gzip_bytes": 49761,
+        "binary_bytes": 3310944,
+        "slots": 645
+      },
+      "exact_json_and_dependencies_reconstructed": true
+    },
+    {
+      "graph": "graph_19_FULL_t45_r45_UX_pcN.json",
+      "structural_sha256": "c9da39d7a3198e43747aaf822660cd5ca6ebf93fdfa5430f9b6d6619fa401346",
+      "source_json_sha256": [
+        "8f6005c3c7836846f8950d1303466317feb01def5a49d6290219d1345967c359",
+        "782af0bb5fafff95da673cdb3966f94185e748304c63a9456e2175866422f0a7",
+        "dee21b3c12da64401e89b022fb07187f4ed93ff13997fd932c770ded776cd691",
+        "7917191f09d5c2d4edb82ab239cb02f79a1b2d01c5d9de466f090367b2a29076"
+      ],
+      "counts": {
+        "original_json_bytes": 9379982,
+        "original_json_gzip_bytes": 555073,
+        "normalized_bytes": 9072470,
+        "normalized_individual_gzip_bytes": 568358,
+        "normalized_joint_gzip_bytes": 568215,
+        "template_bytes": 2159010,
+        "binding_bytes": 676390,
+        "factored_bytes": 2835430,
+        "factored_joint_gzip_bytes": 49660,
+        "binary_bytes": 3310944,
+        "slots": 645
+      },
+      "exact_json_and_dependencies_reconstructed": true
+    },
+    {
+      "graph": "graph_1_FULL_t63_r63_UX_pcN.json",
+      "structural_sha256": "c9da39d7a3198e43747aaf822660cd5ca6ebf93fdfa5430f9b6d6619fa401346",
+      "source_json_sha256": [
+        "05e32994e6615726412f4fb2fa51353163d457bae26dab9ef5f6b4986ac41e7e",
+        "96d87d4d5fa9bf7e646ef87e8a1399780e0a61974abd373240ab8b93c335ce71",
+        "7d153b3b5bccde78702676c8812ae141db6d8943afed01da48011c09c27dce00",
+        "44c8a783d0e91c9026ea9f831fe19265fbe28d5f7de1e290679dd6d40121bbd2"
+      ],
+      "counts": {
+        "original_json_bytes": 9184646,
+        "original_json_gzip_bytes": 571063,
+        "normalized_bytes": 9254682,
+        "normalized_individual_gzip_bytes": 595696,
+        "normalized_joint_gzip_bytes": 595759,
+        "template_bytes": 2204563,
+        "binding_bytes": 676390,
+        "factored_bytes": 2880983,
+        "factored_joint_gzip_bytes": 55786,
+        "binary_bytes": 3310944,
+        "slots": 645
+      },
+      "exact_json_and_dependencies_reconstructed": true
+    },
+    {
+      "graph": "graph_20_FULL_t44_r44_UX_pcN.json",
+      "structural_sha256": "c9da39d7a3198e43747aaf822660cd5ca6ebf93fdfa5430f9b6d6619fa401346",
+      "source_json_sha256": [
+        "3a8e6545a1016a0d9e23b7c2eec1d80cb554ea60abefd3f6ce56ecc029a27b7f",
+        "27239f98025861f02c1942f41072d08cc9c196ef00d04a4133ddf609b3ee44f6",
+        "53f0332425448e2e5ffa35be4a4969230f5394e6980f0c9e05ff23b470b2ecb5",
+        "b6206e570c1b15ac76ec31e05531bd6419e315b55117286eb0e88367369a51e5"
+      ],
+      "counts": {
+        "original_json_bytes": 9379470,
+        "original_json_gzip_bytes": 555051,
+        "normalized_bytes": 9071958,
+        "normalized_individual_gzip_bytes": 568160,
+        "normalized_joint_gzip_bytes": 568005,
+        "template_bytes": 2158882,
+        "binding_bytes": 676390,
+        "factored_bytes": 2835302,
+        "factored_joint_gzip_bytes": 49727,
+        "binary_bytes": 3310944,
+        "slots": 645
+      },
+      "exact_json_and_dependencies_reconstructed": true
+    },
+    {
+      "graph": "graph_21_FULL_t43_r43_UX_pcN.json",
+      "structural_sha256": "c9da39d7a3198e43747aaf822660cd5ca6ebf93fdfa5430f9b6d6619fa401346",
+      "source_json_sha256": [
+        "120e7690bba41912fac36f35596f085ae89b274398789ecd755c2f0ac666aead",
+        "f1fc7d959f68d6fdf86f2c05fcf55e22210d23432bf0f2c6a8c9ba892671ed78",
+        "853a316a44cb7afad9f23687b3f00152495a6342fc8fe0023278fe191e24913b",
+        "946da0bb60a3f8e605c514fba402be987e65457201425a75778ad081a067c391"
+      ],
+      "counts": {
+        "original_json_bytes": 9379470,
+        "original_json_gzip_bytes": 554841,
+        "normalized_bytes": 9071958,
+        "normalized_individual_gzip_bytes": 568538,
+        "normalized_joint_gzip_bytes": 568382,
+        "template_bytes": 2158882,
+        "binding_bytes": 676390,
+        "factored_bytes": 2835302,
+        "factored_joint_gzip_bytes": 49536,
+        "binary_bytes": 3310944,
+        "slots": 645
+      },
+      "exact_json_and_dependencies_reconstructed": true
+    },
+    {
+      "graph": "graph_22_FULL_t42_r42_UX_pcN.json",
+      "structural_sha256": "c9da39d7a3198e43747aaf822660cd5ca6ebf93fdfa5430f9b6d6619fa401346",
+      "source_json_sha256": [
+        "5dd07babdc4ea32569e91617ed01d25fc7faaef1d676ac3d8e49946d604312eb",
+        "9f25bcd775d6eec14cb3a94f48374af5cce52652a29e8e6bdba2460acdf88e65",
+        "0c64385c754686a54836f5e17239c5d61f70512d18193a1f6152554661a96740",
+        "721eb41bfff6798d9139758f74362cb0a678979a3033a4e58ddc72fe048993aa"
+      ],
+      "counts": {
+        "original_json_bytes": 9379470,
+        "original_json_gzip_bytes": 554583,
+        "normalized_bytes": 9071958,
+        "normalized_individual_gzip_bytes": 567885,
+        "normalized_joint_gzip_bytes": 567702,
+        "template_bytes": 2158882,
+        "binding_bytes": 676390,
+        "factored_bytes": 2835302,
+        "factored_joint_gzip_bytes": 49631,
+        "binary_bytes": 3310944,
+        "slots": 645
+      },
+      "exact_json_and_dependencies_reconstructed": true
+    },
+    {
+      "graph": "graph_23_FULL_t41_r41_UX_pcN.json",
+      "structural_sha256": "c9da39d7a3198e43747aaf822660cd5ca6ebf93fdfa5430f9b6d6619fa401346",
+      "source_json_sha256": [
+        "4b29866161e79b4159e3d1cc0d9ef3aa7ee8e8c40c2d235e92882a64aa54222b",
+        "11cda6db90efc8b3bbafd5930fc5f399d36ce50b98dbc727275d2a81ef5d05cb",
+        "c1517f25b267fa0fde8da34a640d8111aa25606fe563323b3339a3df5ab3b7f2",
+        "41df53bc552798153c641f508616a25afba7f8431d7699ac239c8437b65b5921"
+      ],
+      "counts": {
+        "original_json_bytes": 9379470,
+        "original_json_gzip_bytes": 554644,
+        "normalized_bytes": 9071958,
+        "normalized_individual_gzip_bytes": 568156,
+        "normalized_joint_gzip_bytes": 568001,
+        "template_bytes": 2158882,
+        "binding_bytes": 676390,
+        "factored_bytes": 2835302,
+        "factored_joint_gzip_bytes": 49591,
+        "binary_bytes": 3310944,
+        "slots": 645
+      },
+      "exact_json_and_dependencies_reconstructed": true
+    },
+    {
+      "graph": "graph_24_FULL_t40_r40_UX_pcN.json",
+      "structural_sha256": "c9da39d7a3198e43747aaf822660cd5ca6ebf93fdfa5430f9b6d6619fa401346",
+      "source_json_sha256": [
+        "14b0245fe2bb234efffb1984fc51278e61f5da8a207f52f48e085f2d0a299127",
+        "96d52ff85e8b166650bff296f7b289ee4370c924516be177e47ef1a1c739fed1",
+        "86ade588294c6763ea887cc4426fb6b7c9693224fb156045a336788fc529650d",
+        "f3aa07a8896adda3b486ccbb0201591b391ba19430ac282139ab7519df1fabd6"
+      ],
+      "counts": {
+        "original_json_bytes": 9379450,
+        "original_json_gzip_bytes": 555502,
+        "normalized_bytes": 9071938,
+        "normalized_individual_gzip_bytes": 568797,
+        "normalized_joint_gzip_bytes": 568615,
+        "template_bytes": 2158877,
+        "binding_bytes": 676390,
+        "factored_bytes": 2835297,
+        "factored_joint_gzip_bytes": 59584,
+        "binary_bytes": 3310912,
+        "slots": 645
+      },
+      "exact_json_and_dependencies_reconstructed": true
+    },
+    {
+      "graph": "graph_25_FULL_t39_r39_UX_pcN.json",
+      "structural_sha256": "c9da39d7a3198e43747aaf822660cd5ca6ebf93fdfa5430f9b6d6619fa401346",
+      "source_json_sha256": [
+        "bdb086bdf9c8b98f05b6b90840f7f29a10459d82625b6bf611ed6f886ec4559a",
+        "b57093ac7cc0b8519e91f5e889b13128ef613873192adec08a2b50ac893293de",
+        "b1d9c979ce4b2d79a6caa72a737b1ff3a47e8b8bb4cbe8a7df7883e16ee0284c",
+        "99ffa8233e3464e5be9569b1900a73ff3c6de2f846b8378e30921305b90a5cc6"
+      ],
+      "counts": {
+        "original_json_bytes": 9379450,
+        "original_json_gzip_bytes": 555107,
+        "normalized_bytes": 9071938,
+        "normalized_individual_gzip_bytes": 568553,
+        "normalized_joint_gzip_bytes": 568376,
+        "template_bytes": 2158877,
+        "binding_bytes": 676390,
+        "factored_bytes": 2835297,
+        "factored_joint_gzip_bytes": 58912,
+        "binary_bytes": 3310912,
+        "slots": 645
+      },
+      "exact_json_and_dependencies_reconstructed": true
+    },
+    {
+      "graph": "graph_26_FULL_t38_r38_UX_pcN.json",
+      "structural_sha256": "c9da39d7a3198e43747aaf822660cd5ca6ebf93fdfa5430f9b6d6619fa401346",
+      "source_json_sha256": [
+        "36b2beea9bbe47895d0f17eca5f3ed7f09ba0e1014806deec14ea0f3b64c65b3",
+        "03057667b75ef218c983c60b35b8a27858ba555f2fa90cfc9de31612b01a97f1",
+        "410ecd03a3f62b6bb2f5cb5da88bb1cd59084414e551075a97c19151b87f0b21",
+        "2324e41d789d7521a024039045cf018d0141b8bdc75d5441e6e9bca27e76ed0e"
+      ],
+      "counts": {
+        "original_json_bytes": 9314434,
+        "original_json_gzip_bytes": 551578,
+        "normalized_bytes": 9006922,
+        "normalized_individual_gzip_bytes": 565727,
+        "normalized_joint_gzip_bytes": 565566,
+        "template_bytes": 2148815,
+        "binding_bytes": 651622,
+        "factored_bytes": 2800467,
+        "factored_joint_gzip_bytes": 47670,
+        "binary_bytes": 3298240,
+        "slots": 645
+      },
+      "exact_json_and_dependencies_reconstructed": true
+    },
+    {
+      "graph": "graph_27_FULL_t37_r37_UX_pcN.json",
+      "structural_sha256": "c9da39d7a3198e43747aaf822660cd5ca6ebf93fdfa5430f9b6d6619fa401346",
+      "source_json_sha256": [
+        "8e120594f96f638526963fa250a9fd142fa492d99f807649cbdd83d24d586a7c",
+        "fee957097473cd56eb4ccba4579ac6084674e1e963e3cd7559be80bd02ef079c",
+        "1aa4c5bb2f939facf597064519fe9d1d1f524646cc6901a461131af04a280000",
+        "a094d95698c082c2b00a9ff86ffc2c85079098a6d36546a4c6123a74abbc2ef4"
+      ],
+      "counts": {
+        "original_json_bytes": 9314434,
+        "original_json_gzip_bytes": 551377,
+        "normalized_bytes": 9006922,
+        "normalized_individual_gzip_bytes": 565750,
+        "normalized_joint_gzip_bytes": 565578,
+        "template_bytes": 2148815,
+        "binding_bytes": 651622,
+        "factored_bytes": 2800467,
+        "factored_joint_gzip_bytes": 47652,
+        "binary_bytes": 3298240,
+        "slots": 645
+      },
+      "exact_json_and_dependencies_reconstructed": true
+    },
+    {
+      "graph": "graph_28_FULL_t36_r36_UX_pcN.json",
+      "structural_sha256": "c9da39d7a3198e43747aaf822660cd5ca6ebf93fdfa5430f9b6d6619fa401346",
+      "source_json_sha256": [
+        "789b9ef05153a1e9afb5dd1823b7a75c5d9ece6a6a71b04a8aaea7626f46bc17",
+        "6ff144c3d14e78b2b5b694bd2520a5deea2bb3660e22d967aef582131b8fdbab",
+        "7bb310a39bfedb00446b99ee5202629956bd7321f24d73e663c82507f996128d",
+        "fc62cd50b21273ac94c327696503fbefa6a6a20bfa60005fa0f87f3e161306b2"
+      ],
+      "counts": {
+        "original_json_bytes": 9314434,
+        "original_json_gzip_bytes": 551579,
+        "normalized_bytes": 9006922,
+        "normalized_individual_gzip_bytes": 565593,
+        "normalized_joint_gzip_bytes": 565423,
+        "template_bytes": 2148815,
+        "binding_bytes": 651622,
+        "factored_bytes": 2800467,
+        "factored_joint_gzip_bytes": 47862,
+        "binary_bytes": 3298240,
+        "slots": 645
+      },
+      "exact_json_and_dependencies_reconstructed": true
+    },
+    {
+      "graph": "graph_29_FULL_t35_r35_UX_pcN.json",
+      "structural_sha256": "c9da39d7a3198e43747aaf822660cd5ca6ebf93fdfa5430f9b6d6619fa401346",
+      "source_json_sha256": [
+        "3584e6687626c37c446e51f0286d7c63737f51da041040520458a413037912b4",
+        "dd42d5ac86a3d9b4c775230254e2da1d293406a4cd1f8ad6b403f9d2cfcbd17f",
+        "02fa180e264ea62ead5503191c3601aa7b487a54c9583a06e77c1fc954bdd6e6",
+        "08e26a9d9f3afe50b1814eac286aceedde66a7a7535e654d3581be1416a833d4"
+      ],
+      "counts": {
+        "original_json_bytes": 9314434,
+        "original_json_gzip_bytes": 551417,
+        "normalized_bytes": 9006922,
+        "normalized_individual_gzip_bytes": 565457,
+        "normalized_joint_gzip_bytes": 565296,
+        "template_bytes": 2148815,
+        "binding_bytes": 651622,
+        "factored_bytes": 2800467,
+        "factored_joint_gzip_bytes": 47608,
+        "binary_bytes": 3298240,
+        "slots": 645
+      },
+      "exact_json_and_dependencies_reconstructed": true
+    },
+    {
+      "graph": "graph_2_FULL_t62_r62_UX_pcN.json",
+      "structural_sha256": "c9da39d7a3198e43747aaf822660cd5ca6ebf93fdfa5430f9b6d6619fa401346",
+      "source_json_sha256": [
+        "d907f4478cb478acc3181ab8e3d91bed04657b82584eb937e39f461d39bdf82e",
+        "c5b3e78dfebe160402b4c304f8720ab51b663c77c0d85bebe574240b0cf1788f",
+        "a2e0cdaf0c08c8afac864095aa59cf98a72eefdf973c76f60bbc9a27ffba68d1",
+        "ec7a4548a861d6dc88db9c1f41d70ce9c52bb97453f6eb43c40ece891abe8154"
+      ],
+      "counts": {
+        "original_json_bytes": 9379730,
+        "original_json_gzip_bytes": 552870,
+        "normalized_bytes": 9072218,
+        "normalized_individual_gzip_bytes": 570040,
+        "normalized_joint_gzip_bytes": 569922,
+        "template_bytes": 2158947,
+        "binding_bytes": 676390,
+        "factored_bytes": 2835367,
+        "factored_joint_gzip_bytes": 49314,
+        "binary_bytes": 3310944,
+        "slots": 645
+      },
+      "exact_json_and_dependencies_reconstructed": true
+    },
+    {
+      "graph": "graph_30_FULL_t34_r34_UX_pcN.json",
+      "structural_sha256": "c9da39d7a3198e43747aaf822660cd5ca6ebf93fdfa5430f9b6d6619fa401346",
+      "source_json_sha256": [
+        "ac7b3ad5cc66e9c2001d2446a501cde32330db3a0debfb2ffd78b1508f04df0e",
+        "505ca1e27669e71b04da2892693ddc156e9e7cabe83784b9dda5013ef32f0de1",
+        "940abf6bc9d656a6088046bfc1a5d8a0645890065006a626a5e7f5024a6ce18f",
+        "23ccc32d4b23c663ebfb6b12d3b692b93dc3968d645aeecb8217133b1211602d"
+      ],
+      "counts": {
+        "original_json_bytes": 9314430,
+        "original_json_gzip_bytes": 549157,
+        "normalized_bytes": 9006918,
+        "normalized_individual_gzip_bytes": 563595,
+        "normalized_joint_gzip_bytes": 563357,
+        "template_bytes": 2148814,
+        "binding_bytes": 651622,
+        "factored_bytes": 2800466,
+        "factored_joint_gzip_bytes": 47695,
+        "binary_bytes": 3298240,
+        "slots": 645
+      },
+      "exact_json_and_dependencies_reconstructed": true
+    },
+    {
+      "graph": "graph_31_FULL_t33_r33_UX_pcN.json",
+      "structural_sha256": "c9da39d7a3198e43747aaf822660cd5ca6ebf93fdfa5430f9b6d6619fa401346",
+      "source_json_sha256": [
+        "8d6dbcc144cb9aadaaf03348ee6eb3f9a9b691dd36ac3dacd868dd1935392c4d",
+        "c4f591117302aabe163ecbb851641bcd3ac31c16b5d18529de82bbd398c718c8",
+        "cfa1ae6c01166ca164452d9b9f4b9cd6105c4e438db391118d783eb630a6c289",
+        "e2f63a840598bfd3e1c9a3e6eabd898516a3dbb1938758760a83db2bc20a13dd"
+      ],
+      "counts": {
+        "original_json_bytes": 9314430,
+        "original_json_gzip_bytes": 549222,
+        "normalized_bytes": 9006918,
+        "normalized_individual_gzip_bytes": 564039,
+        "normalized_joint_gzip_bytes": 563855,
+        "template_bytes": 2148814,
+        "binding_bytes": 651622,
+        "factored_bytes": 2800466,
+        "factored_joint_gzip_bytes": 47632,
+        "binary_bytes": 3298240,
+        "slots": 645
+      },
+      "exact_json_and_dependencies_reconstructed": true
+    },
+    {
+      "graph": "graph_32_FULL_t32_r32_UX_pcN.json",
+      "structural_sha256": "da31e45381d633cd3bcb9ae61de2244f5f1722b5333700f2fbe469a1372bc172",
+      "source_json_sha256": [
+        "b0d0c7206cb61d15b9649bac8cc20a22184b556ad7115de5bb19a41e9599d466",
+        "8c14e7977044e653d079adb7058c32a7ef55f6d4542365ed9bd97daff08e04f4",
+        "4356b18885bf4c3929964ba40fb984f47d7fc02572c0555c2be6d3fb63ff9cf6",
+        "dae4b857d9ebf3bd3eda9cd0f8f34a67c26c9f15226c93fbc8e41102ef7ba521"
+      ],
+      "counts": {
+        "original_json_bytes": 9723502,
+        "original_json_gzip_bytes": 592922,
+        "normalized_bytes": 9798146,
+        "normalized_individual_gzip_bytes": 618249,
+        "normalized_joint_gzip_bytes": 618276,
+        "template_bytes": 2356135,
+        "binding_bytes": 661350,
+        "factored_bytes": 3017515,
+        "factored_joint_gzip_bytes": 141733,
+        "binary_bytes": 3447008,
+        "slots": 773
+      },
+      "exact_json_and_dependencies_reconstructed": true
+    },
+    {
+      "graph": "graph_33_FULL_t31_r31_UX_pcN.json",
+      "structural_sha256": "da31e45381d633cd3bcb9ae61de2244f5f1722b5333700f2fbe469a1372bc172",
+      "source_json_sha256": [
+        "78089feec8e070bf6e6ee2d6483320c546a7daa47742daec9d3f1cea351091f6",
+        "4cc4e888435dedbd6a437015339ca26fe641c7c49a627c515ad44c78d249eca3",
+        "451bb135e441bcb8a1b966c734d7f772fef81cb1c1f21092f709ff5673b6ed14",
+        "e9ae9fd7ca13e9b87e70be8bb88fc7e8ff5c4c93172efb6c5d9bce2c22abc518"
+      ],
+      "counts": {
+        "original_json_bytes": 9960826,
+        "original_json_gzip_bytes": 574217,
+        "normalized_bytes": 9602114,
+        "normalized_individual_gzip_bytes": 593407,
+        "normalized_joint_gzip_bytes": 593329,
+        "template_bytes": 2307127,
+        "binding_bytes": 661350,
+        "factored_bytes": 2968507,
+        "factored_joint_gzip_bytes": 134830,
+        "binary_bytes": 3447008,
+        "slots": 773
+      },
+      "exact_json_and_dependencies_reconstructed": true
+    },
+    {
+      "graph": "graph_34_FULL_t30_r30_UX_pcN.json",
+      "structural_sha256": "da31e45381d633cd3bcb9ae61de2244f5f1722b5333700f2fbe469a1372bc172",
+      "source_json_sha256": [
+        "3775154a3fdd27e8aeefbb26759a9564ceba5c2945709ba6b5f8d1f48a32b6da",
+        "ce57734954b3ac96a0966a3bfecde40ced588c22275edba70c3c56c1ba3b5d97",
+        "6bf1fae344e62a15efec21d758f3760825ec146d30c5e950e78baea46e0d7240",
+        "4d8b2ecdfdf0c01c85e0eae5456aa64c56db503029cabda0278ea05a1038027f"
+      ],
+      "counts": {
+        "original_json_bytes": 9960826,
+        "original_json_gzip_bytes": 572057,
+        "normalized_bytes": 9602114,
+        "normalized_individual_gzip_bytes": 591592,
+        "normalized_joint_gzip_bytes": 591444,
+        "template_bytes": 2307127,
+        "binding_bytes": 661350,
+        "factored_bytes": 2968507,
+        "factored_joint_gzip_bytes": 134668,
+        "binary_bytes": 3447008,
+        "slots": 773
+      },
+      "exact_json_and_dependencies_reconstructed": true
+    },
+    {
+      "graph": "graph_35_FULL_t29_r29_UX_pcN.json",
+      "structural_sha256": "da31e45381d633cd3bcb9ae61de2244f5f1722b5333700f2fbe469a1372bc172",
+      "source_json_sha256": [
+        "e35f42ec90fd44e3673b43df973c7c023f24f6ee01e914d701fa59b0f1d2bc74",
+        "d08e015934e8f6cd2478591608e3ca96508738815b5ed3880e9bd6a8f8cbd42a",
+        "fa828fd4ab68778eba1db991343e6b293e1f273848053ee6264f7751cdab0870",
+        "488de99305d6785c1ce23d9719e56379a326b99f7eee7535f82523eb9f27ec4d"
+      ],
+      "counts": {
+        "original_json_bytes": 9960826,
+        "original_json_gzip_bytes": 573269,
+        "normalized_bytes": 9602114,
+        "normalized_individual_gzip_bytes": 592322,
+        "normalized_joint_gzip_bytes": 592248,
+        "template_bytes": 2307127,
+        "binding_bytes": 661350,
+        "factored_bytes": 2968507,
+        "factored_joint_gzip_bytes": 134618,
+        "binary_bytes": 3447008,
+        "slots": 773
+      },
+      "exact_json_and_dependencies_reconstructed": true
+    },
+    {
+      "graph": "graph_36_FULL_t28_r28_UX_pcN.json",
+      "structural_sha256": "da31e45381d633cd3bcb9ae61de2244f5f1722b5333700f2fbe469a1372bc172",
+      "source_json_sha256": [
+        "36cea2f3c6790c987b50f3b278c020a41a4ad4ecbbecc2b0d7ff95ae67d96249",
+        "bb46db7d9426ead8e062ec561b7b4408ed016ec7a587ccaa0462cf8c29375857",
+        "d6134259632fc2a163bb0bc6e1826dad19c53c0130b6b150547019a013ebf579",
+        "19ce685dbb600753f60be11bdeeba16cd30208d2ada9f003b7875d96ce02fb3a"
+      ],
+      "counts": {
+        "original_json_bytes": 9960826,
+        "original_json_gzip_bytes": 573984,
+        "normalized_bytes": 9602114,
+        "normalized_individual_gzip_bytes": 593418,
+        "normalized_joint_gzip_bytes": 593328,
+        "template_bytes": 2307127,
+        "binding_bytes": 661350,
+        "factored_bytes": 2968507,
+        "factored_joint_gzip_bytes": 134952,
+        "binary_bytes": 3447008,
+        "slots": 773
+      },
+      "exact_json_and_dependencies_reconstructed": true
+    },
+    {
+      "graph": "graph_37_FULL_t27_r27_UX_pcN.json",
+      "structural_sha256": "da31e45381d633cd3bcb9ae61de2244f5f1722b5333700f2fbe469a1372bc172",
+      "source_json_sha256": [
+        "0a723c48a9573bb537b4581ad6ee437add7b71b50024a4efb6b27edeff4e8d60",
+        "01fc463b534883ce1842b9f199d2efb160b0fbf81a57720cb912903eba571ba2",
+        "71e1777c1f39b773b770f9f3d78a4b542875143d530983ddf0b1faf3abf61f3d",
+        "9639568d042d609668b3f921f722d1dce1b59f920af39addf39ee7ed84ecd45a"
+      ],
+      "counts": {
+        "original_json_bytes": 9960826,
+        "original_json_gzip_bytes": 572573,
+        "normalized_bytes": 9602114,
+        "normalized_individual_gzip_bytes": 592256,
+        "normalized_joint_gzip_bytes": 592245,
+        "template_bytes": 2307127,
+        "binding_bytes": 661350,
+        "factored_bytes": 2968507,
+        "factored_joint_gzip_bytes": 135138,
+        "binary_bytes": 3447008,
+        "slots": 773
+      },
+      "exact_json_and_dependencies_reconstructed": true
+    },
+    {
+      "graph": "graph_38_FULL_t26_r26_UX_pcN.json",
+      "structural_sha256": "da31e45381d633cd3bcb9ae61de2244f5f1722b5333700f2fbe469a1372bc172",
+      "source_json_sha256": [
+        "3e488e5b22c68afb289f9359955850f99f68453b4412f73231e5b5bf036c2081",
+        "cdd9419747e98ba10e225cbf5a6b7081f102e94e62ba2d52c52aa24b73470d3f",
+        "a6b7c6f5900d0cd1f863b4690282ab1b905a591646988400b1943d8470015fa4",
+        "7aac913182337cfb3fd0a06804ec11d37ff4079d4cf03196d504e99e73bce6b8"
+      ],
+      "counts": {
+        "original_json_bytes": 9960826,
+        "original_json_gzip_bytes": 571977,
+        "normalized_bytes": 9602114,
+        "normalized_individual_gzip_bytes": 591224,
+        "normalized_joint_gzip_bytes": 591096,
+        "template_bytes": 2307127,
+        "binding_bytes": 661350,
+        "factored_bytes": 2968507,
+        "factored_joint_gzip_bytes": 134553,
+        "binary_bytes": 3447008,
+        "slots": 773
+      },
+      "exact_json_and_dependencies_reconstructed": true
+    },
+    {
+      "graph": "graph_39_FULL_t25_r25_UX_pcN.json",
+      "structural_sha256": "da31e45381d633cd3bcb9ae61de2244f5f1722b5333700f2fbe469a1372bc172",
+      "source_json_sha256": [
+        "d9ab91a413388c0ba27e70ee2fb54a192d7b3282e5782eafa9e862e339b673e8",
+        "c9efa54a65092e331d082d95abf5951a6011335ce249fee3ef06430fad309b52",
+        "10b990c56a92a756edc9a7d0e03e43cc8df5780a581531196647195ff09450f5",
+        "f469a10d8c9413c0cf991a39fd7126f5289f24b4e92cdbd21f524147fe74edc5"
+      ],
+      "counts": {
+        "original_json_bytes": 9960826,
+        "original_json_gzip_bytes": 572938,
+        "normalized_bytes": 9602114,
+        "normalized_individual_gzip_bytes": 592314,
+        "normalized_joint_gzip_bytes": 592231,
+        "template_bytes": 2307127,
+        "binding_bytes": 661350,
+        "factored_bytes": 2968507,
+        "factored_joint_gzip_bytes": 134764,
+        "binary_bytes": 3447008,
+        "slots": 773
+      },
+      "exact_json_and_dependencies_reconstructed": true
+    },
+    {
+      "graph": "graph_3_FULL_t61_r61_UX_pcN.json",
+      "structural_sha256": "c9da39d7a3198e43747aaf822660cd5ca6ebf93fdfa5430f9b6d6619fa401346",
+      "source_json_sha256": [
+        "f8139335d1bba2b9247e9c24f58463e4c2359308d2713d87026aac36c6f14bf4",
+        "568b5c743bbed5f4b5a8099a53ea6c855d2929a132289fcb659803cda76a19f5",
+        "ceb1d0b82324904b64d1045442905ef46696a041d35ffdefdb43b7c7abc25470",
+        "38f1778b70c09664dd8e39170f231012bd25a8e8b7880389240fa9c6a12b3aee"
+      ],
+      "counts": {
+        "original_json_bytes": 9379730,
+        "original_json_gzip_bytes": 552869,
+        "normalized_bytes": 9072218,
+        "normalized_individual_gzip_bytes": 570177,
+        "normalized_joint_gzip_bytes": 569989,
+        "template_bytes": 2158947,
+        "binding_bytes": 676390,
+        "factored_bytes": 2835367,
+        "factored_joint_gzip_bytes": 49137,
+        "binary_bytes": 3310944,
+        "slots": 645
+      },
+      "exact_json_and_dependencies_reconstructed": true
+    },
+    {
+      "graph": "graph_40_FULL_t24_r24_UX_pcN.json",
+      "structural_sha256": "da31e45381d633cd3bcb9ae61de2244f5f1722b5333700f2fbe469a1372bc172",
+      "source_json_sha256": [
+        "b8740e00280222b2b69754f1995f0287c3f9a327dfe9b42893a2d5c1f15ebd9d",
+        "56cac8db9dca7d1d18b0c4b021513c160fac272e880ae1f29545206d2398f76e",
+        "fad94b2d055dac8b082bd90481d074dd01ed5087773c1570fa64bf43f6cf89de",
+        "8083de54d40ab3c78a1adbd6e24daa7b59595187fa3ec874a3e87eeb120396da"
+      ],
+      "counts": {
+        "original_json_bytes": 9722994,
+        "original_json_gzip_bytes": 581051,
+        "normalized_bytes": 9797638,
+        "normalized_individual_gzip_bytes": 606002,
+        "normalized_joint_gzip_bytes": 606420,
+        "template_bytes": 2356008,
+        "binding_bytes": 661350,
+        "factored_bytes": 3017388,
+        "factored_joint_gzip_bytes": 138641,
+        "binary_bytes": 3447008,
+        "slots": 773
+      },
+      "exact_json_and_dependencies_reconstructed": true
+    },
+    {
+      "graph": "graph_41_FULL_t23_r23_UX_pcN.json",
+      "structural_sha256": "da31e45381d633cd3bcb9ae61de2244f5f1722b5333700f2fbe469a1372bc172",
+      "source_json_sha256": [
+        "a76fa44b4d2315a56f06339ea7ebfd2e5b855cdb18a2dd38339d6f0dcf0ed740",
+        "1c03c4b83f6727ef7617e3e71a105581a916e5db6206b614f0764026a2820f5f",
+        "0ae47787d599ecd11ccc28ff7dd0d92f6f9a5b623eb47839aeed09712a9c64ba",
+        "46783ed73f794943864c5405fedbfa5cb318a89c9154de3d0f44fc07a5147057"
+      ],
+      "counts": {
+        "original_json_bytes": 9960574,
+        "original_json_gzip_bytes": 575979,
+        "normalized_bytes": 9601862,
+        "normalized_individual_gzip_bytes": 595864,
+        "normalized_joint_gzip_bytes": 595966,
+        "template_bytes": 2307064,
+        "binding_bytes": 661350,
+        "factored_bytes": 2968444,
+        "factored_joint_gzip_bytes": 135674,
+        "binary_bytes": 3447008,
+        "slots": 773
+      },
+      "exact_json_and_dependencies_reconstructed": true
+    },
+    {
+      "graph": "graph_42_FULL_t22_r22_UX_pcN.json",
+      "structural_sha256": "da31e45381d633cd3bcb9ae61de2244f5f1722b5333700f2fbe469a1372bc172",
+      "source_json_sha256": [
+        "88e246a3a32edf709b9b61a386ea73d0c19141152853d07cf7cc0b6636efa6d5",
+        "93248f0519f15d40ffe943aa77525b1ef4243f1b89d7b7d4499c1421f9badb58",
+        "bef92045a1e8c7e867cfcbc9bd064394fbffeb4bcce6ecba2021c77a81c7b79e",
+        "fc1944a3d2fe2e032f8befb5d46ae5417a60ec26d1f58f3058945e31ad3e46f2"
+      ],
+      "counts": {
+        "original_json_bytes": 9960574,
+        "original_json_gzip_bytes": 576149,
+        "normalized_bytes": 9601862,
+        "normalized_individual_gzip_bytes": 595761,
+        "normalized_joint_gzip_bytes": 595726,
+        "template_bytes": 2307064,
+        "binding_bytes": 661350,
+        "factored_bytes": 2968444,
+        "factored_joint_gzip_bytes": 135818,
+        "binary_bytes": 3447008,
+        "slots": 773
+      },
+      "exact_json_and_dependencies_reconstructed": true
+    },
+    {
+      "graph": "graph_43_FULL_t21_r21_UX_pcN.json",
+      "structural_sha256": "da31e45381d633cd3bcb9ae61de2244f5f1722b5333700f2fbe469a1372bc172",
+      "source_json_sha256": [
+        "9a43e10d9f01231bb175ad5c7aaf34aafed266de3fa59520f8ffe495560c1e75",
+        "143886a532f3b1e0bf39deeb56ba3f2c66bd51eb6880747309a1248e9a98728e",
+        "6bc9601ef6a7cf32a7b79b868913f1257244c6a1bd1af920de801bee2fd4b027",
+        "ab58f7bd55d0525652e3297c2ac58c5cd32d16ffc723290ecbe1fecb3760c1b6"
+      ],
+      "counts": {
+        "original_json_bytes": 9960574,
+        "original_json_gzip_bytes": 576492,
+        "normalized_bytes": 9601862,
+        "normalized_individual_gzip_bytes": 595870,
+        "normalized_joint_gzip_bytes": 595961,
+        "template_bytes": 2307064,
+        "binding_bytes": 661350,
+        "factored_bytes": 2968444,
+        "factored_joint_gzip_bytes": 135364,
+        "binary_bytes": 3447008,
+        "slots": 773
+      },
+      "exact_json_and_dependencies_reconstructed": true
+    },
+    {
+      "graph": "graph_44_FULL_t20_r20_UX_pcN.json",
+      "structural_sha256": "da31e45381d633cd3bcb9ae61de2244f5f1722b5333700f2fbe469a1372bc172",
+      "source_json_sha256": [
+        "dafc6c6c294e65f530a26db0de43e09dbbbe3bed9012d4a04afe2d2ecf80f71d",
+        "e9a928a67ca1a083ea5a11246a7c4815a6aed1ce8c8c798a77fe8be979bec2c3",
+        "18fb48172ab2ad083ac049e4bd846ed1a59cbfb623a0ca1585c05e1a505f0b06",
+        "b571fe80d54f5803119a39968c4ea623fdbb3a50f7efa33bc5ca62f4921a6487"
+      ],
+      "counts": {
+        "original_json_bytes": 9960574,
+        "original_json_gzip_bytes": 574054,
+        "normalized_bytes": 9601862,
+        "normalized_individual_gzip_bytes": 593700,
+        "normalized_joint_gzip_bytes": 593643,
+        "template_bytes": 2307064,
+        "binding_bytes": 661350,
+        "factored_bytes": 2968444,
+        "factored_joint_gzip_bytes": 135085,
+        "binary_bytes": 3447008,
+        "slots": 773
+      },
+      "exact_json_and_dependencies_reconstructed": true
+    },
+    {
+      "graph": "graph_45_FULL_t19_r19_UX_pcN.json",
+      "structural_sha256": "da31e45381d633cd3bcb9ae61de2244f5f1722b5333700f2fbe469a1372bc172",
+      "source_json_sha256": [
+        "07e6d05fcf320336f3dee1f7631cbbc390bddb3f64e9a66e585c4a2c2d51a7d2",
+        "9618a354a5dc7eb5f3fc8898e06c78c0358f09b7c92af95d4b3b502f24ee1ec2",
+        "d242a308eaf0f32fb71adf0099918aeaea13e40a1aa8c20dcd1f050989fa1e66",
+        "168f09240a8f6c7744469e04cf49501fb72a3f16a8e96f2d1664a23be334d0b6"
+      ],
+      "counts": {
+        "original_json_bytes": 9960574,
+        "original_json_gzip_bytes": 567921,
+        "normalized_bytes": 9601862,
+        "normalized_individual_gzip_bytes": 587363,
+        "normalized_joint_gzip_bytes": 587306,
+        "template_bytes": 2307064,
+        "binding_bytes": 661350,
+        "factored_bytes": 2968444,
+        "factored_joint_gzip_bytes": 133942,
+        "binary_bytes": 3447008,
+        "slots": 773
+      },
+      "exact_json_and_dependencies_reconstructed": true
+    },
+    {
+      "graph": "graph_46_FULL_t18_r18_UX_pcN.json",
+      "structural_sha256": "da31e45381d633cd3bcb9ae61de2244f5f1722b5333700f2fbe469a1372bc172",
+      "source_json_sha256": [
+        "c62f88fc17d728e56d727c7ff8e45556f03cdb6d0477197de3e55f7a4f08b8a6",
+        "8cacacac4ebc5bded544ad0b65e95cfb2d943356c5b2c913c6952748f9465ee2",
+        "6b4e234081ac04e7033f4c2ce19558e364cb825c15f4dbae121d69d41964ccc0",
+        "3baad08737e6f3ec962e7a93bf43fe0f520c9325bc106faef75134a9976b375e"
+      ],
+      "counts": {
+        "original_json_bytes": 9960058,
+        "original_json_gzip_bytes": 567679,
+        "normalized_bytes": 9601346,
+        "normalized_individual_gzip_bytes": 587230,
+        "normalized_joint_gzip_bytes": 587112,
+        "template_bytes": 2306935,
+        "binding_bytes": 661350,
+        "factored_bytes": 2968315,
+        "factored_joint_gzip_bytes": 134183,
+        "binary_bytes": 3447008,
+        "slots": 773
+      },
+      "exact_json_and_dependencies_reconstructed": true
+    },
+    {
+      "graph": "graph_47_FULL_t17_r17_UX_pcN.json",
+      "structural_sha256": "da31e45381d633cd3bcb9ae61de2244f5f1722b5333700f2fbe469a1372bc172",
+      "source_json_sha256": [
+        "5b9a6550f88d2921b5914d31d118aa30f5dec7041108f0edb4d681bf4b042585",
+        "402678c020040e1483cd0fe1ced1ed22dc56a6222e97ac1b22f78683c1662a96",
+        "5c31506d26632ba5d4689383668512c68d5bd880c91a9954b2ea2cdcc161008e",
+        "734ce6771dedfe348359bc6d46f3d569960e3a465a49229254264b26f58ead3d"
+      ],
+      "counts": {
+        "original_json_bytes": 9960058,
+        "original_json_gzip_bytes": 566635,
+        "normalized_bytes": 9601346,
+        "normalized_individual_gzip_bytes": 586196,
+        "normalized_joint_gzip_bytes": 586107,
+        "template_bytes": 2306935,
+        "binding_bytes": 661350,
+        "factored_bytes": 2968315,
+        "factored_joint_gzip_bytes": 133827,
+        "binary_bytes": 3447008,
+        "slots": 773
+      },
+      "exact_json_and_dependencies_reconstructed": true
+    },
+    {
+      "graph": "graph_48_FULL_t16_r16_UX_pcN.json",
+      "structural_sha256": "da31e45381d633cd3bcb9ae61de2244f5f1722b5333700f2fbe469a1372bc172",
+      "source_json_sha256": [
+        "7bb536422d0c2c37f50df247bb19d29a24bf5fe3d3670f1c0a9202e7c5131935",
+        "761787ed072b045c695f60005b70c1247e0fdff27e09943d9ba840a251fac76f",
+        "21d7f14acb4564d9e338e770f82105d9eb649bdb6ee66069f13ab6ab1ff2ac7d",
+        "665c96604a6d51c51ed8153fc8b32753b1f3bf07b7a821fe422a1e21eab4f600"
+      ],
+      "counts": {
+        "original_json_bytes": 9723242,
+        "original_json_gzip_bytes": 565865,
+        "normalized_bytes": 9797886,
+        "normalized_individual_gzip_bytes": 589601,
+        "normalized_joint_gzip_bytes": 590143,
+        "template_bytes": 2356070,
+        "binding_bytes": 661350,
+        "factored_bytes": 3017450,
+        "factored_joint_gzip_bytes": 135431,
+        "binary_bytes": 3447008,
+        "slots": 773
+      },
+      "exact_json_and_dependencies_reconstructed": true
+    },
+    {
+      "graph": "graph_49_FULL_t15_r15_UX_pcN.json",
+      "structural_sha256": "da31e45381d633cd3bcb9ae61de2244f5f1722b5333700f2fbe469a1372bc172",
+      "source_json_sha256": [
+        "b13823778e1112df533090915ad618a256088677a82cd34689c5a8fda501787c",
+        "2f4e27290e3d818e0bbfb429eec7af53264d25990ddf38fc7797e566402ac0d9",
+        "c3fa769ea51dd3a9fa228dcac3f92fbab8f38ec11cb85d35b18247693565c084",
+        "d94b423b732521d39673b88d6ab38d5952373664b9a30d99194ca70703bd13cb"
+      ],
+      "counts": {
+        "original_json_bytes": 9960822,
+        "original_json_gzip_bytes": 547871,
+        "normalized_bytes": 9602110,
+        "normalized_individual_gzip_bytes": 566121,
+        "normalized_joint_gzip_bytes": 566029,
+        "template_bytes": 2307126,
+        "binding_bytes": 661350,
+        "factored_bytes": 2968506,
+        "factored_joint_gzip_bytes": 129181,
+        "binary_bytes": 3447008,
+        "slots": 773
+      },
+      "exact_json_and_dependencies_reconstructed": true
+    },
+    {
+      "graph": "graph_4_FULL_t60_r60_UX_pcN.json",
+      "structural_sha256": "c9da39d7a3198e43747aaf822660cd5ca6ebf93fdfa5430f9b6d6619fa401346",
+      "source_json_sha256": [
+        "309ac39c2d7880d5c54ef55ca08ba09524e7d5d6991906b2c75fc5123da03706",
+        "4475c07a3f780e3ee5c4326a3bb940df9bde745f6c1c61e495c1e386f3500dab",
+        "1171259792ec18afd93791ad9a77bab28d81afe08253b1a9791065466bdc1ba4",
+        "4f0f2b9c24eb8e48c85a99ce4bb0532f5dbd467c9762267d81b6e8b159d06174"
+      ],
+      "counts": {
+        "original_json_bytes": 9379730,
+        "original_json_gzip_bytes": 552385,
+        "normalized_bytes": 9072218,
+        "normalized_individual_gzip_bytes": 569988,
+        "normalized_joint_gzip_bytes": 569754,
+        "template_bytes": 2158947,
+        "binding_bytes": 676390,
+        "factored_bytes": 2835367,
+        "factored_joint_gzip_bytes": 49283,
+        "binary_bytes": 3310944,
+        "slots": 645
+      },
+      "exact_json_and_dependencies_reconstructed": true
+    },
+    {
+      "graph": "graph_50_FULL_t14_r14_UX_pcN.json",
+      "structural_sha256": "da31e45381d633cd3bcb9ae61de2244f5f1722b5333700f2fbe469a1372bc172",
+      "source_json_sha256": [
+        "9da27b20ea0063003449e1946ed495676c29c27490420297789b274feb092183",
+        "4d34b4c80a59fc7012e91737b66b960f1a5e20a8a3d9308f9a791da0b91f6aa0",
+        "0a869dd468cd2cf85dab6a907032ac87546538b887097ef16e217e4edd03876f",
+        "427383a842d227d05ac39ae18744ed87dc228e8e444ff6da1f79cf9c79c5faec"
+      ],
+      "counts": {
+        "original_json_bytes": 9960822,
+        "original_json_gzip_bytes": 562886,
+        "normalized_bytes": 9602110,
+        "normalized_individual_gzip_bytes": 581298,
+        "normalized_joint_gzip_bytes": 581174,
+        "template_bytes": 2307126,
+        "binding_bytes": 661350,
+        "factored_bytes": 2968506,
+        "factored_joint_gzip_bytes": 132113,
+        "binary_bytes": 3447008,
+        "slots": 773
+      },
+      "exact_json_and_dependencies_reconstructed": true
+    },
+    {
+      "graph": "graph_51_FULL_t13_r13_UX_pcN.json",
+      "structural_sha256": "da31e45381d633cd3bcb9ae61de2244f5f1722b5333700f2fbe469a1372bc172",
+      "source_json_sha256": [
+        "eb9e91a9261e0cc95a44acb610c5ab62b5a5d3a308dd76b98e0700cf9edbd401",
+        "21b6073bd6bc388b30829b9d596d930d4d4863fb5cd49461464e4b4eda6905aa",
+        "0ae6974a1bc1130bd6b5b6fc8a7d734edb88437a71e38b9d5106619f5aae7d24",
+        "17ca039782a8a23ac386288bc5767fccbafbd7769e3eb5ce4399241542088c87"
+      ],
+      "counts": {
+        "original_json_bytes": 9960822,
+        "original_json_gzip_bytes": 549324,
+        "normalized_bytes": 9602110,
+        "normalized_individual_gzip_bytes": 567495,
+        "normalized_joint_gzip_bytes": 567399,
+        "template_bytes": 2307126,
+        "binding_bytes": 661350,
+        "factored_bytes": 2968506,
+        "factored_joint_gzip_bytes": 129487,
+        "binary_bytes": 3447008,
+        "slots": 773
+      },
+      "exact_json_and_dependencies_reconstructed": true
+    },
+    {
+      "graph": "graph_52_FULL_t12_r12_UX_pcN.json",
+      "structural_sha256": "da31e45381d633cd3bcb9ae61de2244f5f1722b5333700f2fbe469a1372bc172",
+      "source_json_sha256": [
+        "86fabbe1ff64437b7f331f46aa0eae9b310d9f40deaa6dcc97db5f4b85e71f47",
+        "425b924e35290c4f4fecc650c8a9f51df48c7b0973e287b5e7a30cbc032f356a",
+        "c8118369fbc5a841c47ac347385969383b5010b70d178f164fd78c02893ae7a2",
+        "bd8d0fb3a3dc53b4b80ea81c10890484fde67886dbbde1c4f4903eb9cb75c389"
+      ],
+      "counts": {
+        "original_json_bytes": 9960822,
+        "original_json_gzip_bytes": 560584,
+        "normalized_bytes": 9602110,
+        "normalized_individual_gzip_bytes": 577695,
+        "normalized_joint_gzip_bytes": 577516,
+        "template_bytes": 2307126,
+        "binding_bytes": 661350,
+        "factored_bytes": 2968506,
+        "factored_joint_gzip_bytes": 131379,
+        "binary_bytes": 3447008,
+        "slots": 773
+      },
+      "exact_json_and_dependencies_reconstructed": true
+    },
+    {
+      "graph": "graph_53_FULL_t11_r11_UX_pcN.json",
+      "structural_sha256": "da31e45381d633cd3bcb9ae61de2244f5f1722b5333700f2fbe469a1372bc172",
+      "source_json_sha256": [
+        "5f3bde8bb50b60e69c0a76f032b66c1c2e51ac83345aa95071e29e1603a5573b",
+        "8e42b040efd0899bd1edf97ab0b30af7506a15912145b4cd6427feefb92fc136",
+        "2c127bbe477db650f9e8df8116fd818626bdbcad6af2812c1af6ebdf537013b0",
+        "c72672a4bdb36a15d2ab145499dfdb812e027a7ca0e0eb27a1e4ad9a0461d0c4"
+      ],
+      "counts": {
+        "original_json_bytes": 9960822,
+        "original_json_gzip_bytes": 560261,
+        "normalized_bytes": 9602110,
+        "normalized_individual_gzip_bytes": 577842,
+        "normalized_joint_gzip_bytes": 577756,
+        "template_bytes": 2307126,
+        "binding_bytes": 661350,
+        "factored_bytes": 2968506,
+        "factored_joint_gzip_bytes": 131747,
+        "binary_bytes": 3447008,
+        "slots": 773
+      },
+      "exact_json_and_dependencies_reconstructed": true
+    },
+    {
+      "graph": "graph_54_FULL_t10_r10_UX_pcN.json",
+      "structural_sha256": "da31e45381d633cd3bcb9ae61de2244f5f1722b5333700f2fbe469a1372bc172",
+      "source_json_sha256": [
+        "8acc7f5fca1cad0f62f20e534736afe8fefbbb23cc3d0d19965bac13b17aeaf2",
+        "6e5d0496854a65acada7d3663c9a58b93686a518205fd64455b401dce7402f1f",
+        "f220ff67e7ccab58359fb4ff3b39dca28709bc855bf6597f38dc0eff89274e90",
+        "9e9edf0405c62021953d7dc61d7f7e754a30c2a46fd6d070531db6134d309031"
+      ],
+      "counts": {
+        "original_json_bytes": 9960822,
+        "original_json_gzip_bytes": 556149,
+        "normalized_bytes": 9602110,
+        "normalized_individual_gzip_bytes": 573600,
+        "normalized_joint_gzip_bytes": 573480,
+        "template_bytes": 2307126,
+        "binding_bytes": 661350,
+        "factored_bytes": 2968506,
+        "factored_joint_gzip_bytes": 130993,
+        "binary_bytes": 3447008,
+        "slots": 773
+      },
+      "exact_json_and_dependencies_reconstructed": true
+    },
+    {
+      "graph": "graph_55_FULL_t9_r9_UX_pcN.json",
+      "structural_sha256": "da31e45381d633cd3bcb9ae61de2244f5f1722b5333700f2fbe469a1372bc172",
+      "source_json_sha256": [
+        "6367587bce34db8bba7faba872eb6bd9cdd08893219ed22ae3a5190cca597172",
+        "a7d66b582c54327dc5d19e52823a73f3fcc2ec46ff4b8b00afbc5b508c081e5f",
+        "041b22a0f2d30ef592b50552a29f4e6f5a6ccc8c9e559bf734fcfbd245774918",
+        "4aaf8975160abc7ddc02aec134f968d20a7ed08ff1ee5b9fd2b4ddfd3c4bef3c"
+      ],
+      "counts": {
+        "original_json_bytes": 9960558,
+        "original_json_gzip_bytes": 549224,
+        "normalized_bytes": 9601846,
+        "normalized_individual_gzip_bytes": 567405,
+        "normalized_joint_gzip_bytes": 567292,
+        "template_bytes": 2307060,
+        "binding_bytes": 661350,
+        "factored_bytes": 2968440,
+        "factored_joint_gzip_bytes": 129662,
+        "binary_bytes": 3447008,
+        "slots": 773
+      },
+      "exact_json_and_dependencies_reconstructed": true
+    },
+    {
+      "graph": "graph_56_FULL_t8_r8_UX_pcN.json",
+      "structural_sha256": "e4463cdba7453cedc6ae71bd67763a5cb143e12b6aa4caa2cc80e21f852ef39f",
+      "source_json_sha256": [
+        "bed814af0e611f0b1d819347896f2b25988a2c980434b0ef22fbce61c33240d9",
+        "85f97503c1c44ce14d995415b6e4ed9c2fccfa1a707febf7d9c44c8f12995dfd",
+        "58ac4881a7a26759c5294563eb283c390a5415dbe1a8fc598ba21cd579e5c044",
+        "1f5e9613c8f9e3df9b79c16b5c2512a251d158b707636b1fb04fc0fd90601dcf"
+      ],
+      "counts": {
+        "original_json_bytes": 9761118,
+        "original_json_gzip_bytes": 592030,
+        "normalized_bytes": 9840370,
+        "normalized_individual_gzip_bytes": 617393,
+        "normalized_joint_gzip_bytes": 617350,
+        "template_bytes": 2366731,
+        "binding_bytes": 661350,
+        "factored_bytes": 3028111,
+        "factored_joint_gzip_bytes": 142210,
+        "binary_bytes": 3495872,
+        "slots": 773
+      },
+      "exact_json_and_dependencies_reconstructed": true
+    },
+    {
+      "graph": "graph_57_FULL_t7_r7_UX_pcN.json",
+      "structural_sha256": "da31e45381d633cd3bcb9ae61de2244f5f1722b5333700f2fbe469a1372bc172",
+      "source_json_sha256": [
+        "617281aadbeb6850750334ba490d5329be2ff201771550a66bb0381ad98cb553",
+        "65a19f671c54d47a92576981ac60ce7435dc52f96e224ac20b4f49bb2abdc6be",
+        "c14edb031feff0e4e1e5073c96538f3983b0d4ce4515c2e8e8e6936981ccf10b",
+        "a33d116ecce8fc6b641bbbc0669c961eb1e3101c557388f3af4b947fec600005"
+      ],
+      "counts": {
+        "original_json_bytes": 9958762,
+        "original_json_gzip_bytes": 562880,
+        "normalized_bytes": 9600050,
+        "normalized_individual_gzip_bytes": 581296,
+        "normalized_joint_gzip_bytes": 581176,
+        "template_bytes": 2306611,
+        "binding_bytes": 661350,
+        "factored_bytes": 2967991,
+        "factored_joint_gzip_bytes": 132477,
+        "binary_bytes": 3446976,
+        "slots": 773
+      },
+      "exact_json_and_dependencies_reconstructed": true
+    },
+    {
+      "graph": "graph_58_FULL_t6_r6_UX_pcN.json",
+      "structural_sha256": "da31e45381d633cd3bcb9ae61de2244f5f1722b5333700f2fbe469a1372bc172",
+      "source_json_sha256": [
+        "df45c8f5f7861821833ff126f7458d2a8896aa773ac01509c990c896284bc3c9",
+        "fc6d58aec00687f311eb50b0397eb212e700d620a6b246f887546aa084eebdc7",
+        "9a1e803448551369d8f0c0d6ed535fb6a53927adda83770dadf4d746f9424131",
+        "cc6cccc6995a8dadbe236eeb11b0315a22940c5d16deaddeba9b42769bb62fdf"
+      ],
+      "counts": {
+        "original_json_bytes": 9958754,
+        "original_json_gzip_bytes": 555011,
+        "normalized_bytes": 9600042,
+        "normalized_individual_gzip_bytes": 574424,
+        "normalized_joint_gzip_bytes": 574274,
+        "template_bytes": 2306609,
+        "binding_bytes": 661350,
+        "factored_bytes": 2967989,
+        "factored_joint_gzip_bytes": 130879,
+        "binary_bytes": 3446976,
+        "slots": 773
+      },
+      "exact_json_and_dependencies_reconstructed": true
+    },
+    {
+      "graph": "graph_59_FULL_t5_r5_UX_pcN.json",
+      "structural_sha256": "da31e45381d633cd3bcb9ae61de2244f5f1722b5333700f2fbe469a1372bc172",
+      "source_json_sha256": [
+        "7550efbe8aaf505b916445f7b1cff4041f338e0529671bc46b4948549b8917ea",
+        "ea35ff487a73d98a18edf6e234702adcf1103f62846a58cd62c26147bd2f92cd",
+        "09d8d635a11c3a560d6d3db0362f5fbb20186b8ab5ce31a4583e165dbad6b64e",
+        "cc9c5c0935c9e12ff58a39e7ca0dcdba9619d4c0bf6a54322b5510244ee7fad3"
+      ],
+      "counts": {
+        "original_json_bytes": 9958754,
+        "original_json_gzip_bytes": 559700,
+        "normalized_bytes": 9600042,
+        "normalized_individual_gzip_bytes": 577284,
+        "normalized_joint_gzip_bytes": 577139,
+        "template_bytes": 2306609,
+        "binding_bytes": 661350,
+        "factored_bytes": 2967989,
+        "factored_joint_gzip_bytes": 131802,
+        "binary_bytes": 3446976,
+        "slots": 773
+      },
+      "exact_json_and_dependencies_reconstructed": true
+    },
+    {
+      "graph": "graph_5_FULL_t59_r59_UX_pcN.json",
+      "structural_sha256": "c9da39d7a3198e43747aaf822660cd5ca6ebf93fdfa5430f9b6d6619fa401346",
+      "source_json_sha256": [
+        "b1bc90ff5c5701a6e49023b83e30128b4d3afcbd763158c74a18343fcd4174f6",
+        "8fb22600ca10eb6bbba235f82b245f46ae5d3fb80e7871c9eb5874f273db52c2",
+        "30ecaf621e434b98586d3536028a5034dae3b0cc6f3617a9d31d80162f139093",
+        "71de4db60403e4cb7e1c6ab0403b35826e4d177438ff955fbca9b874ad4a7ffe"
+      ],
+      "counts": {
+        "original_json_bytes": 9379730,
+        "original_json_gzip_bytes": 554224,
+        "normalized_bytes": 9072218,
+        "normalized_individual_gzip_bytes": 570888,
+        "normalized_joint_gzip_bytes": 570720,
+        "template_bytes": 2158947,
+        "binding_bytes": 676390,
+        "factored_bytes": 2835367,
+        "factored_joint_gzip_bytes": 49209,
+        "binary_bytes": 3310944,
+        "slots": 645
+      },
+      "exact_json_and_dependencies_reconstructed": true
+    },
+    {
+      "graph": "graph_60_FULL_t4_r4_UX_pcN.json",
+      "structural_sha256": "da31e45381d633cd3bcb9ae61de2244f5f1722b5333700f2fbe469a1372bc172",
+      "source_json_sha256": [
+        "794a93aad862ed38d197c79b6905992077b75121d650b939871349b9dea0060f",
+        "e86559c50ce1bc1bd5f360faa02f03da9a2df85e184f7eae50ed8e3f679fabdc",
+        "ab75ba523755ae4ae811835bfaaad08e62e0b8a18fd97e98f368145238a80063",
+        "ffc26995377b7c03682f5baf2eb06828ce2996ad2a206d9efe2a91c49e961e58"
+      ],
+      "counts": {
+        "original_json_bytes": 9957986,
+        "original_json_gzip_bytes": 548423,
+        "normalized_bytes": 9599274,
+        "normalized_individual_gzip_bytes": 566694,
+        "normalized_joint_gzip_bytes": 566600,
+        "template_bytes": 2306417,
+        "binding_bytes": 661350,
+        "factored_bytes": 2967797,
+        "factored_joint_gzip_bytes": 130050,
+        "binary_bytes": 3446976,
+        "slots": 773
+      },
+      "exact_json_and_dependencies_reconstructed": true
+    },
+    {
+      "graph": "graph_61_FULL_t3_r3_UX_pcN.json",
+      "structural_sha256": "da31e45381d633cd3bcb9ae61de2244f5f1722b5333700f2fbe469a1372bc172",
+      "source_json_sha256": [
+        "81bbe5c6ab0b10052e8d44f4bb6851f63746d2c9be8c81fa48b941781c48fc00",
+        "11df7aabb74d633fb8c823f9d52c33cf241af087d98610e8f5a509293657a5e2",
+        "e7c01f0e77c8507d4f9a1ff7918d6e7288bd9ff4ca4216c8f1227ecd43a3d50b",
+        "b03a9a5390ae5656625519a6590943ada387a198bddf9e799076eb666cb4ef42"
+      ],
+      "counts": {
+        "original_json_bytes": 9957986,
+        "original_json_gzip_bytes": 551597,
+        "normalized_bytes": 9599274,
+        "normalized_individual_gzip_bytes": 570113,
+        "normalized_joint_gzip_bytes": 570186,
+        "template_bytes": 2306417,
+        "binding_bytes": 661350,
+        "factored_bytes": 2967797,
+        "factored_joint_gzip_bytes": 129963,
+        "binary_bytes": 3446976,
+        "slots": 773
+      },
+      "exact_json_and_dependencies_reconstructed": true
+    },
+    {
+      "graph": "graph_62_FULL_t2_r2_UX_pcN.json",
+      "structural_sha256": "da31e45381d633cd3bcb9ae61de2244f5f1722b5333700f2fbe469a1372bc172",
+      "source_json_sha256": [
+        "306bb9369da7f238ca4edb01d22b4f9fa891ef559f8b835a8628d15f430666d7",
+        "6581effc93d86b3b3e38955a0fb4903d3a12d6d979d336faf773adfc369b83d1",
+        "d6a1b3f06f816ef1bcb5424db504fedf90b86616f8c6d6a962163600b7784b85",
+        "e8bd9b04eb805b1e8f0c819580996844c09cad19b8bb97f0f1fd7514425e06cd"
+      ],
+      "counts": {
+        "original_json_bytes": 9957474,
+        "original_json_gzip_bytes": 545848,
+        "normalized_bytes": 9598762,
+        "normalized_individual_gzip_bytes": 564451,
+        "normalized_joint_gzip_bytes": 564324,
+        "template_bytes": 2306289,
+        "binding_bytes": 661350,
+        "factored_bytes": 2967669,
+        "factored_joint_gzip_bytes": 129692,
+        "binary_bytes": 3446976,
+        "slots": 773
+      },
+      "exact_json_and_dependencies_reconstructed": true
+    },
+    {
+      "graph": "graph_63_FULL_t1_r1_UX_pcN.json",
+      "structural_sha256": "b8cc46d891dd710271a0033b93f9199f19171a917169d8507ca15d708432778f",
+      "source_json_sha256": [
+        "e3fe6052f78da207aa1b4d8ac282071f0f3dbaaad422882f07ce56ca1ef93c9d",
+        "acc18c5e6a376424e551f3dc7f10cb4106972e0b3de68257fa5822c81caa6600",
+        "22844308f1b7b69866eda7ac250bbfca05f7dc3731b7cfe2e754d5d4a4d80f60",
+        "8d9e40bf5e898dc0dece3e20045a115c6ccc8d577665ff5fa47292de91bdf7ec"
+      ],
+      "counts": {
+        "original_json_bytes": 9198966,
+        "original_json_gzip_bytes": 469647,
+        "normalized_bytes": 9269002,
+        "normalized_individual_gzip_bytes": 495408,
+        "normalized_joint_gzip_bytes": 495535,
+        "template_bytes": 2286658,
+        "binding_bytes": 386150,
+        "factored_bytes": 2672838,
+        "factored_joint_gzip_bytes": 117059,
+        "binary_bytes": 3254400,
+        "slots": 709
+      },
+      "exact_json_and_dependencies_reconstructed": true
+    },
+    {
+      "graph": "graph_6_FULL_t58_r58_UX_pcN.json",
+      "structural_sha256": "c9da39d7a3198e43747aaf822660cd5ca6ebf93fdfa5430f9b6d6619fa401346",
+      "source_json_sha256": [
+        "1510cb8a2c29a4b3d4cde3a252541e38e6c1ff564d0adb8d3e7f9822daf42879",
+        "547e686ceaace97cbc79aceb3d5b79d2a041f5ee9fb0e511f44b075cd517ea05",
+        "8c725683d4b3a0ae39ece9811ff8e9860cdbb8e8c7a436ff3e86fcc9fef64d40",
+        "803f8e24778c759ecf7a2740807ecffb500270024e6c07050b05b8b294d1b7ea"
+      ],
+      "counts": {
+        "original_json_bytes": 9379730,
+        "original_json_gzip_bytes": 553027,
+        "normalized_bytes": 9072218,
+        "normalized_individual_gzip_bytes": 570311,
+        "normalized_joint_gzip_bytes": 570121,
+        "template_bytes": 2158947,
+        "binding_bytes": 676390,
+        "factored_bytes": 2835367,
+        "factored_joint_gzip_bytes": 49227,
+        "binary_bytes": 3310944,
+        "slots": 645
+      },
+      "exact_json_and_dependencies_reconstructed": true
+    },
+    {
+      "graph": "graph_7_FULL_t57_r57_UX_pcN.json",
+      "structural_sha256": "c9da39d7a3198e43747aaf822660cd5ca6ebf93fdfa5430f9b6d6619fa401346",
+      "source_json_sha256": [
+        "67e02a33851a68ce2a82b05dfe4530c11ed9da43510b5feae0b7e3573a529034",
+        "45450c4e78219d390c115ae601cd0bd679bb4a269e7471263188ebc4e2fc7774",
+        "6bb0a35a3b5f0bfe80dca826c0b5ac1f4953c306334cfd37efee0e62cebe17c0",
+        "f7314da0566cc7b79e6632dc787f11bef30ba44d7590e0076f05b055e8e4b9ae"
+      ],
+      "counts": {
+        "original_json_bytes": 9379730,
+        "original_json_gzip_bytes": 552563,
+        "normalized_bytes": 9072218,
+        "normalized_individual_gzip_bytes": 569562,
+        "normalized_joint_gzip_bytes": 569339,
+        "template_bytes": 2158947,
+        "binding_bytes": 676390,
+        "factored_bytes": 2835367,
+        "factored_joint_gzip_bytes": 49180,
+        "binary_bytes": 3310944,
+        "slots": 645
+      },
+      "exact_json_and_dependencies_reconstructed": true
+    },
+    {
+      "graph": "graph_8_FULL_t56_r56_UX_pcN.json",
+      "structural_sha256": "c9da39d7a3198e43747aaf822660cd5ca6ebf93fdfa5430f9b6d6619fa401346",
+      "source_json_sha256": [
+        "f5b86bae5cef0f21ec42912b9658dade2c1ffa4900c80ffa2590039aeecdb868",
+        "d56d1575ab49e7a5342321ce417023fc37baa8d1fc3c16fc6c2106c1e3a50a39",
+        "0e3ea074961ac681c349245d91527339dc1f0ef089d80a1a966ad26c3b4bcffc",
+        "034644cab194a58b800c6bf44541db8930b5dbae37c776a73333056666b31459"
+      ],
+      "counts": {
+        "original_json_bytes": 9184642,
+        "original_json_gzip_bytes": 584025,
+        "normalized_bytes": 9254678,
+        "normalized_individual_gzip_bytes": 606361,
+        "normalized_joint_gzip_bytes": 606810,
+        "template_bytes": 2204562,
+        "binding_bytes": 676390,
+        "factored_bytes": 2880982,
+        "factored_joint_gzip_bytes": 56419,
+        "binary_bytes": 3310944,
+        "slots": 645
+      },
+      "exact_json_and_dependencies_reconstructed": true
+    },
+    {
+      "graph": "graph_9_FULL_t55_r55_UX_pcN.json",
+      "structural_sha256": "c9da39d7a3198e43747aaf822660cd5ca6ebf93fdfa5430f9b6d6619fa401346",
+      "source_json_sha256": [
+        "42cc82ac1a6b5656fc2e2c5e072dcb5e388efd6d56bc6c730f7a5e56fe380c94",
+        "1d15481868e93048892a5e56b3200cb009531905a10a6ad2d9b33ade0eb82ab7",
+        "2361a5a6b791689e032aea921194bd666ee6cc29fd5f7c7fd9a96647330c3889",
+        "1b29df0ffd39197d65c9bfdbb871f53e60db48563f571f258c7698a8108718e4"
+      ],
+      "counts": {
+        "original_json_bytes": 9379726,
+        "original_json_gzip_bytes": 552871,
+        "normalized_bytes": 9072214,
+        "normalized_individual_gzip_bytes": 570026,
+        "normalized_joint_gzip_bytes": 569766,
+        "template_bytes": 2158946,
+        "binding_bytes": 676390,
+        "factored_bytes": 2835366,
+        "factored_joint_gzip_bytes": 49630,
+        "binary_bytes": 3310944,
+        "slots": 645
+      },
+      "exact_json_and_dependencies_reconstructed": true
+    }
+  ],
+  "evaluation_wall_seconds": 145.66058569867164,
+  "caveats": [
+    "Equal values in existing captures are not proven invariants for future runs.",
+    "Opaque bindings still require all ranks captured; no resources are regenerated.",
+    "Sizes concern JSON plus dependencies, not a deployable binary archive.",
+    "Whole-file compression and existing Foundry binary loader are required baselines.",
+    "Evaluation duration includes compression and verification; it is not LOAD timing."
+  ]
+}

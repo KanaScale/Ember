@@ -196,6 +196,8 @@ Distributed VMM、IPC Reconstruction、NCCL、Custom AllReduce 以及融合通�
 
 后续应先验证真实的通信资源恢复障碍，再抽象通用机制，避免为每种通信 Kernel 单独设计持久化方案。
 
+**2026-11-29 进展与当前架构候选：**TP2/TP4 已完成原生通信优化的恢复验收；这不等于跨 rank Graph Template。新的[模板可行性评估](cross-rank-graph-template-feasibility.md)将共享程序描述、rank 资源绑定和全组 Ready 分开：TP4 现有 256 图可离线无损分解，但尚不能省去非代表 rank 的 capture。下一步围绕显式 `GraphTemplate` / `RankBinding` / `DistributedGraphPlan` 建立有限原型，目标是减少重复捕获依赖，而非扩充局部补丁。现有 Foundry 进程内模板与各 rank 本地 CUDA 实例继续复用；不把归档压缩或已有上游能力当作新执行收益。
+
 ## 9. Optimization State Co-design
 
 从架构上区分四类状态及其持久化策略：

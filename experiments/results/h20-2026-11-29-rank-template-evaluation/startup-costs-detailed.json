@@ -1,0 +1,179 @@
+{
+  "runs": [
+    {
+      "source": "experiments/runs/tp4-startup-2026-11-29a/repaired/arm0-load/server.log",
+      "sha256": "d8e5c80135acae74ed905cd5a7c935d2ff5fdcb651d42349cf48a5c6dc4e9753",
+      "metrics": {
+        "parse_ms": [
+          10.1,
+          10.3,
+          10.2,
+          10.4
+        ],
+        "build_ms": [
+          294.0,
+          293.4,
+          296.2,
+          294.0
+        ],
+        "instantiate_busy_ms": [
+          258.8,
+          258.9,
+          259.9,
+          259.3
+        ],
+        "restore_seconds": [
+          0.308,
+          0.308,
+          0.312,
+          0.31
+        ],
+        "capture_loop_on_load_seconds": [
+          1.835,
+          1.838,
+          1.846,
+          1.843
+        ],
+        "per_shape_prep_seconds": [
+          1.832,
+          1.835,
+          1.843,
+          1.84
+        ]
+      },
+      "ranges": {
+        "parse_ms": {
+          "min": 10.1,
+          "max": 10.4
+        },
+        "build_ms": {
+          "min": 293.4,
+          "max": 296.2
+        },
+        "instantiate_busy_ms": {
+          "min": 258.8,
+          "max": 259.9
+        },
+        "restore_seconds": {
+          "min": 0.308,
+          "max": 0.312
+        },
+        "capture_loop_on_load_seconds": {
+          "min": 1.835,
+          "max": 1.846
+        },
+        "per_shape_prep_seconds": {
+          "min": 1.832,
+          "max": 1.843
+        }
+      },
+      "evidence_lines": [
+        "[foundry] Phase 1: 64 graphs parsed in 10.1 ms (parse: 8.6, shell: 0.8), 9 topologies, 4 threads, 64 binary + 0 json",
+        "[foundry] Phase 1: 64 graphs parsed in 10.3 ms (parse: 8.9, shell: 0.8), 9 topologies, 4 threads, 64 binary + 0 json",
+        "[foundry] Phase 1: 64 graphs parsed in 10.2 ms (parse: 8.8, shell: 0.8), 9 topologies, 4 threads, 64 binary + 0 json",
+        "[foundry] Phase 1: 64 graphs parsed in 10.4 ms (parse: 8.9, shell: 0.8), 9 topologies, 4 threads, 64 binary + 0 json",
+        "[foundry] Phase 2: 9 templates + 55 on-demand = 64 graphs built in 294.0 ms (members: 55 execs instantiated, param/attr rewrite 52.3 ms, instantiate 215.5 ms, 137931 attribute calls), pipeline: template builds 52.1 ms, template instantiates 42.9 ms, build thread waited 160.5 ms for a free builder graph, instantiate thread busy 258.8 ms / idle 33.8 ms, exec pool prewarm finished before Phase 2, device memory taken during the instantiates 6 MB; Phase 2 start 1795944766.850 (epoch s)",
+        "[foundry] Phase 2: 9 templates + 55 on-demand = 64 graphs built in 293.4 ms (members: 55 execs instantiated, param/attr rewrite 57.4 ms, instantiate 215.7 ms, 137931 attribute calls), pipeline: template builds 51.9 ms, template instantiates 42.7 ms, build thread waited 155.5 ms for a free builder graph, instantiate thread busy 258.9 ms / idle 33.2 ms, exec pool prewarm finished before Phase 2, device memory taken during the instantiates 6 MB; Phase 2 start 1795944766.854 (epoch s)",
+        "[foundry] Phase 2: 9 templates + 55 on-demand = 64 graphs built in 296.2 ms (members: 55 execs instantiated, param/attr rewrite 58.5 ms, instantiate 216.4 ms, 137931 attribute calls), pipeline: template builds 52.1 ms, template instantiates 43.1 ms, build thread waited 155.1 ms for a free builder graph, instantiate thread busy 259.9 ms / idle 35.0 ms, exec pool prewarm finished before Phase 2, device memory taken during the instantiates 6 MB; Phase 2 start 1795944766.854 (epoch s)",
+        "[foundry] Phase 2: 9 templates + 55 on-demand = 64 graphs built in 294.0 ms (members: 55 execs instantiated, param/attr rewrite 57.9 ms, instantiate 215.6 ms, 137931 attribute calls), pipeline: template builds 52.4 ms, template instantiates 43.2 ms, build thread waited 155.0 ms for a free builder graph, instantiate thread busy 259.3 ms / idle 33.4 ms, exec pool prewarm finished before Phase 2, device memory taken during the instantiates 6 MB; Phase 2 start 1795944766.857 (epoch s)",
+        "[2026-11-29 17:32:48 TP3 PID883755] [Foundry] Loaded 64 SGLang graphs in 0.308s (builds 0.305s, handover 0.003s)",
+        "[2026-11-29 17:32:48 TP3 PID883755] [Foundry] SGLang decode capture loop on LOAD: 1.835s (64 shapes, restore 0.308s, per-shape prep 1.832s)",
+        "[2026-11-29 17:32:48 TP1 PID883590] [Foundry] Loaded 64 SGLang graphs in 0.308s (builds 0.305s, handover 0.003s)",
+        "[2026-11-29 17:32:48 TP1 PID883590] [Foundry] SGLang decode capture loop on LOAD: 1.838s (64 shapes, restore 0.308s, per-shape prep 1.835s)",
+        "[2026-11-29 17:32:48 TP2 PID883672] [Foundry] Loaded 64 SGLang graphs in 0.312s (builds 0.309s, handover 0.003s)",
+        "[2026-11-29 17:32:48 TP2 PID883672] [Foundry] SGLang decode capture loop on LOAD: 1.846s (64 shapes, restore 0.312s, per-shape prep 1.843s)",
+        "[2026-11-29 17:32:48 TP0 PID883509] [Foundry] Loaded 64 SGLang graphs in 0.310s (builds 0.307s, handover 0.003s)",
+        "[2026-11-29 17:32:48 TP0 PID883509] [Foundry] SGLang decode capture loop on LOAD: 1.843s (64 shapes, restore 0.310s, per-shape prep 1.840s)"
+      ],
+      "scope": "per-stage samples; unlabelled Phase 1/2 lines cannot be paired to rank IDs; stages overlap and rank wall times must not be summed"
+    },
+    {
+      "source": "experiments/runs/tp4-startup-2026-11-29a/repaired/arm1-load/server.log",
+      "sha256": "811596511c22a673c09d11ac60e40e07b749bde27428839a939450b58d3ff752",
+      "metrics": {
+        "parse_ms": [
+          10.2,
+          10.3,
+          10.5,
+          10.6
+        ],
+        "build_ms": [
+          293.1,
+          292.7,
+          289.5,
+          295.3
+        ],
+        "instantiate_busy_ms": [
+          257.4,
+          256.3,
+          257.3,
+          261.2
+        ],
+        "restore_seconds": [
+          0.307,
+          0.307,
+          0.31,
+          0.304
+        ],
+        "capture_loop_on_load_seconds": [
+          1.85,
+          1.849,
+          1.844,
+          1.849
+        ],
+        "per_shape_prep_seconds": [
+          1.846,
+          1.846,
+          1.841,
+          1.846
+        ]
+      },
+      "ranges": {
+        "parse_ms": {
+          "min": 10.2,
+          "max": 10.6
+        },
+        "build_ms": {
+          "min": 289.5,
+          "max": 295.3
+        },
+        "instantiate_busy_ms": {
+          "min": 256.3,
+          "max": 261.2
+        },
+        "restore_seconds": {
+          "min": 0.304,
+          "max": 0.31
+        },
+        "capture_loop_on_load_seconds": {
+          "min": 1.844,
+          "max": 1.85
+        },
+        "per_shape_prep_seconds": {
+          "min": 1.841,
+          "max": 1.846
+        }
+      },
+      "evidence_lines": [
+        "[foundry] Phase 1: 64 graphs parsed in 10.2 ms (parse: 8.6, shell: 0.8), 9 topologies, 4 threads, 64 binary + 0 json",
+        "[foundry] Phase 1: 64 graphs parsed in 10.3 ms (parse: 8.8, shell: 0.8), 9 topologies, 4 threads, 64 binary + 0 json",
+        "[foundry] Phase 1: 64 graphs parsed in 10.5 ms (parse: 9.0, shell: 0.8), 9 topologies, 4 threads, 64 binary + 0 json",
+        "[foundry] Phase 1: 64 graphs parsed in 10.6 ms (parse: 9.2, shell: 0.8), 9 topologies, 4 threads, 64 binary + 0 json",
+        "[foundry] Phase 2: 9 templates + 55 on-demand = 64 graphs built in 293.1 ms (members: 55 execs instantiated, param/attr rewrite 54.9 ms, instantiate 214.0 ms, 137931 attribute calls), pipeline: template builds 52.8 ms, template instantiates 42.9 ms, build thread waited 156.3 ms for a free builder graph, instantiate thread busy 257.4 ms / idle 34.4 ms, exec pool prewarm finished before Phase 2, device memory taken during the instantiates 6 MB; Phase 2 start 1795944817.457 (epoch s)",
+        "[foundry] Phase 2: 9 templates + 55 on-demand = 64 graphs built in 292.7 ms (members: 55 execs instantiated, param/attr rewrite 56.5 ms, instantiate 213.4 ms, 137931 attribute calls), pipeline: template builds 52.8 ms, template instantiates 42.4 ms, build thread waited 154.2 ms for a free builder graph, instantiate thread busy 256.3 ms / idle 35.5 ms, exec pool prewarm finished before Phase 2, device memory taken during the instantiates 6 MB; Phase 2 start 1795944817.460 (epoch s)",
+        "[foundry] Phase 2: 9 templates + 55 on-demand = 64 graphs built in 289.5 ms (members: 55 execs instantiated, param/attr rewrite 51.8 ms, instantiate 214.0 ms, 137931 attribute calls), pipeline: template builds 51.8 ms, template instantiates 42.8 ms, build thread waited 159.5 ms for a free builder graph, instantiate thread busy 257.3 ms / idle 31.1 ms, exec pool prewarm finished before Phase 2, device memory taken during the instantiates 6 MB; Phase 2 start 1795944817.463 (epoch s)",
+        "[foundry] Phase 2: 9 templates + 55 on-demand = 64 graphs built in 295.3 ms (members: 55 execs instantiated, param/attr rewrite 52.0 ms, instantiate 216.3 ms, 137931 attribute calls), pipeline: template builds 52.1 ms, template instantiates 44.5 ms, build thread waited 161.7 ms for a free builder graph, instantiate thread busy 261.2 ms / idle 32.9 ms, exec pool prewarm finished before Phase 2, device memory taken during the instantiates 6 MB; Phase 2 start 1795944817.465 (epoch s)",
+        "[2026-11-29 17:33:39 TP2 PID890680] [Foundry] Loaded 64 SGLang graphs in 0.307s (builds 0.304s, handover 0.003s)",
+        "[2026-11-29 17:33:39 TP2 PID890680] [Foundry] SGLang decode capture loop on LOAD: 1.850s (64 shapes, restore 0.307s, per-shape prep 1.846s)",
+        "[2026-11-29 17:33:39 TP1 PID890598] [Foundry] Loaded 64 SGLang graphs in 0.307s (builds 0.304s, handover 0.003s)",
+        "[2026-11-29 17:33:39 TP1 PID890598] [Foundry] SGLang decode capture loop on LOAD: 1.849s (64 shapes, restore 0.307s, per-shape prep 1.846s)",
+        "[2026-11-29 17:33:39 TP0 PID890517] [Foundry] Loaded 64 SGLang graphs in 0.310s (builds 0.306s, handover 0.003s)",
+        "[2026-11-29 17:33:39 TP0 PID890517] [Foundry] SGLang decode capture loop on LOAD: 1.844s (64 shapes, restore 0.310s, per-shape prep 1.841s)",
+        "[2026-11-29 17:33:39 TP3 PID890775] [Foundry] Loaded 64 SGLang graphs in 0.304s (builds 0.301s, handover 0.003s)",
+        "[2026-11-29 17:33:39 TP3 PID890775] [Foundry] SGLang decode capture loop on LOAD: 1.849s (64 shapes, restore 0.304s, per-shape prep 1.846s)"
+      ],
+      "scope": "per-stage samples; unlabelled Phase 1/2 lines cannot be paired to rank IDs; stages overlap and rank wall times must not be summed"
+    }
+  ],
+  "scope": "historical server-local timing; not a template performance experiment"
+}
