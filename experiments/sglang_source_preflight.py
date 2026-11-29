@@ -48,7 +48,7 @@ def git(root, *args):
                                    stderr=subprocess.PIPE, timeout=20).strip()
 
 
-def inspect_sources(sglang, foundry, expected_commit, probe_kind=None):
+def inspect_sources(sglang, foundry, expected_commit, probe_kind=None, source_manifest=None):
     actual = git(sglang, 'rev-parse', 'HEAD')
     if actual != expected_commit:
         raise ValueError(f'actual SGLang commit {actual} differs from requested {expected_commit}')
@@ -58,12 +58,23 @@ def inspect_sources(sglang, foundry, expected_commit, probe_kind=None):
     # contents explicitly instead of claiming HEAD means every file is pristine.
     selected = {name: sha(sglang / name) for name in sgl_files}
     foundry_names = ['graph.py', 'integration/sglang/hooks.py', 'integration/sglang/pins.py']
+    if source_manifest:
+        foundry_names += ['integration/sglang/graph_ops.py', 'integration/sglang/archive_check.py', 'libcuda_hook.so']
     foundry_names += [p.name for p in sorted(foundry.glob('ops*.so'))]
     foundry_hashes = {name: sha(foundry / name) for name in foundry_names}
     if probe_kind:
         if actual != SGLANG_COMMIT or selected[COMMUNICATOR] != COMMUNICATOR_SHA:
             raise ValueError('communication probe requires the qualified SGLang source')
         required = {**FOUNDRY_FILES, 'integration/sglang/hooks.py': HOOKS_SHA[probe_kind]}
+        if source_manifest:
+            candidate = json.loads(Path(source_manifest).read_text())
+            if candidate.get('kind') != 'ember-direct-template-candidate-v1' or probe_kind != 'tp4-pull':
+                raise ValueError('source manifest is not a TP4 direct-template candidate')
+            required = candidate['foundry_files']
+            if set(required) != set(foundry_hashes):
+                raise ValueError('candidate source manifest is incomplete')
+            if required['graph.py'] != FOUNDRY_FILES['graph.py'] or required['integration/sglang/hooks.py'] != HOOKS_SHA['tp4-pull']:
+                raise ValueError('candidate changed the qualified Python loader or TP4 hooks')
         mismatches = [name for name, expected in required.items() if foundry_hashes.get(name) != expected]
         if mismatches:
             raise ValueError(f'unqualified Foundry build or wrong probe overlay: {mismatches}')
@@ -78,11 +89,12 @@ def main():
     parser.add_argument('--sglang-commit', required=True)
     parser.add_argument('--probe-kind', choices=tuple(HOOKS_SHA))
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--source-manifest', type=Path)
     args = parser.parse_args()
     if args.output.exists():
         parser.error('output must be new')
     result = inspect_sources(package_root('sglang'), package_root('foundry'),
-                             args.sglang_commit, args.probe_kind)
+                             args.sglang_commit, args.probe_kind, args.source_manifest)
     result['python'] = sys.executable
     result['package_versions'] = {name: importlib.metadata.version(name)
                                   for name in ('sglang', 'foundry-core', 'torch', 'flashinfer-python')}

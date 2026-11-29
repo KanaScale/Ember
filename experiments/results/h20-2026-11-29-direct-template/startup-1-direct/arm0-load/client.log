@@ -1,0 +1,1 @@
+{"all_passed": true, "all_outputs_match_reference": true, "medians_by_concurrency": {"1": {"output_tokens_per_second": 100.05195830938263, "ttft_seconds": 0.051191532984375954, "total_seconds": 0.15991690987721086, "server_e2e_seconds": 0.15848969109356403}}}

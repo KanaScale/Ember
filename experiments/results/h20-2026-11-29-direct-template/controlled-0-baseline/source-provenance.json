@@ -1,0 +1,29 @@
+{
+  "scope": "selected source provenance; not complete dependency or GPU validation",
+  "sglang_root": "/home/kanascale/ember-baselines/sglang-foundry-dep-b8eab/python/sglang",
+  "foundry_root": "/home/kanascale/ember-baselines/overlays/sglang-direct-baseline/foundry",
+  "actual_sglang_commit": "b8eab207d843333be3a5a6739678dd59fe47e89a",
+  "requested_sglang_commit": "b8eab207d843333be3a5a6739678dd59fe47e89a",
+  "probe_kind": "tp4-pull",
+  "sglang_files": {
+    "srt/distributed/device_communicators/custom_all_reduce_v2.py": "0411af65b3978402d2df48c3c53abbe7e85479b3a797bb9f51bb72a9110adff6",
+    "srt/managers/tp_worker.py": "0f61fab2ac8f73388217cbad06723a418869c4841935e8989b7dfbfc6d0d63b1",
+    "srt/model_executor/runner_backend/full_cuda_graph_backend.py": "ecb663f57f5180733ffc752f80687d227cd62f951392d1ac746634a4570a40a6"
+  },
+  "foundry_files": {
+    "graph.py": "0021353aebc7cacd9aee947085fa2a3a285b364bfe32e943df8b1662300674fb",
+    "integration/sglang/hooks.py": "bc85ee924d8879406995e38561dcdf47648c03e5c4c951eefaab9bc8d12a9ac3",
+    "integration/sglang/pins.py": "7323a7450867cd12d866c5bbb6dda78202b15f3691a3fc1fc21d57323000cf62",
+    "integration/sglang/graph_ops.py": "ce3819c2b88536d5467895dd4174e87e91bdf7c15a5792ea77b7846de175d989",
+    "integration/sglang/archive_check.py": "9ef5eb0968b8489e25bb3b6b27e3736f998c0659cfcc15234a55fd5f832b8c49",
+    "libcuda_hook.so": "f3a570aad9df651dccada43b181cfd5167a0c35d16324f8e7a2964521ca92379",
+    "ops.cpython-312-x86_64-linux-gnu.so": "267eda378ea65b8a9948bb65eeb8e50f552c4d4395e5cc30c37957e285cf5648"
+  },
+  "python": "/home/kanascale/ember-baselines/envs/sglang-foundry-push-probe/bin/python",
+  "package_versions": {
+    "sglang": "0.0.0.dev0",
+    "foundry-core": "0.1.0rc5",
+    "torch": "2.14.1+cu130",
+    "flashinfer-python": "0.7.4"
+  }
+}

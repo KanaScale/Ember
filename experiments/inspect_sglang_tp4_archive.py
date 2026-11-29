@@ -24,7 +24,7 @@ def argument_blob(params):
     return bytes.fromhex(raw)
 
 
-def inspect_rank(rank_dir):
+def inspect_rank(rank_dir, binary=False):
     record = json.loads((rank_dir / 'ember-tp4-pull-observation.json').read_text())
     obs = record['observation']
     if obs['schema_version'] != 1 or obs['world_size'] != 4 or obs['table_shape'][1] != 4:
@@ -37,12 +37,18 @@ def inspect_rank(rank_dir):
         inputs.extend(call['inputs'])
     if not inputs or len(inputs) > obs['table_shape'][0]:
         raise ValueError('invalid registered graph input count')
-    graphs = sorted(rank_dir.glob('graph_[0-9]*.json'))
+    direct = sorted(rank_dir.glob('graph_[0-9]*.ert'))
+    graphs = direct or sorted(rank_dir.glob('graph_[0-9]*.' + ('cugraph' if binary else 'json')))
     seen = set()
     push_count = pull_count = 0
     samples = []
     for graph in graphs:
-        for node in json.loads(graph.read_text())['nodes']:
+        if direct or binary:
+            from ember.direct_template import kernel_records
+            nodes = kernel_records(graph)
+        else:
+            nodes = json.loads(graph.read_text())['nodes']
+        for node in nodes:
             params = node.get('params', {})
             name = params.get('function_name', '')
             if 'all_reduce' not in name.lower() and 'allreduce' not in name.lower():
@@ -72,7 +78,7 @@ def inspect_rank(rank_dir):
                 seen.add(row)
                 pull_count += 1
                 if len(samples) < 2:
-                    samples.append(dict(graph=graph.name, node=node['id'], function=name,
+                    samples.append(dict(graph=graph.with_suffix('.json').name, node=node['id'], function=name,
                                         row=row, input=out, nbytes=nvec * 16, table_row=table))
             else:
                 raise ValueError(f'unverified captured collective: {name}')

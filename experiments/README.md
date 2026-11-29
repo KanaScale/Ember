@@ -183,3 +183,29 @@ python -m experiments.analyze_foundry_template_model NEW_RUN --output NEW_REPORT
 控制器先做两臂完整 token/EOS/实际形状验收，随后恢复原始 worker，再做四次 ABBA 启动和四次 ABBA 吞吐测量；每个吞吐进程测并发 1/32/64、各三轮。退出时先清理服务进程组，等待 GPU 监测清空，再自动释放传入 claim；不得传仍被其他作业使用的 claim。
 
 启动同时报告还原时间、模型进程至首请求完成、两者之和。后者不包含实验入口的源码检查、预约查询和 preflight，也不含下载；它不是冷存储部署时间。归档已准备好后的吞吐仅用来检查回退，不能把字节相同的执行路径之间的波动归为模板优化。若还原成本抵消包体积收益，就停止该桥接路径的性能优化，不继续扫描压缩参数。
+
+## Runtime 直接消费跨 rank 模板
+
+[真实 TP4 模型结果](../docs/experiments/2026-11-29-h20-direct-template-runtime.md)对应 `ember.direct_template` 与 `direct_template_reader.inc`。`.ets` 保存公共段，`.erb` 保存各 rank 参数/内核身份，`.ert` 为小型索引。C++ 使用只读共享映射和 section view；不输出 `.cugraph` 或完整节点 JSON，仍沿用 Foundry 的跨 shape 构建与各 rank 本地执行对象。该阶段仍使用捕获所得参数，没有宣称消除 capture。
+
+CPU 准备顺序：
+
+1. 复制哈希匹配的 Foundry 源码到新目录，使用同一 Torch/CUDA/Boost 构建未修改基线；在新 overlay 中保存扩展及配套 `libcuda_hook.so`，保留已验收 TP4 Python 集成。
+2. 运行 `python -m experiments.prepare_foundry_direct_template NEW_BUILD_SOURCE`，核对三个源文件后应用补丁，再构建直接路径。不要覆盖原始已验收环境。构建命令与实际源文件哈希见结果目录的 `build/`、`build-provenance.json`。
+3. `python -m experiments.prepare_direct_template_model SOURCE_ARCHIVE NEW_RUN BUILD_SOURCE BASELINE_OVERLAY NEW_DIRECT_OVERLAY` 创建直接包、完成 Python 全段校验及 JSON/二进制/模板三路通信审计，并写出候选来源清单和 TOML。
+4. 编译 `direct_template_cpu_check.cpp`，包含已打补丁的 `BinaryGraphFormat.h` 和同一 Boost 头文件，用 `cpu-check DIRECT_ARCHIVE SOURCE_ARCHIVE` 验证实际 C++ reader；stdout 保存为 `NEW_RUN/cpp-view-check.json`。它不导入 CUDA 或创建 GPU 上下文。
+5. 在 CPU 阶段安装哈希匹配的形状诊断钩子，使用各 overlay 的相同 Python/PYTHONPATH 执行 `sglang_source_preflight --probe-kind tp4-pull --source-manifest NEW_RUN/{baseline,direct}-source.json`。候选 manifest 必须覆盖所有选定适配器和二进制。
+
+取得专用四卡 claim 后，运行：
+
+```bash
+python -m experiments.run_direct_template_model NEW_RUN \
+  --claim-id CLAIM --gpus 0 1 2 3 --worker PINNED_WORKER
+python -m experiments.analyze_direct_template_model NEW_RUN --output NEW_REPORT
+```
+
+此模型控制器固定 Qwen3-32B、SGLang fork 和 h20 overlay 路径，属于有界实验入口。CPU 原生参考路径也与已有受控实验绑定，不能把它当通用分布式运行器。两臂正确性结束后恢复 worker，再做两组 ABBA；退出自动清理和释放传入 claim。已有两臂完成且只有计数验收需要重新核对时，可用 `--qualify-controls` 做纯 CPU 核验，再用 `--measurements-only` 在新的 claim 中继续计时，无需重跑模型正确性。
+
+Foundry 预热与正式构建各读取一次，直接服务应记录 512 次 section view。`run_sglang_foundry_tp2.py --single-load-budget N` 仅支持一个 LOAD 臂、N 至少 180 秒；开始前要求 N+120 秒可用窗口，preflight 后再次检查剩余时间，工作区有绝对超时，清理阶段单独预留 120 秒。普通多模式入口仍保持原有保守窗口要求。
+
+所有计时在服务器完成，比较基线也使用 `EMBER_FOUNDRY_BINARY_AUDIT=1`。存储比较应使用 binary-only 普通归档，不能把删除节点 JSON 的体积收益全部归给跨 rank 共享。进程 RSS/GPU 显存、压缩分发和免捕获收益需要各自证据。

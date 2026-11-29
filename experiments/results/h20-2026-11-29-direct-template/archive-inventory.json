@@ -1,0 +1,12 @@
+{
+  "original_bytes": 873009726,
+  "binary_only_baseline_bytes": 256959050,
+  "direct_bytes": 208449131,
+  "saved_bytes": 48509919,
+  "saved_percent": 18.87846293018285,
+  "shared_section_bytes": 17022224,
+  "rank_binding_bytes": 150362464,
+  "original_binary_bytes": 216042816,
+  "full_rank_graph_files": 0,
+  "full_node_json_files": 0
+}

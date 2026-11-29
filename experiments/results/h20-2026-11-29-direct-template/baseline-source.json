@@ -1,0 +1,12 @@
+{
+  "kind": "ember-direct-template-candidate-v1",
+  "foundry_files": {
+    "graph.py": "0021353aebc7cacd9aee947085fa2a3a285b364bfe32e943df8b1662300674fb",
+    "integration/sglang/hooks.py": "bc85ee924d8879406995e38561dcdf47648c03e5c4c951eefaab9bc8d12a9ac3",
+    "integration/sglang/pins.py": "7323a7450867cd12d866c5bbb6dda78202b15f3691a3fc1fc21d57323000cf62",
+    "integration/sglang/graph_ops.py": "ce3819c2b88536d5467895dd4174e87e91bdf7c15a5792ea77b7846de175d989",
+    "integration/sglang/archive_check.py": "9ef5eb0968b8489e25bb3b6b27e3736f998c0659cfcc15234a55fd5f832b8c49",
+    "libcuda_hook.so": "f3a570aad9df651dccada43b181cfd5167a0c35d16324f8e7a2964521ca92379",
+    "ops.cpython-312-x86_64-linux-gnu.so": "267eda378ea65b8a9948bb65eeb8e50f552c4d4395e5cc30c37957e285cf5648"
+  }
+}

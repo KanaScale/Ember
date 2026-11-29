@@ -1,0 +1,34 @@
+W1129 22:32:58.699000 2949278 torch/utils/cpp_extension.py:183] No CUDA runtime is found, using CUDA_HOME='/usr/local/cuda-13.0'
+foundry: Boost 1.85.0 headers from /home/kanascale/envs/foundry-native-deps/include (FOUNDRY_BOOST_INCLUDE_DIR)
+running build_ext
+CMake Error at CMakeLists.txt:1 (cmake_minimum_required):
+  CMake 4.0 or higher is required.  You are running version 3.22.1
+
+
+-- Configuring incomplete, errors occurred!
+Traceback (most recent call last):
+  File "/home/kanascale/ember-baselines/builds/foundry-direct-template-20261129/setup.py", line 223, in <module>
+    setup(
+  File "/home/kanascale/ember-baselines/envs/sglang-foundry-push-probe/lib/python3.12/site-packages/setuptools/__init__.py", line 117, in setup
+    return distutils.core.setup(**attrs)  # type: ignore[return-value]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kanascale/ember-baselines/envs/sglang-foundry-push-probe/lib/python3.12/site-packages/setuptools/_distutils/core.py", line 168, in setup
+    return run_commands(dist)
+           ^^^^^^^^^^^^^^^^^^
+  File "/home/kanascale/ember-baselines/envs/sglang-foundry-push-probe/lib/python3.12/site-packages/setuptools/_distutils/core.py", line 184, in run_commands
+    dist.run_commands()
+  File "/home/kanascale/ember-baselines/envs/sglang-foundry-push-probe/lib/python3.12/site-packages/setuptools/_distutils/dist.py", line 1028, in run_commands
+    self.run_command(cmd)
+  File "/home/kanascale/ember-baselines/envs/sglang-foundry-push-probe/lib/python3.12/site-packages/setuptools/dist.py", line 1106, in run_command
+    super().run_command(command)
+  File "/home/kanascale/ember-baselines/envs/sglang-foundry-push-probe/lib/python3.12/site-packages/setuptools/_distutils/dist.py", line 1047, in run_command
+    cmd_obj.run()
+  File "/home/kanascale/ember-baselines/envs/sglang-foundry-push-probe/lib/python3.12/site-packages/setuptools/command/build_ext.py", line 108, in run
+    _build_ext.run(self)
+  File "/home/kanascale/ember-baselines/envs/sglang-foundry-push-probe/lib/python3.12/site-packages/setuptools/_distutils/command/build_ext.py", line 382, in run
+    self.build_extensions()
+  File "/home/kanascale/ember-baselines/builds/foundry-direct-template-20261129/setup.py", line 164, in build_extensions
+    subprocess.check_call(
+  File "/home/kanascale/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/subprocess.py", line 413, in check_call
+    raise CalledProcessError(retcode, cmd)
+subprocess.CalledProcessError: Command '['cmake', '-S', '/home/kanascale/ember-baselines/builds/foundry-direct-template-20261129', '-B', '/home/kanascale/ember-baselines/builds/foundry-direct-template-20261129/build', '-DCMAKE_INSTALL_PREFIX=build/lib.linux-x86_64-cpython-312/foundry', '-DFOUNDRY_BOOST_INCLUDE_DIR=/home/kanascale/envs/foundry-native-deps/include']' returned non-zero exit status 1.

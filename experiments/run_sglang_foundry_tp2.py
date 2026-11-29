@@ -6,6 +6,7 @@ import argparse
 import importlib.metadata
 import json
 import os
+import signal
 import socket
 import subprocess
 import sys
@@ -35,6 +36,10 @@ def main() -> None:
     parser.add_argument("--model", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--sglang-commit", required=True)
+    parser.add_argument('--source-manifest', type=Path,
+                        help='exact hashes for a CPU-prepared direct-template candidate build')
+    parser.add_argument('--single-load-budget', type=int,
+                        help='bounded LOAD-only arm; reserve this many seconds plus 120s cleanup')
     parser.add_argument("--port", type=int, default=31883)
     parser.add_argument("--runs", type=int, default=3)
     parser.add_argument("--concurrency", type=int, nargs="+", default=[1, 8, 32])
@@ -57,6 +62,8 @@ def main() -> None:
     parser.add_argument('--startup-probe', action='store_true',
                         help='100 ms health polling and first request before client warmup; process restart, not cold storage')
     args = parser.parse_args()
+    if args.single_load_budget is not None and (args.modes != ['load'] or args.single_load_budget < 180):
+        parser.error('single-load budget requires one LOAD arm and at least 180 seconds')
     if len(args.gpus) not in (2, 4) or len(set(args.gpus)) != len(args.gpus):
         parser.error("choose two or four distinct allocated GPUs")
     if args.experimental_custom_ar and len(args.gpus) != 2:
@@ -96,6 +103,8 @@ def main() -> None:
                    '--sglang-commit', args.sglang_commit, '--output', str(provenance_path)]
         if probe_kind:
             command += ['--probe-kind', probe_kind]
+        if args.source_manifest:
+            command += ['--source-manifest', str(args.source_manifest)]
         subprocess.run(command, check=True, stdout=subprocess.DEVNULL, timeout=120,
                        env={**os.environ, 'CUDA_VISIBLE_DEVICES': ''})
         provenance = json.loads(provenance_path.read_text())
@@ -103,8 +112,9 @@ def main() -> None:
     lease_kind = "reservation" if args.reservation_id else "claim"
     lease = allocation(lease_id, args.gpus, lease_kind)
     end = datetime.fromisoformat(lease["end"])
-    if (end - datetime.now(end.tzinfo)).total_seconds() < 900:
-        parser.error("less than fifteen minutes remain in reservation")
+    minimum_lease = args.single_load_budget + 120 if args.single_load_budget else 900
+    if (end - datetime.now(end.tzinfo)).total_seconds() < minimum_lease:
+        parser.error(f'less than {minimum_lease} seconds remain in reservation')
     args.output.mkdir(parents=True, exist_ok=False)
     (args.output / 'source-provenance.json').write_text(json.dumps(provenance, indent=2) + '\n')
     if args.existing_config:
@@ -227,7 +237,7 @@ def main() -> None:
     for index, mode in enumerate(args.modes):
         allocation(lease_id, args.gpus, lease_kind)
         remaining = (end - datetime.now(end.tzinfo)).total_seconds() - 120
-        if remaining < 300:
+        if remaining < (args.single_load_budget or 300):
             raise TimeoutError("not enough reservation time for another arm")
         assert_port_free(args.port)
         arm_dir = args.output / f"arm{index}-{mode}"
@@ -254,11 +264,21 @@ def main() -> None:
                                stderr=subprocess.STDOUT, env=env, timeout=120)
         started = time.monotonic()
         started_perf = time.perf_counter()
+        # Preflight can consume time: re-read the lease boundary before spawning.
+        remaining = (end - datetime.now(end.tzinfo)).total_seconds() - 120
+        if remaining < 60:
+            raise TimeoutError('lease nearly over after preflight')
         with (arm_dir / "server.log").open("w", encoding="utf-8") as log:
             server = subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT,
                                       env=env, start_new_session=True)
+            previous_alarm = None
             try:
-                wait_ready(url, server, time.monotonic() + min(900, remaining), ready_path="/health",
+                if args.single_load_budget:
+                    def expire_arm(signum, frame):
+                        raise TimeoutError('bounded LOAD arm deadline reached')
+                    previous_alarm = signal.signal(signal.SIGALRM, expire_arm)
+                    signal.setitimer(signal.ITIMER_REAL, min(args.single_load_budget, remaining))
+                wait_ready(url, server, time.monotonic() + min(args.single_load_budget or 900, remaining), ready_path="/health",
                            poll_seconds=summary['ready_poll_seconds'])
                 record["ready_seconds"] = time.monotonic() - started
                 if args.startup_probe:
@@ -269,6 +289,8 @@ def main() -> None:
                     record['process_to_first_completion_seconds'] = first['_ended'] - started_perf
                     record['first_request'] = {k: v for k, v in first.items() if not k.startswith('_')}
                 remaining = (end - datetime.now(end.tzinfo)).total_seconds() - 120
+                if args.single_load_budget:
+                    remaining = min(remaining, args.single_load_budget - (time.monotonic() - started))
                 if remaining < 60:
                     raise TimeoutError("reservation nearly over after startup")
                 client = [sys.executable, str(suite), "--url", url,
@@ -313,6 +335,9 @@ def main() -> None:
                     reference = arm_dir / "measure" / "summary.json"
                 print(f"{mode}: measured", flush=True)
             finally:
+                if previous_alarm is not None:
+                    signal.setitimer(signal.ITIMER_REAL, 0)
+                    signal.signal(signal.SIGALRM, previous_alarm)
                 stop_server(server)
                 wait_gpus_empty(args.gpus)
                 server_log = (arm_dir / "server.log").read_text(encoding="utf-8",

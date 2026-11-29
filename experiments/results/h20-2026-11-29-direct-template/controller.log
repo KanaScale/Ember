@@ -1,0 +1,17 @@
+BEGIN controlled-0-baseline
+load: measured
+load: stopped, GPUs empty
+{"all_passed": true, "output": "/home/kanascale/Ember/experiments/runs/tp4-direct-template-2026-11-29a/controlled-0-baseline"}
+PASS controlled-0-baseline
+BEGIN controlled-1-direct
+load: measured
+load: stopped, GPUs empty
+{"all_passed": true, "output": "/home/kanascale/Ember/experiments/runs/tp4-direct-template-2026-11-29a/controlled-1-direct"}
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/kanascale/Ember/experiments/run_direct_template_model.py", line 100, in <module>
+    run(args.root.resolve(),args.claim_id,args.gpus,args.worker)
+  File "/home/kanascale/Ember/experiments/run_direct_template_model.py", line 63, in run
+    raise ValueError('expected 256 direct section views without materialization')
+ValueError: expected 256 direct section views without materialization

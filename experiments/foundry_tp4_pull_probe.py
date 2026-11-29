@@ -138,7 +138,7 @@ def probe_scope(phase, kind):
     else:
         from experiments.inspect_sglang_tp4_archive import inspect_rank
         started = time.monotonic()
-        audit = inspect_rank(destination.parent)
+        audit = inspect_rank(destination.parent, binary=os.environ.get('EMBER_FOUNDRY_BINARY_AUDIT') == '1')
         saved = json.loads(destination.read_text())
         validate_workspace(saved['observation'], observation)
         timings = dict(archive_audit_seconds=time.monotonic() - started,

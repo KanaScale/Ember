@@ -1,0 +1,52 @@
+BEGIN startup-0-baseline
+load: measured
+load: stopped, GPUs empty
+{"all_passed": true, "output": "/home/kanascale/Ember/experiments/runs/tp4-direct-template-2026-11-29a/startup-0-baseline"}
+PASS startup-0-baseline
+BEGIN startup-1-direct
+load: measured
+load: stopped, GPUs empty
+{"all_passed": true, "output": "/home/kanascale/Ember/experiments/runs/tp4-direct-template-2026-11-29a/startup-1-direct"}
+PASS startup-1-direct
+BEGIN startup-2-direct
+load: measured
+load: stopped, GPUs empty
+{"all_passed": true, "output": "/home/kanascale/Ember/experiments/runs/tp4-direct-template-2026-11-29a/startup-2-direct"}
+PASS startup-2-direct
+BEGIN startup-3-baseline
+load: measured
+load: stopped, GPUs empty
+{"all_passed": true, "output": "/home/kanascale/Ember/experiments/runs/tp4-direct-template-2026-11-29a/startup-3-baseline"}
+PASS startup-3-baseline
+BEGIN performance-0-baseline
+load: measured
+load: stopped, GPUs empty
+{"all_passed": true, "output": "/home/kanascale/Ember/experiments/runs/tp4-direct-template-2026-11-29a/performance-0-baseline"}
+PASS performance-0-baseline
+BEGIN performance-1-direct
+load: measured
+load: stopped, GPUs empty
+{"all_passed": true, "output": "/home/kanascale/Ember/experiments/runs/tp4-direct-template-2026-11-29a/performance-1-direct"}
+PASS performance-1-direct
+BEGIN performance-2-direct
+load: measured
+load: stopped, GPUs empty
+{"all_passed": true, "output": "/home/kanascale/Ember/experiments/runs/tp4-direct-template-2026-11-29a/performance-2-direct"}
+PASS performance-2-direct
+BEGIN performance-3-baseline
+usage: run_sglang_foundry_tp2.py [-h]
+                                 (--reservation-id RESERVATION_ID | --claim-id CLAIM_ID)
+                                 --gpus GPUS [GPUS ...] --model MODEL --output
+                                 OUTPUT --sglang-commit SGLANG_COMMIT
+                                 [--source-manifest SOURCE_MANIFEST]
+                                 [--single-load-budget SINGLE_LOAD_BUDGET]
+                                 [--port PORT] [--runs RUNS]
+                                 [--concurrency CONCURRENCY [CONCURRENCY ...]]
+                                 [--batch-diagnostic]
+                                 [--controlled-suite [{core,boundary,tp4-boundary}]]
+                                 [--modes {native-custom,native-symm,save,load} [{native-custom,native-symm,save,load} ...]]
+                                 [--existing-config EXISTING_CONFIG]
+                                 [--logprob-probe] [--experimental-custom-ar]
+                                 [--tp4-pull-observe] [--tp4-pull-restore]
+                                 [--smoke] [--startup-probe]
+run_sglang_foundry_tp2.py: error: less than 420 seconds remain in reservation

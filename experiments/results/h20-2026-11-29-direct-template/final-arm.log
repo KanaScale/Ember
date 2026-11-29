@@ -1,0 +1,3 @@
+load: measured
+load: stopped, GPUs empty
+{"all_passed": true, "output": "/home/kanascale/Ember/experiments/runs/tp4-direct-template-2026-11-29a/performance-3-baseline"}
