@@ -1,0 +1,121 @@
+{
+  "all_matched": true,
+  "ranks": [
+    {
+      "rank": 0,
+      "graph_count": 64,
+      "registered_rows": 3354,
+      "push_node_count": 4902,
+      "pull_node_count": 3354,
+      "samples": [
+        {
+          "graph": "graph_0_FULL_t64_r64_UX_pcN.json",
+          "node": 2,
+          "function": "_ZN6sglang28all_reduce_2shot_pull_kernelINS_13LoadStoreImplINS_6device13AlignedVectorI14__nv_bfloat162Lm4EEELj4ELb1EEE13__nv_bfloat16Lj4ELb1EEEvNS_19AllReducePullParamsIXT1_EEE",
+          "row": 0,
+          "input": 105615082913792,
+          "nbytes": 655360,
+          "table_row": 105553432936448
+        },
+        {
+          "graph": "graph_0_FULL_t64_r64_UX_pcN.json",
+          "node": 16,
+          "function": "_ZN6sglang28all_reduce_2shot_pull_kernelINS_13LoadStoreImplINS_6device13AlignedVectorI14__nv_bfloat162Lm4EEELj4ELb1EEE13__nv_bfloat16Lj4ELb1EEEvNS_19AllReducePullParamsIXT1_EEE",
+          "row": 1,
+          "input": 105615118827520,
+          "nbytes": 655360,
+          "table_row": 105553432936480
+        }
+      ],
+      "communicator_source_sha256": "0411af65b3978402d2df48c3c53abbe7e85479b3a797bb9f51bb72a9110adff6",
+      "all_matched": true
+    },
+    {
+      "rank": 1,
+      "graph_count": 64,
+      "registered_rows": 3354,
+      "push_node_count": 4902,
+      "pull_node_count": 3354,
+      "samples": [
+        {
+          "graph": "graph_0_FULL_t64_r64_UX_pcN.json",
+          "node": 2,
+          "function": "_ZN6sglang28all_reduce_2shot_pull_kernelINS_13LoadStoreImplINS_6device13AlignedVectorI14__nv_bfloat162Lm4EEELj4ELb1EEE13__nv_bfloat16Lj4ELb1EEEvNS_19AllReducePullParamsIXT1_EEE",
+          "row": 0,
+          "input": 105615082913792,
+          "nbytes": 655360,
+          "table_row": 105553432936448
+        },
+        {
+          "graph": "graph_0_FULL_t64_r64_UX_pcN.json",
+          "node": 16,
+          "function": "_ZN6sglang28all_reduce_2shot_pull_kernelINS_13LoadStoreImplINS_6device13AlignedVectorI14__nv_bfloat162Lm4EEELj4ELb1EEE13__nv_bfloat16Lj4ELb1EEEvNS_19AllReducePullParamsIXT1_EEE",
+          "row": 1,
+          "input": 105615118827520,
+          "nbytes": 655360,
+          "table_row": 105553432936480
+        }
+      ],
+      "communicator_source_sha256": "0411af65b3978402d2df48c3c53abbe7e85479b3a797bb9f51bb72a9110adff6",
+      "all_matched": true
+    },
+    {
+      "rank": 2,
+      "graph_count": 64,
+      "registered_rows": 3354,
+      "push_node_count": 4902,
+      "pull_node_count": 3354,
+      "samples": [
+        {
+          "graph": "graph_0_FULL_t64_r64_UX_pcN.json",
+          "node": 2,
+          "function": "_ZN6sglang28all_reduce_2shot_pull_kernelINS_13LoadStoreImplINS_6device13AlignedVectorI14__nv_bfloat162Lm4EEELj4ELb1EEE13__nv_bfloat16Lj4ELb1EEEvNS_19AllReducePullParamsIXT1_EEE",
+          "row": 0,
+          "input": 105615082913792,
+          "nbytes": 655360,
+          "table_row": 105553432936448
+        },
+        {
+          "graph": "graph_0_FULL_t64_r64_UX_pcN.json",
+          "node": 16,
+          "function": "_ZN6sglang28all_reduce_2shot_pull_kernelINS_13LoadStoreImplINS_6device13AlignedVectorI14__nv_bfloat162Lm4EEELj4ELb1EEE13__nv_bfloat16Lj4ELb1EEEvNS_19AllReducePullParamsIXT1_EEE",
+          "row": 1,
+          "input": 105615118827520,
+          "nbytes": 655360,
+          "table_row": 105553432936480
+        }
+      ],
+      "communicator_source_sha256": "0411af65b3978402d2df48c3c53abbe7e85479b3a797bb9f51bb72a9110adff6",
+      "all_matched": true
+    },
+    {
+      "rank": 3,
+      "graph_count": 64,
+      "registered_rows": 3354,
+      "push_node_count": 4902,
+      "pull_node_count": 3354,
+      "samples": [
+        {
+          "graph": "graph_0_FULL_t64_r64_UX_pcN.json",
+          "node": 2,
+          "function": "_ZN6sglang28all_reduce_2shot_pull_kernelINS_13LoadStoreImplINS_6device13AlignedVectorI14__nv_bfloat162Lm4EEELj4ELb1EEE13__nv_bfloat16Lj4ELb1EEEvNS_19AllReducePullParamsIXT1_EEE",
+          "row": 0,
+          "input": 105615082913792,
+          "nbytes": 655360,
+          "table_row": 105553432936448
+        },
+        {
+          "graph": "graph_0_FULL_t64_r64_UX_pcN.json",
+          "node": 16,
+          "function": "_ZN6sglang28all_reduce_2shot_pull_kernelINS_13LoadStoreImplINS_6device13AlignedVectorI14__nv_bfloat162Lm4EEELj4ELb1EEE13__nv_bfloat16Lj4ELb1EEEvNS_19AllReducePullParamsIXT1_EEE",
+          "row": 1,
+          "input": 105615118827520,
+          "nbytes": 655360,
+          "table_row": 105553432936480
+        }
+      ],
+      "communicator_source_sha256": "0411af65b3978402d2df48c3c53abbe7e85479b3a797bb9f51bb72a9110adff6",
+      "all_matched": true
+    }
+  ]
+}

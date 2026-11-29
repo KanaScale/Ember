@@ -88,6 +88,10 @@ TP2 通信路径的原生开/关筛选使用 `python -m experiments.sglang_sameh
 
 ## SGLang TP2 的 Foundry SAVE/LOAD 验收
 
+运行器现已接受 TP2/TP4；`--experimental-custom-ar` 仍只用于 TP2。TP4 用独立 overlay 与 `--tp4-pull-observe` / `--tp4-pull-restore` 两个互斥阶段，步骤与边界见[TP4 验收](../docs/experiments/2026-11-29-h20-sglang-tp4-pull.md)及[通信资源契约](../docs/experiments/sglang-communication-resource-contract.md)。不要通过放宽 TP2 guard 来加载 TP4。
+
+`--smoke --startup-probe --runs 1` 单独记录新进程启动至 `/health`、首 token 和首个 16-token 请求完成；首请求在性能客户端 warmup 之前，health 不触发生成，100 ms 轮询。时钟全部在服务器本机，不包含 preflight、也不主动清理缓存；它是进程重启测量，不能称为冷存储启动。`analyze_sglang_startup.py` 核对六臂首请求和四 rank 准备时间，见已归档的 TP4 `startup-*.json`。
+
 Custom AR 的实验原型必须使用单独复制的环境。`prepare_foundry_custom_ar_probe.py --integration-dir <isolated-site-packages>/foundry/integration/sglang` 先核对 rc5 两个文件的 SHA256，默认只检查；`--apply` 才备份并应用补丁。`run_sglang_foundry_tp2.py --experimental-custom-ar --smoke --runs 1 --modes native-custom save load` 用 16-token、并发 1 请求做初查；支持 `--claim-id` 或 `--reservation-id`。运行时需让 Ember 根目录在 `PYTHONPATH` 中。原型只放开两个通信选择 pin 并记录 push workspace/epoch 地址，没有实现资源重建；一旦出现输入指针表注册就停止。它不是通用的 Custom AR 持久化支持。退出后仍须确认 GPU 清空并释放分配。
 
 `run_sglang_foundry_tp2.py` 只在持有有效双卡预约时启动服务，默认按同一个固定 SGLang fork 执行原生 Custom、原生 torch symmetric memory、Foundry SAVE、独立进程 LOAD。所有模式共用模型、请求、Graph bucket、环境变量和 h20 回环地址；SAVE/LOAD 使用独立 archive，启动前运行 Foundry preflight。脚本保存每次服务日志、完整 token 与本机 SSE 时间，停止服务后等待两张 GPU 的进程监测清空，并检查 Foundry 激活和回退日志。`all_passed` 仅表示请求完整结束；逐 token 等价与实际通信内核仍须分别检查。

@@ -98,7 +98,7 @@ window.EMBER_DATA = {
       id: "push-output", date: "2026-11-29", status: "已定位", type: "输出分歧诊断",
       title: "流式分歧：批次历史与候选并列",
       summary: "四臂 12,288 个 token 与采样前 argmax 全部对齐。第 26/48 token 的分歧在原生 Custom 和 LOAD 中都出现，序列变化对应不同 prefill 分组。",
-      boundary: "同步诊断会影响调度，不能作为吞吐结果；没有发现 LOAD 独有的新序列，仍需受控批次配对验收。",
+      boundary: "同步诊断会影响调度，不能作为吞吐结果；后续受控批次验收已通过，任意异步调度仍不保证 bitwise 一致。",
       source: "docs/experiments/2026-11-29-h20-sglang-push-output-diagnostic.md"
     },
     {
@@ -107,20 +107,34 @@ window.EMBER_DATA = {
       summary: "核心矩阵中原生/SAVE/LOAD 各 218 个请求完整输出一致；边界矩阵原生/LOAD 另各 144 个请求一致，包含 batch 32 与 EOS 后 batch 8→5 的 Graph 切换。",
       boundary: "完整 token、结束原因和实际执行形状均配对；仅限固定 H20 TP2、Qwen3-32B BF16 与软件版本，不等于任意异步调度下 bitwise 一致。",
       source: "docs/experiments/2026-11-29-h20-sglang-push-controlled.md"
+    },
+    {
+      id: "tp4-baseline", date: "2026-11-29", status: "已量化", type: "真实 LOAD 对照",
+      title: "TP4：Symm 替代与原生通信差额",
+      summary: "未修复 Foundry LOAD 与原生 Symm 吞吐相差不足 0.31%；原生 Custom 相对 LOAD 的优势约 3.2%–13.2%。四 rank trace 确认替代内核。",
+      boundary: "固定 H20、Qwen3-32B BF16 与版本；异步序列有差异，不替代受控正确性验收。",
+      source: "docs/experiments/2026-11-29-h20-sglang-tp4-foundry.md"
+    },
+    {
+      id: "tp4-pull", date: "2026-11-29", status: "受控已验证", type: "恢复与性能闭环",
+      title: "TP4 pull：重建每 rank 的 3,354 行输入表",
+      summary: "616 个请求、36,200 个 token 完整配对一致，含 64→38 Graph 切换。无诊断 LOAD 对 Symm 吞吐提升 2.6%–12.8%，四 rank 派发与原生一致。",
+      boundary: "并发 1/32 接近原生 Custom；64 仍低约 1.0%–2.6%。不宣称完全收回、通用兼容或冷启动收益。",
+      source: "docs/experiments/2026-11-29-h20-sglang-tp4-pull.md"
     }
   ],
   questions: [
     {
       id: "compat", status: "进行中", title: "持久化原生执行模型能恢复哪些兼容性损失？",
-      summary: "当前 push 原型已恢复约 6.8%–10.3% 的局部吞吐差距。它依赖初始化时重建的 slot/epoch，不需要此前设想的输入指针表 sidecar；进一步按实际算法与资源依赖明确兼容边界。",
-      boundary: "这支持最小集成修复，尚不足以证明必须新建推理框架；pull、跨节点和其他模型不能沿用当前结论。",
+      summary: "TP2 push 只需初始化 workspace；TP4 表项 pull 需要补回输入注册列表并重建 peer 映射。两条路径已找回局部吞吐；TP4 热缓存重启仍保留约 1.25× 的首请求完成优势。",
+      boundary: "两个算法仍属同一通信子系统；支持最小集成修复，尚不足以证明通用抽象或必须新建推理框架。",
       source: "docs/research/Foundry_框架兼容性损失与Ember机会_证据梳理.md"
     },
     {
-      id: "startup", status: "待验证", title: "Graph Restore、权重加载和 Kernel 初始化如何安排？",
-      summary: "拆分启动关键路径并测量资源准备、restore/build 与 I/O，检验更细的流水线是否有效。",
-      boundary: "直接前移 Graph 构建可能造成 CUDA driver 争用。",
-      source: "docs/strategy/基于 Foundry 的 vLLM 冷启动加速.md"
+      id: "startup", status: "已测重启", title: "恢复通信后，启动优势是否保留？",
+      summary: "TP4 六次交替重启中，恢复 LOAD 至首请求完成中位数 35.06 s，原生 43.70 s；比未修复 LOAD 多约 1.07 s。已单列归档检查和输入注册成本。",
+      boundary: "每模式两次，权重和缓存已存在；不是受控冷存储启动，也没有验证更深的初始化流水线。",
+      source: "docs/experiments/2026-11-29-h20-sglang-tp4-pull.md"
     },
     {
       id: "prefill", status: "进行中", title: "Chunked prefill 的额外开销来自哪里？",
@@ -130,12 +144,18 @@ window.EMBER_DATA = {
     },
     {
       id: "rank", status: "待验证", title: "跨 Rank Graph Template 能否减少重复 Capture？",
-      summary: "TP2 push 的独立 SAVE/LOAD 和地址核验已完成；下一步先区分可共享的 Graph 结构与必须保留的 rank-specific 通信地址，再决定是否开展模板共享实验。",
+      summary: "TP2 push 与 TP4 表项 pull 已完成独立恢复和地址核验；后续先区分可共享 Graph 结构与必须保留的 rank-specific 地址，再决定是否开展模板共享实验。",
       boundary: "当前仍是每 rank 独立归档，不能声称已实现跨 Rank Graph Template。",
       source: "docs/strategy/ember-co-design-roadmap.md"
     }
   ],
   mechanisms: [
+    {
+      id: "pull-registration", stage: "实验实现", title: "在原生注册位置重建输入表",
+      summary: "SAVE 保留本地输入地址、尺寸和顺序；LOAD 检查空表与归档，再调用原生 IPC/VMM 注册获取新句柄和 peer 映射。replay 不增加 Python 层。",
+      boundary: "固定 BF16 TP4 的表项 pull；不保存旧进程 IPC 句柄，也不代表 multicast Graph 已恢复。",
+      source: "docs/experiments/2026-11-29-h20-sglang-tp4-pull.md"
+    },
     {
       id: "push-guard", stage: "实验实现", title: "Push-only 捕获与恢复检查",
       summary: "捕获前拒绝未验证的算法、dtype 和通信回退，LOAD 前核对归档与实际 workspace。安装和回滚均校验原始源码，默认行为保持不变。",
@@ -169,6 +189,11 @@ window.EMBER_DATA = {
     }
   ],
   decisions: [
+    {
+      id: "tp4-close", date: "2026-11-29", title: "通信闭环后停止同负载吞吐扫描",
+      summary: "TP2 无需输入表，TP4 必须重建注册：按真实资源依赖处理。当前收口启动代价与最小集成，再筛选独立子系统，不先扩建通用管理器。",
+      source: "docs/strategy/ember-prototype-execution-plan.md"
+    },
     {
       id: "scope", date: "2026-11-27", title: "首条路径聚焦单 GPU Qwen3 Dense",
       summary: "先验证分页 KV、Decode Graph、SAVE → 独立进程 LOAD → HTTP Serving。TP/EP、MoE 与跨 Rank Template 留给后续证据驱动阶段。",

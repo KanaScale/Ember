@@ -54,6 +54,8 @@ def main() -> None:
     parser.add_argument('--tp4-pull-restore', action='store_true',
                         help='independent LOAD with checked registration from an observed SAVE')
     parser.add_argument("--smoke", action="store_true", help="one 16-token request at concurrency 1")
+    parser.add_argument('--startup-probe', action='store_true',
+                        help='100 ms health polling and first request before client warmup; process restart, not cold storage')
     args = parser.parse_args()
     if len(args.gpus) not in (2, 4) or len(set(args.gpus)) != len(args.gpus):
         parser.error("choose two or four distinct allocated GPUs")
@@ -70,6 +72,8 @@ def main() -> None:
         parser.error('TP4 boundary suite requires four allocated GPUs')
     if args.controlled_suite and (args.batch_diagnostic or args.smoke or args.logprob_probe):
         parser.error("controlled suite cannot be combined with other diagnostic workloads")
+    if args.startup_probe and (not args.smoke or args.batch_diagnostic or args.tp4_pull_observe):
+        parser.error('startup probe requires smoke without batch diagnostic or SAVE observation')
     if sys.platform != "linux" or args.runs < 1 or any(n < 1 for n in args.concurrency):
         parser.error("run on h20 Linux with a positive run count")
     if not (args.model / "model.safetensors.index.json").is_file():
@@ -178,6 +182,8 @@ def main() -> None:
         'tp4_pull_restore': args.tp4_pull_restore,
         "batch_diagnostic": args.batch_diagnostic,
         "controlled_suite": args.controlled_suite,
+        'startup_probe': args.startup_probe,
+        'ready_poll_seconds': 0.1 if args.startup_probe else 1,
         "timings_valid_for_performance": not (args.batch_diagnostic or args.controlled_suite
                                                or args.tp4_pull_observe or args.smoke),
         "server_env": {key: env[key] for key in (
@@ -230,12 +236,21 @@ def main() -> None:
                 subprocess.run(preflight, check=True, stdout=log,
                                stderr=subprocess.STDOUT, env=env, timeout=120)
         started = time.monotonic()
+        started_perf = time.perf_counter()
         with (arm_dir / "server.log").open("w", encoding="utf-8") as log:
             server = subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT,
                                       env=env, start_new_session=True)
             try:
-                wait_ready(url, server, time.monotonic() + min(900, remaining), ready_path="/health")
+                wait_ready(url, server, time.monotonic() + min(900, remaining), ready_path="/health",
+                           poll_seconds=summary['ready_poll_seconds'])
                 record["ready_seconds"] = time.monotonic() - started
+                if args.startup_probe:
+                    from sglang_samehost_throughput import generate
+                    first = generate(url, 16)
+                    record['process_to_first_token_seconds'] = (
+                        first['_started'] - started_perf + first['ttft_seconds'])
+                    record['process_to_first_completion_seconds'] = first['_ended'] - started_perf
+                    record['first_request'] = {k: v for k, v in first.items() if not k.startswith('_')}
                 remaining = (end - datetime.now(end.tzinfo)).total_seconds() - 120
                 if remaining < 60:
                     raise TimeoutError("reservation nearly over after startup")

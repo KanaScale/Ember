@@ -5,6 +5,7 @@ import logging
 import os
 import hashlib
 import inspect
+import time
 from pathlib import Path
 
 
@@ -37,7 +38,7 @@ def observe_registration(comm, destination, observation):
 
 
 @contextmanager
-def restore_registration(comm, saved_calls, before_register=lambda count: None):
+def restore_registration(comm, saved_calls, before_register=lambda count: None, timings=None):
     missing = object()
     previous = comm.__dict__.get('_register_graph_inputs', missing)
     original = comm._register_graph_inputs
@@ -52,8 +53,12 @@ def restore_registration(comm, saved_calls, before_register=lambda count: None):
                 or comm._num_registered_rows != saved['start_row']):
             raise RuntimeError('LOAD registration state differs from SAVE')
         before_register(len(saved['inputs']))
+        started = time.monotonic()
         comm._pending_graph_inputs.extend(tuple(pair) for pair in saved['inputs'])
         original()
+        if timings is not None:
+            timings['native_registration_seconds'] = (
+                timings.get('native_registration_seconds', 0) + time.monotonic() - started)
         if comm._pending_graph_inputs or comm._num_registered_rows != saved['end_row']:
             raise RuntimeError('LOAD did not register the complete saved input list')
         completed.append(index)
@@ -132,26 +137,35 @@ def probe_scope(phase, kind):
             rank=comm.rank, registered_rows=comm._num_registered_rows, path=str(destination))))
     else:
         from experiments.inspect_sglang_tp4_archive import inspect_rank
+        started = time.monotonic()
         audit = inspect_rank(destination.parent)
         saved = json.loads(destination.read_text())
         validate_workspace(saved['observation'], observation)
+        timings = dict(archive_audit_seconds=time.monotonic() - started,
+                       empty_table_check_seconds=0)
 
         def require_empty_table(count):
+            started = time.monotonic()
             start = comm._num_registered_rows
             rows = comm._peer_ptr_table[start:start + count].cpu().tolist()
             if any(value for row in rows for value in row):
                 raise RuntimeError('LOAD table was unexpectedly populated before registration')
+            timings['empty_table_check_seconds'] += time.monotonic() - started
             logging.getLogger(__name__).warning('[Ember TP4 empty table] %s', json.dumps(dict(
                 rank=comm.rank, start_row=start, rows=count)))
 
-        with restore_registration(comm, saved['calls'], require_empty_table):
+        with restore_registration(comm, saved['calls'], require_empty_table, timings):
             yield
+        started = time.monotonic()
         inputs = [pair for call in saved['calls'] for pair in call['inputs']]
         rows = comm._peer_ptr_table[:len(inputs)].cpu().tolist()
         if any(len(row) != 4 or not all(row) or row[comm.rank] != inputs[i][0]
                for i, row in enumerate(rows)):
             raise RuntimeError('rebuilt peer table has missing entries or wrong local inputs')
+        timings['rebuilt_table_check_seconds'] = time.monotonic() - started
         logging.getLogger(__name__).warning('[Ember TP4 LOAD guard] %s', json.dumps(dict(
             rank=comm.rank, registered_rows=comm._num_registered_rows, archive=audit,
             local_inputs_match=True, peer_entries_nonzero=True,
             table_sha256=hashlib.sha256(json.dumps(rows).encode()).hexdigest())))
+        logging.getLogger(__name__).warning('[Ember TP4 preparation timing] %s', json.dumps(dict(
+            rank=comm.rank, **timings)))

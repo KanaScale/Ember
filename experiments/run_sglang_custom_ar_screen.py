@@ -34,7 +34,7 @@ def allocation(reservation_id: str, gpu_ids: list[str], kind: str = "reservation
 
 
 def wait_ready(url: str, server: subprocess.Popen, deadline: float,
-               ready_path: str = "/model_info") -> None:
+               ready_path: str = "/model_info", poll_seconds: float = 1) -> None:
     while time.monotonic() < deadline:
         if server.poll() is not None:
             raise RuntimeError(f"SGLang exited before ready: code {server.returncode}")
@@ -43,7 +43,7 @@ def wait_ready(url: str, server: subprocess.Popen, deadline: float,
                 if response.status == 200:
                     return
         except (URLError, TimeoutError):
-            time.sleep(1)
+            time.sleep(poll_seconds)
     raise TimeoutError("SGLang did not become ready")
 
 

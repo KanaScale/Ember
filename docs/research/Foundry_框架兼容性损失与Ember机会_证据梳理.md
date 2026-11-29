@@ -99,6 +99,8 @@ vLLM 的 Foundry 集成曾把 `start_graph_builds()` 放在模型权重加载前
 
 ## 6. 对 Ember 的直接判断与下一步验证
 
+**11 月 29 日 17:30 更新：**通信候选已有[TP2 push](../experiments/2026-11-29-h20-sglang-custom-push.md)与[TP4 表项 pull](../experiments/2026-11-29-h20-sglang-tp4-pull.md)两种资源边界的实际恢复证据。TP2 只需初始化 workspace 与精确准入，不需要输入表；TP4 LOAD 跳过 forward 后缺失本地输入列表，在原生注册位置补回列表、重新建立 IPC/VMM peer 映射即可。TP4 616 个受控请求逐 token/结束原因/形状一致，移除诊断后 LOAD/Symm 相邻吞吐 +2.6%–12.8%。这是同一通信子系统的两个算法案例，**不是多个独立子系统已经验证通用抽象**；也进一步支持先维护成熟框架的小补丁。下方早期“TP4 筛选待做”已由此闭环更新，当前优先收口启动成本与资源契约，再筛选独立 Kernel/Workspace 候选。
+
 目前能严格证明的是：**现有框架存在隐式的 Kernel 选择、Workspace、通信注册、Graph Pool 和调度生命周期；Foundry 为保持 SAVE/LOAD 正确性，确实关闭或绕开了其中一部分路径。** 已量化的 FlashInfer Autotune V1 历史损失由增量修复找回；新的 SGLang TP2 直接对照证明 Custom 通信相对真实 LOAD 在指定负载有稳定吞吐优势，且 LOAD 的稳态表现接近原生 Symm。多流/图池的收益仍缺测量；当前数据也不证明 Ember 自身比成熟框架更快，或必须新建推理框架。
 
 建议按以下顺序建立实验闭环；每项先问“已有框架能否局部修复”，再决定是否值得 Ember 重做抽象：

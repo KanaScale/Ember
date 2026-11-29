@@ -1,0 +1,94 @@
+{
+  "source": "experiments\\runs\\tp4-pull-dispatch-2026-11-29a",
+  "gpu_ids": [
+    "4",
+    "5",
+    "6",
+    "7"
+  ],
+  "use": "dispatch evidence only; not performance timing",
+  "arms": [
+    {
+      "mode": "native-custom",
+      "traces": [
+        {
+          "file": "native-custom-TP-0.trace.json.gz",
+          "sha256": "5fe12ce163764a6d0231c6782b55fcd4b0f039f301065cb31efc37e98f2871a7",
+          "kernels": {
+            "void sglang::all_reduce_1shot_push_kernel<__nv_bfloat16, 4u, true>(sglang::AllReducePushParams<4u>)": 129,
+            "void sglang::all_reduce_2shot_pull_kernel<sglang::MultiCastImpl<sglang::device::AlignedVector<__nv_bfloat162, 4ul>, 4u, false>, __nv_bfloat16, 4u, true>(sglang::AllReducePullParams<4u>)": 258,
+            "void sglang::all_reduce_2shot_pull_kernel<sglang::LoadStoreImpl<sglang::device::AlignedVector<__nv_bfloat162, 4ul>, 4u, true>, __nv_bfloat16, 4u, true>(sglang::AllReducePullParams<4u>)": 1935
+          }
+        },
+        {
+          "file": "native-custom-TP-1.trace.json.gz",
+          "sha256": "cfcceb90d251aad9b4b9086de2a67fca428b9b6ce8471120ec59de9fd5ea471a",
+          "kernels": {
+            "void sglang::all_reduce_1shot_push_kernel<__nv_bfloat16, 4u, true>(sglang::AllReducePushParams<4u>)": 129,
+            "void sglang::all_reduce_2shot_pull_kernel<sglang::MultiCastImpl<sglang::device::AlignedVector<__nv_bfloat162, 4ul>, 4u, false>, __nv_bfloat16, 4u, true>(sglang::AllReducePullParams<4u>)": 258,
+            "void sglang::all_reduce_2shot_pull_kernel<sglang::LoadStoreImpl<sglang::device::AlignedVector<__nv_bfloat162, 4ul>, 4u, true>, __nv_bfloat16, 4u, true>(sglang::AllReducePullParams<4u>)": 1935
+          }
+        },
+        {
+          "file": "native-custom-TP-2.trace.json.gz",
+          "sha256": "92f78c38add84b641fc5f9f3ba6a42fd5a10294f7c9bd06937b01e5e84f33cc2",
+          "kernels": {
+            "void sglang::all_reduce_1shot_push_kernel<__nv_bfloat16, 4u, true>(sglang::AllReducePushParams<4u>)": 129,
+            "void sglang::all_reduce_2shot_pull_kernel<sglang::MultiCastImpl<sglang::device::AlignedVector<__nv_bfloat162, 4ul>, 4u, false>, __nv_bfloat16, 4u, true>(sglang::AllReducePullParams<4u>)": 258,
+            "void sglang::all_reduce_2shot_pull_kernel<sglang::LoadStoreImpl<sglang::device::AlignedVector<__nv_bfloat162, 4ul>, 4u, true>, __nv_bfloat16, 4u, true>(sglang::AllReducePullParams<4u>)": 1935
+          }
+        },
+        {
+          "file": "native-custom-TP-3.trace.json.gz",
+          "sha256": "a2f248cecfc7590b0009e1b55a9bbddf2fc6919f4ebede05e3508e7f5acb663a",
+          "kernels": {
+            "void sglang::all_reduce_1shot_push_kernel<__nv_bfloat16, 4u, true>(sglang::AllReducePushParams<4u>)": 129,
+            "void sglang::all_reduce_2shot_pull_kernel<sglang::MultiCastImpl<sglang::device::AlignedVector<__nv_bfloat162, 4ul>, 4u, false>, __nv_bfloat16, 4u, true>(sglang::AllReducePullParams<4u>)": 258,
+            "void sglang::all_reduce_2shot_pull_kernel<sglang::LoadStoreImpl<sglang::device::AlignedVector<__nv_bfloat162, 4ul>, 4u, true>, __nv_bfloat16, 4u, true>(sglang::AllReducePullParams<4u>)": 1935
+          }
+        }
+      ]
+    },
+    {
+      "mode": "load",
+      "traces": [
+        {
+          "file": "load-TP-0.trace.json.gz",
+          "sha256": "02e52779c047ba538a78725813a4864a8b136553534b3ceb9055a0e8749fd52e",
+          "kernels": {
+            "void sglang::all_reduce_1shot_push_kernel<__nv_bfloat16, 4u, true>(sglang::AllReducePushParams<4u>)": 129,
+            "void sglang::all_reduce_2shot_pull_kernel<sglang::MultiCastImpl<sglang::device::AlignedVector<__nv_bfloat162, 4ul>, 4u, false>, __nv_bfloat16, 4u, true>(sglang::AllReducePullParams<4u>)": 258,
+            "void sglang::all_reduce_2shot_pull_kernel<sglang::LoadStoreImpl<sglang::device::AlignedVector<__nv_bfloat162, 4ul>, 4u, true>, __nv_bfloat16, 4u, true>(sglang::AllReducePullParams<4u>)": 1935
+          }
+        },
+        {
+          "file": "load-TP-1.trace.json.gz",
+          "sha256": "53eec76392ec3a6dba03f2d2b3a9879fb954a8ed73210fa602f42b779222933c",
+          "kernels": {
+            "void sglang::all_reduce_1shot_push_kernel<__nv_bfloat16, 4u, true>(sglang::AllReducePushParams<4u>)": 129,
+            "void sglang::all_reduce_2shot_pull_kernel<sglang::MultiCastImpl<sglang::device::AlignedVector<__nv_bfloat162, 4ul>, 4u, false>, __nv_bfloat16, 4u, true>(sglang::AllReducePullParams<4u>)": 258,
+            "void sglang::all_reduce_2shot_pull_kernel<sglang::LoadStoreImpl<sglang::device::AlignedVector<__nv_bfloat162, 4ul>, 4u, true>, __nv_bfloat16, 4u, true>(sglang::AllReducePullParams<4u>)": 1935
+          }
+        },
+        {
+          "file": "load-TP-2.trace.json.gz",
+          "sha256": "72aaee015fc2fda0c9fd412563c1f3fa0b32ec89c9e882a955a58a951320ee1f",
+          "kernels": {
+            "void sglang::all_reduce_1shot_push_kernel<__nv_bfloat16, 4u, true>(sglang::AllReducePushParams<4u>)": 129,
+            "void sglang::all_reduce_2shot_pull_kernel<sglang::MultiCastImpl<sglang::device::AlignedVector<__nv_bfloat162, 4ul>, 4u, false>, __nv_bfloat16, 4u, true>(sglang::AllReducePullParams<4u>)": 258,
+            "void sglang::all_reduce_2shot_pull_kernel<sglang::LoadStoreImpl<sglang::device::AlignedVector<__nv_bfloat162, 4ul>, 4u, true>, __nv_bfloat16, 4u, true>(sglang::AllReducePullParams<4u>)": 1935
+          }
+        },
+        {
+          "file": "load-TP-3.trace.json.gz",
+          "sha256": "a4586c87828963ade91eb72545e5894ff5866494b9d864822a2bf92e9054fa69",
+          "kernels": {
+            "void sglang::all_reduce_1shot_push_kernel<__nv_bfloat16, 4u, true>(sglang::AllReducePushParams<4u>)": 129,
+            "void sglang::all_reduce_2shot_pull_kernel<sglang::MultiCastImpl<sglang::device::AlignedVector<__nv_bfloat162, 4ul>, 4u, false>, __nv_bfloat16, 4u, true>(sglang::AllReducePullParams<4u>)": 258,
+            "void sglang::all_reduce_2shot_pull_kernel<sglang::LoadStoreImpl<sglang::device::AlignedVector<__nv_bfloat162, 4ul>, 4u, true>, __nv_bfloat16, 4u, true>(sglang::AllReducePullParams<4u>)": 1935
+          }
+        }
+      ]
+    }
+  ]
+}

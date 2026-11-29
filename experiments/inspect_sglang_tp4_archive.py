@@ -5,6 +5,16 @@ from pathlib import Path
 import struct
 
 
+# Exact ABI whitelist from the pinned b8eab fork's real BF16 TP4 archive.
+# In particular, graph-table pull (kUseGraph=true) must never be confused with
+# eager pull, which has the same parameter size but different pointer semantics.
+PUSH_SYMBOL = ('_ZN6sglang28all_reduce_1shot_push_kernelI13__nv_bfloat16Lj4ELb1EEE'
+               'vNS_19AllReducePushParamsIXT0_EEE')
+PULL_SYMBOL = ('_ZN6sglang28all_reduce_2shot_pull_kernelINS_13LoadStoreImplINS_6device'
+               '13AlignedVectorI14__nv_bfloat162Lm4EEELj4ELb1EEE13__nv_bfloat16Lj4ELb1EEE'
+               'vNS_19AllReducePullParamsIXT1_EEE')
+
+
 def argument_blob(params):
     args = params.get('kernelParams', [])
     raw = args[0].get('value_hex') if len(args) == 1 else None
@@ -37,10 +47,10 @@ def inspect_rank(rank_dir):
             name = params.get('function_name', '')
             if 'all_reduce' not in name.lower() and 'allreduce' not in name.lower():
                 continue
-            if 'Lj4E' not in name and '4u' not in name:
-                raise ValueError(f'collective is not TP4: {name}')
+            if name not in (PUSH_SYMBOL, PULL_SYMBOL):
+                raise ValueError(f'unverified captured collective: {name}')
             raw = argument_blob(params)
-            if 'all_reduce_1shot_push_kernel' in name:
+            if name == PUSH_SYMBOL:
                 if len(raw) != 80:
                     raise ValueError(f'unexpected TP4 push parameter size: {len(raw)}')
                 inp, out, nvec, rank, *ws = struct.unpack('<QQII6QI4x', raw)
@@ -48,7 +58,7 @@ def inspect_rank(rank_dir):
                         or ws[4] != obs['epoch'] or ws[6] != obs['slot_bytes']):
                     raise ValueError('push workspace differs from observed SAVE')
                 push_count += 1
-            elif 'all_reduce_2shot_pull_kernel' in name and 'LoadStoreImpl' in name:
+            elif name == PULL_SYMBOL:
                 if len(raw) != 104:
                     raise ValueError(f'unexpected TP4 pull parameter size: {len(raw)}')
                 out, nvec, rank, table, *ws = struct.unpack('<QIIQ10Q', raw)

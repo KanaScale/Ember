@@ -1,0 +1,150 @@
+{
+  "source": "experiments\\runs\\tp4-startup-2026-11-29a",
+  "scope": "warm-cache process restart; not cold storage",
+  "all_first_requests_exact": true,
+  "first_request_tokens": [
+    4878,
+    16576,
+    11,
+    57888,
+    11,
+    3691,
+    11,
+    4158,
+    13,
+    3555,
+    374,
+    279,
+    5383,
+    1588,
+    30,
+    576
+  ],
+  "records": [
+    {
+      "group": "forward",
+      "index": 0,
+      "mode": "native-custom",
+      "ready_seconds": 42.86106123588979,
+      "first_token_seconds": 42.92831426393241,
+      "first_completion_seconds": 43.03742271615192
+    },
+    {
+      "group": "forward",
+      "index": 1,
+      "mode": "load",
+      "ready_seconds": 33.69678321899846,
+      "first_token_seconds": 33.77833269583061,
+      "first_completion_seconds": 33.90095594804734
+    },
+    {
+      "group": "repaired",
+      "index": 0,
+      "mode": "restored-load",
+      "ready_seconds": 34.605398449115455,
+      "first_token_seconds": 34.68255912978202,
+      "first_completion_seconds": 34.79132115887478,
+      "rank_preparation": [
+        {
+          "rank": 3,
+          "archive_audit_seconds": 0.6673717857338488,
+          "empty_table_check_seconds": 0.0006891898810863495,
+          "native_registration_seconds": 0.02774650976061821,
+          "rebuilt_table_check_seconds": 0.0011440860107541084
+        },
+        {
+          "rank": 1,
+          "archive_audit_seconds": 0.6659241518937051,
+          "empty_table_check_seconds": 0.0006986707448959351,
+          "native_registration_seconds": 0.07795579312369227,
+          "rebuilt_table_check_seconds": 0.0011268812231719494
+        },
+        {
+          "rank": 2,
+          "archive_audit_seconds": 0.6658131168223917,
+          "empty_table_check_seconds": 0.0006763460114598274,
+          "native_registration_seconds": 0.18610386410728097,
+          "rebuilt_table_check_seconds": 0.0011373590677976608
+        },
+        {
+          "rank": 0,
+          "archive_audit_seconds": 0.6646121027879417,
+          "empty_table_check_seconds": 0.0007455591112375259,
+          "native_registration_seconds": 0.11546950181946158,
+          "rebuilt_table_check_seconds": 0.0011315196752548218
+        }
+      ]
+    },
+    {
+      "group": "repaired",
+      "index": 1,
+      "mode": "restored-load",
+      "ready_seconds": 35.14760210784152,
+      "first_token_seconds": 35.21745293913409,
+      "first_completion_seconds": 35.326139769051224,
+      "rank_preparation": [
+        {
+          "rank": 2,
+          "archive_audit_seconds": 0.6647049449384212,
+          "empty_table_check_seconds": 0.0007859407924115658,
+          "native_registration_seconds": 0.19053000304847956,
+          "rebuilt_table_check_seconds": 0.001197640784084797
+        },
+        {
+          "rank": 1,
+          "archive_audit_seconds": 0.6679084817878902,
+          "empty_table_check_seconds": 0.0007295440882444382,
+          "native_registration_seconds": 0.027577758766710758,
+          "rebuilt_table_check_seconds": 0.0011179796420037746
+        },
+        {
+          "rank": 0,
+          "archive_audit_seconds": 0.6549199908040464,
+          "empty_table_check_seconds": 0.0007399669848382473,
+          "native_registration_seconds": 0.11888054898008704,
+          "rebuilt_table_check_seconds": 0.0011116662062704563
+        },
+        {
+          "rank": 3,
+          "archive_audit_seconds": 0.6647754469886422,
+          "empty_table_check_seconds": 0.0006718123331665993,
+          "native_registration_seconds": 0.07321634097024798,
+          "rebuilt_table_check_seconds": 0.0011174120008945465
+        }
+      ]
+    },
+    {
+      "group": "reverse",
+      "index": 0,
+      "mode": "load",
+      "ready_seconds": 33.871643524151295,
+      "first_token_seconds": 33.95748149137944,
+      "first_completion_seconds": 34.08017314737663
+    },
+    {
+      "group": "reverse",
+      "index": 1,
+      "mode": "native-custom",
+      "ready_seconds": 44.19465538021177,
+      "first_token_seconds": 44.25661807926372,
+      "first_completion_seconds": 44.3653946868144
+    }
+  ],
+  "medians": {
+    "native-custom": {
+      "ready_seconds": 43.52785830805078,
+      "first_token_seconds": 43.59246617159806,
+      "first_completion_seconds": 43.70140870148316
+    },
+    "load": {
+      "ready_seconds": 33.78421337157488,
+      "first_token_seconds": 33.86790709360503,
+      "first_completion_seconds": 33.99056454771198
+    },
+    "restored-load": {
+      "ready_seconds": 34.87650027847849,
+      "first_token_seconds": 34.950006034458056,
+      "first_completion_seconds": 35.058730463963
+    }
+  }
+}

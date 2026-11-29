@@ -12,6 +12,21 @@ FIXTURE = Path(__file__).parent / 'fixtures/sglang-tp4-archive'
 
 
 class TP4ArchiveTest(unittest.TestCase):
+    def test_rejects_unverified_dtype_and_non_graph_pull(self):
+        for index, old, new in ((0, 'Lb1E', 'Lb0E'),
+                                (0, '__nv_bfloat16', '__half'),
+                                (1, '__nv_bfloat16', '__half')):
+            with self.subTest(index=index, change=new), tempfile.TemporaryDirectory() as d:
+                root = Path(d) / 'archive'
+                shutil.copytree(FIXTURE, root)
+                path = root / 'graph_0.json'
+                graph = json.loads(path.read_text())
+                params = graph['nodes'][index]['params']
+                params['function_name'] = params['function_name'].replace(old, new)
+                path.write_text(json.dumps(graph))
+                with self.assertRaisesRegex(ValueError, 'unverified captured collective'):
+                    inspect_rank(root)
+
     def test_real_save_nodes_match_registered_inputs(self):
         result = inspect_rank(FIXTURE)
         self.assertTrue(result['all_matched'])
