@@ -2,6 +2,8 @@
 
 > 北京时间 2026-11-29 00:00–00:10。本轮承接[Custom 对强制 NCCL 的筛选](2026-11-28-h20-sglang-tp2-custom-ar.md)，检查 Foundry 集成可使用的 torch symmetric memory 替代路径是否追平 Custom。这里仍是**原生 SGLang**，没有加载 Foundry。
 
+后续已完成[固定版本的真实 Foundry SAVE/LOAD 对照](2026-11-29-h20-sglang-foundry-tp2.md)；下文“下一步”保留为本轮结束时的判断。
+
 ## 配置与计时
 
 沿用 h20 物理 GPU 6、7、Qwen3-32B BF16、SGLang 0.5.23、TP2、64-token 贪心固定长度请求、并发 1/8/32 各三轮、同机 `127.0.0.1` SSE 客户端及前轮相同的 Graph/KV/attention 配置。四次独立服务按 **Custom→torch symmetric memory→torch symmetric memory→Custom** 启动；基线只额外传 `--disable-custom-all-reduce --enable-torch-symm-mem`。服务命令和每臂中位数见[四臂摘要](../../experiments/results/h20-2026-11-29-sglang-tp2-custom-vs-symm/screen-summary.json)。性能客户端和服务都运行在 h20；原始每请求 token 与时间保留在 h20 `/home/kanascale/Ember/experiments/runs/tp2-custom-vs-symm-2026-11-29/`，实验结束后下载至本机被 Git 忽略的同名 `experiments/runs/` 目录。

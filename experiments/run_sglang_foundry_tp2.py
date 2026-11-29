@@ -10,6 +10,7 @@ import socket
 import subprocess
 import sys
 import time
+import tomllib
 from datetime import datetime
 from pathlib import Path
 
@@ -35,26 +36,44 @@ def main() -> None:
     parser.add_argument("--port", type=int, default=31883)
     parser.add_argument("--runs", type=int, default=3)
     parser.add_argument("--modes", nargs="+", choices=MODES, default=MODES)
+    parser.add_argument("--existing-config", type=Path,
+                        help="reuse a completed SAVE archive for LOAD-only repeats")
+    parser.add_argument("--logprob-probe", action="store_true",
+                        help="collect separate concurrent top-logprob diagnostics")
     args = parser.parse_args()
     if sys.platform != "linux" or args.runs < 1:
         parser.error("run on h20 Linux with a positive run count")
     if not (args.model / "model.safetensors.index.json").is_file():
         parser.error("model directory lacks model.safetensors.index.json")
-    if "load" in args.modes and "save" not in args.modes:
+    if "load" in args.modes and "save" not in args.modes and not args.existing_config:
         parser.error("load needs a save in the same run")
-    if "load" in args.modes and args.modes.index("load") < args.modes.index("save"):
+    if args.existing_config and "save" in args.modes:
+        parser.error("cannot save into an existing archive")
+    if ("load" in args.modes and "save" in args.modes
+            and args.modes.index("load") < args.modes.index("save")):
         parser.error("save must precede load")
     lease = allocation(args.reservation_id, args.gpus)
     end = datetime.fromisoformat(lease["end"])
     if (end - datetime.now(end.tzinfo)).total_seconds() < 900:
         parser.error("less than fifteen minutes remain in reservation")
     args.output.mkdir(parents=True, exist_ok=False)
-    archive = args.output / "archive"
-    config = args.output / "foundry.toml"
-    config.write_text(
-        'base_addr = 0x600000000000\nregion_size = "256GB"\n'
-        f'workspace_root = "{archive.resolve()}"\n', encoding="utf-8"
-    )
+    if args.existing_config:
+        config = args.existing_config.resolve()
+        if not config.is_file():
+            parser.error("existing Foundry config does not exist")
+        with config.open("rb") as stream:
+            archive = Path(tomllib.load(stream)["workspace_root"])
+        if not archive.is_absolute():
+            archive = config.parent / archive
+        if not archive.is_dir():
+            parser.error("existing Foundry archive does not exist")
+    else:
+        archive = args.output / "archive"
+        config = args.output / "foundry.toml"
+        config.write_text(
+            'base_addr = 0x600000000000\nregion_size = "256GB"\n'
+            f'workspace_root = "{archive.resolve()}"\n', encoding="utf-8"
+        )
     url = f"http://127.0.0.1:{args.port}"
     suite = Path(__file__).with_name("sglang_samehost_throughput.py")
     env = os.environ.copy()
@@ -97,6 +116,7 @@ def main() -> None:
         "hostname": socket.gethostname(),
         "url": url,
         "config": str(config.resolve()),
+        "archive": str(archive.resolve()),
         "server_env": {key: env[key] for key in (
             "CUDA_VISIBLE_DEVICES", "SGLANG_ENABLE_PCIE_IPC_ALLREDUCE",
             "TORCHDYNAMO_DISABLE", "SGLANG_JIT_DEEPGEMM_PRECOMPILE",
@@ -156,6 +176,20 @@ def main() -> None:
                 record["all_outputs_match_reference"] = bool(
                     result["all_outputs_match_reference"])
                 record["medians_by_concurrency"] = result["medians_by_concurrency"]
+                if args.logprob_probe:
+                    remaining = (end - datetime.now(end.tzinfo)).total_seconds() - 120
+                    if remaining < 90:
+                        raise TimeoutError("reservation nearly over before logprob probe")
+                    probe = [sys.executable,
+                             str(Path(__file__).with_name("sglang_logprob_probe.py")),
+                             "--url", url, "--expected-hostname", socket.gethostname(),
+                             "--output", str(arm_dir / "logprob_probe")]
+                    record["logprob_probe_command"] = probe
+                    with (arm_dir / "logprob_probe.log").open("w", encoding="utf-8") as log:
+                        subprocess.run(probe, check=True, stdout=log,
+                                       stderr=subprocess.STDOUT, env=env,
+                                       timeout=min(600, remaining))
+                    record["logprob_probe_passed"] = True
                 if mode == "native-symm":
                     reference = arm_dir / "measure" / "summary.json"
                 print(f"{mode}: measured", flush=True)

@@ -1,0 +1,64 @@
+{
+  "custom": {
+    "custom-TP-0.trace.json.gz": [
+      {
+        "category": "kernel",
+        "name": "void sglang::all_reduce_1shot_push_kernel<__nv_bfloat16, 2u, true>(sglang::AllReducePushParams<2u>)",
+        "count": 3096
+      },
+      {
+        "category": "cpu_op",
+        "name": "sglang::outplace_all_reduce",
+        "count": 258
+      }
+    ],
+    "custom-TP-1.trace.json.gz": [
+      {
+        "category": "kernel",
+        "name": "void sglang::all_reduce_1shot_push_kernel<__nv_bfloat16, 2u, true>(sglang::AllReducePushParams<2u>)",
+        "count": 3096
+      },
+      {
+        "category": "cpu_op",
+        "name": "sglang::outplace_all_reduce",
+        "count": 258
+      }
+    ]
+  },
+  "load": {
+    "load-TP-0.trace.json.gz": [
+      {
+        "category": "kernel",
+        "name": "void (anonymous namespace)::two_shot_all_reduce_kernel_inplace<c10::BFloat16, 16, 2>(c10::BFloat16**, unsigned long, unsigned long, unsigned int**, unsigned long, unsigned long)",
+        "count": 2193
+      },
+      {
+        "category": "cpu_op",
+        "name": "sglang::outplace_all_reduce",
+        "count": 258
+      },
+      {
+        "category": "cpu_op",
+        "name": "symm_mem::two_shot_all_reduce_",
+        "count": 258
+      }
+    ],
+    "load-TP-1.trace.json.gz": [
+      {
+        "category": "kernel",
+        "name": "void (anonymous namespace)::two_shot_all_reduce_kernel_inplace<c10::BFloat16, 16, 2>(c10::BFloat16**, unsigned long, unsigned long, unsigned int**, unsigned long, unsigned long)",
+        "count": 2193
+      },
+      {
+        "category": "cpu_op",
+        "name": "sglang::outplace_all_reduce",
+        "count": 258
+      },
+      {
+        "category": "cpu_op",
+        "name": "symm_mem::two_shot_all_reduce_",
+        "count": 258
+      }
+    ]
+  }
+}

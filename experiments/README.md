@@ -100,4 +100,8 @@ TP2 通信路径的原生开/关筛选使用 `python -m experiments.sglang_sameh
 
 输出目录必须不存在。运行结束或失败后，确认 GPU 进程监测为空，再按 GPU scheduler 规范取消预约。原生 SGLang 0.5.23 的既有 TP2 筛选不用于直接减算新版 fork 的 Foundry 损失；该脚本中的同版本原生与 LOAD 对照才用于估计差异。不要用 Windows SSH 转发的 SSE 到达时间作性能结论。
 
+若 SAVE 已成功且 archive 保留，可用新的输出目录加 `--existing-config /path/to/first-run/foundry.toml --modes native-custom load load native-custom` 做交替顺序复测。此模式只读取原 archive，不再次 SAVE；每一臂仍是独立服务进程，并沿用同一个预约与本机 SSE 计时口径。
+
+需要单独观察并发 8 的候选 token 概率时，可加 `--logprob-probe`。它在每臂吞吐测量后提交三组非流式、同机并发请求，记录完整 token、top-5 和所选 token 的 logprob；其结果不能混入吞吐数字，也不能直接代替流式请求的调度形状。
+
 在 h20 本机测 SSE 到达时间可用 `python -m experiments.ember_local_http_profile --url http://127.0.0.1:31885 --output /path/to/new-output --runs 3 --stagger-ms 10`。它仅用 Python 标准库，先热身一组，再测三组长短 prompt，校验完整 8-token 输出，保存逐 token 间隔与中位数。须先为服务领取 GPU；测量脚本本身只访问本机服务。[转发链路定位](../docs/experiments/2026-11-28-h20-ember-http-streaming.md#服务内部计时与-sse-传输定位)说明为何应把客户端放在服务器上。

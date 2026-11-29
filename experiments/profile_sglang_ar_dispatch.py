@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import secrets
 import subprocess
 import sys
 import time
@@ -37,11 +38,15 @@ def check_allocation(allocation_id: str, kind: str, gpu_ids: list[str]) -> None:
         raise RuntimeError("reserved GPUs have processes or stale monitor data")
 
 
-def profile_request(url: str, endpoint: str, body: dict | None = None) -> None:
+def profile_request(url: str, endpoint: str, body: dict | None = None,
+                    admin_key: str | None = None) -> None:
+    headers = {"Content-Type": "application/json"}
+    if admin_key:
+        headers["Authorization"] = f"Bearer {admin_key}"
     request = Request(
         url + endpoint, method="POST",
         data=json.dumps(body or {}).encode(),
-        headers={"Content-Type": "application/json"},
+        headers=headers,
     )
     with urlopen(request, timeout=120) as response:
         if response.status != 200:
@@ -74,6 +79,9 @@ def main() -> None:
     env = os.environ.copy()
     env.update(source["server_env"])
     env["PYTHONUNBUFFERED"] = "1"
+    # Newer SGLang versions require an admin key for profiling endpoints.
+    admin_key = secrets.token_urlsafe(32)
+    env["SGLANG_ADMIN_API_KEY"] = admin_key
     summary = {"allocation_id": allocation_id, "allocation_kind": kind,
                "gpu_ids": args.gpus,
                "source_summary": str(args.source_summary), "arms": []}
@@ -98,12 +106,12 @@ def main() -> None:
                     "output_dir": str(trace_dir), "activities": ["CPU", "GPU"],
                     "with_stack": False, "record_shapes": False,
                     "profile_id": mode,
-                })
+                }, admin_key=admin_key)
                 time.sleep(1)
                 try:
                     result = generate(url, 16)
                 finally:
-                    profile_request(url, "/stop_profile")
+                    profile_request(url, "/stop_profile", admin_key=admin_key)
                 record["token_ids"] = result["token_ids"]
                 deadline = time.monotonic() + 30
                 while time.monotonic() < deadline and not list(trace_dir.rglob("*.json*")):

@@ -1,6 +1,6 @@
 # Ember 原型近期执行计划
 
-> 2026-11-28 更新。依据 [Co-design 路线图](ember-co-design-roadmap.md)、[成熟框架复用计划](framework-reuse-plan.md)与 [h20 实验](../experiments/2026-11-28-h20-mixed-prefill-stagger.md)。本计划是可调整的实施顺序，不预设最终研究贡献。
+> 2026-11-29 更新。依据 [Co-design 路线图](ember-co-design-roadmap.md)、[成熟框架复用计划](framework-reuse-plan.md)与 [h20 Foundry TP2 实验](../experiments/2026-11-29-h20-sglang-foundry-tp2.md)。本计划是可调整的实施顺序，不预设最终研究贡献。
 
 ## 当前状态
 
@@ -11,7 +11,7 @@
 | Graph 与持久化 | 原生 CUDA Graph；Foundry SAVE → 进程退出 → LOAD → HTTP Serving 已在 batch 1/2/4 验证 | 更多模型/配置的布局稳定性与失败恢复 |
 | Attention | PyTorch prefill 与参考路径；FlashInfer 0.6.13 paged KV decode 已完成 eager/native/SAVE/LOAD/HTTP 验证；可选 [paged chunk prefill](../experiments/2026-11-28-h20-paged-prefill.md)已完成跨页、batch、eager/native/SAVE/LOAD/HTTP 输出验收及同卡 backend 配对，plan/metadata 分段成本也已测量 | 更多配置只在具体研究候选需要时扩展 |
 | 性能 | 已增加启动阶段、TTFT、TPOT、输出速率、plan 时间与 PyTorch 显存计时；[逐 token Graph prefill](../experiments/2026-11-27-h20-prefill-profile.md)、[整段 prompt prefill](../experiments/2026-11-27-h20-full-prefill.md)及[chunk prefill](../experiments/2026-11-27-h20-chunk-prefill.md)都有单次模式对照，长短混合请求另有 8/16-token 同时到达与 [10 ms 错峰](../experiments/2026-11-28-h20-mixed-prefill-stagger.md)的三组配对测量；[archive 文件组成](../experiments/2026-11-27-h20-archive-inventory.md)和[同步分段开销](../experiments/2026-11-28-h20-prefill-stage-cost.md)已记录 | 优先用可控开关实验量化兼容性损失；启动与 archive 细分只针对已发现的瓶颈继续测 |
-| 成熟框架对照 | Foundry-vLLM fork、[上游 vLLM 0.33.0](../experiments/2026-11-28-h20-vllm-upstream-baseline.md)与[上游 SGLang 0.5.23](../experiments/2026-11-28-h20-sglang-baseline.md)均完成同模型输出检查和三轮流式测量；[上游 HTTP 部分交替](../experiments/2026-11-28-h20-upstream-http-comparison.md)已统一协议，但旧客户端经 SSH 转发；[Ember SSE 同机计时及逐步 Graph 诊断](../experiments/2026-11-28-h20-ember-http-streaming.md)已把 LOAD 的 bucket 切换 CPU 调用成本定位到约 3.4–4.2 ms/次；[原生 TP2 Custom/torch symmetric memory](../experiments/2026-11-29-h20-sglang-tp2-torch-symm.md)四臂筛选和双 rank 派发验证已完成 | 在固定版本的 Foundry/SGLang 中验证 SAVE→进程退出→LOAD 的输出、实际派发与同机性能；跨框架排名仍须统一同机计时口径 |
+| 成熟框架对照 | Foundry-vLLM fork、[上游 vLLM 0.33.0](../experiments/2026-11-28-h20-vllm-upstream-baseline.md)与[上游 SGLang 0.5.23](../experiments/2026-11-28-h20-sglang-baseline.md)均完成同模型输出检查和三轮流式测量；[上游 HTTP 部分交替](../experiments/2026-11-28-h20-upstream-http-comparison.md)已统一协议，但旧客户端经 SSH 转发；[Ember SSE 同机计时及逐步 Graph 诊断](../experiments/2026-11-28-h20-ember-http-streaming.md)已把 LOAD 的 bucket 切换 CPU 调用成本定位到约 3.4–4.2 ms/次；[Foundry SGLang TP2 SAVE/LOAD](../experiments/2026-11-29-h20-sglang-foundry-tp2.md)完成同版本四臂与交替复测、双 rank 通信派发核验 | 尝试最小的 LOAD 通信资源重建，并完成并发 8 严格输出等价诊断；跨框架排名仍须统一同机计时口径 |
 
 目前是 **V0/V1 的功能纵向切片**。`main` 已包含 chunk prefill、LOAD→HTTP 验收、同时到达与错峰配对测量；已验证原型不意味着后续组件都必须自行实现。
 
@@ -21,7 +21,7 @@
 
 研究决策先检验[具体的兼容性限制](../research/Foundry_框架兼容性损失与Ember机会_证据梳理.md)：选择原生框架确实会使用、且 Foundry 集成明确关闭或替代的优化；在同模型同负载下先做原生开/关对照，确认有收益后，再测 Foundry 实际使用的替代路径、SAVE/LOAD 与最小修复。若兼容替代路径同等或更快，停止该候选，不为其扩建 Ember。[SGLang 0.5.23 官方说明](https://github.com/sgl-project/sglang/blob/v0.5.23/docs/docs/advanced_features/expert_parallelism.mdx#computation-and-communication-overlap)把 Two-Batch Overlap 放在 MoE/EP 的计算通信重叠场景；当前单卡 Qwen3-1.7B Dense 负载不适合验证它，不在此负载上做无效开关扫描。
 
-TP2 的[原生 Custom/NCCL 四臂筛选](../experiments/2026-11-28-h20-sglang-tp2-custom-ar.md)与[原生 Custom/torch symmetric memory 四臂筛选](../experiments/2026-11-29-h20-sglang-tp2-torch-symm.md)均已完成。Qwen3-32B BF16、并发 1/8/32 下，Custom 对实际派发的 symmetric memory 替代路径有 +6.7%–10.2% 的两次相邻配对吞吐优势；两个 TP rank 的 GPU trace 证实通信内核确实变化。下一步固定 Foundry/SGLang 版本，做同配置 SAVE→进程退出→LOAD 的功能、派发与同机性能对照，再尝试最小资源生命周期修复。并发 8 的 Custom 多一种输出序列，需单独核对分歧处 logits 与调度形状。原生开关数字不能替代 Foundry LOAD 结论。
+TP2 的[原生 Custom/NCCL 四臂筛选](../experiments/2026-11-28-h20-sglang-tp2-custom-ar.md)、[原生 Custom/torch symmetric memory 四臂筛选](../experiments/2026-11-29-h20-sglang-tp2-torch-symm.md)与[固定 Foundry/SGLang 提交的 SAVE→退出→LOAD](../experiments/2026-11-29-h20-sglang-foundry-tp2.md)均已完成。Qwen3-32B BF16、并发 1/8/32 下，同版本 Custom 相对真实 LOAD 的首轮吞吐优势为 +10.24%/+8.48%/+6.93%，反向顺序复测的相邻配对仍同向；原生 Symm 与 LOAD 仅差约 0.1%–0.2%。双 rank trace 确认 LOAD 派发到 Symm kernel。下一步聚焦最小 IPC/通信资源重建，再验收是否恢复 Custom 派发和吞吐。严格输出等价尚未通过：并发 8 Custom 多一种流式输出；独立非流式 logprob 诊断未复现第 26 token 分歧，需在原负载核对 logits 与实际 batch 形状。
 
 负载适用性已由源码与 trace 两侧核对：[SGLang 0.5.23 的 SM90 配置](https://github.com/sgl-project/sglang/blob/v0.5.23/python/sglang/srt/distributed/device_communicators/configs/custom_all_reduce_v2.py)包含 TP2，Graph 路径的小消息阈值覆盖 Qwen3-32B 隐藏维度 5120、BF16、batch 1/8/32 对应约 10/80/320 KiB 的 AllReduce 输入；短请求 trace 中确有 Custom one-shot push kernel。trace 是派发证据，性能数字来自未开启 profiler 的同机测量。
 

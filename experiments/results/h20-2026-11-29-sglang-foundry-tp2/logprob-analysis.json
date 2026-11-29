@@ -1,0 +1,520 @@
+{
+  "notes": "Separate non-streaming logprob diagnostic; not throughput data.",
+  "arms": {
+    "arm0-native-custom": {
+      "requests": 24,
+      "variants": [
+        {
+          "count": 21,
+          "sha256_prefix": "0e97bbb214d09b81",
+          "first_32": [
+            4878,
+            16576,
+            11,
+            57888,
+            11,
+            3691,
+            11,
+            4158,
+            13,
+            3555,
+            374,
+            279,
+            5383,
+            1588,
+            30,
+            576,
+            5383,
+            304,
+            279,
+            1140,
+            315,
+            7987,
+            498,
+            3003,
+            3897,
+            4977,
+            311,
+            1795,
+            264,
+            10601,
+            315,
+            8606
+          ],
+          "first_difference_1based_with_dominant": null,
+          "smallest_margins": [
+            {
+              "token_position_1based": 26,
+              "margin_logprob": 0.125,
+              "chosen_token": 4977,
+              "top_two": [
+                [
+                  -1.7294847965240479,
+                  4977,
+                  null
+                ],
+                [
+                  -1.8544847965240479,
+                  11017,
+                  null
+                ]
+              ]
+            },
+            {
+              "token_position_1based": 39,
+              "margin_logprob": 0.125,
+              "chosen_token": 448,
+              "top_two": [
+                [
+                  -1.6334636211395264,
+                  448,
+                  null
+                ],
+                [
+                  -1.7584636211395264,
+                  55841,
+                  null
+                ]
+              ]
+            },
+            {
+              "token_position_1based": 40,
+              "margin_logprob": 0.125,
+              "chosen_token": 458,
+              "top_two": [
+                [
+                  -1.0250158309936523,
+                  458,
+                  null
+                ],
+                [
+                  -1.1500158309936523,
+                  1045,
+                  null
+                ]
+              ]
+            },
+            {
+              "token_position_1based": 48,
+              "margin_logprob": 0.125,
+              "chosen_token": 6770,
+              "top_two": [
+                [
+                  -1.4474965333938599,
+                  6770,
+                  null
+                ],
+                [
+                  -1.5724965333938599,
+                  4185,
+                  null
+                ]
+              ]
+            },
+            {
+              "token_position_1based": 63,
+              "margin_logprob": 0.125,
+              "chosen_token": 84682,
+              "top_two": [
+                [
+                  -1.4329109191894531,
+                  84682,
+                  null
+                ],
+                [
+                  -1.5579109191894531,
+                  6033,
+                  null
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "count": 3,
+          "sha256_prefix": "2faaeb7e4c99ae47",
+          "first_32": [
+            4878,
+            16576,
+            11,
+            57888,
+            11,
+            3691,
+            11,
+            4158,
+            13,
+            3555,
+            374,
+            279,
+            5383,
+            1588,
+            30,
+            576,
+            5383,
+            304,
+            279,
+            1140,
+            315,
+            7987,
+            498,
+            3003,
+            3897,
+            4977,
+            311,
+            1795,
+            264,
+            10601,
+            315,
+            8606
+          ],
+          "first_difference_1based_with_dominant": 48,
+          "smallest_margins": [
+            {
+              "token_position_1based": 48,
+              "margin_logprob": 0.0,
+              "chosen_token": 4185,
+              "top_two": [
+                [
+                  -1.47355055809021,
+                  4185,
+                  null
+                ],
+                [
+                  -1.47355055809021,
+                  6770,
+                  null
+                ]
+              ]
+            },
+            {
+              "token_position_1based": 64,
+              "margin_logprob": 0.0,
+              "chosen_token": 5338,
+              "top_two": [
+                [
+                  -1.586059808731079,
+                  5715,
+                  null
+                ],
+                [
+                  -1.586059808731079,
+                  5338,
+                  null
+                ]
+              ]
+            },
+            {
+              "token_position_1based": 26,
+              "margin_logprob": 0.125,
+              "chosen_token": 4977,
+              "top_two": [
+                [
+                  -1.7393078804016113,
+                  4977,
+                  null
+                ],
+                [
+                  -1.8643078804016113,
+                  11017,
+                  null
+                ]
+              ]
+            },
+            {
+              "token_position_1based": 39,
+              "margin_logprob": 0.125,
+              "chosen_token": 448,
+              "top_two": [
+                [
+                  -1.6039166450500488,
+                  448,
+                  null
+                ],
+                [
+                  -1.7289166450500488,
+                  55841,
+                  null
+                ]
+              ]
+            },
+            {
+              "token_position_1based": 40,
+              "margin_logprob": 0.125,
+              "chosen_token": 458,
+              "top_two": [
+                [
+                  -0.9893718957901001,
+                  458,
+                  null
+                ],
+                [
+                  -1.1143718957901,
+                  1045,
+                  null
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "arm1-load": {
+      "requests": 24,
+      "variants": [
+        {
+          "count": 21,
+          "sha256_prefix": "0e97bbb214d09b81",
+          "first_32": [
+            4878,
+            16576,
+            11,
+            57888,
+            11,
+            3691,
+            11,
+            4158,
+            13,
+            3555,
+            374,
+            279,
+            5383,
+            1588,
+            30,
+            576,
+            5383,
+            304,
+            279,
+            1140,
+            315,
+            7987,
+            498,
+            3003,
+            3897,
+            4977,
+            311,
+            1795,
+            264,
+            10601,
+            315,
+            8606
+          ],
+          "first_difference_1based_with_dominant": null,
+          "smallest_margins": [
+            {
+              "token_position_1based": 26,
+              "margin_logprob": 0.125,
+              "chosen_token": 4977,
+              "top_two": [
+                [
+                  -1.7294847965240479,
+                  4977,
+                  null
+                ],
+                [
+                  -1.8544847965240479,
+                  11017,
+                  null
+                ]
+              ]
+            },
+            {
+              "token_position_1based": 39,
+              "margin_logprob": 0.125,
+              "chosen_token": 448,
+              "top_two": [
+                [
+                  -1.6334636211395264,
+                  448,
+                  null
+                ],
+                [
+                  -1.7584636211395264,
+                  55841,
+                  null
+                ]
+              ]
+            },
+            {
+              "token_position_1based": 40,
+              "margin_logprob": 0.125,
+              "chosen_token": 458,
+              "top_two": [
+                [
+                  -1.0250158309936523,
+                  458,
+                  null
+                ],
+                [
+                  -1.1500158309936523,
+                  1045,
+                  null
+                ]
+              ]
+            },
+            {
+              "token_position_1based": 48,
+              "margin_logprob": 0.125,
+              "chosen_token": 6770,
+              "top_two": [
+                [
+                  -1.4474965333938599,
+                  6770,
+                  null
+                ],
+                [
+                  -1.5724965333938599,
+                  4185,
+                  null
+                ]
+              ]
+            },
+            {
+              "token_position_1based": 63,
+              "margin_logprob": 0.125,
+              "chosen_token": 84682,
+              "top_two": [
+                [
+                  -1.4329109191894531,
+                  84682,
+                  null
+                ],
+                [
+                  -1.5579109191894531,
+                  6033,
+                  null
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "count": 3,
+          "sha256_prefix": "2faaeb7e4c99ae47",
+          "first_32": [
+            4878,
+            16576,
+            11,
+            57888,
+            11,
+            3691,
+            11,
+            4158,
+            13,
+            3555,
+            374,
+            279,
+            5383,
+            1588,
+            30,
+            576,
+            5383,
+            304,
+            279,
+            1140,
+            315,
+            7987,
+            498,
+            3003,
+            3897,
+            4977,
+            311,
+            1795,
+            264,
+            10601,
+            315,
+            8606
+          ],
+          "first_difference_1based_with_dominant": 48,
+          "smallest_margins": [
+            {
+              "token_position_1based": 48,
+              "margin_logprob": 0.0,
+              "chosen_token": 4185,
+              "top_two": [
+                [
+                  -1.47355055809021,
+                  4185,
+                  null
+                ],
+                [
+                  -1.47355055809021,
+                  6770,
+                  null
+                ]
+              ]
+            },
+            {
+              "token_position_1based": 64,
+              "margin_logprob": 0.0,
+              "chosen_token": 5338,
+              "top_two": [
+                [
+                  -1.586059808731079,
+                  5715,
+                  null
+                ],
+                [
+                  -1.586059808731079,
+                  5338,
+                  null
+                ]
+              ]
+            },
+            {
+              "token_position_1based": 26,
+              "margin_logprob": 0.125,
+              "chosen_token": 4977,
+              "top_two": [
+                [
+                  -1.7393078804016113,
+                  4977,
+                  null
+                ],
+                [
+                  -1.8643078804016113,
+                  11017,
+                  null
+                ]
+              ]
+            },
+            {
+              "token_position_1based": 39,
+              "margin_logprob": 0.125,
+              "chosen_token": 448,
+              "top_two": [
+                [
+                  -1.6039166450500488,
+                  448,
+                  null
+                ],
+                [
+                  -1.7289166450500488,
+                  55841,
+                  null
+                ]
+              ]
+            },
+            {
+              "token_position_1based": 40,
+              "margin_logprob": 0.125,
+              "chosen_token": 458,
+              "top_two": [
+                [
+                  -0.9893718957901001,
+                  458,
+                  null
+                ],
+                [
+                  -1.1143718957901,
+                  1045,
+                  null
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "sequence_sets_equal": true
+}
