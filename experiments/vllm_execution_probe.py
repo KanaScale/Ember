@@ -34,6 +34,9 @@ def main():
         p.error('output must be new')
     if (args.mode != 'native') != bool(args.foundry_config):
         p.error('SAVE/LOAD requires --foundry-config; native forbids it')
+    if args.mode == 'load':
+        from experiments.vllm_archive_preflight import check_load_config
+        check_load_config(args.foundry_config)
     os.environ.update(CUDA_VISIBLE_DEVICES=args.gpu, VLLM_USE_V2_MODEL_RUNNER='0',
                       VLLM_ENABLE_V1_MULTIPROCESSING='0', VLLM_WORKER_MULTIPROC_METHOD='spawn')
     from experiments.run_sglang_custom_ar_screen import allocation

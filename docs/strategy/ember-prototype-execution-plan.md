@@ -39,11 +39,11 @@
 
 [三形状 FP8 cuBLAS 筛选](../experiments/2026-11-29-h20-flashinfer-tactics.md)已完成：新进程 strict replay 51 hits / 0 misses，全部输出与参考相等；默认/replay 时间比为 1.0006×、1.0001×、1.0044×。当前 hot-cache 算子负载没有足够的原生收益，停止该配置的 Foundry 适配，不实现通用归档格式。此结果不否定其他后端/模型，也不能套用 GB200 MoE 历史 12%–17%。
 
-### 未捕获 forward：原生因果边界已确认，当前 LOAD 配置停止尝试
+### 未捕获 forward：原生因果边界与正式编译 LOAD 已验收
 
 [单卡执行路径诊断](../experiments/2026-11-29-h20-vllm-compile-boundary.md)直接捕获 mixed 1+63、1+63、1+2；在同一组已编译 Graph 上切换图外分支，mixed 同步 forward 约 8 ms 与 30 ms，decode 约 1.96 ms 不变。完整输出存在编译状态差异，不能当作已验收恢复收益。
 
-真实 SAVE 输出与原生编译臂一致；当前单进程 LOAD 无论是否允许编译均停滞，编译开启臂的线程栈落在首次 decode/FULL forward 后同步。两次失败均已归档并释放 GPU；停止同配置尝试，不重复改 bucket/同步开关。旧 TP2 方案仍是独立证据，不把本轮失败外推到所有 Foundry LOAD。
+最初两次单进程 LOAD 停滞使用了缺少第二阶段 SAVE 的归档。[CPU 复核与流程修正](../experiments/2026-11-29-h20-vllm-two-pass.md)后，正式 SAVE / 编译 LOAD 均与原生编译臂的 4 请求、64 token、40 step 完整一致。新增重复图标识检查在预约前拒绝该类歧义归档。此前失败保留为流程错误证据，不再称当前恢复阻塞；尚未量化合规归档下的编译开关恢复性能。
 
 ### CPU 结构审计：已完成，停止直接共享候选
 
@@ -57,7 +57,7 @@
 
 [新版 Graph 切换路径](../experiments/2026-11-29-h20-foundry-graph-switch.md)已完成整模型四模式验收和 native/LOAD/LOAD/native 同序列诊断：每臂 36 请求完整 token 一致，36 测量 step / 12 切换；LOAD 切换调用约 54–55 μs，native 约 48 μs。当前配置没有旧版毫秒级开销，停止自行实现切换缓存，也不为了确认同一结论扩大 HTTP 扫描。
 
-[归档运行库身份](../experiments/2026-11-29-h20-archive-runtime-identity.md)已写入 Ember 格式 2 并通过新 SAVE/LOAD 与三个 CPU 拒绝负例；SGLang 既有归档不受影响。下一项优先做编译失败的 CPU 证据收敛：把现有两次 LOAD 卡住的阶段、编译上下文和上游边界整理成一个可执行的最小排查入口。只有出现具体新因果线索时才再申请 GPU；不轮换 bucket 或同步开关碰运气。若没有新线索，保留该候选的停止状态，转向已有成果的复现与研究结论整理。
+[归档运行库身份](../experiments/2026-11-29-h20-archive-runtime-identity.md)已写入 Ember 格式 2 并通过新 SAVE/LOAD 与三个 CPU 拒绝负例；SGLang 既有归档不受影响。编译失败的 CPU 复核进一步发现漏做正式 SAVE，补齐后 LOAD 已通过。**当前按用户要求暂停，不保留 GPU 作业。** 恢复工作后，优先在合规归档上决定是否值得做同图、同形状的编译开关恢复对照；不重复失败归档、不新建已有上游能力的替代实现。
 
 - 先完成 CPU 准备，再领取 GPU；所有计时在 h20 同机，完成即清理并释放。
 - 每项先验证成熟框架能否局部修复；多个独立子系统反复需要同一协议后，才抽象公共资源接口。

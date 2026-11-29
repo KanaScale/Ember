@@ -1,0 +1,6 @@
+{
+  "source_warmup_state": "/home/kanascale/Ember/experiments/runs/vllm-foundry-compile-2026-11-29a/archive/warmup_state.json",
+  "sha256": "b7dc9322f76f3aba7684f81b9ece2d47821558057db32d0ab6af3afb1ab26516",
+  "only_warmup_state_copied": true,
+  "cache_root": "/home/kanascale/Ember/experiments/runs/vllm-foundry-compile-2026-11-29a/cache"
+}

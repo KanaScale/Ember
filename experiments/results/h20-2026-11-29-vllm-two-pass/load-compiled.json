@@ -1,0 +1,1144 @@
+{
+  "arm": "compiled",
+  "mode": "load",
+  "claim_id": "c_17749dba4ff64333bb386e1c96261885",
+  "gpu": "4",
+  "passed": true,
+  "vllm_module": "/home/kanascale/ember-baselines/overlays/vllm-compile-probe/vllm/__init__.py",
+  "torch_version": "2.11.0+cu130",
+  "source_sha256": {
+    "/home/kanascale/ember-baselines/overlays/vllm-compile-probe/vllm/compilation/decorators.py": "a6941fdc4ec47eabeec448307d37ed6074c03c017a7224f648befc5a28021eef",
+    "/home/kanascale/ember-baselines/overlays/vllm-compile-probe/vllm/v1/worker/gpu_model_runner.py": "6c92ded8468f44d6df863a617ce588f132fa6df7031feecc0cc421702a41610e"
+  },
+  "steps": [
+    {
+      "phase": "round-0",
+      "kind": "prefill",
+      "requests": [
+        {
+          "id": "round-0-short-97985053",
+          "scheduled": 16,
+          "computed": 0,
+          "prompt": 16,
+          "kind": "prefill"
+        }
+      ],
+      "cudagraph_mode": "NONE",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 19.776324275881052
+    },
+    {
+      "phase": "round-0",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-0-short-97985053",
+          "scheduled": 1,
+          "computed": 16,
+          "prompt": 16,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 2.843608148396015
+    },
+    {
+      "phase": "round-0",
+      "kind": "mixed",
+      "requests": [
+        {
+          "id": "round-0-short-97985053",
+          "scheduled": 1,
+          "computed": 17,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-0-long-8f69bec2",
+          "scheduled": 63,
+          "computed": 0,
+          "prompt": 128,
+          "kind": "prefill"
+        }
+      ],
+      "cudagraph_mode": "NONE",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 18.6589821241796
+    },
+    {
+      "phase": "round-0",
+      "kind": "mixed",
+      "requests": [
+        {
+          "id": "round-0-short-97985053",
+          "scheduled": 1,
+          "computed": 18,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-0-long-8f69bec2",
+          "scheduled": 63,
+          "computed": 63,
+          "prompt": 128,
+          "kind": "prefill"
+        }
+      ],
+      "cudagraph_mode": "NONE",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 9.3763149343431
+    },
+    {
+      "phase": "round-0",
+      "kind": "mixed",
+      "requests": [
+        {
+          "id": "round-0-short-97985053",
+          "scheduled": 1,
+          "computed": 19,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-0-long-8f69bec2",
+          "scheduled": 2,
+          "computed": 126,
+          "prompt": 128,
+          "kind": "prefill"
+        }
+      ],
+      "cudagraph_mode": "NONE",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 11.483198963105679
+    },
+    {
+      "phase": "round-0",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-0-short-97985053",
+          "scheduled": 1,
+          "computed": 20,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-0-long-8f69bec2",
+          "scheduled": 1,
+          "computed": 128,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 2.8291968628764153
+    },
+    {
+      "phase": "round-0",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-0-short-97985053",
+          "scheduled": 1,
+          "computed": 21,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-0-long-8f69bec2",
+          "scheduled": 1,
+          "computed": 129,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 1.9759386777877808
+    },
+    {
+      "phase": "round-0",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-0-short-97985053",
+          "scheduled": 1,
+          "computed": 22,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-0-long-8f69bec2",
+          "scheduled": 1,
+          "computed": 130,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 1.9727819599211216
+    },
+    {
+      "phase": "round-0",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-0-short-97985053",
+          "scheduled": 1,
+          "computed": 23,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-0-long-8f69bec2",
+          "scheduled": 1,
+          "computed": 131,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 1.9715330563485622
+    },
+    {
+      "phase": "round-0",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-0-short-97985053",
+          "scheduled": 1,
+          "computed": 24,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-0-long-8f69bec2",
+          "scheduled": 1,
+          "computed": 132,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 1.9705211743712425
+    },
+    {
+      "phase": "round-0",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-0-short-97985053",
+          "scheduled": 1,
+          "computed": 25,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-0-long-8f69bec2",
+          "scheduled": 1,
+          "computed": 133,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 1.9709421321749687
+    },
+    {
+      "phase": "round-0",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-0-short-97985053",
+          "scheduled": 1,
+          "computed": 26,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-0-long-8f69bec2",
+          "scheduled": 1,
+          "computed": 134,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 1.970095094293356
+    },
+    {
+      "phase": "round-0",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-0-short-97985053",
+          "scheduled": 1,
+          "computed": 27,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-0-long-8f69bec2",
+          "scheduled": 1,
+          "computed": 135,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 1.9711232744157314
+    },
+    {
+      "phase": "round-0",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-0-short-97985053",
+          "scheduled": 1,
+          "computed": 28,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-0-long-8f69bec2",
+          "scheduled": 1,
+          "computed": 136,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 1.9706678576767445
+    },
+    {
+      "phase": "round-0",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-0-short-97985053",
+          "scheduled": 1,
+          "computed": 29,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-0-long-8f69bec2",
+          "scheduled": 1,
+          "computed": 137,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 1.9735251553356647
+    },
+    {
+      "phase": "round-0",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-0-short-97985053",
+          "scheduled": 1,
+          "computed": 30,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-0-long-8f69bec2",
+          "scheduled": 1,
+          "computed": 138,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 1.9707102328538895
+    },
+    {
+      "phase": "round-0",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-0-long-8f69bec2",
+          "scheduled": 1,
+          "computed": 139,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 1.9490378908813
+    },
+    {
+      "phase": "round-0",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-0-long-8f69bec2",
+          "scheduled": 1,
+          "computed": 140,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 1.94252235814929
+    },
+    {
+      "phase": "round-0",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-0-long-8f69bec2",
+          "scheduled": 1,
+          "computed": 141,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 1.9439649768173695
+    },
+    {
+      "phase": "round-0",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-0-long-8f69bec2",
+          "scheduled": 1,
+          "computed": 142,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 1.9412129186093807
+    },
+    {
+      "phase": "round-1",
+      "kind": "prefill",
+      "requests": [
+        {
+          "id": "round-1-short-a9d0f117",
+          "scheduled": 16,
+          "computed": 0,
+          "prompt": 16,
+          "kind": "prefill"
+        }
+      ],
+      "cudagraph_mode": "NONE",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 9.333008900284767
+    },
+    {
+      "phase": "round-1",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-1-short-a9d0f117",
+          "scheduled": 1,
+          "computed": 16,
+          "prompt": 16,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 1.9326712936162949
+    },
+    {
+      "phase": "round-1",
+      "kind": "mixed",
+      "requests": [
+        {
+          "id": "round-1-short-a9d0f117",
+          "scheduled": 1,
+          "computed": 17,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-1-long-9ff0fae1",
+          "scheduled": 63,
+          "computed": 0,
+          "prompt": 128,
+          "kind": "prefill"
+        }
+      ],
+      "cudagraph_mode": "NONE",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 9.405747056007385
+    },
+    {
+      "phase": "round-1",
+      "kind": "mixed",
+      "requests": [
+        {
+          "id": "round-1-short-a9d0f117",
+          "scheduled": 1,
+          "computed": 18,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-1-long-9ff0fae1",
+          "scheduled": 63,
+          "computed": 63,
+          "prompt": 128,
+          "kind": "prefill"
+        }
+      ],
+      "cudagraph_mode": "NONE",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 11.416437570005655
+    },
+    {
+      "phase": "round-1",
+      "kind": "mixed",
+      "requests": [
+        {
+          "id": "round-1-short-a9d0f117",
+          "scheduled": 1,
+          "computed": 19,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-1-long-9ff0fae1",
+          "scheduled": 2,
+          "computed": 126,
+          "prompt": 128,
+          "kind": "prefill"
+        }
+      ],
+      "cudagraph_mode": "NONE",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 8.841361850500107
+    },
+    {
+      "phase": "round-1",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-1-short-a9d0f117",
+          "scheduled": 1,
+          "computed": 20,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-1-long-9ff0fae1",
+          "scheduled": 1,
+          "computed": 128,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 1.9739591516554356
+    },
+    {
+      "phase": "round-1",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-1-short-a9d0f117",
+          "scheduled": 1,
+          "computed": 21,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-1-long-9ff0fae1",
+          "scheduled": 1,
+          "computed": 129,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 1.9682482816278934
+    },
+    {
+      "phase": "round-1",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-1-short-a9d0f117",
+          "scheduled": 1,
+          "computed": 22,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-1-long-9ff0fae1",
+          "scheduled": 1,
+          "computed": 130,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 1.9625439308583736
+    },
+    {
+      "phase": "round-1",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-1-short-a9d0f117",
+          "scheduled": 1,
+          "computed": 23,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-1-long-9ff0fae1",
+          "scheduled": 1,
+          "computed": 131,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 1.9672522321343422
+    },
+    {
+      "phase": "round-1",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-1-short-a9d0f117",
+          "scheduled": 1,
+          "computed": 24,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-1-long-9ff0fae1",
+          "scheduled": 1,
+          "computed": 132,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 1.967867836356163
+    },
+    {
+      "phase": "round-1",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-1-short-a9d0f117",
+          "scheduled": 1,
+          "computed": 25,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-1-long-9ff0fae1",
+          "scheduled": 1,
+          "computed": 133,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 1.9686026498675346
+    },
+    {
+      "phase": "round-1",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-1-short-a9d0f117",
+          "scheduled": 1,
+          "computed": 26,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-1-long-9ff0fae1",
+          "scheduled": 1,
+          "computed": 134,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 1.9644671119749546
+    },
+    {
+      "phase": "round-1",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-1-short-a9d0f117",
+          "scheduled": 1,
+          "computed": 27,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-1-long-9ff0fae1",
+          "scheduled": 1,
+          "computed": 135,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 1.9679227843880653
+    },
+    {
+      "phase": "round-1",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-1-short-a9d0f117",
+          "scheduled": 1,
+          "computed": 28,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-1-long-9ff0fae1",
+          "scheduled": 1,
+          "computed": 136,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 1.966784242540598
+    },
+    {
+      "phase": "round-1",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-1-short-a9d0f117",
+          "scheduled": 1,
+          "computed": 29,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-1-long-9ff0fae1",
+          "scheduled": 1,
+          "computed": 137,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 1.9650310277938843
+    },
+    {
+      "phase": "round-1",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-1-short-a9d0f117",
+          "scheduled": 1,
+          "computed": 30,
+          "prompt": 16,
+          "kind": "decode"
+        },
+        {
+          "id": "round-1-long-9ff0fae1",
+          "scheduled": 1,
+          "computed": 138,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 1.9673886708915234
+    },
+    {
+      "phase": "round-1",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-1-long-9ff0fae1",
+          "scheduled": 1,
+          "computed": 139,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 1.9424348138272762
+    },
+    {
+      "phase": "round-1",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-1-long-9ff0fae1",
+          "scheduled": 1,
+          "computed": 140,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 1.9433577544987202
+    },
+    {
+      "phase": "round-1",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-1-long-9ff0fae1",
+          "scheduled": 1,
+          "computed": 141,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 1.9428860396146774
+    },
+    {
+      "phase": "round-1",
+      "kind": "decode",
+      "requests": [
+        {
+          "id": "round-1-long-9ff0fae1",
+          "scheduled": 1,
+          "computed": 142,
+          "prompt": 128,
+          "kind": "decode"
+        }
+      ],
+      "cudagraph_mode": "FULL",
+      "compile_flags": [
+        [
+          "model",
+          false
+        ]
+      ],
+      "synchronized_forward_ms": 1.9422429613769054
+    }
+  ],
+  "requests": {
+    "round-0-short": {
+      "tokens": [
+        264,
+        19415,
+        28475,
+        2530,
+        2038,
+        1119,
+        5662,
+        11221,
+        13,
+        220,
+        81917,
+        1246,
+        264,
+        19415,
+        28475,
+        2530
+      ],
+      "finish_reason": "length"
+    },
+    "round-0-long": {
+      "tokens": [
+        13,
+        220,
+        840,
+        20772,
+        1246,
+        264,
+        19415,
+        28475,
+        2530,
+        2038,
+        1119,
+        5662,
+        11221,
+        13,
+        220,
+        1374
+      ],
+      "finish_reason": "length"
+    },
+    "round-1-short": {
+      "tokens": [
+        264,
+        19415,
+        28475,
+        2530,
+        2038,
+        1119,
+        5662,
+        11221,
+        13,
+        220,
+        81917,
+        1246,
+        264,
+        19415,
+        28475,
+        2530
+      ],
+      "finish_reason": "length"
+    },
+    "round-1-long": {
+      "tokens": [
+        13,
+        220,
+        840,
+        20772,
+        1246,
+        264,
+        19415,
+        28475,
+        2530,
+        2038,
+        1119,
+        5662,
+        11221,
+        13,
+        220,
+        1374
+      ],
+      "finish_reason": "length"
+    }
+  },
+  "ready_seconds": 27.97039064532146,
+  "foundry_module": "/home/kanascale/foundry-vllm-next/pr_exact_20261118/foundry/python/foundry/__init__.py",
+  "foundry_active_mode": "load",
+  "sequence": [
+    "compiled",
+    "compiled"
+  ]
+}

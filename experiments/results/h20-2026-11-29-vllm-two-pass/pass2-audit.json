@@ -1,0 +1,179 @@
+{
+  "rank_directory": "experiments/runs/vllm-foundry-two-pass-2026-11-29a/archive/rank_0",
+  "graphs": [
+    {
+      "file": "graph_0_FULL_t8_r8_UX_pcN.json",
+      "capture_index": 0,
+      "identifier": [
+        "FULL",
+        "8",
+        "8",
+        "U",
+        "X",
+        "N"
+      ],
+      "sha256": "0178d74c090b308487f931cc24204a97355fcaaee97a270d9a7f9fa7b9361508",
+      "start_base_addr": 70393918390272,
+      "allocator_events": [
+        {
+          "type": "alloc",
+          "size": 2097152,
+          "ptr": 70393918390272
+        },
+        {
+          "type": "alloc",
+          "size": 20971520,
+          "ptr": 70393920487424
+        }
+      ],
+      "node_types": {
+        "KernelNode": 365
+      },
+      "output_tensors": {
+        "type": 1,
+        "tensors": [
+          {
+            "data_ptr": 70393918423040,
+            "sizes": [
+              8,
+              2048
+            ],
+            "strides": [
+              2048,
+              1
+            ],
+            "dtype": 15,
+            "device_type": 1,
+            "device_index": 0,
+            "requires_grad": false,
+            "numel": 16384,
+            "element_size": 2
+          }
+        ]
+      }
+    },
+    {
+      "file": "graph_1_FULL_t4_r4_UX_pcN.json",
+      "capture_index": 1,
+      "identifier": [
+        "FULL",
+        "4",
+        "4",
+        "U",
+        "X",
+        "N"
+      ],
+      "sha256": "2729a9198734dd1b48598764d8d96100eb19b857ebb3eeb7a1377ca73096f92f",
+      "start_base_addr": 70393941458944,
+      "allocator_events": [],
+      "node_types": {
+        "KernelNode": 365
+      },
+      "output_tensors": {
+        "type": 1,
+        "tensors": [
+          {
+            "data_ptr": 70393918406656,
+            "sizes": [
+              4,
+              2048
+            ],
+            "strides": [
+              2048,
+              1
+            ],
+            "dtype": 15,
+            "device_type": 1,
+            "device_index": 0,
+            "requires_grad": false,
+            "numel": 8192,
+            "element_size": 2
+          }
+        ]
+      }
+    },
+    {
+      "file": "graph_2_FULL_t2_r2_UX_pcN.json",
+      "capture_index": 2,
+      "identifier": [
+        "FULL",
+        "2",
+        "2",
+        "U",
+        "X",
+        "N"
+      ],
+      "sha256": "ee6b805e6e4ac3b7d5a863228810d9f66791216b2bd07a19e2b2771180e7f8ec",
+      "start_base_addr": 70393941458944,
+      "allocator_events": [],
+      "node_types": {
+        "KernelNode": 365
+      },
+      "output_tensors": {
+        "type": 1,
+        "tensors": [
+          {
+            "data_ptr": 70393918398464,
+            "sizes": [
+              2,
+              2048
+            ],
+            "strides": [
+              2048,
+              1
+            ],
+            "dtype": 15,
+            "device_type": 1,
+            "device_index": 0,
+            "requires_grad": false,
+            "numel": 4096,
+            "element_size": 2
+          }
+        ]
+      }
+    },
+    {
+      "file": "graph_3_FULL_t1_r1_UX_pcN.json",
+      "capture_index": 3,
+      "identifier": [
+        "FULL",
+        "1",
+        "1",
+        "U",
+        "X",
+        "N"
+      ],
+      "sha256": "6ab47930837c13479ad5e224037265cd2953a33264d6237c8e35749ed160eb6e",
+      "start_base_addr": 70393941458944,
+      "allocator_events": [],
+      "node_types": {
+        "KernelNode": 365
+      },
+      "output_tensors": {
+        "type": 1,
+        "tensors": [
+          {
+            "data_ptr": 70393918394368,
+            "sizes": [
+              1,
+              2048
+            ],
+            "strides": [
+              2048,
+              1
+            ],
+            "dtype": 15,
+            "device_type": 1,
+            "device_index": 0,
+            "requires_grad": false,
+            "numel": 2048,
+            "element_size": 2
+          }
+        ]
+      }
+    }
+  ],
+  "duplicate_identifiers": [],
+  "unambiguous": true,
+  "scope": "filename selection audit; not proof of SAVE pass 2 or address parity"
+}

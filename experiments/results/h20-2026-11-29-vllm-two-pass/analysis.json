@@ -1,0 +1,45 @@
+{
+  "all_passed": true,
+  "scope": "functional acceptance and identical scheduled shapes; no serving performance claim",
+  "arms": {
+    "native": {
+      "requests": 4,
+      "tokens": 64,
+      "steps": 40,
+      "step_kinds": {
+        "prefill": 2,
+        "decode": 32,
+        "mixed": 6
+      },
+      "matches_native_tokens": true,
+      "matches_native_shapes": true,
+      "foundry_active_mode": "native"
+    },
+    "save": {
+      "requests": 4,
+      "tokens": 64,
+      "steps": 40,
+      "step_kinds": {
+        "prefill": 2,
+        "decode": 32,
+        "mixed": 6
+      },
+      "matches_native_tokens": true,
+      "matches_native_shapes": true,
+      "foundry_active_mode": "save"
+    },
+    "load": {
+      "requests": 4,
+      "tokens": 64,
+      "steps": 40,
+      "step_kinds": {
+        "prefill": 2,
+        "decode": 32,
+        "mixed": 6
+      },
+      "matches_native_tokens": true,
+      "matches_native_shapes": true,
+      "foundry_active_mode": "load"
+    }
+  }
+}

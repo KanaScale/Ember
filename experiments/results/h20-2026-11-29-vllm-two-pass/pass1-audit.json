@@ -1,0 +1,308 @@
+{
+  "rank_directory": "experiments/runs/vllm-foundry-compile-2026-11-29a/archive/rank_0",
+  "graphs": [
+    {
+      "file": "graph_0_FULL_t8_r8_UX_pcN.json",
+      "capture_index": 0,
+      "identifier": [
+        "FULL",
+        "8",
+        "8",
+        "U",
+        "X",
+        "N"
+      ],
+      "sha256": "6aac5489ea8928e02ab5cb3543180d2b77f1da1441c7a6790b3129ccbee95170",
+      "start_base_addr": 70377413804032,
+      "allocator_events": [
+        {
+          "type": "alloc",
+          "size": 2097152,
+          "ptr": 70377413804032
+        },
+        {
+          "type": "alloc",
+          "size": 33554432,
+          "ptr": 70377415901184
+        },
+        {
+          "type": "alloc",
+          "size": 20971520,
+          "ptr": 70377449455616
+        }
+      ],
+      "node_types": {
+        "KernelNode": 365
+      },
+      "output_tensors": {
+        "type": 1,
+        "tensors": [
+          {
+            "data_ptr": 70377413836800,
+            "sizes": [
+              8,
+              2048
+            ],
+            "strides": [
+              2048,
+              1
+            ],
+            "dtype": 15,
+            "device_type": 1,
+            "device_index": 0,
+            "requires_grad": false,
+            "numel": 16384,
+            "element_size": 2
+          }
+        ]
+      }
+    },
+    {
+      "file": "graph_1_FULL_t4_r4_UX_pcN.json",
+      "capture_index": 1,
+      "identifier": [
+        "FULL",
+        "4",
+        "4",
+        "U",
+        "X",
+        "N"
+      ],
+      "sha256": "923ec658eb6c1ac1658f2013b12b0f2cadc7330fae75dc80a68c74615b71362b",
+      "start_base_addr": 70377470427136,
+      "allocator_events": [],
+      "node_types": {
+        "KernelNode": 365
+      },
+      "output_tensors": {
+        "type": 1,
+        "tensors": [
+          {
+            "data_ptr": 70377413820416,
+            "sizes": [
+              4,
+              2048
+            ],
+            "strides": [
+              2048,
+              1
+            ],
+            "dtype": 15,
+            "device_type": 1,
+            "device_index": 0,
+            "requires_grad": false,
+            "numel": 8192,
+            "element_size": 2
+          }
+        ]
+      }
+    },
+    {
+      "file": "graph_2_FULL_t8_r8_UX_pcN.json",
+      "capture_index": 2,
+      "identifier": [
+        "FULL",
+        "8",
+        "8",
+        "U",
+        "X",
+        "N"
+      ],
+      "sha256": "0e71fd6ad0bd2987bb92aa6e084a86cd665a1970795590fbfe715c7ea207c9cb",
+      "start_base_addr": 70393972916224,
+      "allocator_events": [
+        {
+          "type": "alloc",
+          "size": 2097152,
+          "ptr": 70393972916224
+        },
+        {
+          "type": "alloc",
+          "size": 20971520,
+          "ptr": 70393975013376
+        }
+      ],
+      "node_types": {
+        "KernelNode": 365
+      },
+      "output_tensors": {
+        "type": 1,
+        "tensors": [
+          {
+            "data_ptr": 70393972948992,
+            "sizes": [
+              8,
+              2048
+            ],
+            "strides": [
+              2048,
+              1
+            ],
+            "dtype": 15,
+            "device_type": 1,
+            "device_index": 0,
+            "requires_grad": false,
+            "numel": 16384,
+            "element_size": 2
+          }
+        ]
+      }
+    },
+    {
+      "file": "graph_3_FULL_t4_r4_UX_pcN.json",
+      "capture_index": 3,
+      "identifier": [
+        "FULL",
+        "4",
+        "4",
+        "U",
+        "X",
+        "N"
+      ],
+      "sha256": "4227d74ab93367a2f7576b9941a5fe2675b191183f8fe7f09ca471b90be06438",
+      "start_base_addr": 70393995984896,
+      "allocator_events": [],
+      "node_types": {
+        "KernelNode": 365
+      },
+      "output_tensors": {
+        "type": 1,
+        "tensors": [
+          {
+            "data_ptr": 70393972932608,
+            "sizes": [
+              4,
+              2048
+            ],
+            "strides": [
+              2048,
+              1
+            ],
+            "dtype": 15,
+            "device_type": 1,
+            "device_index": 0,
+            "requires_grad": false,
+            "numel": 8192,
+            "element_size": 2
+          }
+        ]
+      }
+    },
+    {
+      "file": "graph_4_FULL_t2_r2_UX_pcN.json",
+      "capture_index": 4,
+      "identifier": [
+        "FULL",
+        "2",
+        "2",
+        "U",
+        "X",
+        "N"
+      ],
+      "sha256": "45ebcee39b4f8268429b8e14ddb25477d261c3ccebc43b6738e047d88bce6332",
+      "start_base_addr": 70393995984896,
+      "allocator_events": [],
+      "node_types": {
+        "KernelNode": 365
+      },
+      "output_tensors": {
+        "type": 1,
+        "tensors": [
+          {
+            "data_ptr": 70393972924416,
+            "sizes": [
+              2,
+              2048
+            ],
+            "strides": [
+              2048,
+              1
+            ],
+            "dtype": 15,
+            "device_type": 1,
+            "device_index": 0,
+            "requires_grad": false,
+            "numel": 4096,
+            "element_size": 2
+          }
+        ]
+      }
+    },
+    {
+      "file": "graph_5_FULL_t1_r1_UX_pcN.json",
+      "capture_index": 5,
+      "identifier": [
+        "FULL",
+        "1",
+        "1",
+        "U",
+        "X",
+        "N"
+      ],
+      "sha256": "87788d7ae0fbd40acf6177b2c84216eb9aebe0de8c00d0cc5594971cd20954f7",
+      "start_base_addr": 70393995984896,
+      "allocator_events": [],
+      "node_types": {
+        "KernelNode": 365
+      },
+      "output_tensors": {
+        "type": 1,
+        "tensors": [
+          {
+            "data_ptr": 70393972920320,
+            "sizes": [
+              1,
+              2048
+            ],
+            "strides": [
+              2048,
+              1
+            ],
+            "dtype": 15,
+            "device_type": 1,
+            "device_index": 0,
+            "requires_grad": false,
+            "numel": 2048,
+            "element_size": 2
+          }
+        ]
+      }
+    }
+  ],
+  "duplicate_identifiers": [
+    {
+      "identifier": [
+        "FULL",
+        "8",
+        "8",
+        "U",
+        "X",
+        "N"
+      ],
+      "files": [
+        "graph_0_FULL_t8_r8_UX_pcN.json",
+        "graph_2_FULL_t8_r8_UX_pcN.json"
+      ],
+      "selected_file": "graph_2_FULL_t8_r8_UX_pcN.json",
+      "shadowed_alloc_bytes": 56623104
+    },
+    {
+      "identifier": [
+        "FULL",
+        "4",
+        "4",
+        "U",
+        "X",
+        "N"
+      ],
+      "files": [
+        "graph_1_FULL_t4_r4_UX_pcN.json",
+        "graph_3_FULL_t4_r4_UX_pcN.json"
+      ],
+      "selected_file": "graph_3_FULL_t4_r4_UX_pcN.json",
+      "shadowed_alloc_bytes": 0
+    }
+  ],
+  "unambiguous": false,
+  "scope": "filename selection audit; not proof of SAVE pass 2 or address parity"
+}

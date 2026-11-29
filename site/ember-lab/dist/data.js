@@ -137,10 +137,10 @@ window.EMBER_DATA = {
       source: "docs/experiments/2026-11-29-h20-flashinfer-tactics.md"
     },
     {
-      id: "compile-boundary", date: "2026-11-29", status: "当前配置停止", type: "执行路径诊断",
-      title: "图外编译有收益，当前 LOAD 尚未打通",
-      summary: "复用同一组编译 Graph 时，mixed forward 约 8 ms 与 30 ms，decode 约 1.96 ms 不变。SAVE 输出与原生编译臂一致；两种编译设置的独立 LOAD 均停滞。",
-      boundary: "同步诊断不等于服务吞吐。编译开启 LOAD 停在首次 decode 后同步；停止该单进程配置，不能称为已恢复收益或所有 LOAD 都失败。",
+      id: "compile-boundary", date: "2026-11-29", status: "结论已更正", type: "执行路径诊断",
+      title: "图外编译有收益，旧 LOAD 失败来自不完整流程",
+      summary: "同一组 Graph 下，mixed forward 约 8 ms 与 30 ms，decode 约 1.96 ms 不变。此前 LOAD 停滞使用了漏做第二阶段 SAVE 的归档；补齐流程后已通过。",
+      boundary: "同步诊断不等于服务吞吐；旧失败保留为流程错误证据，不能据此判断合规归档的恢复能力。",
       source: "docs/experiments/2026-11-29-h20-vllm-compile-boundary.md"
     },
     {
@@ -170,14 +170,21 @@ window.EMBER_DATA = {
       summary: "TP2/TP4 两个有效环境通过；错误 commit、错误 overlay 和同名新版 rc5 在服务启动前拒绝。",
       boundary: "限定已有通信验收环境，不是任意依赖的兼容认证；未为包装重新跑吞吐。",
       source: "docs/experiments/2026-11-29-h20-source-preflight.md"
+    },
+    {
+      id: "vllm-two-pass", date: "2026-11-29", status: "已验证", type: "流程修正与功能验收",
+      title: "补齐第二阶段 SAVE，编译 LOAD 通过",
+      summary: "复用容量信息在新目录正式 SAVE，归档从 6 张含重复标识变为 4 张无歧义图。独立 LOAD 的 4 请求、64 token、40 step 与原生编译参考完整一致。",
+      boundary: "修正实验漏做的上游必需阶段，不是新增 co-design 机制；尚未量化合规归档的编译开关恢复收益。",
+      source: "docs/experiments/2026-11-29-h20-vllm-two-pass.md"
     }
   ],
   questions: [
     {
-      id: "compile", status: "配置受阻", title: "LOAD 的编译开关是否拖慢未捕获 forward？",
-      summary: "固定 decode Graph 后，原生 mixed forward 的图外编译优势得到确认；实际 LOAD 开关两臂均停滞，已保存首次 decode 后同步的线程栈。",
-      boundary: "当前没有通过正确性验收的编译恢复结果；停止同配置反复尝试。",
-      source: "docs/experiments/2026-11-29-h20-vllm-compile-boundary.md"
+      id: "compile", status: "功能已通过", title: "LOAD 的编译开关是否拖慢未捕获 forward？",
+      summary: "原生 mixed forward 的编译优势已定位；补齐第二阶段 SAVE 后，编译 LOAD 完整输出与执行形状验收通过。",
+      boundary: "下一步如继续，应在合规归档上做同图、同形状的开关对照；当前尚无服务性能恢复结论。",
+      source: "docs/experiments/2026-11-29-h20-vllm-two-pass.md"
     },
     {
       id: "compat", status: "进行中", title: "持久化原生执行模型能恢复哪些兼容性损失？",
@@ -246,7 +253,7 @@ window.EMBER_DATA = {
   decisions: [
     {
       id: "exec-default", date: "2026-11-29", title: "复用已验收的上游 Graph 执行策略",
-      summary: "新版默认独立 executable 已通过小图与整模型诊断，停止专用切换缓存。先收敛编译 LOAD 失败证据，有新因果线索再安排 GPU。",
+      summary: "新版默认独立 executable 已通过小图与整模型诊断，停止专用切换缓存。编译 LOAD 也在补齐上游必需 SAVE 阶段后通过，不重复建设已有能力。",
       source: "docs/strategy/ember-prototype-execution-plan.md"
     },
     {

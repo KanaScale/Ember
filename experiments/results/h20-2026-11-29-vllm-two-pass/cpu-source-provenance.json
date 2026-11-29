@@ -1,0 +1,11 @@
+{
+  "files": {
+    "/home/kanascale/foundry-vllm-next/pr_exact_20261118/foundry/docs/vllm/memory-consistency.md": "e1ce289d5889461c86773b838ef2051ceff3c906ec71531cad82fe4e14e21595",
+    "/home/kanascale/foundry-vllm-next/pr_exact_20261118/foundry/python/foundry/integration/vllm/graph_ops.py": "944639e4b9660dfff1c689efd1b23ec79cb40eb9bd30d6ffc13a4623da5cf98a",
+    "/home/kanascale/foundry-vllm-next/pr_exact_20261118/foundry/csrc/CUDAGraphParallel.cpp": "5d6a94c36e51b830639c6e8b2ce0182b7f42b0af05976e28bd0514a8e6310218",
+    "/home/kanascale/foundry-vllm-next/pr_exact_20261118/foundry/csrc/hook.cpp": "29300c4cf54fa425efee2d1d67481baa5f8d4423fb8fefe15251fd8137ba6281",
+    "/home/kanascale/Ember/experiments/vllm_archive_preflight.py": "66bcf32b86fb264519cf39367b85423b171fff3138d6a8149037381456001267",
+    "/home/kanascale/Ember/experiments/vllm_execution_probe.py": "0f138430337128b82902cf09065e0ca9240f9bbc79b19283a98ece93011a3374"
+  },
+  "scope": "CPU inspected source; not a new native build attestation"
+}
