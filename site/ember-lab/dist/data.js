@@ -135,14 +135,28 @@ window.EMBER_DATA = {
       summary: "H20 FP8 cuBLAS 的新进程 strict replay 51 次查询全命中；三形状默认/replay 时间比 1.0006×、1.0001×、1.0044×，完整输出与参考相等。",
       boundary: "Hot-cache 算子筛选，未运行 Foundry 或模型；不能外推 GB200 MoE，也不据此开发归档格式。",
       source: "docs/experiments/2026-11-29-h20-flashinfer-tactics.md"
+    },
+    {
+      id: "compile-boundary", date: "2026-11-29", status: "当前配置停止", type: "执行路径诊断",
+      title: "图外编译有收益，当前 LOAD 尚未打通",
+      summary: "复用同一组编译 Graph 时，mixed forward 约 8 ms 与 30 ms，decode 约 1.96 ms 不变。SAVE 输出与原生编译臂一致；两种编译设置的独立 LOAD 均停滞。",
+      boundary: "同步诊断不等于服务吞吐。编译开启 LOAD 停在首次 decode 后同步；停止该单进程配置，不能称为已恢复收益或所有 LOAD 都失败。",
+      source: "docs/experiments/2026-11-29-h20-vllm-compile-boundary.md"
+    },
+    {
+      id: "rank-structure", date: "2026-11-29", status: "CPU 审计完成", type: "共享候选筛选",
+      title: "四 rank 依赖结构相同，绑定不能直接互换",
+      summary: "每 rank 64 张图、72,067 条依赖边逐项一致，含 PDL 端口和类型；embedding / all-gather 的二进制身份及大量参数仍随 rank 改变。",
+      boundary: "832.57 MiB 归档按完整文件去重仅 0.064%；未证明 I/O 或构建瓶颈，不实现直接共享 rank 0 归档。",
+      source: "docs/experiments/2026-11-29-h20-tp4-rank-structure.md"
     }
   ],
   questions: [
     {
-      id: "compile", status: "下一候选", title: "LOAD 的编译开关是否拖慢未捕获 forward？",
-      summary: "先核对已有 vLLM 环境和实际执行分支，再用可确认的 prefill、decode 与 mixed 形状对照；同时记录启动与执行时间。",
-      boundary: "尚无本轮测量，不把源码开关直接当作性能损失。",
-      source: "docs/strategy/ember-prototype-execution-plan.md"
+      id: "compile", status: "配置受阻", title: "LOAD 的编译开关是否拖慢未捕获 forward？",
+      summary: "固定 decode Graph 后，原生 mixed forward 的图外编译优势得到确认；实际 LOAD 开关两臂均停滞，已保存首次 decode 后同步的线程栈。",
+      boundary: "当前没有通过正确性验收的编译恢复结果；停止同配置反复尝试。",
+      source: "docs/experiments/2026-11-29-h20-vllm-compile-boundary.md"
     },
     {
       id: "compat", status: "进行中", title: "持久化原生执行模型能恢复哪些兼容性损失？",
@@ -159,14 +173,14 @@ window.EMBER_DATA = {
     {
       id: "prefill", status: "进行中", title: "Chunked prefill 的额外开销来自哪里？",
       summary: "同步诊断与同卡配对指向多次独立整模型 forward；五次 FlashInfer plan 约 0.94 ms，页表与 CPU 张量约 0.08 ms。",
-      boundary: "需直接核对成熟框架真正的混合 forward 次数，再决定是否在 Ember 实现。",
-      source: "docs/strategy/framework-reuse-plan.md"
+      boundary: "vLLM 已观察到真实 mixed 1+63、1+63、1+2；这不等于 Ember 已实现混合执行，也不自动证明持久化收益。",
+      source: "docs/experiments/2026-11-29-h20-vllm-compile-boundary.md"
     },
     {
-      id: "rank", status: "待验证", title: "跨 Rank Graph Template 能否减少重复 Capture？",
-      summary: "TP2 push 与 TP4 表项 pull 已完成独立恢复和地址核验；后续先区分可共享 Graph 结构与必须保留的 rank-specific 地址，再决定是否开展模板共享实验。",
-      boundary: "当前仍是每 rank 独立归档，不能声称已实现跨 Rank Graph Template。",
-      source: "docs/strategy/ember-co-design-roadmap.md"
+      id: "rank", status: "停止直接共享", title: "跨 Rank Graph Template 能否减少重复 Capture？",
+      summary: "已证实同名图的节点和完整依赖边一致，但两个同名内核的二进制身份不同，参数也不能统一套用 rank 0。",
+      boundary: "缺少重复构建瓶颈证据；结构相同不代表可共享 executable，先保留逐 rank 的有效归档。",
+      source: "docs/experiments/2026-11-29-h20-tp4-rank-structure.md"
     }
   ],
   mechanisms: [
@@ -203,9 +217,9 @@ window.EMBER_DATA = {
       source: "docs/experiments/2026-11-28-h20-paged-prefill.md"
     },
     {
-      id: "sharing", stage: "P1", title: "跨 Rank Template 候选",
-      summary: "研究共享 Graph 模板减少重复 Capture 的可行性，先验证通信和 rank-specific 状态。",
-      source: "docs/strategy/ember-co-design-roadmap.md"
+      id: "sharing", stage: "结构已审计", title: "跨 Rank Template 候选",
+      summary: "CPU 审计已分离相同结构与不同内核/参数绑定；当前停止直接共享，未实现通用模板运行时。",
+      source: "docs/experiments/2026-11-29-h20-tp4-rank-structure.md"
     }
   ],
   decisions: [

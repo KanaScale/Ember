@@ -55,11 +55,11 @@
         <div class="snapshot-grid">
           <div class="snapshot"><span>功能闭环</span><strong>TP2 push · TP4 pull</strong><p>独立 LOAD 与受控输出验收通过；TP4 包含真实的 64→38 Graph 切换。</p></div>
           <div class="snapshot"><span>TP4 局部性能恢复</span><strong>+2.6%–12.8%</strong><p>固定 H20 负载下，恢复 LOAD 对 Symm 的相邻吞吐增幅；高并发仍有残余差额。</p></div>
-          <div class="snapshot"><span>当前优先</span><strong>核查编译边界</strong><p>通信闭环已完成；Workspace 与 V2 tactics 筛选后，转向未捕获 forward。</p></div>
+          <div class="snapshot"><span>当前优先</span><strong>固化复现条件</strong><p>编译与归档结构的边界已记录；把实际源码核验前移到服务启动之前。</p></div>
         </div>
 
         <div class="split-grid">
-          <div class="focus-card"><span class="eyebrow">NEXT FOCUS</span><h2>由证据决定下一步</h2><p>通信恢复保留了热缓存启动优势。新版捕获与真实 GEMM 已通过，V2 当前算子收益不足；下一项核查编译开关是否影响未捕获的执行路径。</p><button class="text-button" data-go="questions">查看研究问题</button></div>
+          <div class="focus-card"><span class="eyebrow">NEXT FOCUS</span><h2>把有效结果做成可复现路径</h2><p>通信恢复保留热缓存启动优势。当前编译 LOAD 停滞、结构共享缺少收益证据，均停止扩大；接下来核验实际源码与构建身份，减少错误环境造成的无效实验。</p><button class="text-button" data-go="questions">查看研究问题</button></div>
           <div class="focus-card muted"><span class="eyebrow">EVIDENCE BOUNDARY</span><h2>功能通过 ≠ 性能收益</h2><p>每条实验记录注明验证范围。单组结果、同步诊断和不同计时边界的跨框架数据不会被写成稳健的性能结论。</p><button class="text-button" data-go="experiments">查看验证边界 <span aria-hidden="true">↗</span></button></div>
         </div>
 
