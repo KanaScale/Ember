@@ -11,40 +11,42 @@
 | Graph 与持久化 | 原生 CUDA Graph；Foundry SAVE → 进程退出 → LOAD → HTTP Serving 已在 batch 1/2/4 验证 | 更多模型/配置的布局稳定性与失败恢复 |
 | Attention | PyTorch prefill 与参考路径；FlashInfer 0.6.13 paged KV decode 已完成 eager/native/SAVE/LOAD/HTTP 验证；可选 [paged chunk prefill](../experiments/2026-11-28-h20-paged-prefill.md)已完成跨页、batch、eager/native/SAVE/LOAD/HTTP 输出验收及同卡 backend 配对，plan/metadata 分段成本也已测量 | 更多配置只在具体研究候选需要时扩展 |
 | 性能 | 已增加启动阶段、TTFT、TPOT、输出速率、plan 时间与 PyTorch 显存计时；[逐 token Graph prefill](../experiments/2026-11-27-h20-prefill-profile.md)、[整段 prompt prefill](../experiments/2026-11-27-h20-full-prefill.md)及[chunk prefill](../experiments/2026-11-27-h20-chunk-prefill.md)都有单次模式对照，长短混合请求另有 8/16-token 同时到达与 [10 ms 错峰](../experiments/2026-11-28-h20-mixed-prefill-stagger.md)的三组配对测量；[archive 文件组成](../experiments/2026-11-27-h20-archive-inventory.md)和[同步分段开销](../experiments/2026-11-28-h20-prefill-stage-cost.md)已记录 | 优先用可控开关实验量化兼容性损失；启动与 archive 细分只针对已发现的瓶颈继续测 |
-| 成熟框架对照 | Foundry-vLLM fork、[上游 vLLM 0.33.0](../experiments/2026-11-28-h20-vllm-upstream-baseline.md)与[上游 SGLang 0.5.23](../experiments/2026-11-28-h20-sglang-baseline.md)均完成同模型输出检查和三轮流式测量；[上游 HTTP 部分交替](../experiments/2026-11-28-h20-upstream-http-comparison.md)已统一协议，但旧客户端经 SSH 转发；[Ember SSE 同机计时及逐步 Graph 诊断](../experiments/2026-11-28-h20-ember-http-streaming.md)已把 LOAD 的 bucket 切换 CPU 调用成本定位到约 3.4–4.2 ms/次；[Foundry SGLang TP2 SAVE/LOAD](../experiments/2026-11-29-h20-sglang-foundry-tp2.md)完成同版本四臂与交替复测、双 rank 通信派发核验 | 完成并发 8 严格输出等价诊断，并收窄已恢复 Custom push 的兼容条件；跨框架排名仍须统一同机计时口径 |
+| 成熟框架对照 | Foundry-vLLM fork、[上游 vLLM 0.33.0](../experiments/2026-11-28-h20-vllm-upstream-baseline.md)与[上游 SGLang 0.5.23](../experiments/2026-11-28-h20-sglang-baseline.md)均完成同模型输出检查和三轮流式测量；[上游 HTTP 部分交替](../experiments/2026-11-28-h20-upstream-http-comparison.md)已统一协议，但旧客户端经 SSH 转发；[Ember SSE 同机计时及逐步 Graph 诊断](../experiments/2026-11-28-h20-ember-http-streaming.md)已把 LOAD 的 bucket 切换 CPU 调用成本定位到约 3.4–4.2 ms/次；[Foundry SGLang TP2 SAVE/LOAD](../experiments/2026-11-29-h20-sglang-foundry-tp2.md)完成同版本四臂与交替复测、双 rank 通信派发核验 | TP2/TP4 的受控输出与恢复性能已验收；后续只按独立候选扩展。跨框架排名仍须统一同机计时口径 |
 
-目前是 **V0/V1 的功能纵向切片，并已有 TP2 成熟框架集成原型**。`main` 已包含 chunk prefill、LOAD→HTTP 验收、同时到达与错峰配对测量；已验证原型不意味着后续组件都必须自行实现。
+目前是 **V0/V1 的功能纵向切片，并已有 TP2/TP4 成熟框架通信恢复原型**。`main` 已包含 chunk prefill、LOAD→HTTP 验收、同时到达与错峰配对测量；已验证原型不意味着后续组件都必须自行实现。
 
-## 接下来按顺序做
+## 当前执行顺序（2026-11-29 17:45）
 
-### 当前优先：成熟框架对照与复用判断
+### 已完成的通信闭环
 
-**17:30 当前决策（取代下方历史待办）：**[TP4 表项 pull 的最小恢复](../experiments/2026-11-29-h20-sglang-tp4-pull.md)已完成真实 Foundry 替代基线、SAVE 依赖观察、独立 LOAD、受控输出验收和无诊断性能闭环。每 rank 重建 3,354 行；616 个请求的完整输出/结束原因/形状一致，包含 64→38 的 pull→push 切换。恢复 LOAD 相对 Symm 的相邻吞吐提升为 2.6%–12.8%；并发 64 相对单个原生 Custom 臂仍低约 1.0%–2.6%，不称为完全收回。四 rank trace 确认恢复了原生派发。
+| 项目 | 结论与证据 | 边界 |
+| --- | --- | --- |
+| TP2 push | [受控核心/边界验收](../experiments/2026-11-29-h20-sglang-push-controlled.md)每臂 218/144 请求完整输出、EOS、执行形状一致；[性能恢复](../experiments/2026-11-29-h20-sglang-custom-push.md)相对 Symm +6.8%–10.3% | 固定 BF16 TP2、batch 1–32；任意异步调度不保证 bitwise 一致 |
+| TP4 表项 pull | [616 请求验收与性能](../experiments/2026-11-29-h20-sglang-tp4-pull.md)：每 rank 重建 3,354 行，实际 64→38 切换通过；LOAD/Symm 相邻吞吐 +2.6%–12.8% | 并发 64 比单个原生 Custom 臂仍低 1.0%–2.6%；不称为完全收回 |
+| TP4 启动代价 | 同文六次交替重启：恢复 LOAD 首请求完成中位数 35.06 s，原生 43.70 s（约 1.25×），未修复 LOAD 33.99 s | 热缓存、每模式两次；不称为冷存储启动 |
+| 最小集成 | [TP2 安装/回滚](../experiments/sglang-custom-push-integration.md)、[通信资源契约](../experiments/sglang-communication-resource-contract.md)已整理；归档和实际 workspace 检查通过 | TP2 不需要输入表，TP4 在原生位置重建注册；仍是同一通信子系统 |
+| 公开证据 | Sites 第 6 版已发布 TP4 功能、性能及启动边界；36 条记录的仓库来源检查通过 | 仓库原始结果优先于站点摘要 |
 
-接下来只做三个有明确退出条件的收口任务：①把 TP2 的“无需输入表”与 TP4 的“必须重建输入表”整理成同一份资源边界和最小集成说明，不提前建立通用管理器；②独立核对可重复进程启动至 ready 及恢复准备成本，区分热缓存进程重启与冷存储启动；③同步公开站点和研究证据。通信候选到此停止同负载吞吐扫描。下一独立候选按 Kernel/Workspace 的真实失败或原生收益筛选，先读固定版本与上游修复状态，避免重做已解决问题。
+**停止条件已满足：**停止同一颜色 prompt 的吞吐/序列计数扫描，不再追逐并发 64 的单个残余百分比，不为约 0.66 s 的归档核验新建缓存协议。发生新的正确性错误或目标负载变化时再回到该路线。
 
-**17:38 收口进展：**[资源边界](../experiments/sglang-communication-resource-contract.md)已整理；六次交替进程重启、首请求完整输出一致。恢复 LOAD 到首请求完成中位数 35.06 s，原生 43.70 s，约 1.25×；未修复 LOAD 33.99 s。当前保留启动优势但新增约 1.07 s，且只有热缓存、每模式两次。下一候选的上游状态有变化：Foundry PR #43 已于 11 月 28 日合并，改变了 `torch.cuda.CUDAGraph` 捕获边界；当前 rc5 包仍用旧实现。先用模型无关的 FlashInfer workspace 复现和新版对照验证，不先设计旧版专用修复或下载完整 FP8 模型。
+### 下一项：独立 Kernel / Workspace 候选
 
-**16:35 最新决策：**[受控核心与边界矩阵](../experiments/2026-11-29-h20-sglang-push-controlled.md)已完成。核心矩阵原生/SAVE/LOAD 每臂 218 个请求，边界矩阵原生/LOAD 每臂 144 个请求，完整 token、结束原因、实际执行形状以及进程内重复轮次全部一致；包含 batch 32、不同 prompt 与 EOS 后 8→5 的 Graph 切换。SAVE 的 BF16/push-only capture guard、SAVE 后及 LOAD 前的归档检查也通过。已整理[最小集成与回滚](../experiments/sglang-custom-push-integration.md)。下面按时间记录的“严格配对待完成”已被本项受控验收更新；任意异步调度的 bitwise 一致仍不是结论。
+1. **先核对上游及最小触发。** [Foundry Issue #51](https://github.com/foundry-org/foundry/issues/51)的首次 per-stream workspace 分配在当前 rc5/FlashInfer 0.7.4 已用模型无关捕获重现：原生通过，旧版 Foundry lazy 失败，同 stream 提前准备通过，错误 stream 准备仍失败。它只证明分配/捕获边界，未测实际 GEMM 或独立 LOAD。
+2. **先比较上游新版，再决定修复。** [PR #43](https://github.com/foundry-org/foundry/pull/43)已于 11 月 28 日合并，改用 torch 原生捕获；当前隔离构建固定提交 `8ebf121eb0a6503da0d672eb34ba6b295bf3f7a1`。不修改已有 rc5 基线，不使用旧 archive。如果新版已经消除错误，停止为旧版实现专用补丁。
+3. **只对剩余问题扩展。** 最小新版对照后，如仍有跨进程缓存/地址问题，再验证 SAVE→退出→LOAD 与 eager 复用；之后才考虑真实 GEMM/模型。若没有剩余障碍，转向有可测原生收益的独立候选，不把已合并的上游修复算作 Ember 新贡献。
 
-当前停止 TP2 同一样例的重复扫描，转向 **TP4 原生筛选**：先在并发 1/32/64 比较 Custom 与 Symm，再用独立 trace 确认是否实际进入不同的通信算法。只有原生收益与真实资源依赖都成立才扩展恢复。TP2 默认消息上限内使用 push，不能人为强制 pull 制造问题；TP4 可能选择 multicast 或输入指针表 pull，必须以实际派发为准。现有 TP2 guard 不为探索 TP4 而放宽。
+FlashInfer V2 tactics 的历史 12%–17% 不能套到当前版本；Issue #52 尚无新的吞吐测量。先确认原生负载确实受益和 API 能导出/回放，再决定实验。多流/图池、编译路径和跨 Rank Sharing 仍在[证据矩阵](../research/Foundry_框架兼容性损失与Ember机会_证据梳理.md)中排队，不同时扩展。
 
-**16:50 更新：**[TP4 原生筛选](../experiments/2026-11-29-h20-sglang-tp4-native.md)完成，Custom/Symm 相邻配对优势约 5.5%–12.4%；四 rank trace 确认 graph 输入指针表 two-shot pull。源码进一步区分了 TP4 eager multicast 与 graph pull，未强制算法。接下来进行真实 Foundry 对照，再按[表项注册切入点](../experiments/2026-11-29-sglang-tp4-pull-analysis.md)做隔离 SAVE-only 观察。站点第 5 版已发布受控 TP2 验收与集成说明，维持公开访问。
+### 执行约束
 
-**11 月 29 日下午更新：**[push 最小原型](../experiments/2026-11-29-h20-sglang-custom-push.md)已完成独立 SAVE/LOAD。两个 rank 的 8,256 个归档 push 节点与 LOAD 实际 slot/epoch 地址一致；输入指针表注册为零，故当前负载不需要先做该表 sidecar。局部解 pin 后 LOAD 相对 Symm 的配对吞吐增幅为约 6.8%–10.3%，与原生 Custom 差异小于 0.8%。下一步优先定位并发 8 的严格输出差异，并将开关收窄为可验证的 push-only 兼容条件；不预设还需要新增资源重建机制。以下原先的“最小 IPC 重建”安排据此调整。
+- 先完成 CPU 准备，再领取 GPU；所有计时在 h20 同机，完成即清理并释放。
+- 每项先验证成熟框架能否局部修复；多个独立子系统反复需要同一协议后，才抽象公共资源接口。
+- 为每次实验写清要回答的问题、通过/停止条件、实际输出与形状；诊断与性能分开。
+- 不把较大的 batch 扫描、框架功能数量或文档篇幅当作研究进展。
 
-**16:00 后续更新：**[流式采样前诊断](../experiments/2026-11-29-h20-sglang-push-output-diagnostic.md)已复现第 26/48 token 分歧；四臂 12,288 个 token 与 argmax 全部对齐，原生 Custom 和 LOAD 的首轮序列集合与计数相同，输出变化与 prefill 分组对应。已有证据不支持把这项差异归因为 LOAD 独有错误，但严格配对门槛不取消。LOAD replay 前的 push 归档/workspace 检查已通过真实归档及独立 LOAD 短验收。下一步按顺序：①受控 prefill 分组与多 prompt 的原生/SAVE/LOAD 配对；②补齐 SAVE 配置准入与不支持算法的拒绝条件；③验收完成后整理最小集成补丁与公开站点证据。停止重复同一颜色 prompt 的吞吐/序列计数扫描，不实现无证据需要的 sidecar。
+## 原型阶段与历史验收条件
 
-研究决策先检验[具体的兼容性限制](../research/Foundry_框架兼容性损失与Ember机会_证据梳理.md)：选择原生框架确实会使用、且 Foundry 集成明确关闭或替代的优化；在同模型同负载下先做原生开/关对照，确认有收益后，再测 Foundry 实际使用的替代路径、SAVE/LOAD 与最小修复。若兼容替代路径同等或更快，停止该候选，不为其扩建 Ember。[SGLang 0.5.23 官方说明](https://github.com/sgl-project/sglang/blob/v0.5.23/docs/docs/advanced_features/expert_parallelism.mdx#computation-and-communication-overlap)把 Two-Batch Overlap 放在 MoE/EP 的计算通信重叠场景；当前单卡 Qwen3-1.7B Dense 负载不适合验证它，不在此负载上做无效开关扫描。
-
-TP2 的[原生 Custom/NCCL 四臂筛选](../experiments/2026-11-28-h20-sglang-tp2-custom-ar.md)、[原生 Custom/torch symmetric memory 四臂筛选](../experiments/2026-11-29-h20-sglang-tp2-torch-symm.md)与[固定 Foundry/SGLang 提交的 SAVE→退出→LOAD](../experiments/2026-11-29-h20-sglang-foundry-tp2.md)均已完成。Qwen3-32B BF16、并发 1/8/32 下，同版本 Custom 相对真实 LOAD 的首轮吞吐优势为 +10.24%/+8.48%/+6.93%，反向顺序复测的相邻配对仍同向；原生 Symm 与 LOAD 仅差约 0.1%–0.2%。双 rank trace 确认 LOAD 派发到 Symm kernel。后续 push 最小原型已恢复这部分吞吐，当前不再预设需要新增 IPC 重建。严格输出等价尚未通过：并发 8 Custom 多一种流式输出；独立非流式 logprob 诊断未复现第 26 token 分歧，需在原负载核对 logits 与实际 batch 形状。
-
-负载适用性已由源码与 trace 两侧核对：[SGLang 0.5.23 的 SM90 配置](https://github.com/sgl-project/sglang/blob/v0.5.23/python/sglang/srt/distributed/device_communicators/configs/custom_all_reduce_v2.py)包含 TP2，Graph 路径的小消息阈值覆盖 Qwen3-32B 隐藏维度 5120、BF16、batch 1/8/32 对应约 10/80/320 KiB 的 AllReduce 输入；短请求 trace 中确有 Custom one-shot push kernel。trace 是派发证据，性能数字来自未开启 profiler 的同机测量。
-
-- 固定 vLLM、SGLang 上游版本，在隔离环境中用同一模型、输入、到达顺序和测量口径建立原生基线；记录调度形态与 KV 准入策略。
-- h20 上的 [Foundry-vLLM fork 隔离 worktree](../experiments/2026-11-28-h20-vllm-clean-baseline.md)、[真正上游 vLLM 0.33.0](../experiments/2026-11-28-h20-vllm-upstream-baseline.md)和[上游 SGLang 0.5.23](../experiments/2026-11-28-h20-sglang-baseline.md)均已完成 10 ms 错峰测量，完整 8-token 序列一致。早期 [vLLM→SGLang→vLLM HTTP 部分交替](../experiments/2026-11-28-h20-upstream-http-comparison.md)虽然统一外部协议，却受到 SSH 转发事件聚集影响，不能用于稳定排名。[Ember 本机 SSE 与内部 `/profile` 配对](../experiments/2026-11-28-h20-ember-http-streaming.md)已把计时边界校正，二者通常只差约 1–2 ms；同文还把 LOAD 的 bucket 切换 CPU 调用成本定位到约 3.4–4.2 ms/次。下一步以同机计时和具体优化开关对照建立因果证据。
-- [FlashInfer paged chunk prefill](../experiments/2026-11-28-h20-paged-prefill.md)已通过跨页、SAVE/LOAD/HTTP 输出验收。同步后复测确认三组完整输出跨 backend 一致，5 次 plan 累计约 1.02 ms，其中 `wrapper.plan()` 约 0.94 ms；页表与 CPU 张量仅约 0.08 ms，不是当前完整响应延迟的主要来源。[SGLang 混合 chunk 初查](../experiments/2026-11-28-h20-sglang-baseline.md)在 10 ms 错峰下没有稳定收益，140 ms 定向重叠负载中长请求完成更快而短请求更慢，尚缺实际混合 batch 计数。下一步直接记录混合执行次数，再用交替服务顺序评估收益。
-- 具体来源、复用候选、许可与验收门槛见[成熟框架复用计划](framework-reuse-plan.md)。
+以下保留最初 V0/V1 及后续架构的验收参考，不是重新执行全部历史实验的当前待办。已完成情况以上表和实验记录为准。
 
 ### 1. 固化正确性基线
 

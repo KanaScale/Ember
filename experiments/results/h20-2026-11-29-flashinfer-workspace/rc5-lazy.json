@@ -1,0 +1,16 @@
+{
+  "mode": "lazy",
+  "gpu": "4",
+  "claim_id": "c_a7629422f4e94961923a1f01bf32e5a2",
+  "scope": "allocator/capture boundary only; no GEMM/model/performance claim",
+  "versions": {
+    "torch": "2.14.1+cu130",
+    "flashinfer-python": "0.7.4",
+    "foundry-core": "0.1.0rc5"
+  },
+  "workspace_source_sha256": "84a5963f7a2fd0b56fe9c7653165f9764f692090253553e31f099be41f2169fb",
+  "capture_passed": false,
+  "error_type": "RuntimeError",
+  "error": "Graph contains no nodes",
+  "traceback": "Traceback (most recent call last):\n  File \"/home/kanascale/Ember/experiments/flashinfer_workspace_probe.py\", line 69, in main\n    workspace = _get_stream_cache_buf('ember-workspace-probe', 4096, device)\n                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/kanascale/ember-baselines/envs/sglang-foundry-push-probe/lib/python3.12/site-packages/flashinfer/utils.py\", line 308, in _get_stream_cache_buf\n    with torch.cuda.use_mem_pool(pool, device=index):\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/kanascale/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/contextlib.py\", line 137, in __enter__\n    return next(self.gen)\n           ^^^^^^^^^^^^^^\n  File \"/home/kanascale/ember-baselines/envs/sglang-foundry-push-probe/lib/python3.12/site-packages/torch/cuda/memory.py\", line 1450, in use_mem_pool\n    graph = torch.cuda.CUDAGraph.get_currently_capturing_graph()\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nRuntimeError: get_currently_capturing_graph() can be used only between capture_begin() and capture_end(). Did you use a stream without making it depend upon the original stream used for capture?\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"/home/kanascale/Ember/experiments/flashinfer_workspace_probe.py\", line 68, in main\n    with context:\n         ^^^^^^^\n  File \"/home/kanascale/ember-baselines/envs/sglang-foundry-push-probe/lib/python3.12/site-packages/foundry/graph.py\", line 248, in __exit__\n    self.cuda_graph.capture_end()\n  File \"/home/kanascale/ember-baselines/envs/sglang-foundry-push-probe/lib/python3.12/site-packages/foundry/graph.py\", line 109, in capture_end\n    super().capture_end()\nRuntimeError: Graph contains no nodes\n"
+}
