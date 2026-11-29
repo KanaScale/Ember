@@ -17,12 +17,12 @@ from urllib.error import URLError
 from urllib.request import urlopen
 
 
-def allocation(reservation_id: str, gpu_ids: list[str]) -> dict:
+def allocation(reservation_id: str, gpu_ids: list[str], kind: str = "reservation") -> dict:
     state = json.loads(subprocess.check_output(["scheduler", "status"], text=True))
     lease = next((item for item in state["my_allocations"]
                   if item["id"] == reservation_id), None)
     now = datetime.fromisoformat(state["now"])
-    if (lease is None or lease["kind"] != "reservation" or lease["state"] != "active"
+    if (lease is None or lease["kind"] != kind or lease["state"] != "active"
             or set(lease["gpu_ids"]) != set(gpu_ids)
             or not datetime.fromisoformat(lease["start"]) <= now < datetime.fromisoformat(lease["end"])):
         raise RuntimeError("the requested GPU reservation is not active now")

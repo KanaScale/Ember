@@ -1,0 +1,93 @@
+{
+  "url": "http://127.0.0.1:31883",
+  "client_hostname": "iv-yexl3scidcxjd1ui20lh",
+  "measurement": "same-host HTTP SSE event arrival",
+  "prompt": "Continue this ordered list of colors: red, orange, yellow, green, blue, indigo, violet. Next colors:",
+  "max_new_tokens": 16,
+  "concurrency": [
+    1
+  ],
+  "runs_requested": 1,
+  "reference": null,
+  "runs": [
+    {
+      "index": 0,
+      "concurrency": 1,
+      "makespan_seconds": 0.28107960894703865,
+      "output_tokens_per_second": 56.92337505355908,
+      "requests": [
+        {
+          "token_ids": [
+            4878,
+            16576,
+            11,
+            57888,
+            11,
+            3691,
+            11,
+            4158,
+            13,
+            3555,
+            374,
+            279,
+            5383,
+            1588,
+            30,
+            576
+          ],
+          "ttft_seconds": 0.05045574391260743,
+          "token_intervals_seconds": [
+            0.01088842935860157,
+            0.012103636749088764,
+            0.012124196160584688,
+            0.012121326755732298,
+            0.0121005829423666,
+            0.012143248226493597,
+            0.012164262123405933,
+            0.012138633988797665,
+            0.012222371995449066,
+            0.012122932821512222,
+            0.012143408879637718,
+            0.01422671414911747,
+            0.01018017204478383,
+            0.05665412079542875,
+            0.017238586209714413
+          ],
+          "total_seconds": 0.28107960894703865,
+          "server_e2e_seconds": 0.2795439609326422
+        }
+      ],
+      "token_sequences_match": true
+    }
+  ],
+  "token_reference_by_concurrency": {
+    "1": [
+      4878,
+      16576,
+      11,
+      57888,
+      11,
+      3691,
+      11,
+      4158,
+      13,
+      3555,
+      374,
+      279,
+      5383,
+      1588,
+      30,
+      576
+    ]
+  },
+  "medians_by_concurrency": {
+    "1": {
+      "output_tokens_per_second": 56.92337505355908,
+      "ttft_seconds": 0.05045574391260743,
+      "total_seconds": 0.28107960894703865,
+      "server_e2e_seconds": 0.2795439609326422
+    }
+  },
+  "all_passed": true,
+  "all_outputs_match_reference": true
+}

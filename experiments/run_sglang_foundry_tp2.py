@@ -28,7 +28,9 @@ MODES = ("native-custom", "native-symm", "save", "load")
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--reservation-id", required=True)
+    lease_args = parser.add_mutually_exclusive_group(required=True)
+    lease_args.add_argument("--reservation-id")
+    lease_args.add_argument("--claim-id")
     parser.add_argument("--gpus", nargs=2, required=True)
     parser.add_argument("--model", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
@@ -40,6 +42,9 @@ def main() -> None:
                         help="reuse a completed SAVE archive for LOAD-only repeats")
     parser.add_argument("--logprob-probe", action="store_true",
                         help="collect separate concurrent top-logprob diagnostics")
+    parser.add_argument("--experimental-custom-ar", action="store_true",
+                        help="probe Foundry Custom AR in an isolated patched environment")
+    parser.add_argument("--smoke", action="store_true", help="one 16-token request at concurrency 1")
     args = parser.parse_args()
     if sys.platform != "linux" or args.runs < 1:
         parser.error("run on h20 Linux with a positive run count")
@@ -52,7 +57,9 @@ def main() -> None:
     if ("load" in args.modes and "save" in args.modes
             and args.modes.index("load") < args.modes.index("save")):
         parser.error("save must precede load")
-    lease = allocation(args.reservation_id, args.gpus)
+    lease_id = args.reservation_id or args.claim_id
+    lease_kind = "reservation" if args.reservation_id else "claim"
+    lease = allocation(lease_id, args.gpus, lease_kind)
     end = datetime.fromisoformat(lease["end"])
     if (end - datetime.now(end.tzinfo)).total_seconds() < 900:
         parser.error("less than fifteen minutes remain in reservation")
@@ -89,6 +96,8 @@ def main() -> None:
         "PYTORCH_CUDA_ALLOC_CONF":
             "pinned_use_cuda_host_register:True,pinned_num_register_threads:8",
     })
+    if args.experimental_custom_ar:
+        env["EMBER_FOUNDRY_CUSTOM_AR_PROBE"] = "1"
     base = [
         sys.executable, "-m", "sglang.launch_server",
         "--model-path", str(args.model), "--tp-size", "2",
@@ -104,7 +113,8 @@ def main() -> None:
         "--enforce-disable-flashinfer-allreduce-fusion",
     ]
     summary = {
-        "reservation_id": args.reservation_id,
+        "reservation_id": lease_id,
+        "allocation_kind": lease_kind,
         "gpu_ids": args.gpus,
         "reservation_start": lease["start"],
         "reservation_end": lease["end"],
@@ -117,6 +127,7 @@ def main() -> None:
         "url": url,
         "config": str(config.resolve()),
         "archive": str(archive.resolve()),
+        "experimental_custom_ar": args.experimental_custom_ar,
         "server_env": {key: env[key] for key in (
             "CUDA_VISIBLE_DEVICES", "SGLANG_ENABLE_PCIE_IPC_ALLREDUCE",
             "TORCHDYNAMO_DISABLE", "SGLANG_JIT_DEEPGEMM_PRECOMPILE",
@@ -124,17 +135,22 @@ def main() -> None:
             "NVSHMEM_REMOTE_TRANSPORT", "PYTORCH_CUDA_ALLOC_CONF")},
         "arms": [],
     }
+    if args.experimental_custom_ar:
+        summary["server_env"]["EMBER_FOUNDRY_CUSTOM_AR_PROBE"] = "1"
     reference: Path | None = None
     for index, mode in enumerate(args.modes):
-        allocation(args.reservation_id, args.gpus)
+        allocation(lease_id, args.gpus, lease_kind)
         remaining = (end - datetime.now(end.tzinfo)).total_seconds() - 120
         if remaining < 300:
             raise TimeoutError("not enough reservation time for another arm")
         assert_port_free(args.port)
         arm_dir = args.output / f"arm{index}-{mode}"
         arm_dir.mkdir()
+        use_custom = mode == "native-custom" or (
+            args.experimental_custom_ar and mode in ("save", "load")
+        )
         command = base + (
-            [] if mode == "native-custom" else
+            [] if use_custom else
             ["--disable-custom-all-reduce", "--enable-torch-symm-mem"]
         )
         if mode in ("save", "load"):
@@ -163,6 +179,8 @@ def main() -> None:
                           "--expected-hostname", socket.gethostname(),
                           "--output", str(arm_dir / "measure"),
                           "--runs", str(args.runs)]
+                if args.smoke:
+                    client.extend(["--concurrency", "1", "--max-new-tokens", "16"])
                 if reference:
                     client.extend(["--reference", str(reference)])
                 record["client_command"] = client

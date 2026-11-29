@@ -30,6 +30,8 @@ Foundry 已实现 CUDA Driver 拦截、VMM 确定性地址布局、Kernel/Fatbin
 
 ## 3. 证据总览
 
+11 月 29 日下午的[push 最小原型](../experiments/2026-11-29-h20-sglang-custom-push.md)进一步发现：当前 H20 TP2 的 `1shot_push` 不依赖图输入指针表，其 slot/epoch 已能由现有路径在 LOAD 重建。受限实验解 pin 后，吞吐相对 Symm 恢复约 6.8%–10.3%，与原生 Custom 差异小于 0.8%；并发 8 严格输出等价尚未通过。下表的主线限制与该实验性原型应区分，不能将它直接推广到 pull、v1 或其他拓扑。
+
 | 机制 / 场景 | Foundry 当前措施或缺口 | 目前可确认的影响 | 证据与状态 |
 |---|---|---|---|
 | FlashInfer MoE Autotune | 为保持 SAVE/LOAD 分配一致性而关闭在线调优；后改为保存已调优 tactics | 曾在 GB200、并发 512 的 MoE 测得 decode throughput 下降 **12.1%–17.1%**；旧问题已修复 | **A，历史已修复**：[Issue #25](https://github.com/foundry-org/foundry/issues/25)、[rc4 说明](https://github.com/foundry-org/foundry/blob/113ca9b5727c879bc572a711b137044a36a688f6/RELEASE.md#foundry-010rc4) |

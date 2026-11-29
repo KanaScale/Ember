@@ -19,6 +19,8 @@
 
 ### 当前优先：成熟框架对照与复用判断
 
+**11 月 29 日下午更新：**[push 最小原型](../experiments/2026-11-29-h20-sglang-custom-push.md)已完成独立 SAVE/LOAD。两个 rank 的 8,256 个归档 push 节点与 LOAD 实际 slot/epoch 地址一致；输入指针表注册为零，故当前负载不需要先做该表 sidecar。局部解 pin 后 LOAD 相对 Symm 的配对吞吐增幅为约 6.8%–10.3%，与原生 Custom 差异小于 0.8%。下一步优先定位并发 8 的严格输出差异，并将开关收窄为可验证的 push-only 兼容条件；不预设还需要新增资源重建机制。以下原先的“最小 IPC 重建”安排据此调整。
+
 研究决策先检验[具体的兼容性限制](../research/Foundry_框架兼容性损失与Ember机会_证据梳理.md)：选择原生框架确实会使用、且 Foundry 集成明确关闭或替代的优化；在同模型同负载下先做原生开/关对照，确认有收益后，再测 Foundry 实际使用的替代路径、SAVE/LOAD 与最小修复。若兼容替代路径同等或更快，停止该候选，不为其扩建 Ember。[SGLang 0.5.23 官方说明](https://github.com/sgl-project/sglang/blob/v0.5.23/docs/docs/advanced_features/expert_parallelism.mdx#computation-and-communication-overlap)把 Two-Batch Overlap 放在 MoE/EP 的计算通信重叠场景；当前单卡 Qwen3-1.7B Dense 负载不适合验证它，不在此负载上做无效开关扫描。
 
 TP2 的[原生 Custom/NCCL 四臂筛选](../experiments/2026-11-28-h20-sglang-tp2-custom-ar.md)、[原生 Custom/torch symmetric memory 四臂筛选](../experiments/2026-11-29-h20-sglang-tp2-torch-symm.md)与[固定 Foundry/SGLang 提交的 SAVE→退出→LOAD](../experiments/2026-11-29-h20-sglang-foundry-tp2.md)均已完成。Qwen3-32B BF16、并发 1/8/32 下，同版本 Custom 相对真实 LOAD 的首轮吞吐优势为 +10.24%/+8.48%/+6.93%，反向顺序复测的相邻配对仍同向；原生 Symm 与 LOAD 仅差约 0.1%–0.2%。双 rank trace 确认 LOAD 派发到 Symm kernel。下一步聚焦最小 IPC/通信资源重建，再验收是否恢复 Custom 派发和吞吐。严格输出等价尚未通过：并发 8 Custom 多一种流式输出；独立非流式 logprob 诊断未复现第 26 token 分歧，需在原负载核对 logits 与实际 batch 形状。

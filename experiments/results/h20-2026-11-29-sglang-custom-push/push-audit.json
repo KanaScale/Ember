@@ -1,0 +1,187 @@
+{
+  "push_node_count": 8256,
+  "samples": [
+    {
+      "file": "rank_0/graph_0_FULL_t32_r32_UX_pcN.json",
+      "node": 2,
+      "rank": 0,
+      "slots": [
+        105614543954944,
+        105614629938176
+      ],
+      "epoch": 105553222820352,
+      "slot_bytes": 16777216,
+      "input": 105615277948928,
+      "output": 105615278276608,
+      "num_vecs": 20480
+    },
+    {
+      "file": "rank_0/graph_0_FULL_t32_r32_UX_pcN.json",
+      "node": 17,
+      "rank": 0,
+      "slots": [
+        105614543954944,
+        105614629938176
+      ],
+      "epoch": 105553222820352,
+      "slot_bytes": 16777216,
+      "input": 105615279457280,
+      "output": 105615277948928,
+      "num_vecs": 20480
+    }
+  ],
+  "workspace_checks": [
+    {
+      "observation": {
+        "stage": "before",
+        "mode": "save",
+        "rank": 0,
+        "slots": [
+          105614543954944,
+          105614629938176
+        ],
+        "epoch": 105553222820352,
+        "slot_bytes": 16777216,
+        "multicast": 105614715921408,
+        "table": 105553432936448,
+        "pending": 0,
+        "rows": 0
+      },
+      "node_count": 4128,
+      "matches": true
+    },
+    {
+      "observation": {
+        "stage": "before",
+        "mode": "save",
+        "rank": 1,
+        "slots": [
+          105614629938176,
+          105614543954944
+        ],
+        "epoch": 105553222820352,
+        "slot_bytes": 16777216,
+        "multicast": 105614715921408,
+        "table": 105553432936448,
+        "pending": 0,
+        "rows": 0
+      },
+      "node_count": 4128,
+      "matches": true
+    },
+    {
+      "observation": {
+        "stage": "after",
+        "mode": "save",
+        "rank": 1,
+        "slots": [
+          105614629938176,
+          105614543954944
+        ],
+        "epoch": 105553222820352,
+        "slot_bytes": 16777216,
+        "multicast": 105614715921408,
+        "table": 105553432936448,
+        "pending": 0,
+        "rows": 0
+      },
+      "node_count": 4128,
+      "matches": true
+    },
+    {
+      "observation": {
+        "stage": "after",
+        "mode": "save",
+        "rank": 0,
+        "slots": [
+          105614543954944,
+          105614629938176
+        ],
+        "epoch": 105553222820352,
+        "slot_bytes": 16777216,
+        "multicast": 105614715921408,
+        "table": 105553432936448,
+        "pending": 0,
+        "rows": 0
+      },
+      "node_count": 4128,
+      "matches": true
+    },
+    {
+      "observation": {
+        "stage": "before",
+        "mode": "load",
+        "rank": 0,
+        "slots": [
+          105614543954944,
+          105614629938176
+        ],
+        "epoch": 105553222820352,
+        "slot_bytes": 16777216,
+        "multicast": 105614715921408,
+        "table": 105553432936448,
+        "pending": 0,
+        "rows": 0
+      },
+      "node_count": 4128,
+      "matches": true
+    },
+    {
+      "observation": {
+        "stage": "before",
+        "mode": "load",
+        "rank": 1,
+        "slots": [
+          105614629938176,
+          105614543954944
+        ],
+        "epoch": 105553222820352,
+        "slot_bytes": 16777216,
+        "multicast": 105614715921408,
+        "table": 105553432936448,
+        "pending": 0,
+        "rows": 0
+      },
+      "node_count": 4128,
+      "matches": true
+    },
+    {
+      "observation": {
+        "stage": "after",
+        "mode": "load",
+        "rank": 1,
+        "slots": [
+          105614629938176,
+          105614543954944
+        ],
+        "epoch": 105553222820352,
+        "slot_bytes": 16777216,
+        "multicast": 105614715921408,
+        "table": 105553432936448,
+        "pending": 0,
+        "rows": 0
+      },
+      "node_count": 4128,
+      "matches": true
+    },
+    {
+      "observation": {
+        "stage": "after",
+        "mode": "load",
+        "rank": 0,
+        "slots": [
+          105614543954944,
+          105614629938176
+        ],
+        "epoch": 105553222820352,
+        "slot_bytes": 16777216,
+        "multicast": 105614715921408,
+        "table": 105553432936448,
+        "pending": 0,
+        "rows": 0
+      },
+      "node_count": 4128,
+      "matches": true
+    }
+  ]
+}
