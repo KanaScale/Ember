@@ -4,20 +4,6 @@ window.EMBER_DATA = {
   sourceRoot: "https://github.com/KanaScale/Ember/blob/main/",
   experiments: [
     {
-      id: "workspace", date: "2026-11-29", status: "边界已验证", type: "上游与独立恢复",
-      title: "Workspace：上游捕获修复与 Host cache 身份",
-      summary: "新版 Foundry 消除旧 rc5 首次分配异常；真实 FP8 GEMM 的原生、SAVE、独立 LOAD 全部输出通过。lazy LOAD 后 eager 另取 workspace，同 stream 提前准备可复用地址。",
-      boundary: "API 请求 40 MiB workspace，但未测净显存或模型性能代价；不开发旧版补丁或通用 rebind。",
-      source: "docs/experiments/2026-11-29-h20-flashinfer-workspace.md"
-    },
-    {
-      id: "tactics-screen", date: "2026-11-29", status: "停止扩大", type: "原生收益筛选",
-      title: "V2 tactics：三种 GEMM 尚无明显原生收益",
-      summary: "H20 FP8 cuBLAS 的新进程 strict replay 51 次查询全命中；三形状默认/replay 时间比 1.0006×、1.0001×、1.0044×，完整输出与参考相等。",
-      boundary: "Hot-cache 算子筛选，未运行 Foundry 或模型；不能外推 GB200 MoE，也不据此开发归档格式。",
-      source: "docs/experiments/2026-11-29-h20-flashinfer-tactics.md"
-    },
-    {
       id: "smoke", date: "2026-11-27", status: "已验证", type: "功能验收",
       title: "SAVE → 新进程 LOAD → HTTP Serving",
       summary: "H20、Qwen3-1.7B BF16：eager、原生 Graph、Foundry SAVE/LOAD 的短 prompt 输出与 Hugging Face 参考 token 一致；LOAD 后 HTTP 生成通过。",
@@ -135,6 +121,20 @@ window.EMBER_DATA = {
       summary: "616 个请求、36,200 个 token 完整配对一致，含 64→38 Graph 切换。无诊断 LOAD 对 Symm 吞吐提升 2.6%–12.8%，四 rank 派发与原生一致。",
       boundary: "并发 1/32 接近原生 Custom；64 仍低约 1.0%–2.6%。不宣称完全收回、通用兼容或冷启动收益。",
       source: "docs/experiments/2026-11-29-h20-sglang-tp4-pull.md"
+    },
+    {
+      id: "workspace", date: "2026-11-29", status: "边界已验证", type: "上游与独立恢复",
+      title: "Workspace：上游捕获修复与 Host cache 身份",
+      summary: "新版 Foundry 消除旧 rc5 首次分配异常；真实 FP8 GEMM 的原生、SAVE、独立 LOAD 全部输出通过。lazy LOAD 后 eager 另取 workspace，同 stream 提前准备可复用地址。",
+      boundary: "API 请求 40 MiB workspace，但未测净显存或模型性能代价；不开发旧版补丁或通用 rebind。",
+      source: "docs/experiments/2026-11-29-h20-flashinfer-workspace.md"
+    },
+    {
+      id: "tactics-screen", date: "2026-11-29", status: "停止扩大", type: "原生收益筛选",
+      title: "V2 tactics：三种 GEMM 尚无明显原生收益",
+      summary: "H20 FP8 cuBLAS 的新进程 strict replay 51 次查询全命中；三形状默认/replay 时间比 1.0006×、1.0001×、1.0044×，完整输出与参考相等。",
+      boundary: "Hot-cache 算子筛选，未运行 Foundry 或模型；不能外推 GB200 MoE，也不据此开发归档格式。",
+      source: "docs/experiments/2026-11-29-h20-flashinfer-tactics.md"
     }
   ],
   questions: [
