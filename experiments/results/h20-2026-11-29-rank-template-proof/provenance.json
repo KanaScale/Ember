@@ -1,0 +1,21 @@
+{
+  "tested_source_sha256": {
+    "ember/graph_template.py": "d30a2d6cd61a423b6e8541501cc39a22dee3c8c0647fad75e27b353151e0aa62",
+    "experiments/rank_template_program.py": "032f7dac91db58eebf0a6a35b116fa7d482cf4080facf951df2b1af6bafe0005",
+    "experiments/cuda_template_backend.py": "77f92a5d88435d47e25d993c6633d760251e1925bd7886d7a9e729dfab1ebbf7",
+    "experiments/run_rank_template_proof.py": "1f1e902d99b9a94e293e90c05dd99b12f70b3a8a31dbe24568a13742784ff20a",
+    "experiments/rank_template_kernels.cu": "cc1ad085de15f369ef2126d088ce83e222daad65e2b61cdf1391c2462fde0ffb"
+  },
+  "compiler": "nvcc: NVIDIA (R) Cuda compiler driver\nCopyright (c) 2005-2025 NVIDIA Corporation\nBuilt on Wed_Aug_20_01:58:59_PM_PDT_2025\nCuda compilation tools, release 13.0, V13.0.88\nBuild cuda_13.0.r13.0/compiler.36424714_0\n",
+  "compile_args": [
+    "--cubin",
+    "-arch=sm_90"
+  ],
+  "python": "/home/kanascale/ember-baselines/envs/sglang-foundry-push-probe/bin/python",
+  "environment": {
+    "CUDA_VISIBLE_DEVICES": "4,5",
+    "LD_PRELOAD": "unset",
+    "FOUNDRY_MODE": "unset"
+  },
+  "runtime": "CUDA Driver; no Foundry or SGLang imports"
+}

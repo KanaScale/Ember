@@ -1,0 +1,931 @@
+{
+  "scope": "actual TP4 ABI inventory; no semantic parameter inference or CUDA execution",
+  "archive": "experiments/runs/tp4-pull-observe-2026-11-29a/archive",
+  "graphs": [
+    {
+      "rank": 0,
+      "batch": 1,
+      "file": "graph_63_FULL_t1_r1_UX_pcN.json",
+      "source_sha256": "e3fe6052f78da207aa1b4d8ac282071f0f3dbaaad422882f07ce56ca1ef93c9d",
+      "node_types": {
+        "EventRecordNode": 1,
+        "KernelNode": 1094
+      },
+      "kernel_families": {
+        "embedding": 1,
+        "communication": 129,
+        "normalization": 193,
+        "other": 450,
+        "GEMM": 192,
+        "RoPE": 64,
+        "attention": 64,
+        "all_gather": 1
+      }
+    },
+    {
+      "rank": 1,
+      "batch": 1,
+      "file": "graph_63_FULL_t1_r1_UX_pcN.json",
+      "source_sha256": "acc18c5e6a376424e551f3dc7f10cb4106972e0b3de68257fa5822c81caa6600",
+      "node_types": {
+        "EventRecordNode": 1,
+        "KernelNode": 1094
+      },
+      "kernel_families": {
+        "embedding": 1,
+        "communication": 129,
+        "normalization": 193,
+        "other": 450,
+        "GEMM": 192,
+        "RoPE": 64,
+        "attention": 64,
+        "all_gather": 1
+      }
+    },
+    {
+      "rank": 2,
+      "batch": 1,
+      "file": "graph_63_FULL_t1_r1_UX_pcN.json",
+      "source_sha256": "22844308f1b7b69866eda7ac250bbfca05f7dc3731b7cfe2e754d5d4a4d80f60",
+      "node_types": {
+        "EventRecordNode": 1,
+        "KernelNode": 1094
+      },
+      "kernel_families": {
+        "embedding": 1,
+        "communication": 129,
+        "normalization": 193,
+        "other": 450,
+        "GEMM": 192,
+        "RoPE": 64,
+        "attention": 64,
+        "all_gather": 1
+      }
+    },
+    {
+      "rank": 3,
+      "batch": 1,
+      "file": "graph_63_FULL_t1_r1_UX_pcN.json",
+      "source_sha256": "8d9e40bf5e898dc0dece3e20045a115c6ccc8d577665ff5fa47292de91bdf7ec",
+      "node_types": {
+        "EventRecordNode": 1,
+        "KernelNode": 1094
+      },
+      "kernel_families": {
+        "embedding": 1,
+        "communication": 129,
+        "normalization": 193,
+        "other": 450,
+        "GEMM": 192,
+        "RoPE": 64,
+        "attention": 64,
+        "all_gather": 1
+      }
+    },
+    {
+      "rank": 0,
+      "batch": 39,
+      "file": "graph_25_FULL_t39_r39_UX_pcN.json",
+      "source_sha256": "bdb086bdf9c8b98f05b6b90840f7f29a10459d82625b6bf611ed6f886ec4559a",
+      "node_types": {
+        "EventRecordNode": 1,
+        "KernelNode": 1094
+      },
+      "kernel_families": {
+        "embedding": 1,
+        "communication": 129,
+        "normalization": 193,
+        "other": 450,
+        "GEMM": 128,
+        "RoPE": 64,
+        "copy": 64,
+        "attention": 64,
+        "all_gather": 1
+      }
+    },
+    {
+      "rank": 1,
+      "batch": 39,
+      "file": "graph_25_FULL_t39_r39_UX_pcN.json",
+      "source_sha256": "b57093ac7cc0b8519e91f5e889b13128ef613873192adec08a2b50ac893293de",
+      "node_types": {
+        "EventRecordNode": 1,
+        "KernelNode": 1094
+      },
+      "kernel_families": {
+        "embedding": 1,
+        "communication": 129,
+        "normalization": 193,
+        "other": 450,
+        "GEMM": 128,
+        "RoPE": 64,
+        "copy": 64,
+        "attention": 64,
+        "all_gather": 1
+      }
+    },
+    {
+      "rank": 2,
+      "batch": 39,
+      "file": "graph_25_FULL_t39_r39_UX_pcN.json",
+      "source_sha256": "b1d9c979ce4b2d79a6caa72a737b1ff3a47e8b8bb4cbe8a7df7883e16ee0284c",
+      "node_types": {
+        "EventRecordNode": 1,
+        "KernelNode": 1094
+      },
+      "kernel_families": {
+        "embedding": 1,
+        "communication": 129,
+        "normalization": 193,
+        "other": 450,
+        "GEMM": 128,
+        "RoPE": 64,
+        "copy": 64,
+        "attention": 64,
+        "all_gather": 1
+      }
+    },
+    {
+      "rank": 3,
+      "batch": 39,
+      "file": "graph_25_FULL_t39_r39_UX_pcN.json",
+      "source_sha256": "99ffa8233e3464e5be9569b1900a73ff3c6de2f846b8378e30921305b90a5cc6",
+      "node_types": {
+        "EventRecordNode": 1,
+        "KernelNode": 1094
+      },
+      "kernel_families": {
+        "embedding": 1,
+        "communication": 129,
+        "normalization": 193,
+        "other": 450,
+        "GEMM": 128,
+        "RoPE": 64,
+        "copy": 64,
+        "attention": 64,
+        "all_gather": 1
+      }
+    }
+  ],
+  "kernels": {
+    "_vocab_parallel_embedding_kernel": {
+      "family": "embedding",
+      "occurrences": 8,
+      "layouts": [
+        [
+          {
+            "index": 0,
+            "offset": 0,
+            "size": 8
+          },
+          {
+            "index": 1,
+            "offset": 8,
+            "size": 8
+          },
+          {
+            "index": 2,
+            "offset": 16,
+            "size": 8
+          },
+          {
+            "index": 3,
+            "offset": 24,
+            "size": 8
+          },
+          {
+            "index": 4,
+            "offset": 32,
+            "size": 8
+          }
+        ]
+      ],
+      "binary_identities": [
+        3239113010285771819,
+        3121358843450450559,
+        2394502013017340073,
+        10993015948250559197
+      ],
+      "semantic_recipe_available": false,
+      "status": "no declared semantic ABI adapter"
+    },
+    "_ZN6sglang28all_reduce_1shot_push_kernelI13__nv_bfloat16Lj4ELb1EEEvNS_19AllReducePushParamsIXT0_EEE": {
+      "family": "communication",
+      "occurrences": 516,
+      "layouts": [
+        [
+          {
+            "index": 0,
+            "offset": 0,
+            "size": 80
+          }
+        ]
+      ],
+      "binary_identities": [
+        12822575677175411466
+      ],
+      "semantic_recipe_available": false,
+      "status": "known communication wire layout only; resource recipe incomplete"
+    },
+    "kernel_cutlass_kernel_flashinfernormkernelsrmsnormRMSNormKernel_object_at__tensorptrbf16gmemalign128oi64512051201_tensorptrbf16gmemalign16o51201_tensorptrbf16gmemalign128oi64512051201___T_0": {
+      "family": "normalization",
+      "occurrences": 8,
+      "layouts": [
+        [
+          {
+            "index": 0,
+            "offset": 0,
+            "size": 16
+          },
+          {
+            "index": 1,
+            "offset": 16,
+            "size": 8
+          },
+          {
+            "index": 2,
+            "offset": 24,
+            "size": 16
+          },
+          {
+            "index": 3,
+            "offset": 40,
+            "size": 8
+          },
+          {
+            "index": 4,
+            "offset": 48,
+            "size": 4
+          }
+        ]
+      ],
+      "binary_identities": [
+        1856274170982566569
+      ],
+      "semantic_recipe_available": false,
+      "status": "no declared semantic ABI adapter"
+    },
+    "nvjet_sm90_tst_128x8_64x12_4x1_v_bz_splitK_TNT": {
+      "family": "other",
+      "occurrences": 256,
+      "layouts": [
+        [
+          {
+            "index": 0,
+            "offset": 0,
+            "size": 1720
+          }
+        ]
+      ],
+      "binary_identities": [
+        14477796128078666285
+      ],
+      "semantic_recipe_available": false,
+      "status": "no declared semantic ABI adapter"
+    },
+    "_ZN8cublasLt19splitKreduce_kernelILi32ELi16Eif13__nv_bfloat16fS1_Lb0EfS1_S1_Lb1ELb0ELb0ELb0EEEvNS_18cublasSplitKParamsIT4_EEPKT2_PKT8_PT7_PT3_PKS3_SG_PKT9_S7_PSH_PvlPS3_PiSM_SM_SG_SG_SG_SG_SG_": {
+      "family": "GEMM",
+      "occurrences": 1280,
+      "layouts": [
+        [
+          {
+            "index": 0,
+            "offset": 0,
+            "size": 60
+          },
+          {
+            "index": 1,
+            "offset": 64,
+            "size": 8
+          },
+          {
+            "index": 2,
+            "offset": 72,
+            "size": 8
+          },
+          {
+            "index": 3,
+            "offset": 80,
+            "size": 8
+          },
+          {
+            "index": 4,
+            "offset": 88,
+            "size": 8
+          },
+          {
+            "index": 5,
+            "offset": 96,
+            "size": 8
+          },
+          {
+            "index": 6,
+            "offset": 104,
+            "size": 8
+          },
+          {
+            "index": 7,
+            "offset": 112,
+            "size": 8
+          },
+          {
+            "index": 8,
+            "offset": 120,
+            "size": 8
+          },
+          {
+            "index": 9,
+            "offset": 128,
+            "size": 8
+          },
+          {
+            "index": 10,
+            "offset": 136,
+            "size": 8
+          },
+          {
+            "index": 11,
+            "offset": 144,
+            "size": 8
+          },
+          {
+            "index": 12,
+            "offset": 152,
+            "size": 8
+          },
+          {
+            "index": 13,
+            "offset": 160,
+            "size": 8
+          },
+          {
+            "index": 14,
+            "offset": 168,
+            "size": 8
+          },
+          {
+            "index": 15,
+            "offset": 176,
+            "size": 8
+          },
+          {
+            "index": 16,
+            "offset": 184,
+            "size": 8
+          },
+          {
+            "index": 17,
+            "offset": 192,
+            "size": 8
+          },
+          {
+            "index": 18,
+            "offset": 200,
+            "size": 8
+          },
+          {
+            "index": 19,
+            "offset": 208,
+            "size": 8
+          },
+          {
+            "index": 20,
+            "offset": 216,
+            "size": 8
+          }
+        ]
+      ],
+      "binary_identities": [
+        6330152566985947951
+      ],
+      "semantic_recipe_available": false,
+      "status": "no declared semantic ABI adapter"
+    },
+    "_ZN6sglang22fused_qknorm_half_warpILb1E13__nv_bfloat16EEvNS_12QKNormParamsE": {
+      "family": "normalization",
+      "occurrences": 512,
+      "layouts": [
+        [
+          {
+            "index": 0,
+            "offset": 0,
+            "size": 72
+          }
+        ]
+      ],
+      "binary_identities": [
+        2332459987311594038
+      ],
+      "semantic_recipe_available": false,
+      "status": "no declared semantic ABI adapter"
+    },
+    "_ZN6sglang17fused_rope_kernelILb1ELl128ELb1E13__nv_bfloat16S1_lLj16EEEvNS_15FusedRopeParamsE": {
+      "family": "RoPE",
+      "occurrences": 512,
+      "layouts": [
+        [
+          {
+            "index": 0,
+            "offset": 0,
+            "size": 72
+          }
+        ]
+      ],
+      "binary_identities": [
+        18236650760840579403
+      ],
+      "semantic_recipe_available": false,
+      "status": "no declared semantic ABI adapter"
+    },
+    "_ZN6sglang20store_kvcache_kernelILl512ELl512ELj32ELb1ElEEvNS_18StoreKVCacheParamsE": {
+      "family": "other",
+      "occurrences": 512,
+      "layouts": [
+        [
+          {
+            "index": 0,
+            "offset": 0,
+            "size": 104
+          }
+        ]
+      ],
+      "binary_identities": [
+        11373790802108219702
+      ],
+      "semantic_recipe_available": false,
+      "status": "no declared semantic ABI adapter"
+    },
+    "_ZN10flashinfer34BatchPrefillWithPagedKVCacheKernelILb1ENS_12KernelTraitsILNS_8MaskModeE0ELj16ELj1ELj2ELj8ELj8ELj1ELj4ELNS_15PosEncodingModeE0E13__nv_bfloat16S4_S4_fiNS_16DefaultAttentionILb0ELb0ELb0ELb0EEELb1ELb0ELb0EEE11PagedParamsEEvT1_": {
+      "family": "attention",
+      "occurrences": 512,
+      "layouts": [
+        [
+          {
+            "index": 0,
+            "offset": 0,
+            "size": 384
+          }
+        ]
+      ],
+      "binary_identities": [
+        9801230755620671927
+      ],
+      "semantic_recipe_available": false,
+      "status": "no declared semantic ABI adapter"
+    },
+    "_ZN10flashinfer41PersistentVariableLengthMergeStatesKernelILj8ELj16ELj8ELj4E13__nv_bfloat16S1_iEEvPT3_PfPT5_PT4_S4_jPjj": {
+      "family": "other",
+      "occurrences": 512,
+      "layouts": [
+        [
+          {
+            "index": 0,
+            "offset": 0,
+            "size": 8
+          },
+          {
+            "index": 1,
+            "offset": 8,
+            "size": 8
+          },
+          {
+            "index": 2,
+            "offset": 16,
+            "size": 8
+          },
+          {
+            "index": 3,
+            "offset": 24,
+            "size": 8
+          },
+          {
+            "index": 4,
+            "offset": 32,
+            "size": 8
+          },
+          {
+            "index": 5,
+            "offset": 40,
+            "size": 4
+          },
+          {
+            "index": 6,
+            "offset": 48,
+            "size": 8
+          },
+          {
+            "index": 7,
+            "offset": 56,
+            "size": 4
+          }
+        ]
+      ],
+      "binary_identities": [
+        9801230755620671927
+      ],
+      "semantic_recipe_available": false,
+      "status": "no declared semantic ABI adapter"
+    },
+    "nvjet_sm90_tst_128x8_64x12_4x1_v_bz_TNT": {
+      "family": "other",
+      "occurrences": 256,
+      "layouts": [
+        [
+          {
+            "index": 0,
+            "offset": 0,
+            "size": 1720
+          }
+        ]
+      ],
+      "binary_identities": [
+        7474103859807700038
+      ],
+      "semantic_recipe_available": false,
+      "status": "no declared semantic ABI adapter"
+    },
+    "kernel_cutlass_kernel_flashinfernormkernelsfused_add_rmsnormFusedAddRMSNormKernel_object_at__tensorptrbf16gmemalign128oi64512051201_tensorptrbf16gmemalign128oi64512051201_tensorptrbf16gme_0": {
+      "family": "normalization",
+      "occurrences": 1024,
+      "layouts": [
+        [
+          {
+            "index": 0,
+            "offset": 0,
+            "size": 16
+          },
+          {
+            "index": 1,
+            "offset": 16,
+            "size": 16
+          },
+          {
+            "index": 2,
+            "offset": 32,
+            "size": 8
+          },
+          {
+            "index": 3,
+            "offset": 40,
+            "size": 8
+          },
+          {
+            "index": 4,
+            "offset": 48,
+            "size": 4
+          }
+        ]
+      ],
+      "binary_identities": [
+        11625218396311507464
+      ],
+      "semantic_recipe_available": false,
+      "status": "no declared semantic ABI adapter"
+    },
+    "nvjet_sm90_tst_512x8_64x3_2x1_v_bz_splitK_TNT": {
+      "family": "other",
+      "occurrences": 256,
+      "layouts": [
+        [
+          {
+            "index": 0,
+            "offset": 0,
+            "size": 1720
+          }
+        ]
+      ],
+      "binary_identities": [
+        649149484911788542
+      ],
+      "semantic_recipe_available": false,
+      "status": "no declared semantic ABI adapter"
+    },
+    "_ZN6sglang18act_and_mul_kernelI13__nv_bfloat16LNS_14ActivationKindE0ELb1ELb1ELb0ELb0ELb0ELb0ELb0EEEvNS_16ActivationParamsE": {
+      "family": "other",
+      "occurrences": 512,
+      "layouts": [
+        [
+          {
+            "index": 0,
+            "offset": 0,
+            "size": 64
+          }
+        ]
+      ],
+      "binary_identities": [
+        10472033391993165397
+      ],
+      "semantic_recipe_available": false,
+      "status": "no declared semantic ABI adapter"
+    },
+    "nvjet_sm90_tst_256x8_64x6_4x1_v_bz_splitK_TNT": {
+      "family": "other",
+      "occurrences": 256,
+      "layouts": [
+        [
+          {
+            "index": 0,
+            "offset": 0,
+            "size": 1720
+          }
+        ]
+      ],
+      "binary_identities": [
+        9068257168700814749
+      ],
+      "semantic_recipe_available": false,
+      "status": "no declared semantic ABI adapter"
+    },
+    "nvjet_sm90_tst_512x8_64x3_2x1_v_bz_TNT": {
+      "family": "other",
+      "occurrences": 4,
+      "layouts": [
+        [
+          {
+            "index": 0,
+            "offset": 0,
+            "size": 1720
+          }
+        ]
+      ],
+      "binary_identities": [
+        9022172169236633333
+      ],
+      "semantic_recipe_available": false,
+      "status": "no declared semantic ABI adapter"
+    },
+    "_all_gather_kernel_inner": {
+      "family": "all_gather",
+      "occurrences": 8,
+      "layouts": [
+        [
+          {
+            "index": 0,
+            "offset": 0,
+            "size": 8
+          },
+          {
+            "index": 1,
+            "offset": 8,
+            "size": 8
+          },
+          {
+            "index": 2,
+            "offset": 16,
+            "size": 8
+          },
+          {
+            "index": 3,
+            "offset": 24,
+            "size": 4
+          },
+          {
+            "index": 4,
+            "offset": 32,
+            "size": 8
+          },
+          {
+            "index": 5,
+            "offset": 40,
+            "size": 8
+          }
+        ],
+        [
+          {
+            "index": 0,
+            "offset": 0,
+            "size": 8
+          },
+          {
+            "index": 1,
+            "offset": 8,
+            "size": 8
+          },
+          {
+            "index": 2,
+            "offset": 16,
+            "size": 8
+          },
+          {
+            "index": 3,
+            "offset": 24,
+            "size": 4
+          },
+          {
+            "index": 4,
+            "offset": 28,
+            "size": 4
+          },
+          {
+            "index": 5,
+            "offset": 32,
+            "size": 8
+          },
+          {
+            "index": 6,
+            "offset": 40,
+            "size": 8
+          }
+        ]
+      ],
+      "binary_identities": [
+        1666592144343549585,
+        3134456149562788948,
+        17813448463796588787,
+        2743189015393431750,
+        14526529469676179649,
+        2074775244543580109,
+        3053367351317047403,
+        6264807274505597624
+      ],
+      "semantic_recipe_available": false,
+      "status": "no declared semantic ABI adapter"
+    },
+    "softcap_inplace_logits_kernel": {
+      "family": "other",
+      "occurrences": 8,
+      "layouts": [
+        [
+          {
+            "index": 0,
+            "offset": 0,
+            "size": 8
+          },
+          {
+            "index": 1,
+            "offset": 8,
+            "size": 4
+          },
+          {
+            "index": 2,
+            "offset": 12,
+            "size": 4
+          },
+          {
+            "index": 3,
+            "offset": 16,
+            "size": 8
+          },
+          {
+            "index": 4,
+            "offset": 24,
+            "size": 4
+          },
+          {
+            "index": 5,
+            "offset": 32,
+            "size": 8
+          },
+          {
+            "index": 6,
+            "offset": 40,
+            "size": 8
+          }
+        ]
+      ],
+      "binary_identities": [
+        5921806688246406992
+      ],
+      "semantic_recipe_available": false,
+      "status": "no declared semantic ABI adapter"
+    },
+    "_ZN6sglang28all_reduce_2shot_pull_kernelINS_13LoadStoreImplINS_6device13AlignedVectorI14__nv_bfloat162Lm4EEELj4ELb1EEE13__nv_bfloat16Lj4ELb1EEEvNS_19AllReducePullParamsIXT1_EEE": {
+      "family": "communication",
+      "occurrences": 516,
+      "layouts": [
+        [
+          {
+            "index": 0,
+            "offset": 0,
+            "size": 104
+          }
+        ]
+      ],
+      "binary_identities": [
+        12822575677175411466
+      ],
+      "semantic_recipe_available": false,
+      "status": "known communication wire layout only; resource recipe incomplete"
+    },
+    "nvjet_sm90_tst_128x40_64x10_4x1_v_bz_splitK_TNT": {
+      "family": "other",
+      "occurrences": 256,
+      "layouts": [
+        [
+          {
+            "index": 0,
+            "offset": 0,
+            "size": 1720
+          }
+        ]
+      ],
+      "binary_identities": [
+        15183878931383135398
+      ],
+      "semantic_recipe_available": false,
+      "status": "no declared semantic ABI adapter"
+    },
+    "_ZN2at6native18elementwise_kernelILi128ELi4EZNS0_22gpu_kernel_impl_nocastIZZZNS0_23direct_copy_kernel_cudaERNS_18TensorIteratorBaseEENKUlvE1_clEvENKUlvE10_clEvEUlN3c108BFloat16EE_EEvS4_RKT_EUliE_EEviT1_": {
+      "family": "copy",
+      "occurrences": 256,
+      "layouts": [
+        [
+          {
+            "index": 0,
+            "offset": 0,
+            "size": 4
+          },
+          {
+            "index": 1,
+            "offset": 8,
+            "size": 536
+          }
+        ]
+      ],
+      "binary_identities": [
+        572230021979349860
+      ],
+      "semantic_recipe_available": false,
+      "status": "no declared semantic ABI adapter"
+    },
+    "nvjet_sm90_tst_72x64_64x12_2x1_v_bz_TNN": {
+      "family": "other",
+      "occurrences": 256,
+      "layouts": [
+        [
+          {
+            "index": 0,
+            "offset": 0,
+            "size": 1720
+          }
+        ]
+      ],
+      "binary_identities": [
+        9485175243125001237
+      ],
+      "semantic_recipe_available": false,
+      "status": "no declared semantic ABI adapter"
+    },
+    "nvjet_sm90_tst_192x40_64x7_2x1_v_bz_TNT": {
+      "family": "other",
+      "occurrences": 256,
+      "layouts": [
+        [
+          {
+            "index": 0,
+            "offset": 0,
+            "size": 1720
+          }
+        ]
+      ],
+      "binary_identities": [
+        7636567978442843584
+      ],
+      "semantic_recipe_available": false,
+      "status": "no declared semantic ABI adapter"
+    },
+    "nvjet_sm90_tst_256x40_64x5_4x1_v_bz_splitK_TNT": {
+      "family": "other",
+      "occurrences": 256,
+      "layouts": [
+        [
+          {
+            "index": 0,
+            "offset": 0,
+            "size": 1720
+          }
+        ]
+      ],
+      "binary_identities": [
+        3713499116988980872
+      ],
+      "semantic_recipe_available": false,
+      "status": "no declared semantic ABI adapter"
+    },
+    "nvjet_sm90_tst_512x40_64x3_2x1_v_bz_TNT": {
+      "family": "other",
+      "occurrences": 4,
+      "layouts": [
+        [
+          {
+            "index": 0,
+            "offset": 0,
+            "size": 1720
+          }
+        ]
+      ],
+      "binary_identities": [
+        13882306519686986450
+      ],
+      "semantic_recipe_available": false,
+      "status": "no declared semantic ABI adapter"
+    }
+  },
+  "full_model_semantic_binding_ready": false,
+  "blockers": [
+    "Model parameter semantics cannot be inferred from equal or differing saved bytes.",
+    "Packed library parameters need actual ABI/resource provenance, not pointer heuristics.",
+    "Kernel-only proof backend does not materialize model event/attribute/PDL requirements.",
+    "Current core has no opaque-archive fallback: these graphs remain capture-bound."
+  ]
+}

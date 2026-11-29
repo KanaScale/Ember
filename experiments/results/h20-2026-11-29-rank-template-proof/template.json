@@ -1,0 +1,211 @@
+{
+  "format_version": 1,
+  "identity": "add6f71c10d78632a5889ea35330e1bc9b5c9ab1c87f56921e0616fc28bd41f8",
+  "template": {
+    "name": "peer-sum-and-local-scale",
+    "world_size": 2,
+    "compatibility": "ed21176e8f72f079fe4fa833fda761cddd4c9b2e8442ae6236b0e0c918539b14",
+    "kernels": [
+      {
+        "name": "peer_sum",
+        "arguments": [
+          {
+            "size": 8,
+            "fields": [
+              {
+                "offset": 0,
+                "size": 8,
+                "kind": "resource",
+                "source": "peer.0",
+                "owner": 0,
+                "resource_offset": 0,
+                "extent": 1024,
+                "signed": false
+              }
+            ]
+          },
+          {
+            "size": 8,
+            "fields": [
+              {
+                "offset": 0,
+                "size": 8,
+                "kind": "resource",
+                "source": "peer.1",
+                "owner": 1,
+                "resource_offset": 0,
+                "extent": 1024,
+                "signed": false
+              }
+            ]
+          },
+          {
+            "size": 8,
+            "fields": [
+              {
+                "offset": 0,
+                "size": 8,
+                "kind": "resource",
+                "source": "temporary",
+                "owner": "self",
+                "resource_offset": 0,
+                "extent": 1024,
+                "signed": false
+              }
+            ]
+          },
+          {
+            "size": 4,
+            "fields": [
+              {
+                "offset": 0,
+                "size": 4,
+                "kind": "constant",
+                "source": 256,
+                "owner": "self",
+                "resource_offset": 0,
+                "extent": 0,
+                "signed": false
+              }
+            ]
+          }
+        ],
+        "variants": [
+          {
+            "binary_sha256": "83dfc699bb555492214d6d762ba40e9bb45b16b3da25774296203d1bb0eb1de6",
+            "symbol": "peer_sum",
+            "abi_sha256": "08c3ac0678246093217517daff4c365a49be8e5fff926f331a1796f23314e492"
+          },
+          {
+            "binary_sha256": "83dfc699bb555492214d6d762ba40e9bb45b16b3da25774296203d1bb0eb1de6",
+            "symbol": "peer_sum",
+            "abi_sha256": "08c3ac0678246093217517daff4c365a49be8e5fff926f331a1796f23314e492"
+          }
+        ]
+      },
+      {
+        "name": "rank_scale",
+        "arguments": [
+          {
+            "size": 8,
+            "fields": [
+              {
+                "offset": 0,
+                "size": 8,
+                "kind": "resource",
+                "source": "temporary",
+                "owner": "self",
+                "resource_offset": 0,
+                "extent": 1024,
+                "signed": false
+              }
+            ]
+          },
+          {
+            "size": 8,
+            "fields": [
+              {
+                "offset": 0,
+                "size": 8,
+                "kind": "resource",
+                "source": "output",
+                "owner": "self",
+                "resource_offset": 0,
+                "extent": 1024,
+                "signed": false
+              }
+            ]
+          },
+          {
+            "size": 4,
+            "fields": [
+              {
+                "offset": 0,
+                "size": 4,
+                "kind": "scalar",
+                "source": "scale",
+                "owner": "self",
+                "resource_offset": 0,
+                "extent": 0,
+                "signed": false
+              }
+            ]
+          },
+          {
+            "size": 4,
+            "fields": [
+              {
+                "offset": 0,
+                "size": 4,
+                "kind": "constant",
+                "source": 256,
+                "owner": "self",
+                "resource_offset": 0,
+                "extent": 0,
+                "signed": false
+              }
+            ]
+          }
+        ],
+        "variants": [
+          {
+            "binary_sha256": "83dfc699bb555492214d6d762ba40e9bb45b16b3da25774296203d1bb0eb1de6",
+            "symbol": "rank_scale",
+            "abi_sha256": "561a60d87226a01851c9949ce27c2290991edbc0d56f3563d45d235c0887c947"
+          },
+          {
+            "binary_sha256": "83dfc699bb555492214d6d762ba40e9bb45b16b3da25774296203d1bb0eb1de6",
+            "symbol": "rank_scale",
+            "abi_sha256": "561a60d87226a01851c9949ce27c2290991edbc0d56f3563d45d235c0887c947"
+          }
+        ]
+      }
+    ],
+    "nodes": [
+      {
+        "id": 0,
+        "kernel": "peer_sum",
+        "grid": [
+          2,
+          1,
+          1
+        ],
+        "block": [
+          128,
+          1,
+          1
+        ],
+        "shared_memory": 0,
+        "attributes": []
+      },
+      {
+        "id": 1,
+        "kernel": "rank_scale",
+        "grid": [
+          2,
+          1,
+          1
+        ],
+        "block": [
+          128,
+          1,
+          1
+        ],
+        "shared_memory": 0,
+        "attributes": []
+      }
+    ],
+    "edges": [
+      {
+        "source": 0,
+        "target": 1,
+        "from_port": 0,
+        "to_port": 0,
+        "type": 0
+      }
+    ],
+    "collective_sequence": [
+      "peer-sum:0+1"
+    ]
+  }
+}

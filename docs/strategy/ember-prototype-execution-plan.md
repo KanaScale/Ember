@@ -12,7 +12,7 @@
 | LOAD 图外编译 | [正式 LOAD 同图 ABBA](../experiments/2026-11-29-h20-vllm-load-branch.md)通过输出、形状、Graph 身份检查，局部优势保留 | 关闭当前筛选，复用上游；尚无服务级吞吐结论，不为相同问题加扫矩阵 |
 | workspace / tactics / 直接 rank 文件共享 / 旧 Graph 切换 | 已有停止结论 | 只有新依赖或实测瓶颈才重开；不建设通用管理层 |
 | 复现流程 | 构建指纹、来源与歧义归档检查已实现；[第二阶段 SAVE 准备入口](../../experiments/README.md#vllm-两阶段-save-的准备与验收)已用真实容量种子完成 CPU 验证 | 不覆盖旧目录，不把准备记录当作 SAVE 成功；以后按入口执行，不为包装重新跑 GPU |
-| 跨 rank Graph Template | [可行性评估](cross-rank-graph-template-feasibility.md)完成：TP4 全 256 图可无损分解；纯 LOAD 构建已约 0.3 s，普通强压缩也能消除大量冗余 | 当前主任务：CPU 语义绑定原型，先覆盖 TP4 batch 1/39 的资源、内核与 ABI；通过后才做隔离模板 LOAD。目标是减少完整 capture 依赖，尚未实现跨 rank 模板执行 |
+| 跨 rank Graph Template | 在 `feature/cross-rank-graph-template` 实现语义模板核心；[双 GPU 受控算例](../experiments/2026-11-29-h20-rank-template-proof.md)两代新进程、3,072 值通过，无 capture/per-rank Graph 归档。TP4 batch 1/39 ABI 清点完成，真实模型尚不可语义绑定 | 当前主任务：Foundry adapter 的事件/属性/内核身份映射与有明确 ABI 的模型算子接入；不猜测 opaque 参数，不把受控算例当作 SGLang 整模型支持 |
 | 通用资源管理层 | 尚缺跨独立子系统、相对最小补丁的增量证据 | 不扩建通用框架；模板原型仅定义 GraphTemplate、RankBinding、DistributedGraphPlan 的必要边界 |
 
 每次 GPU 实验先记录问题、准确版本及必需阶段、主要变量、正确性参考、计时边界和停止条件。失败先核对前提；没有能区分新解释的证据，不继续切换开关。原始日志即时保留，Sites 按稳定的研究阶段合并更新。
@@ -29,7 +29,7 @@
 
 这些局部适配不直接合并为通用资源管理器。根据后续研究方向，当前进入 **跨 rank Graph Template 的有界架构原型**：以公共程序描述和有语义的 rank 绑定为边界，检验能否减少各 rank 独立 capture 的依赖，而非继续增加通信补丁。完整[可行性、收益与分阶段门槛](cross-rank-graph-template-feasibility.md)已用现有归档和日志评估。
 
-下一步先完成 batch 1/39 两个代表图的 CPU 绑定分类。若只形成任意字节差分或必须逐节点猜测私有参数，不视为架构验收；明确记录缺口后停止该免捕获路径，不反复切换开关。旧通信吞吐、编译等关闭结论保持关闭。模板候选不预设能省去本地 CUDA 实例化，也不以未压缩 JSON 降幅承诺启动加速。
+batch 1/39 的 CPU 清点已覆盖四 rank、25 个内核符号，确认仍有未声明 ABI 与 event/PDL/属性要求。分支已用受控的已知 ABI 双 GPU 程序验证模板、当前资源绑定和组内 Ready；模型级语义绑定尚未完成。下一步沿同一接口接入具有明确 ABI 的算子及 Foundry backend，不能退化为任意字节 patch 或逐节点猜测私有参数。旧通信吞吐、编译等关闭结论保持关闭；不以受控算例或未压缩 JSON 降幅承诺整模型启动加速。
 
 以下为能力与已完成结果索引；末尾历史验收条件不构成新的待办列表。当前工作以本节为准。
 

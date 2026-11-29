@@ -2,6 +2,8 @@
 
 日期：2026-11-29。基于现有 H20 / Qwen3-32B BF16 / 固定 SGLang TP4 归档与启动日志；本轮只运行 CPU 分析，未申请 GPU、未修改已验收归档。
 
+后续实施状态：`feature/cross-rank-graph-template` 分支已实现语义模板核心和[双 GPU 受控验收](../experiments/2026-11-29-h20-rank-template-proof.md)。该后续实验采用已知 ABI 的小程序，真实 SGLang 模型绑定仍未完成；下文保留实施前的评估依据。
+
 ## 1. 决策
 
 **推进一个有边界的架构原型，目标是把 Graph 程序描述与 rank 的资源绑定分离；暂不投入大型跨进程构建服务，也不承诺启动倍速。**
