@@ -1,0 +1,94 @@
+{
+  "url": "http://127.0.0.1:31883",
+  "client_hostname": "iv-yexl3scidcxjd1ui20lh",
+  "measurement": "same-host HTTP SSE event arrival",
+  "prompt": "Continue this ordered list of colors: red, orange, yellow, green, blue, indigo, violet. Next colors:",
+  "max_new_tokens": 16,
+  "concurrency": [
+    1
+  ],
+  "runs_requested": 1,
+  "reference": null,
+  "runs": [
+    {
+      "index": 0,
+      "concurrency": 1,
+      "makespan_seconds": 0.23116213828325272,
+      "output_tokens_per_second": 69.21548709847339,
+      "requests": [
+        {
+          "token_ids": [
+            4878,
+            16576,
+            11,
+            57888,
+            11,
+            3691,
+            11,
+            4158,
+            13,
+            3555,
+            374,
+            279,
+            5383,
+            1588,
+            30,
+            576
+          ],
+          "request_id": "3a70c9e2e34f48e6ac278dbdf2e097fe",
+          "ttft_seconds": 0.049481223337352276,
+          "token_intervals_seconds": [
+            0.011195451021194458,
+            0.01210461976006627,
+            0.012149024289101362,
+            0.012133556883782148,
+            0.012139097787439823,
+            0.012142209336161613,
+            0.01215917058289051,
+            0.012175015173852444,
+            0.012144349981099367,
+            0.012179193086922169,
+            0.012205814942717552,
+            0.012143268249928951,
+            0.012140686623752117,
+            0.012161392252892256,
+            0.01241437392309308
+          ],
+          "total_seconds": 0.23116213828325272,
+          "server_e2e_seconds": 0.22980179730802774
+        }
+      ],
+      "token_sequences_match": true
+    }
+  ],
+  "token_reference_by_concurrency": {
+    "1": [
+      4878,
+      16576,
+      11,
+      57888,
+      11,
+      3691,
+      11,
+      4158,
+      13,
+      3555,
+      374,
+      279,
+      5383,
+      1588,
+      30,
+      576
+    ]
+  },
+  "medians_by_concurrency": {
+    "1": {
+      "output_tokens_per_second": 69.21548709847339,
+      "ttft_seconds": 0.049481223337352276,
+      "total_seconds": 0.23116213828325272,
+      "server_e2e_seconds": 0.22980179730802774
+    }
+  },
+  "all_passed": true,
+  "all_outputs_match_reference": true
+}

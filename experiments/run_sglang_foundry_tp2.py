@@ -37,6 +37,9 @@ def main() -> None:
     parser.add_argument("--sglang-commit", required=True)
     parser.add_argument("--port", type=int, default=31883)
     parser.add_argument("--runs", type=int, default=3)
+    parser.add_argument("--concurrency", type=int, nargs="+", default=[1, 8, 32])
+    parser.add_argument("--batch-diagnostic", action="store_true",
+                        help="record pre-sample logits; diagnostic timings are not benchmarks")
     parser.add_argument("--modes", nargs="+", choices=MODES, default=MODES)
     parser.add_argument("--existing-config", type=Path,
                         help="reuse a completed SAVE archive for LOAD-only repeats")
@@ -46,7 +49,7 @@ def main() -> None:
                         help="probe Foundry Custom AR in an isolated patched environment")
     parser.add_argument("--smoke", action="store_true", help="one 16-token request at concurrency 1")
     args = parser.parse_args()
-    if sys.platform != "linux" or args.runs < 1:
+    if sys.platform != "linux" or args.runs < 1 or any(n < 1 for n in args.concurrency):
         parser.error("run on h20 Linux with a positive run count")
     if not (args.model / "model.safetensors.index.json").is_file():
         parser.error("model directory lacks model.safetensors.index.json")
@@ -98,6 +101,9 @@ def main() -> None:
     })
     if args.experimental_custom_ar:
         env["EMBER_FOUNDRY_CUSTOM_AR_PROBE"] = "1"
+    env.pop("EMBER_BATCH_DIAGNOSTIC", None)
+    if args.batch_diagnostic:
+        env["EMBER_BATCH_DIAGNOSTIC"] = "1"
     base = [
         sys.executable, "-m", "sglang.launch_server",
         "--model-path", str(args.model), "--tp-size", "2",
@@ -128,6 +134,8 @@ def main() -> None:
         "config": str(config.resolve()),
         "archive": str(archive.resolve()),
         "experimental_custom_ar": args.experimental_custom_ar,
+        "batch_diagnostic": args.batch_diagnostic,
+        "timings_valid_for_performance": not args.batch_diagnostic,
         "server_env": {key: env[key] for key in (
             "CUDA_VISIBLE_DEVICES", "SGLANG_ENABLE_PCIE_IPC_ALLREDUCE",
             "TORCHDYNAMO_DISABLE", "SGLANG_JIT_DEEPGEMM_PRECOMPILE",
@@ -137,6 +145,8 @@ def main() -> None:
     }
     if args.experimental_custom_ar:
         summary["server_env"]["EMBER_FOUNDRY_CUSTOM_AR_PROBE"] = "1"
+    if args.batch_diagnostic:
+        summary["server_env"]["EMBER_BATCH_DIAGNOSTIC"] = "1"
     reference: Path | None = None
     for index, mode in enumerate(args.modes):
         allocation(lease_id, args.gpus, lease_kind)
@@ -181,6 +191,8 @@ def main() -> None:
                           "--runs", str(args.runs)]
                 if args.smoke:
                     client.extend(["--concurrency", "1", "--max-new-tokens", "16"])
+                else:
+                    client.extend(["--concurrency", *map(str, args.concurrency)])
                 if reference:
                     client.extend(["--reference", str(reference)])
                 record["client_command"] = client
@@ -230,6 +242,8 @@ def main() -> None:
             not record["foundry_active"] or record["foundry_fallback"]
         ):
             raise RuntimeError(f"{mode}: Foundry not confirmed active")
+        if args.batch_diagnostic and "[Ember batch diagnostic] " not in server_log:
+            raise RuntimeError(f"{mode}: requested batch diagnostic hook is missing")
     summary["all_passed"] = all(arm["passed"] for arm in summary["arms"])
     (args.output / "summary.json").write_text(
         json.dumps(summary, indent=2) + "\n", encoding="utf-8")

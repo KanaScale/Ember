@@ -5,6 +5,51 @@ import struct
 from pathlib import Path
 
 
+def decode_push(params):
+    name = params.get('function_name', '')
+    if 'all_reduce_1shot_push_kernel' not in name or ('Lj2E' not in name and '2u' not in name):
+        raise ValueError(f'not a verified TP2 push kernel: {name}')
+    arguments = params.get('kernelParams', [])
+    raw = (arguments[0].get('value_hex') if len(arguments) == 1 else None)
+    raw = raw or params.get('extra_argBuffer_hex')
+    if not raw:
+        raise ValueError('missing push kernel arguments')
+    blob = bytes.fromhex(raw)
+    if len(blob) != 64:
+        raise ValueError(f'unexpected TP2 PushParams size: {len(blob)}')
+    inp, out, nvec, rank, slot0, slot1, epoch, mc, stride = struct.unpack('<QQIIQQQQI4x', blob)
+    return dict(rank=rank, slots=[slot0, slot1], epoch=epoch,
+                slot_bytes=stride, input=inp, output=out, num_vecs=nvec)
+
+
+def validate_rank_archive(rank_dir, observation):
+    """Fail before LOAD replay on unsupported collectives or stale workspace pointers.
+
+    Deliberately scoped to the pinned fork's JSON and kernel names, not a generic
+    proof that an arbitrary CUDA graph contains no hidden communication state.
+    """
+    paths = sorted(rank_dir.glob('graph_[0-9]*.json'))
+    if not paths:
+        raise ValueError('push archive contains no graph JSON')
+    count = 0
+    for path in paths:
+        graph_count = 0
+        for node in json.loads(path.read_text(encoding='utf-8')).get('nodes', []):
+            params = node.get('params', {})
+            name = params.get('function_name', '')
+            if 'all_reduce' not in name.lower() and 'allreduce' not in name.lower():
+                continue
+            decoded = decode_push(params)
+            if any(decoded[key] != observation[key]
+                   for key in ('rank', 'slots', 'epoch', 'slot_bytes')):
+                raise ValueError(f'push workspace mismatch before replay: {path.name}')
+            graph_count += 1
+        if not graph_count:
+            raise ValueError(f'graph has no verified push nodes: {path.name}')
+        count += graph_count
+    return dict(graph_count=len(paths), push_node_count=count)
+
+
 def inspect(archive, logs):
     observations = []
     for log in logs:
@@ -18,20 +63,8 @@ def inspect(archive, logs):
             name = params.get('function_name', '')
             if 'all_reduce_1shot_push_kernel' not in name:
                 continue
-            if 'Lj2E' not in name and '2u' not in name:
-                raise ValueError(f'not a verified TP2 kernel: {name}')
-            arguments = params.get('kernelParams', [])
-            raw = (arguments[0].get('value_hex') if len(arguments) == 1 else None)
-            raw = raw or params.get('extra_argBuffer_hex')
-            if not raw:
-                raise ValueError(f'missing kernel arguments: {path}')
-            blob = bytes.fromhex(raw)
-            if len(blob) != 64:
-                raise ValueError(f'unexpected TP2 PushParams size: {len(blob)}')
-            inp, out, nvec, rank, slot0, slot1, epoch, mc, stride = struct.unpack('<QQIIQQQQI4x', blob)
             nodes.append(dict(file=str(path.relative_to(archive)), node=node['id'],
-                              rank=rank, slots=[slot0, slot1], epoch=epoch,
-                              slot_bytes=stride, input=inp, output=out, num_vecs=nvec))
+                              **decode_push(params)))
     checks = []
     for obs in observations:
         matching = [n for n in nodes if n['rank'] == obs['rank']]

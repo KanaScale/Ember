@@ -24,7 +24,7 @@ class FakeSGLang(BaseHTTPRequestHandler):
         self.end_headers()
         for index in range(1, count + 1):
             payload = {"output_ids": list(range(index)),
-                       "meta_info": {"e2e_latency": 0.01}}
+                       "meta_info": {"e2e_latency": 0.01, "id": "fake-request"}}
             self.wfile.write(f"data: {json.dumps(payload)}\n\n".encode())
             self.wfile.flush()
         self.wfile.write(b"data: [DONE]\n\n")
@@ -62,6 +62,7 @@ class SameHostThroughputTest(unittest.TestCase):
                     self.assertEqual([run["concurrency"] for run in summary["runs"]], [1, 2])
                     self.assertTrue(all(run["token_sequences_match"] for run in summary["runs"]))
                     self.assertEqual(summary["runs"][1]["requests"][0]["server_e2e_seconds"], 0.01)
+                    self.assertEqual(summary["runs"][1]["requests"][0]["request_id"], "fake-request")
                     self.assertEqual(summary["medians_by_concurrency"]["2"]["server_e2e_seconds"], 0.01)
         finally:
             server.shutdown()

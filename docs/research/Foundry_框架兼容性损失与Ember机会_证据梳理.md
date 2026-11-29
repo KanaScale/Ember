@@ -110,3 +110,7 @@ vLLM 的 Foundry 集成曾把 `start_graph_builds()` 放在模型权重加载前
 | 5. Elastic EP | 对 PR #42 使用 Issue #26 的同一扩容计时点与 52 图负载 | 必须测“扩容请求→新世界可服务”及服务暂停，而不只测 Graph Restore 秒数；区分旧 Rank、Joiner、通信同步 | 拓扑版本化 Archive、Rank Binding、运行中 Graph 切换 |
 
 **研究决策点：**若多项高收益限制能通过较小的 Foundry/SGLang/vLLM 修复解决，Ember 应收缩为复用这些机制的实验框架或特定方向；若通信、Kernel 状态和调度的恢复协议在多个独立场景持续要求修改框架核心生命周期，才有足够理由投入 Persistence-native 推理框架。论文中的跨 Rank Sharing 可作为独立能力线推进，但不应替代上述性能损失证据。
+
+### 11 月 29 日 16:00：分歧诊断后的判断更新
+
+[流式采样前诊断](../experiments/2026-11-29-h20-sglang-push-output-diagnostic.md)在原生 Custom 和 LOAD 中同时复现第 26 token 分歧，全部 12,288 个输出 token 与真实 argmax 对齐。首轮两臂序列与计数相同；序列变化与 prefill 分组相关，首次分歧候选为并列或相差 0.125。尚无 LOAD 独有错误的证据，但同步观测会改变时序，固定调度、多 prompt 验收仍必要。已加入 LOAD replay 前的 rank/slot/epoch/stride 校验并通过独立进程短验收；这是固定 push 配置的防护边界，不是通用通信状态恢复方案。

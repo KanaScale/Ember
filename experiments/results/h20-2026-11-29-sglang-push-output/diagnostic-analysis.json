@@ -1,0 +1,1560 @@
+{
+  "diagnostic_only": true,
+  "arms": [
+    {
+      "arm": "arm0-native-custom",
+      "variant_counts": {
+        "2faaeb7e4c99": 9,
+        "1b95f8773a5e": 4,
+        "0e97bbb214d0": 35
+      },
+      "variant_counts_by_prefill_size": [
+        {
+          "prefill_size": 1,
+          "variant": "2faaeb7e4c99",
+          "count": 6
+        },
+        {
+          "prefill_size": 3,
+          "variant": "2faaeb7e4c99",
+          "count": 3
+        },
+        {
+          "prefill_size": 4,
+          "variant": "1b95f8773a5e",
+          "count": 4
+        },
+        {
+          "prefill_size": 7,
+          "variant": "0e97bbb214d0",
+          "count": 35
+        }
+      ],
+      "tokens_joined_and_argmax_verified": 3072,
+      "batch_shapes": [
+        {
+          "mode": "DECODE",
+          "size": 1,
+          "graph": true,
+          "count": 56
+        },
+        {
+          "mode": "DECODE",
+          "size": 2,
+          "graph": true,
+          "count": 7
+        },
+        {
+          "mode": "DECODE",
+          "size": 8,
+          "graph": true,
+          "count": 378
+        },
+        {
+          "mode": "EXTEND",
+          "size": 1,
+          "graph": false,
+          "count": 8
+        },
+        {
+          "mode": "EXTEND",
+          "size": 3,
+          "graph": false,
+          "count": 1
+        },
+        {
+          "mode": "EXTEND",
+          "size": 4,
+          "graph": false,
+          "count": 1
+        },
+        {
+          "mode": "EXTEND",
+          "size": 7,
+          "graph": false,
+          "count": 5
+        }
+      ]
+    },
+    {
+      "arm": "arm1-load",
+      "variant_counts": {
+        "2faaeb7e4c99": 9,
+        "1b95f8773a5e": 4,
+        "0e97bbb214d0": 35
+      },
+      "variant_counts_by_prefill_size": [
+        {
+          "prefill_size": 1,
+          "variant": "2faaeb7e4c99",
+          "count": 6
+        },
+        {
+          "prefill_size": 3,
+          "variant": "2faaeb7e4c99",
+          "count": 3
+        },
+        {
+          "prefill_size": 4,
+          "variant": "1b95f8773a5e",
+          "count": 4
+        },
+        {
+          "prefill_size": 7,
+          "variant": "0e97bbb214d0",
+          "count": 35
+        }
+      ],
+      "tokens_joined_and_argmax_verified": 3072,
+      "batch_shapes": [
+        {
+          "mode": "DECODE",
+          "size": 1,
+          "graph": true,
+          "count": 56
+        },
+        {
+          "mode": "DECODE",
+          "size": 2,
+          "graph": true,
+          "count": 7
+        },
+        {
+          "mode": "DECODE",
+          "size": 8,
+          "graph": true,
+          "count": 378
+        },
+        {
+          "mode": "EXTEND",
+          "size": 1,
+          "graph": false,
+          "count": 8
+        },
+        {
+          "mode": "EXTEND",
+          "size": 3,
+          "graph": false,
+          "count": 1
+        },
+        {
+          "mode": "EXTEND",
+          "size": 4,
+          "graph": false,
+          "count": 1
+        },
+        {
+          "mode": "EXTEND",
+          "size": 7,
+          "graph": false,
+          "count": 5
+        }
+      ]
+    },
+    {
+      "arm": "arm2-native-symm",
+      "variant_counts": {
+        "0e97bbb214d0": 42,
+        "2faaeb7e4c99": 6
+      },
+      "variant_counts_by_prefill_size": [
+        {
+          "prefill_size": 1,
+          "variant": "2faaeb7e4c99",
+          "count": 6
+        },
+        {
+          "prefill_size": 7,
+          "variant": "0e97bbb214d0",
+          "count": 42
+        }
+      ],
+      "tokens_joined_and_argmax_verified": 3072,
+      "batch_shapes": [
+        {
+          "mode": "DECODE",
+          "size": 1,
+          "graph": true,
+          "count": 56
+        },
+        {
+          "mode": "DECODE",
+          "size": 2,
+          "graph": true,
+          "count": 7
+        },
+        {
+          "mode": "DECODE",
+          "size": 8,
+          "graph": true,
+          "count": 378
+        },
+        {
+          "mode": "EXTEND",
+          "size": 1,
+          "graph": false,
+          "count": 8
+        },
+        {
+          "mode": "EXTEND",
+          "size": 7,
+          "graph": false,
+          "count": 6
+        }
+      ]
+    },
+    {
+      "arm": "arm3-native-custom",
+      "variant_counts": {
+        "0e97bbb214d0": 42,
+        "2faaeb7e4c99": 6
+      },
+      "variant_counts_by_prefill_size": [
+        {
+          "prefill_size": 1,
+          "variant": "2faaeb7e4c99",
+          "count": 6
+        },
+        {
+          "prefill_size": 7,
+          "variant": "0e97bbb214d0",
+          "count": 42
+        }
+      ],
+      "tokens_joined_and_argmax_verified": 3072,
+      "batch_shapes": [
+        {
+          "mode": "DECODE",
+          "size": 1,
+          "graph": true,
+          "count": 56
+        },
+        {
+          "mode": "DECODE",
+          "size": 2,
+          "graph": true,
+          "count": 7
+        },
+        {
+          "mode": "DECODE",
+          "size": 8,
+          "graph": true,
+          "count": 378
+        },
+        {
+          "mode": "EXTEND",
+          "size": 1,
+          "graph": false,
+          "count": 8
+        },
+        {
+          "mode": "EXTEND",
+          "size": 7,
+          "graph": false,
+          "count": 6
+        }
+      ]
+    }
+  ],
+  "variant_tokens": {
+    "2faaeb7e4c99": [
+      4878,
+      16576,
+      11,
+      57888,
+      11,
+      3691,
+      11,
+      4158,
+      13,
+      3555,
+      374,
+      279,
+      5383,
+      1588,
+      30,
+      576,
+      5383,
+      304,
+      279,
+      1140,
+      315,
+      7987,
+      498,
+      3003,
+      3897,
+      4977,
+      311,
+      1795,
+      264,
+      10601,
+      315,
+      8606,
+      323,
+      6481,
+      1894,
+      22049,
+      8040,
+      11,
+      448,
+      458,
+      24654,
+      389,
+      2176,
+      279,
+      9434,
+      19745,
+      323,
+      4185,
+      1894,
+      10126,
+      86159,
+      13,
+      5692,
+      594,
+      264,
+      29985,
+      315,
+      279,
+      5383,
+      1447,
+      16,
+      13,
+      3070,
+      5338
+    ],
+    "1b95f8773a5e": [
+      4878,
+      16576,
+      11,
+      57888,
+      11,
+      3691,
+      11,
+      4158,
+      13,
+      3555,
+      374,
+      279,
+      5383,
+      1588,
+      30,
+      576,
+      5383,
+      304,
+      279,
+      1140,
+      315,
+      7987,
+      498,
+      3003,
+      3897,
+      374,
+      264,
+      10601,
+      315,
+      279,
+      8606,
+      3070,
+      51465,
+      5381,
+      3090,
+      334,
+      320,
+      1782,
+      8094,
+      7987,
+      315,
+      279,
+      9434,
+      19745,
+      8,
+      323,
+      1221,
+      5107,
+      7987,
+      429,
+      525,
+      3070,
+      18699,
+      323,
+      79323,
+      7987,
+      334,
+      476,
+      3070,
+      6280,
+      1331,
+      86575,
+      7987,
+      334
+    ],
+    "0e97bbb214d0": [
+      4878,
+      16576,
+      11,
+      57888,
+      11,
+      3691,
+      11,
+      4158,
+      13,
+      3555,
+      374,
+      279,
+      5383,
+      1588,
+      30,
+      576,
+      5383,
+      304,
+      279,
+      1140,
+      315,
+      7987,
+      498,
+      3003,
+      3897,
+      4977,
+      311,
+      1795,
+      264,
+      10601,
+      315,
+      8606,
+      323,
+      6481,
+      1894,
+      22049,
+      8040,
+      11,
+      448,
+      458,
+      24654,
+      389,
+      2176,
+      279,
+      9434,
+      19745,
+      323,
+      6770,
+      1894,
+      3793,
+      13,
+      5692,
+      594,
+      264,
+      29985,
+      315,
+      279,
+      5383,
+      1447,
+      16,
+      13,
+      3070,
+      84682,
+      3478
+    ]
+  },
+  "first_divergences": [
+    {
+      "variants": [
+        "2faaeb7e4c99",
+        "1b95f8773a5e"
+      ],
+      "first_difference_one_based": 26,
+      "tokens": [
+        4977,
+        374
+      ],
+      "examples": [
+        {
+          "variant": "2faaeb7e4c99",
+          "arm": "arm0-native-custom",
+          "request_id": "8aada76886b84bdab142c68f13c88314",
+          "seq_len": 50,
+          "batch_row": 0,
+          "output_position": 25,
+          "argmax": 4977,
+          "top_ids": [
+            4977,
+            11017,
+            374,
+            17601,
+            646
+          ],
+          "top_logits": [
+            26.0,
+            25.875,
+            25.875,
+            25.75,
+            25.75
+          ],
+          "batch_size": 8,
+          "forward_mode": "DECODE",
+          "can_run_graph": true,
+          "batch_history_to_divergence": [
+            {
+              "from_token": 1,
+              "through_token": 1,
+              "shape": [
+                "EXTEND",
+                1,
+                0,
+                false
+              ]
+            },
+            {
+              "from_token": 2,
+              "through_token": 26,
+              "shape": [
+                "DECODE",
+                8,
+                0,
+                true
+              ]
+            }
+          ],
+          "top1_minus_top2": 0.125,
+          "alternatives_logits": {
+            "4977": 26.0,
+            "374": 25.875
+          }
+        },
+        {
+          "variant": "2faaeb7e4c99",
+          "arm": "arm1-load",
+          "request_id": "b6e6d0e0ee634a7ea9aeec9b7fc2c178",
+          "seq_len": 50,
+          "batch_row": 0,
+          "output_position": 25,
+          "argmax": 4977,
+          "top_ids": [
+            4977,
+            11017,
+            374,
+            17601,
+            646
+          ],
+          "top_logits": [
+            26.0,
+            25.875,
+            25.875,
+            25.75,
+            25.75
+          ],
+          "batch_size": 8,
+          "forward_mode": "DECODE",
+          "can_run_graph": true,
+          "batch_history_to_divergence": [
+            {
+              "from_token": 1,
+              "through_token": 1,
+              "shape": [
+                "EXTEND",
+                1,
+                0,
+                false
+              ]
+            },
+            {
+              "from_token": 2,
+              "through_token": 26,
+              "shape": [
+                "DECODE",
+                8,
+                0,
+                true
+              ]
+            }
+          ],
+          "top1_minus_top2": 0.125,
+          "alternatives_logits": {
+            "4977": 26.0,
+            "374": 25.875
+          }
+        },
+        {
+          "variant": "2faaeb7e4c99",
+          "arm": "arm2-native-symm",
+          "request_id": "66dda7903c9f4d0fad20a65c9c4aa4cc",
+          "seq_len": 50,
+          "batch_row": 0,
+          "output_position": 25,
+          "argmax": 4977,
+          "top_ids": [
+            4977,
+            11017,
+            374,
+            17601,
+            646
+          ],
+          "top_logits": [
+            26.0,
+            25.875,
+            25.875,
+            25.75,
+            25.75
+          ],
+          "batch_size": 8,
+          "forward_mode": "DECODE",
+          "can_run_graph": true,
+          "batch_history_to_divergence": [
+            {
+              "from_token": 1,
+              "through_token": 1,
+              "shape": [
+                "EXTEND",
+                1,
+                0,
+                false
+              ]
+            },
+            {
+              "from_token": 2,
+              "through_token": 26,
+              "shape": [
+                "DECODE",
+                8,
+                0,
+                true
+              ]
+            }
+          ],
+          "top1_minus_top2": 0.125,
+          "alternatives_logits": {
+            "4977": 26.0,
+            "374": 25.875
+          }
+        },
+        {
+          "variant": "2faaeb7e4c99",
+          "arm": "arm3-native-custom",
+          "request_id": "7a1a66ab126148e8b7ec4cbf6ce95026",
+          "seq_len": 50,
+          "batch_row": 0,
+          "output_position": 25,
+          "argmax": 4977,
+          "top_ids": [
+            4977,
+            11017,
+            374,
+            17601,
+            646
+          ],
+          "top_logits": [
+            26.0,
+            25.875,
+            25.875,
+            25.75,
+            25.75
+          ],
+          "batch_size": 8,
+          "forward_mode": "DECODE",
+          "can_run_graph": true,
+          "batch_history_to_divergence": [
+            {
+              "from_token": 1,
+              "through_token": 1,
+              "shape": [
+                "EXTEND",
+                1,
+                0,
+                false
+              ]
+            },
+            {
+              "from_token": 2,
+              "through_token": 26,
+              "shape": [
+                "DECODE",
+                8,
+                0,
+                true
+              ]
+            }
+          ],
+          "top1_minus_top2": 0.125,
+          "alternatives_logits": {
+            "4977": 26.0,
+            "374": 25.875
+          }
+        },
+        {
+          "variant": "1b95f8773a5e",
+          "arm": "arm0-native-custom",
+          "request_id": "41f8772f739442028469bcadf965c3b3",
+          "seq_len": 50,
+          "batch_row": 4,
+          "output_position": 25,
+          "argmax": 374,
+          "top_ids": [
+            374,
+            4977,
+            11017,
+            646,
+            17601
+          ],
+          "top_logits": [
+            25.875,
+            25.875,
+            25.75,
+            25.75,
+            25.625
+          ],
+          "batch_size": 8,
+          "forward_mode": "DECODE",
+          "can_run_graph": true,
+          "batch_history_to_divergence": [
+            {
+              "from_token": 1,
+              "through_token": 1,
+              "shape": [
+                "EXTEND",
+                4,
+                3,
+                false
+              ]
+            },
+            {
+              "from_token": 2,
+              "through_token": 26,
+              "shape": [
+                "DECODE",
+                8,
+                4,
+                true
+              ]
+            }
+          ],
+          "top1_minus_top2": 0.0,
+          "alternatives_logits": {
+            "4977": 25.875,
+            "374": 25.875
+          }
+        },
+        {
+          "variant": "1b95f8773a5e",
+          "arm": "arm1-load",
+          "request_id": "2428e9bc953b4010b39d173e1bbb22af",
+          "seq_len": 50,
+          "batch_row": 4,
+          "output_position": 25,
+          "argmax": 374,
+          "top_ids": [
+            374,
+            4977,
+            11017,
+            646,
+            17601
+          ],
+          "top_logits": [
+            25.875,
+            25.875,
+            25.75,
+            25.75,
+            25.625
+          ],
+          "batch_size": 8,
+          "forward_mode": "DECODE",
+          "can_run_graph": true,
+          "batch_history_to_divergence": [
+            {
+              "from_token": 1,
+              "through_token": 1,
+              "shape": [
+                "EXTEND",
+                4,
+                3,
+                false
+              ]
+            },
+            {
+              "from_token": 2,
+              "through_token": 26,
+              "shape": [
+                "DECODE",
+                8,
+                4,
+                true
+              ]
+            }
+          ],
+          "top1_minus_top2": 0.0,
+          "alternatives_logits": {
+            "4977": 25.875,
+            "374": 25.875
+          }
+        }
+      ]
+    },
+    {
+      "variants": [
+        "2faaeb7e4c99",
+        "0e97bbb214d0"
+      ],
+      "first_difference_one_based": 48,
+      "tokens": [
+        4185,
+        6770
+      ],
+      "examples": [
+        {
+          "variant": "2faaeb7e4c99",
+          "arm": "arm0-native-custom",
+          "request_id": "8aada76886b84bdab142c68f13c88314",
+          "seq_len": 72,
+          "batch_row": 0,
+          "output_position": 47,
+          "argmax": 4185,
+          "top_ids": [
+            4185,
+            6770,
+            279,
+            6028,
+            5107
+          ],
+          "top_logits": [
+            25.125,
+            25.125,
+            24.5,
+            24.25,
+            24.125
+          ],
+          "batch_size": 8,
+          "forward_mode": "DECODE",
+          "can_run_graph": true,
+          "batch_history_to_divergence": [
+            {
+              "from_token": 1,
+              "through_token": 1,
+              "shape": [
+                "EXTEND",
+                1,
+                0,
+                false
+              ]
+            },
+            {
+              "from_token": 2,
+              "through_token": 48,
+              "shape": [
+                "DECODE",
+                8,
+                0,
+                true
+              ]
+            }
+          ],
+          "top1_minus_top2": 0.0,
+          "alternatives_logits": {
+            "4185": 25.125,
+            "6770": 25.125
+          }
+        },
+        {
+          "variant": "2faaeb7e4c99",
+          "arm": "arm1-load",
+          "request_id": "b6e6d0e0ee634a7ea9aeec9b7fc2c178",
+          "seq_len": 72,
+          "batch_row": 0,
+          "output_position": 47,
+          "argmax": 4185,
+          "top_ids": [
+            4185,
+            6770,
+            279,
+            6028,
+            5107
+          ],
+          "top_logits": [
+            25.125,
+            25.125,
+            24.5,
+            24.25,
+            24.125
+          ],
+          "batch_size": 8,
+          "forward_mode": "DECODE",
+          "can_run_graph": true,
+          "batch_history_to_divergence": [
+            {
+              "from_token": 1,
+              "through_token": 1,
+              "shape": [
+                "EXTEND",
+                1,
+                0,
+                false
+              ]
+            },
+            {
+              "from_token": 2,
+              "through_token": 48,
+              "shape": [
+                "DECODE",
+                8,
+                0,
+                true
+              ]
+            }
+          ],
+          "top1_minus_top2": 0.0,
+          "alternatives_logits": {
+            "4185": 25.125,
+            "6770": 25.125
+          }
+        },
+        {
+          "variant": "2faaeb7e4c99",
+          "arm": "arm2-native-symm",
+          "request_id": "66dda7903c9f4d0fad20a65c9c4aa4cc",
+          "seq_len": 72,
+          "batch_row": 0,
+          "output_position": 47,
+          "argmax": 4185,
+          "top_ids": [
+            4185,
+            6770,
+            279,
+            6028,
+            5107
+          ],
+          "top_logits": [
+            25.125,
+            25.125,
+            24.5,
+            24.25,
+            24.125
+          ],
+          "batch_size": 8,
+          "forward_mode": "DECODE",
+          "can_run_graph": true,
+          "batch_history_to_divergence": [
+            {
+              "from_token": 1,
+              "through_token": 1,
+              "shape": [
+                "EXTEND",
+                1,
+                0,
+                false
+              ]
+            },
+            {
+              "from_token": 2,
+              "through_token": 48,
+              "shape": [
+                "DECODE",
+                8,
+                0,
+                true
+              ]
+            }
+          ],
+          "top1_minus_top2": 0.0,
+          "alternatives_logits": {
+            "4185": 25.125,
+            "6770": 25.125
+          }
+        },
+        {
+          "variant": "2faaeb7e4c99",
+          "arm": "arm3-native-custom",
+          "request_id": "7a1a66ab126148e8b7ec4cbf6ce95026",
+          "seq_len": 72,
+          "batch_row": 0,
+          "output_position": 47,
+          "argmax": 4185,
+          "top_ids": [
+            4185,
+            6770,
+            279,
+            6028,
+            5107
+          ],
+          "top_logits": [
+            25.125,
+            25.125,
+            24.5,
+            24.25,
+            24.125
+          ],
+          "batch_size": 8,
+          "forward_mode": "DECODE",
+          "can_run_graph": true,
+          "batch_history_to_divergence": [
+            {
+              "from_token": 1,
+              "through_token": 1,
+              "shape": [
+                "EXTEND",
+                1,
+                0,
+                false
+              ]
+            },
+            {
+              "from_token": 2,
+              "through_token": 48,
+              "shape": [
+                "DECODE",
+                8,
+                0,
+                true
+              ]
+            }
+          ],
+          "top1_minus_top2": 0.0,
+          "alternatives_logits": {
+            "4185": 25.125,
+            "6770": 25.125
+          }
+        },
+        {
+          "variant": "0e97bbb214d0",
+          "arm": "arm0-native-custom",
+          "request_id": "9415fd744a2d44ee918d2a0422e0edcd",
+          "seq_len": 72,
+          "batch_row": 4,
+          "output_position": 47,
+          "argmax": 6770,
+          "top_ids": [
+            6770,
+            4185,
+            279,
+            6028,
+            5107
+          ],
+          "top_logits": [
+            25.125,
+            25.0,
+            24.5,
+            24.25,
+            24.125
+          ],
+          "batch_size": 8,
+          "forward_mode": "DECODE",
+          "can_run_graph": true,
+          "batch_history_to_divergence": [
+            {
+              "from_token": 1,
+              "through_token": 1,
+              "shape": [
+                "EXTEND",
+                7,
+                3,
+                false
+              ]
+            },
+            {
+              "from_token": 2,
+              "through_token": 48,
+              "shape": [
+                "DECODE",
+                8,
+                4,
+                true
+              ]
+            }
+          ],
+          "top1_minus_top2": 0.125,
+          "alternatives_logits": {
+            "4185": 25.0,
+            "6770": 25.125
+          }
+        },
+        {
+          "variant": "0e97bbb214d0",
+          "arm": "arm1-load",
+          "request_id": "c737d9460a034b56863bc25aa16d71fc",
+          "seq_len": 72,
+          "batch_row": 1,
+          "output_position": 47,
+          "argmax": 6770,
+          "top_ids": [
+            6770,
+            4185,
+            279,
+            6028,
+            5107
+          ],
+          "top_logits": [
+            25.125,
+            25.0,
+            24.5,
+            24.25,
+            24.125
+          ],
+          "batch_size": 8,
+          "forward_mode": "DECODE",
+          "can_run_graph": true,
+          "batch_history_to_divergence": [
+            {
+              "from_token": 1,
+              "through_token": 1,
+              "shape": [
+                "EXTEND",
+                7,
+                0,
+                false
+              ]
+            },
+            {
+              "from_token": 2,
+              "through_token": 48,
+              "shape": [
+                "DECODE",
+                8,
+                1,
+                true
+              ]
+            }
+          ],
+          "top1_minus_top2": 0.125,
+          "alternatives_logits": {
+            "4185": 25.0,
+            "6770": 25.125
+          }
+        },
+        {
+          "variant": "0e97bbb214d0",
+          "arm": "arm2-native-symm",
+          "request_id": "d69c96913d804300b6f860d262d3fc53",
+          "seq_len": 72,
+          "batch_row": 7,
+          "output_position": 47,
+          "argmax": 6770,
+          "top_ids": [
+            6770,
+            4185,
+            279,
+            6028,
+            5107
+          ],
+          "top_logits": [
+            25.125,
+            25.0,
+            24.5,
+            24.25,
+            24.125
+          ],
+          "batch_size": 8,
+          "forward_mode": "DECODE",
+          "can_run_graph": true,
+          "batch_history_to_divergence": [
+            {
+              "from_token": 1,
+              "through_token": 1,
+              "shape": [
+                "EXTEND",
+                7,
+                6,
+                false
+              ]
+            },
+            {
+              "from_token": 2,
+              "through_token": 48,
+              "shape": [
+                "DECODE",
+                8,
+                7,
+                true
+              ]
+            }
+          ],
+          "top1_minus_top2": 0.125,
+          "alternatives_logits": {
+            "4185": 25.0,
+            "6770": 25.125
+          }
+        },
+        {
+          "variant": "0e97bbb214d0",
+          "arm": "arm3-native-custom",
+          "request_id": "1f459255018e4fa58186080bc48bd6f6",
+          "seq_len": 72,
+          "batch_row": 3,
+          "output_position": 47,
+          "argmax": 6770,
+          "top_ids": [
+            6770,
+            4185,
+            279,
+            6028,
+            5107
+          ],
+          "top_logits": [
+            25.125,
+            25.0,
+            24.5,
+            24.25,
+            24.125
+          ],
+          "batch_size": 8,
+          "forward_mode": "DECODE",
+          "can_run_graph": true,
+          "batch_history_to_divergence": [
+            {
+              "from_token": 1,
+              "through_token": 1,
+              "shape": [
+                "EXTEND",
+                7,
+                2,
+                false
+              ]
+            },
+            {
+              "from_token": 2,
+              "through_token": 48,
+              "shape": [
+                "DECODE",
+                8,
+                3,
+                true
+              ]
+            }
+          ],
+          "top1_minus_top2": 0.125,
+          "alternatives_logits": {
+            "4185": 25.0,
+            "6770": 25.125
+          }
+        }
+      ]
+    },
+    {
+      "variants": [
+        "1b95f8773a5e",
+        "0e97bbb214d0"
+      ],
+      "first_difference_one_based": 26,
+      "tokens": [
+        374,
+        4977
+      ],
+      "examples": [
+        {
+          "variant": "1b95f8773a5e",
+          "arm": "arm0-native-custom",
+          "request_id": "41f8772f739442028469bcadf965c3b3",
+          "seq_len": 50,
+          "batch_row": 4,
+          "output_position": 25,
+          "argmax": 374,
+          "top_ids": [
+            374,
+            4977,
+            11017,
+            646,
+            17601
+          ],
+          "top_logits": [
+            25.875,
+            25.875,
+            25.75,
+            25.75,
+            25.625
+          ],
+          "batch_size": 8,
+          "forward_mode": "DECODE",
+          "can_run_graph": true,
+          "batch_history_to_divergence": [
+            {
+              "from_token": 1,
+              "through_token": 1,
+              "shape": [
+                "EXTEND",
+                4,
+                3,
+                false
+              ]
+            },
+            {
+              "from_token": 2,
+              "through_token": 26,
+              "shape": [
+                "DECODE",
+                8,
+                4,
+                true
+              ]
+            }
+          ],
+          "top1_minus_top2": 0.0,
+          "alternatives_logits": {
+            "374": 25.875,
+            "4977": 25.875
+          }
+        },
+        {
+          "variant": "1b95f8773a5e",
+          "arm": "arm1-load",
+          "request_id": "2428e9bc953b4010b39d173e1bbb22af",
+          "seq_len": 50,
+          "batch_row": 4,
+          "output_position": 25,
+          "argmax": 374,
+          "top_ids": [
+            374,
+            4977,
+            11017,
+            646,
+            17601
+          ],
+          "top_logits": [
+            25.875,
+            25.875,
+            25.75,
+            25.75,
+            25.625
+          ],
+          "batch_size": 8,
+          "forward_mode": "DECODE",
+          "can_run_graph": true,
+          "batch_history_to_divergence": [
+            {
+              "from_token": 1,
+              "through_token": 1,
+              "shape": [
+                "EXTEND",
+                4,
+                3,
+                false
+              ]
+            },
+            {
+              "from_token": 2,
+              "through_token": 26,
+              "shape": [
+                "DECODE",
+                8,
+                4,
+                true
+              ]
+            }
+          ],
+          "top1_minus_top2": 0.0,
+          "alternatives_logits": {
+            "374": 25.875,
+            "4977": 25.875
+          }
+        },
+        {
+          "variant": "0e97bbb214d0",
+          "arm": "arm0-native-custom",
+          "request_id": "9415fd744a2d44ee918d2a0422e0edcd",
+          "seq_len": 50,
+          "batch_row": 4,
+          "output_position": 25,
+          "argmax": 4977,
+          "top_ids": [
+            4977,
+            11017,
+            374,
+            646,
+            7952
+          ],
+          "top_logits": [
+            26.0,
+            25.875,
+            25.875,
+            25.75,
+            25.625
+          ],
+          "batch_size": 8,
+          "forward_mode": "DECODE",
+          "can_run_graph": true,
+          "batch_history_to_divergence": [
+            {
+              "from_token": 1,
+              "through_token": 1,
+              "shape": [
+                "EXTEND",
+                7,
+                3,
+                false
+              ]
+            },
+            {
+              "from_token": 2,
+              "through_token": 26,
+              "shape": [
+                "DECODE",
+                8,
+                4,
+                true
+              ]
+            }
+          ],
+          "top1_minus_top2": 0.125,
+          "alternatives_logits": {
+            "374": 25.875,
+            "4977": 26.0
+          }
+        },
+        {
+          "variant": "0e97bbb214d0",
+          "arm": "arm1-load",
+          "request_id": "c737d9460a034b56863bc25aa16d71fc",
+          "seq_len": 50,
+          "batch_row": 1,
+          "output_position": 25,
+          "argmax": 4977,
+          "top_ids": [
+            4977,
+            11017,
+            374,
+            646,
+            7952
+          ],
+          "top_logits": [
+            26.0,
+            25.875,
+            25.875,
+            25.75,
+            25.625
+          ],
+          "batch_size": 8,
+          "forward_mode": "DECODE",
+          "can_run_graph": true,
+          "batch_history_to_divergence": [
+            {
+              "from_token": 1,
+              "through_token": 1,
+              "shape": [
+                "EXTEND",
+                7,
+                0,
+                false
+              ]
+            },
+            {
+              "from_token": 2,
+              "through_token": 26,
+              "shape": [
+                "DECODE",
+                8,
+                1,
+                true
+              ]
+            }
+          ],
+          "top1_minus_top2": 0.125,
+          "alternatives_logits": {
+            "374": 25.875,
+            "4977": 26.0
+          }
+        },
+        {
+          "variant": "0e97bbb214d0",
+          "arm": "arm2-native-symm",
+          "request_id": "d69c96913d804300b6f860d262d3fc53",
+          "seq_len": 50,
+          "batch_row": 7,
+          "output_position": 25,
+          "argmax": 4977,
+          "top_ids": [
+            4977,
+            11017,
+            374,
+            646,
+            7952
+          ],
+          "top_logits": [
+            26.0,
+            25.875,
+            25.875,
+            25.75,
+            25.625
+          ],
+          "batch_size": 8,
+          "forward_mode": "DECODE",
+          "can_run_graph": true,
+          "batch_history_to_divergence": [
+            {
+              "from_token": 1,
+              "through_token": 1,
+              "shape": [
+                "EXTEND",
+                7,
+                6,
+                false
+              ]
+            },
+            {
+              "from_token": 2,
+              "through_token": 26,
+              "shape": [
+                "DECODE",
+                8,
+                7,
+                true
+              ]
+            }
+          ],
+          "top1_minus_top2": 0.125,
+          "alternatives_logits": {
+            "374": 25.875,
+            "4977": 26.0
+          }
+        },
+        {
+          "variant": "0e97bbb214d0",
+          "arm": "arm3-native-custom",
+          "request_id": "1f459255018e4fa58186080bc48bd6f6",
+          "seq_len": 50,
+          "batch_row": 3,
+          "output_position": 25,
+          "argmax": 4977,
+          "top_ids": [
+            4977,
+            11017,
+            374,
+            646,
+            7952
+          ],
+          "top_logits": [
+            26.0,
+            25.875,
+            25.875,
+            25.75,
+            25.625
+          ],
+          "batch_size": 8,
+          "forward_mode": "DECODE",
+          "can_run_graph": true,
+          "batch_history_to_divergence": [
+            {
+              "from_token": 1,
+              "through_token": 1,
+              "shape": [
+                "EXTEND",
+                7,
+                2,
+                false
+              ]
+            },
+            {
+              "from_token": 2,
+              "through_token": 26,
+              "shape": [
+                "DECODE",
+                8,
+                3,
+                true
+              ]
+            }
+          ],
+          "top1_minus_top2": 0.125,
+          "alternatives_logits": {
+            "374": 25.875,
+            "4977": 26.0
+          }
+        }
+      ]
+    }
+  ]
+}

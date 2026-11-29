@@ -1,0 +1,17 @@
+{
+  "source_server_log": "/home/kanascale/Ember/experiments/runs/tp2-push-guard-smoke-2026-11-29a/arm0-load/server.log",
+  "guards": [
+    {
+      "rank": 1,
+      "graph_count": 32,
+      "push_node_count": 4128
+    },
+    {
+      "rank": 0,
+      "graph_count": 32,
+      "push_node_count": 4128
+    }
+  ],
+  "all_guarded_ranks_present": true,
+  "exact_output_matches_native": true
+}

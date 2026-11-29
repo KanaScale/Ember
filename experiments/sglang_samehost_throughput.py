@@ -36,6 +36,7 @@ def generate(url: str, max_tokens: int, barrier: threading.Barrier | None = None
     arrival: list[float] = []
     event_lines: list[str] = []
     server_e2e: float | None = None
+    request_id: str | None = None
     done = False
     with urlopen(request, timeout=180) as response:
         if response.headers.get_content_type() != "text/event-stream":
@@ -62,7 +63,9 @@ def generate(url: str, max_tokens: int, barrier: threading.Barrier | None = None
                 raise ValueError("noncumulative output_ids")
             arrival.extend([time.perf_counter()] * (len(current) - len(token_ids)))
             token_ids = current
-            value = payload.get("meta_info", {}).get("e2e_latency")
+            meta = payload.get("meta_info", {})
+            request_id = meta.get("id", request_id)
+            value = meta.get("e2e_latency")
             if isinstance(value, (int, float)):
                 server_e2e = float(value)
     ended = time.perf_counter()
@@ -70,6 +73,7 @@ def generate(url: str, max_tokens: int, barrier: threading.Barrier | None = None
         raise ValueError(f"incomplete SSE output: done={done}, tokens={len(token_ids)}")
     return {
         "token_ids": token_ids,
+        "request_id": request_id,
         "ttft_seconds": arrival[0] - started,
         "token_intervals_seconds": [b - a for a, b in zip(arrival, arrival[1:])],
         "total_seconds": ended - started,
