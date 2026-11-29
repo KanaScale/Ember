@@ -34,6 +34,17 @@ class ProbePatchTest(unittest.TestCase):
                     self.assertEqual((root / name).read_bytes(), raw)
                     self.assertFalse((root / (name + '.ember-original')).exists())
 
+    def test_tp4_overlay_cannot_be_restored_as_tp2_patch(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            sources, hashes = self.sources(root)
+            with patch('experiments.prepare_foundry_custom_ar_probe.HASHES', hashes):
+                prepare(root, apply=True, probe_kind='tp4-pull')
+                with self.assertRaisesRegex(ValueError, 'other changes'):
+                    prepare(root, apply=False, restore=True)
+                prepare(root, apply=False, restore=True, probe_kind='tp4-pull')
+                self.assertEqual((root / 'hooks.py').read_bytes(), sources['hooks.py'])
+
 
 if __name__ == '__main__':
     unittest.main()

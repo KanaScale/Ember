@@ -49,12 +49,17 @@ def main() -> None:
                         help="collect separate concurrent top-logprob diagnostics")
     parser.add_argument("--experimental-custom-ar", action="store_true",
                         help="probe Foundry Custom AR in an isolated patched environment")
+    parser.add_argument('--tp4-pull-observe', action='store_true',
+                        help='SAVE-only registration observation using a separate TP4 overlay')
     parser.add_argument("--smoke", action="store_true", help="one 16-token request at concurrency 1")
     args = parser.parse_args()
     if len(args.gpus) not in (2, 4) or len(set(args.gpus)) != len(args.gpus):
         parser.error("choose two or four distinct allocated GPUs")
     if args.experimental_custom_ar and len(args.gpus) != 2:
         parser.error("experimental push integration remains TP2 only")
+    if args.tp4_pull_observe and (len(args.gpus) != 4 or args.experimental_custom_ar
+                                 or 'load' in args.modes or 'save' not in args.modes):
+        parser.error('TP4 observation requires four GPUs, SAVE, no LOAD, and no TP2 probe')
     if args.controlled_suite == 'tp4-boundary' and len(args.gpus) != 4:
         parser.error('TP4 boundary suite requires four allocated GPUs')
     if args.controlled_suite and (args.batch_diagnostic or args.smoke or args.logprob_probe):
@@ -113,8 +118,11 @@ def main() -> None:
             "pinned_use_cuda_host_register:True,pinned_num_register_threads:8",
     })
     env.pop("EMBER_FOUNDRY_CUSTOM_AR_PROBE", None)
-    if args.experimental_custom_ar:
+    env.pop('EMBER_FOUNDRY_TP4_PULL_OBSERVE', None)
+    if args.experimental_custom_ar or args.tp4_pull_observe:
         env["EMBER_FOUNDRY_CUSTOM_AR_PROBE"] = "1"
+    if args.tp4_pull_observe:
+        env['EMBER_FOUNDRY_TP4_PULL_OBSERVE'] = '1'
     env.pop("EMBER_BATCH_DIAGNOSTIC", None)
     if args.batch_diagnostic:
         env["EMBER_BATCH_DIAGNOSTIC"] = "1"
@@ -157,6 +165,7 @@ def main() -> None:
         "config": str(config.resolve()),
         "archive": str(archive.resolve()),
         "experimental_custom_ar": args.experimental_custom_ar,
+        'tp4_pull_observe': args.tp4_pull_observe,
         "batch_diagnostic": args.batch_diagnostic,
         "controlled_suite": args.controlled_suite,
         "timings_valid_for_performance": not (args.batch_diagnostic or args.controlled_suite),
@@ -168,8 +177,12 @@ def main() -> None:
             "NVSHMEM_REMOTE_TRANSPORT", "PYTORCH_CUDA_ALLOC_CONF")},
         "arms": [],
     }
-    if args.experimental_custom_ar:
+    if args.experimental_custom_ar or args.tp4_pull_observe:
         summary["server_env"]["EMBER_FOUNDRY_CUSTOM_AR_PROBE"] = "1"
+    if args.tp4_pull_observe:
+        summary['server_env']['EMBER_FOUNDRY_TP4_PULL_OBSERVE'] = '1'
+    if env.get('PYTHONPATH'):
+        summary['server_env']['PYTHONPATH'] = env['PYTHONPATH']
     if args.batch_diagnostic:
         summary["server_env"]["EMBER_BATCH_DIAGNOSTIC"] = "1"
     if args.controlled_suite:
@@ -184,7 +197,7 @@ def main() -> None:
         arm_dir = args.output / f"arm{index}-{mode}"
         arm_dir.mkdir()
         use_custom = mode == "native-custom" or (
-            args.experimental_custom_ar and mode in ("save", "load")
+            (args.experimental_custom_ar or args.tp4_pull_observe) and mode in ("save", "load")
         )
         command = base + (
             [] if use_custom else
@@ -274,6 +287,8 @@ def main() -> None:
             raise RuntimeError(f"{mode}: Foundry not confirmed active")
         if (args.batch_diagnostic or args.controlled_suite) and "[Ember batch diagnostic] " not in server_log:
             raise RuntimeError(f"{mode}: requested batch diagnostic hook is missing")
+        if args.tp4_pull_observe and mode == 'save' and '[Ember TP4 observation] ' not in server_log:
+            raise RuntimeError('TP4 observation overlay was not active')
     summary["all_passed"] = all(arm["passed"] for arm in summary["arms"])
     (args.output / "summary.json").write_text(
         json.dumps(summary, indent=2) + "\n", encoding="utf-8")

@@ -9,10 +9,13 @@ HASHES = {
 }
 
 
-def prepare(root: Path, apply: bool, restore: bool = False) -> None:
+def prepare(root: Path, apply: bool, restore: bool = False,
+            probe_kind: str = 'push') -> None:
     if apply and restore:
         raise ValueError('apply and restore are mutually exclusive')
     changed = {}
+    module = {'push': 'foundry_custom_ar_probe',
+              'tp4-pull': 'foundry_tp4_pull_probe'}[probe_kind]
     for name, expected in HASHES.items():
         path = root / name
         raw = (path.with_suffix('.py.ember-original') if restore else path).read_bytes()
@@ -27,7 +30,7 @@ def prepare(root: Path, apply: bool, restore: bool = False) -> None:
         else:
             old = '    _scope = (phase, req_slots, kind)\n    try:\n        with inner:\n            yield'
             new = ('    _scope = (phase, req_slots, kind)\n'
-                   '    from experiments.foundry_custom_ar_probe import probe_scope\n'
+                   f'    from experiments.{module} import probe_scope\n'
                    '    try:\n        with inner, probe_scope(phase, kind):\n            yield')
             assert source.count(old) == 1
             source = source.replace(old, new)
@@ -54,8 +57,9 @@ def prepare(root: Path, apply: bool, restore: bool = False) -> None:
 if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--integration-dir', type=Path, required=True)
+    p.add_argument('--probe-kind', choices=('push', 'tp4-pull'), default='push')
     mode = p.add_mutually_exclusive_group()
     mode.add_argument('--apply', action='store_true')
     mode.add_argument('--restore', action='store_true')
     args = p.parse_args()
-    prepare(args.integration_dir, args.apply, args.restore)
+    prepare(args.integration_dir, args.apply, args.restore, args.probe_kind)

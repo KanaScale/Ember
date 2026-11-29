@@ -80,7 +80,7 @@ def main() -> None:
     url = source["url"]
     port = int(url.rsplit(":", 1)[1])
     env = os.environ.copy()
-    for key in ('EMBER_FOUNDRY_CUSTOM_AR_PROBE', 'EMBER_BATCH_DIAGNOSTIC'):
+    for key in ('EMBER_FOUNDRY_CUSTOM_AR_PROBE', 'EMBER_BATCH_DIAGNOSTIC', 'EMBER_FOUNDRY_TP4_PULL_OBSERVE'):
         env.pop(key, None)
     env.update(source["server_env"])
     env["PYTHONUNBUFFERED"] = "1"
