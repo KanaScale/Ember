@@ -1,0 +1,2 @@
+{"phase": "round-0", "kind": "prefill", "requests": [{"id": "round-0-short-bc05086e", "scheduled": 16, "computed": 0, "prompt": 16, "kind": "prefill"}], "cudagraph_mode": "NONE", "compile_flags": [["model", false]]}
+{"phase": "round-0", "kind": "decode", "requests": [{"id": "round-0-short-bc05086e", "scheduled": 1, "computed": 16, "prompt": 16, "kind": "decode"}], "cudagraph_mode": "FULL", "compile_flags": [["model", false]]}

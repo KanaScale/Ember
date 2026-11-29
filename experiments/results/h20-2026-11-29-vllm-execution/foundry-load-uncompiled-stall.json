@@ -1,0 +1,1 @@
+{"status":"stalled_after_first_prefill_forward","pid":1275402,"observed_prefill_steps":1,"last_step_age_seconds":16.73106813430786,"action":"SIGTERM verified own process; launcher must stop dependent arm","claim_id":"c_fcbd01fcaeb74209adbb164b9ccdb69d","location_limit":"No entry trace was captured; cannot distinguish subsequent decode from postprocess/sampling"}

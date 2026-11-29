@@ -39,9 +39,15 @@
 
 [三形状 FP8 cuBLAS 筛选](../experiments/2026-11-29-h20-flashinfer-tactics.md)已完成：新进程 strict replay 51 hits / 0 misses，全部输出与参考相等；默认/replay 时间比为 1.0006×、1.0001×、1.0044×。当前 hot-cache 算子负载没有足够的原生收益，停止该配置的 Foundry 适配，不实现通用归档格式。此结果不否定其他后端/模型，也不能套用 GB200 MoE 历史 12%–17%。
 
-### 下一项：未捕获 forward 的编译边界
+### 未捕获 forward：原生因果边界已确认，当前 LOAD 配置停止尝试
 
-先只读核对现有 vLLM fork、环境与上游实现，定位 LOAD 的 `do_not_compile` 实际作用范围。构造可确认的纯 decode、prefill / mixed 执行形状后，才比较编译开关；同时看首请求启动和未捕获路径时间，不仅看客户端 TPOT。优先复用已有模型和环境，不在原目录中覆盖用户工作。多流/图池与跨 Rank Sharing 仍在[证据矩阵](../research/Foundry_框架兼容性损失与Ember机会_证据梳理.md)中排队，不同时扩展。
+[单卡执行路径诊断](../experiments/2026-11-29-h20-vllm-compile-boundary.md)直接捕获 mixed 1+63、1+63、1+2；在同一组已编译 Graph 上切换图外分支，mixed 同步 forward 约 8 ms 与 30 ms，decode 约 1.96 ms 不变。完整输出存在编译状态差异，不能当作已验收恢复收益。
+
+真实 SAVE 输出与原生编译臂一致；当前单进程 LOAD 无论是否允许编译均停滞，编译开启臂的线程栈落在首次 decode/FULL forward 后同步。两次失败均已归档并释放 GPU；停止同配置尝试，不重复改 bucket/同步开关。旧 TP2 方案仍是独立证据，不把本轮失败外推到所有 Foundry LOAD。
+
+### 下一项：已有有效归档的 CPU 结构审计
+
+先分析已通过功能验收的 TP4 归档：核对四 rank 的 Graph 拓扑、模块及参数差异，量化哪些内容只是重复、哪些与 rank/资源绑定。只做 CPU 审计，不先实现跨 rank 共享，也不重跑通信吞吐。若没有明确重复成本或可安全分离的状态，则保留结论，不扩建通用模板层。
 
 ### 执行约束
 

@@ -1,0 +1,1 @@
+{"status":"stalled_after_first_full_decode_forward","entry_trace_rows":2,"completed_forward_rows":1,"stack_location":"vllm_execution_probe.forward post-forward torch.cuda.synchronize","timeout_seconds":90,"claim_id":"c_53b6ce47cb1b4772b3065d950cbd2af8","conclusion":"compile-on does not resolve this fresh single-process LOAD failure; no performance claim"}

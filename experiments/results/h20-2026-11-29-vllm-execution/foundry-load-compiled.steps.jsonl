@@ -1,0 +1,1 @@
+{"phase": "round-0", "kind": "prefill", "requests": [{"id": "round-0-short-bc05086e", "scheduled": 16, "computed": 0, "prompt": 16, "kind": "prefill"}], "cudagraph_mode": "NONE", "compile_flags": [["model", false]], "synchronized_forward_ms": 19.827954936772585}

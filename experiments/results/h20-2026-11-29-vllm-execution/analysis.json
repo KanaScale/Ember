@@ -1,0 +1,45 @@
+{
+  "scope": "synchronized forward diagnostics only; not serving performance or Foundry recovery",
+  "native_trace_equal": true,
+  "native_complete_tokens_equal": false,
+  "native_first_difference_1based": {
+    "round-0-short": 11,
+    "round-0-long": 3,
+    "round-1-short": 11,
+    "round-1-long": 3
+  },
+  "shared_graph_rounds": [
+    {
+      "phase": "round-0-compiled",
+      "median_forward_ms": {
+        "prefill": 18.009663093835115,
+        "mixed": 8.39040195569396,
+        "decode": 1.9634331110864878
+      }
+    },
+    {
+      "phase": "round-1-uncompiled",
+      "median_forward_ms": {
+        "prefill": 781.3944788649678,
+        "mixed": 30.42256971821189,
+        "decode": 1.9613828044384718
+      }
+    },
+    {
+      "phase": "round-2-uncompiled",
+      "median_forward_ms": {
+        "prefill": 30.70817794650793,
+        "mixed": 30.729790683835745,
+        "decode": 1.9596060737967491
+      }
+    },
+    {
+      "phase": "round-3-compiled",
+      "median_forward_ms": {
+        "prefill": 8.480746764689684,
+        "mixed": 8.041505236178637,
+        "decode": 1.9606014247983694
+      }
+    }
+  ]
+}
