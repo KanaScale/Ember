@@ -4,6 +4,20 @@ window.EMBER_DATA = {
   sourceRoot: "https://github.com/KanaScale/Ember/blob/main/",
   experiments: [
     {
+      id: "workspace", date: "2026-11-29", status: "边界已验证", type: "上游与独立恢复",
+      title: "Workspace：上游捕获修复与 Host cache 身份",
+      summary: "新版 Foundry 消除旧 rc5 首次分配异常；真实 FP8 GEMM 的原生、SAVE、独立 LOAD 全部输出通过。lazy LOAD 后 eager 另取 workspace，同 stream 提前准备可复用地址。",
+      boundary: "API 请求 40 MiB workspace，但未测净显存或模型性能代价；不开发旧版补丁或通用 rebind。",
+      source: "docs/experiments/2026-11-29-h20-flashinfer-workspace.md"
+    },
+    {
+      id: "tactics-screen", date: "2026-11-29", status: "停止扩大", type: "原生收益筛选",
+      title: "V2 tactics：三种 GEMM 尚无明显原生收益",
+      summary: "H20 FP8 cuBLAS 的新进程 strict replay 51 次查询全命中；三形状默认/replay 时间比 1.0006×、1.0001×、1.0044×，完整输出与参考相等。",
+      boundary: "Hot-cache 算子筛选，未运行 Foundry 或模型；不能外推 GB200 MoE，也不据此开发归档格式。",
+      source: "docs/experiments/2026-11-29-h20-flashinfer-tactics.md"
+    },
+    {
       id: "smoke", date: "2026-11-27", status: "已验证", type: "功能验收",
       title: "SAVE → 新进程 LOAD → HTTP Serving",
       summary: "H20、Qwen3-1.7B BF16：eager、原生 Graph、Foundry SAVE/LOAD 的短 prompt 输出与 Hugging Face 参考 token 一致；LOAD 后 HTTP 生成通过。",
@@ -125,6 +139,12 @@ window.EMBER_DATA = {
   ],
   questions: [
     {
+      id: "compile", status: "下一候选", title: "LOAD 的编译开关是否拖慢未捕获 forward？",
+      summary: "先核对已有 vLLM 环境和实际执行分支，再用可确认的 prefill、decode 与 mixed 形状对照；同时记录启动与执行时间。",
+      boundary: "尚无本轮测量，不把源码开关直接当作性能损失。",
+      source: "docs/strategy/ember-prototype-execution-plan.md"
+    },
+    {
       id: "compat", status: "进行中", title: "持久化原生执行模型能恢复哪些兼容性损失？",
       summary: "TP2 push 只需初始化 workspace；TP4 表项 pull 需要补回输入注册列表并重建 peer 映射。两条路径已找回局部吞吐；TP4 热缓存重启仍保留约 1.25× 的首请求完成优势。",
       boundary: "两个算法仍属同一通信子系统；支持最小集成修复，尚不足以证明通用抽象或必须新建推理框架。",
@@ -189,6 +209,11 @@ window.EMBER_DATA = {
     }
   ],
   decisions: [
+    {
+      id: "candidate-gate", date: "2026-11-29", title: "上游已修复或原生收益不足时停止扩建",
+      summary: "旧捕获错误由上游解决，停止专用补丁；V2 cuBLAS 筛选收益不足，停止该负载适配。保留可复现边界，继续有新证据的候选。",
+      source: "docs/strategy/ember-prototype-execution-plan.md"
+    },
     {
       id: "tp4-close", date: "2026-11-29", title: "通信闭环后停止同负载吞吐扫描",
       summary: "TP2 无需输入表，TP4 必须重建注册：按真实资源依赖处理。当前收口启动代价与最小集成，再筛选独立子系统，不先扩建通用管理器。",

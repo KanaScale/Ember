@@ -30,6 +30,8 @@ Foundry 已实现 CUDA Driver 拦截、VMM 确定性地址布局、Kernel/Fatbin
 
 ## 3. 证据总览
 
+**11 月 29 日 18:10 更新：**[TP4 通信闭环](../experiments/2026-11-29-h20-sglang-tp4-pull.md)已包含受控输出、性能和热缓存重启；不再重复同一通信负载。[Workspace 对照](../experiments/2026-11-29-h20-flashinfer-workspace.md)确认上游新捕获实现已消除旧 rc5 的首次分配错误，真实 FP8 GEMM 独立 SAVE/LOAD 输出正确，剩余 Host cache 身份差异尚无模型性能损失证据。[V2 tactics 原生筛选](../experiments/2026-11-29-h20-flashinfer-tactics.md)的 H20 cuBLAS 三形状收益不足 0.5%（新进程），故不继续该负载适配。下方 11 月 26 日源码表及旧 Issue 状态是历史基线，不能取代这些实测更新；当前下一项转向未捕获 forward 的编译边界。
+
 **11 月 29 日 16:35 更新：**TP2 push 的[受控核心及边界验收](../experiments/2026-11-29-h20-sglang-push-controlled.md)已通过，补齐先前缺少的固定 prefill、多 prompt、batch 32 和 EOS 缩批证据。原生/SAVE/LOAD 核心每臂 218 个请求、原生/LOAD 边界每臂 144 个请求均完整配对一致。[最小集成](../experiments/sglang-custom-push-integration.md)显式限制算法和拓扑，无新增输入指针表 sidecar。下文保留原始性能实验的差异记录；它与后续受控验收是不同实验，不能相互替代。
 
 11 月 29 日下午的[push 最小原型](../experiments/2026-11-29-h20-sglang-custom-push.md)进一步发现：当前 H20 TP2 的 `1shot_push` 不依赖图输入指针表，其 slot/epoch 已能由现有路径在 LOAD 重建。受限实验解 pin 后，吞吐相对 Symm 恢复约 6.8%–10.3%，与原生 Custom 差异小于 0.8%；并发 8 严格输出等价尚未通过。下表的主线限制与该实验性原型应区分，不能将它直接推广到 pull、v1 或其他拓扑。

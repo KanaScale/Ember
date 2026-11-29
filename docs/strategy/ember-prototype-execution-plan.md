@@ -35,9 +35,13 @@
 2. 新版合成算例与真实 FP8 GEMM 均完成独立 SAVE/LOAD、eager、再次 replay 的完整输出验收。lazy LOAD 后 Host cache 缺失，eager 另取 workspace；两侧按同一顺序在同 stream 准备可保持地址身份。
 3. GEMM 请求的 workspace 为 40 MiB，但未测净显存或模型性能代价。保留最小复现与准备边界，不开发通用 rebind、不下载完整 FP8 模型来扩大同一问题。
 
-### 下一项：V2 tactics 的原生收益筛选
+### V2 tactics：原生筛选已完成，未达到适配门槛
 
-FlashInfer V2 tactics 的历史 12%–17% 不能套到当前版本；Issue #52 尚无新的吞吐测量。先核对安装版的 managed store、strict replay、coverage 和 capture 边界，限定少量真实 GEMM 形状比较原生默认与调优 winner。没有稳定收益则停止，不先写归档格式；确认收益后才验证独立进程 replay 和 Foundry capture 是否保留。多流/图池、编译路径和跨 Rank Sharing 仍在[证据矩阵](../research/Foundry_框架兼容性损失与Ember机会_证据梳理.md)中排队，不同时扩展。
+[三形状 FP8 cuBLAS 筛选](../experiments/2026-11-29-h20-flashinfer-tactics.md)已完成：新进程 strict replay 51 hits / 0 misses，全部输出与参考相等；默认/replay 时间比为 1.0006×、1.0001×、1.0044×。当前 hot-cache 算子负载没有足够的原生收益，停止该配置的 Foundry 适配，不实现通用归档格式。此结果不否定其他后端/模型，也不能套用 GB200 MoE 历史 12%–17%。
+
+### 下一项：未捕获 forward 的编译边界
+
+先只读核对现有 vLLM fork、环境与上游实现，定位 LOAD 的 `do_not_compile` 实际作用范围。构造可确认的纯 decode、prefill / mixed 执行形状后，才比较编译开关；同时看首请求启动和未捕获路径时间，不仅看客户端 TPOT。优先复用已有模型和环境，不在原目录中覆盖用户工作。多流/图池与跨 Rank Sharing 仍在[证据矩阵](../research/Foundry_框架兼容性损失与Ember机会_证据梳理.md)中排队，不同时扩展。
 
 ### 执行约束
 
