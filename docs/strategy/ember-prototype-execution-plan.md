@@ -15,7 +15,7 @@
 
 目前是 **V0/V1 的功能纵向切片，并已有 TP2/TP4 成熟框架通信恢复原型**。`main` 已包含 chunk prefill、LOAD→HTTP 验收、同时到达与错峰配对测量；已验证原型不意味着后续组件都必须自行实现。
 
-## 当前执行顺序（2026-11-29 17:45）
+## 当前执行顺序（2026-11-29 18:05）
 
 ### 已完成的通信闭环
 
@@ -29,13 +29,15 @@
 
 **停止条件已满足：**停止同一颜色 prompt 的吞吐/序列计数扫描，不再追逐并发 64 的单个残余百分比，不为约 0.66 s 的归档核验新建缓存协议。发生新的正确性错误或目标负载变化时再回到该路线。
 
-### 下一项：独立 Kernel / Workspace 候选
+### Workspace 候选：边界已确认，停止扩大
 
-1. **先核对上游及最小触发。** [Foundry Issue #51](https://github.com/foundry-org/foundry/issues/51)的首次 per-stream workspace 分配在当前 rc5/FlashInfer 0.7.4 已用模型无关捕获重现：原生通过，旧版 Foundry lazy 失败，同 stream 提前准备通过，错误 stream 准备仍失败。它只证明分配/捕获边界，未测实际 GEMM 或独立 LOAD。
-2. **先比较上游新版，再决定修复。** [PR #43](https://github.com/foundry-org/foundry/pull/43)已于 11 月 28 日合并，改用 torch 原生捕获；当前隔离构建固定提交 `8ebf121eb0a6503da0d672eb34ba6b295bf3f7a1`。不修改已有 rc5 基线，不使用旧 archive。如果新版已经消除错误，停止为旧版实现专用补丁。
-3. **只对剩余问题扩展。** 最小新版对照后，如仍有跨进程缓存/地址问题，再验证 SAVE→退出→LOAD 与 eager 复用；之后才考虑真实 GEMM/模型。若没有剩余障碍，转向有可测原生收益的独立候选，不把已合并的上游修复算作 Ember 新贡献。
+1. [旧 rc5 的首次分配错误](../experiments/2026-11-29-h20-flashinfer-workspace.md)已复现；上游提交 `8ebf121eb0a6503da0d672eb34ba6b295bf3f7a1` 隔离构建后四模式全部通过，停止旧版补丁。
+2. 新版合成算例与真实 FP8 GEMM 均完成独立 SAVE/LOAD、eager、再次 replay 的完整输出验收。lazy LOAD 后 Host cache 缺失，eager 另取 workspace；两侧按同一顺序在同 stream 准备可保持地址身份。
+3. GEMM 请求的 workspace 为 40 MiB，但未测净显存或模型性能代价。保留最小复现与准备边界，不开发通用 rebind、不下载完整 FP8 模型来扩大同一问题。
 
-FlashInfer V2 tactics 的历史 12%–17% 不能套到当前版本；Issue #52 尚无新的吞吐测量。先确认原生负载确实受益和 API 能导出/回放，再决定实验。多流/图池、编译路径和跨 Rank Sharing 仍在[证据矩阵](../research/Foundry_框架兼容性损失与Ember机会_证据梳理.md)中排队，不同时扩展。
+### 下一项：V2 tactics 的原生收益筛选
+
+FlashInfer V2 tactics 的历史 12%–17% 不能套到当前版本；Issue #52 尚无新的吞吐测量。先核对安装版的 managed store、strict replay、coverage 和 capture 边界，限定少量真实 GEMM 形状比较原生默认与调优 winner。没有稳定收益则停止，不先写归档格式；确认收益后才验证独立进程 replay 和 Foundry capture 是否保留。多流/图池、编译路径和跨 Rank Sharing 仍在[证据矩阵](../research/Foundry_框架兼容性损失与Ember机会_证据梳理.md)中排队，不同时扩展。
 
 ### 执行约束
 

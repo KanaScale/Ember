@@ -1,0 +1,12 @@
+{
+  "source_commit": "8ebf121eb0a6503da0d672eb34ba6b295bf3f7a1",
+  "source_tar_sha256": "d7f2eb6de4001617e7554f22817e757d2918b1c47d6553300353f0ba0ef769e0",
+  "wheel_sha256": "7f612652102671aba39d96b776d429c2a841bfa149a13dc27e57bc5571d4c29c",
+  "cmake": "4.4.5",
+  "torch": "2.14.1+cu130",
+  "boost": "1.85.0",
+  "max_jobs": 4,
+  "cuda_visible_devices": "",
+  "overlay": "/home/kanascale/ember-baselines/overlays/foundry-8ebf121",
+  "note": "CPU build; original rc5 environment and archives preserved"
+}

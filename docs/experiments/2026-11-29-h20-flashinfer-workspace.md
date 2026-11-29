@@ -27,10 +27,45 @@ GPU 4 分配 `c_a7629422f4e94961923a1f01bf32e5a2`，北京时间 **17:36:10–17
 
 ## 决策与下一关
 
-不把上述 rc5 的已知问题直接包装为 Ember 新贡献，也暂不为旧 capture 写专门补丁。先在独立目录构建固定上游提交 `8ebf121eb0a6503da0d672eb34ba6b295bf3f7a1`，保持已验收通信环境与 archive 不变，再运行相同最小矩阵。
+### 上游新版捕获对照：已通过
 
-- 如果新版已消除错误，则停止旧版专用修复，继续检查是否还有独立 LOAD / cache rebind 问题。
-- 如果新版仍失败，保存明确异常和最小边界，再判断是上游 capture 缺陷还是框架准备阶段的缺口。
-- 只有跨进程路径通过，才扩展到真实 GEMM 和模型，不由 4 KiB 合成 workspace 推断模型性能收益。
+独立构建提交 `8ebf121eb0a6503da0d672eb34ba6b295bf3f7a1` 后，同一四模式矩阵**全部通过**，每种 256 个输出完整正确。即使 workspace 首次分配发生在 capture 内，新 wrapper 也能提供 torch 所需的捕获上下文。新版 `graph.py` 指纹为 `8d63b68d2b6ea5fc42c558116205648d80a548e7530304b353da3832373afd20`，详见同目录 `head-*.json` 和 [构建来源](../../experiments/results/h20-2026-11-29-flashinfer-workspace/build-provenance.json)。
+
+GPU 4 分配 `c_e8cef46b144f4ffd8210851eb01e096c` 于北京时间 **17:48:03–17:48:37** 使用后释放。由此停止为旧 rc5 首次分配错误开发专用补丁；问题单仍开放不代表其原始异常在最新提交仍存在。本轮不据此宣称整个 Issue #51 已解决：实际 GEMM、SAVE/LOAD 和 Host cache 重绑定仍须分别验证。
+
+不把上述 rc5 的已知问题直接包装为 Ember 新贡献。当前独立目录构建和最小矩阵已完成，原通信环境及 archive 保持不变。
+
+### 独立 SAVE/LOAD：图正确不等于 Host cache 已恢复
+
+新版上分别对 lazy 与同 stream prepared 执行 SAVE→退出→LOAD；每次 LOAD 先 replay，再在同一 capture stream 执行 eager，最后修改输入再次 replay。四个独立进程的三个阶段、每阶段 256 个输出均正确（依次为 8、9、13）。但两种 LOAD 的资源身份不同：
+
+| LOAD 准备方式 | eager 前 Host cache | 归档 workspace 地址 | 后续 eager workspace 地址 | 复用 |
+| --- | --- | --- | --- | --- |
+| lazy | 无对应条目 | 105553223221248 | 139697414209536 | 否 |
+| 同 stream prepared | 已有条目 | 105553223221248 | 105553223221248 | 是 |
+
+lazy 路径证明了恢复图可以在旧地址正确执行，而 Python cache 仍不知道这块 workspace。后续 eager 申请的是另一块 buffer；提前在 SAVE/LOAD 两侧按相同顺序准备，可在这个固定配置下保持地址及缓存身份。结果没有证明通用重绑定协议，也未测净显存或吞吐损失。
+
+脚本 [`flashinfer_workspace_roundtrip.py`](../../experiments/flashinfer_workspace_roundtrip.py)，完整输出为上述结果目录的 `roundtrip-{lazy,prepared}-{save,load}.json`。原始日志/归档在 h20 `experiments/runs/flashinfer-workspace-roundtrip-2026-11-29a`；本地保存 JSON/日志。GPU 4 分配 `c_c46bf6db8b9643aca1941ed68e05f30c`，北京时间 **17:50:53–17:51:38**，进程结束后释放。
+
+### 实际 FP8 GEMM：正确性通过，缓存身份差异仍在
+
+使用真实 `flashinfer.bmm_fp8(..., backend="cublas")`，输入 `[1,16,128]`、列主序权重 `[1,128,128]`，FP8 e4m3fn 输入、BF16 输出。默认 stream 先初始化后端，单独的 capture stream 对比 lazy 与 prepared；SAVE 与 LOAD 保持相同准备顺序。每次先 replay，再在同 stream 修改 scale 并 eager，最后再次修改 scale 并 replay。每阶段完整 2,048 个输出分别应为 128、256、384。
+
+| 独立进程 | 三阶段完整输出 | eager 前目标 cache | eager 复用归档/捕获 workspace |
+| --- | --- | --- | --- |
+| 原生 Graph | 全通过 | 已填充 | 是 |
+| lazy SAVE | 全通过 | 已填充 | 是 |
+| lazy LOAD | 全通过 | 空 | 否 |
+| prepared SAVE | 全通过 | 已填充 | 是 |
+| prepared LOAD | 全通过 | 已填充 | 是 |
+
+该 API 请求的 workspace 为 **41,943,040 字节（40 MiB）**。lazy LOAD 记录的归档地址 `105553298718720` 与随后 eager 地址 `139730754732032` 不同；prepared LOAD 两者均为前者。首次 JIT 编译在原生进程内完成，各进程均未超过 90 秒，没有通过重试或放宽输出检查获得通过。
+
+这证明真实算子的 Host cache 身份差异，不等价于净显存增加 40 MiB：allocator 的保留/映射、实际 kernel 是否使用全部 workspace 均未计量。也没有测量模型吞吐或声称已经完整解决 Issue #51。示例采用常量矩阵便于逐元素精确验收，不能代替广泛数值精度测试。
+
+完整输出是同目录 `gemm-{lazy-native,lazy-save,lazy-load,prepared-save,prepared-load}.json`；原始日志在两端 `experiments/runs/flashinfer-workspace-gemm-2026-11-29a`，图归档保留于 h20。GPU 4 分配 `c_2dd0de83aaeb4b8385f1e0e1ef36e237`，北京时间 **18:00:21–18:01:35**，五个进程退出且 GPU 监测为空后释放。
+
+**本轮停止条件：**旧捕获错误已由上游消除；真实 GEMM 的独立恢复和前后 eager 互用正确。保留“同 stream、同准备顺序、地址与缓存身份分别核对”的最小做法，暂不开发通用 cache rebind 或整模型 FP8 适配。只有目标负载出现可测显存/延迟代价或正确性故障，才继续该路线；下一项先在 CPU 上审查 V2 tactics 的实际持久化接口。
 
 [Issue #52](https://github.com/foundry-org/foundry/issues/52)的 V2 tactics 是另一条候选；其当前收益还没重测，不能搬用历史 12%–17%。本轮未测试或实现 V2 tactic 导出/安装。
