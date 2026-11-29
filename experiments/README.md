@@ -209,3 +209,25 @@ python -m experiments.analyze_direct_template_model NEW_RUN --output NEW_REPORT
 Foundry 预热与正式构建各读取一次，直接服务应记录 512 次 section view。`run_sglang_foundry_tp2.py --single-load-budget N` 仅支持一个 LOAD 臂、N 至少 180 秒；开始前要求 N+120 秒可用窗口，preflight 后再次检查剩余时间，工作区有绝对超时，清理阶段单独预留 120 秒。普通多模式入口仍保持原有保守窗口要求。
 
 所有计时在服务器完成，比较基线也使用 `EMBER_FOUNDRY_BINARY_AUDIT=1`。存储比较应使用 binary-only 普通归档，不能把删除节点 JSON 的体积收益全部归给跨 rank 共享。进程 RSS/GPU 显存、压缩分发和免捕获收益需要各自证据。
+
+## FlashInfer decode 的语义资源准备
+
+`ember.decode_resources` 定义不含地址的注意力准备 recipe，`semantic_decode_preparation.py` 在固定 TP4 LOAD 路径将其绑定到当前 wrapper 的 buffers 和 FlashInfer module。它跳过虚拟请求的初始计划，保留原生请求计划与首次 replay 检查。当前仍使用 capture-backed rank 参数和固定 VMM 地址；不能作为整模型免 capture 实现。默认不开启。
+
+CPU 前置检查：
+
+```bash
+python -m unittest tests.test_decode_resources tests.test_sglang_tp4_observer tests.test_direct_template -v
+```
+
+GPU 实验使用已存在的直接模板归档和同一 overlay；路径固定在 `run_semantic_decode_model.py` 中，开始前需核对这些路径与前次受控参考。先创建新的实验根目录，再为每个阶段分别领取专用 GPU 0–3 claim，执行完成会自动释放。不要在几个阶段之间复用已释放 ID。
+
+```bash
+python -m experiments.run_semantic_decode_model NEW_RUN --claim-id CONTROL_CLAIM --phase controlled
+# controlled 完成且 all_passed=true 后，分别申请新的 claim。
+python -m experiments.run_semantic_decode_model NEW_RUN --claim-id STARTUP_CLAIM --phase startup
+python -m experiments.run_semantic_decode_model NEW_RUN --claim-id PERFORMANCE_CLAIM --phase performance
+python -m experiments.analyze_semantic_decode_model NEW_RUN --output NEW_REPORT
+```
+
+正确性阶段由控制器安装、恢复原始 worker 诊断；启动和吞吐阶段都采用 observe→bind→bind→observe，使用同一套资源审计与日志。候选必须匹配 `controlled-0-observe/resources` 中的独立基线资源布局，并在本机固定源码哈希通过后才运行。完整记录见[模型报告](../docs/experiments/2026-11-29-h20-semantic-decode-resources.md)。不为该初始化小优化重复扫描配置。

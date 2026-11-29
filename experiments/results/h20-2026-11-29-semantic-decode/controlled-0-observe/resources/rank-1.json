@@ -1,0 +1,4233 @@
+{
+  "mode": "observe",
+  "rank": 1,
+  "bindings": [
+    {
+      "recipe": {
+        "batch": 64,
+        "qo_heads": 16,
+        "kv_heads": 2,
+        "head_dim": 128,
+        "tensor_cores": true,
+        "dtype": "bfloat16",
+        "page_size": 1,
+        "backend": "fa2",
+        "layout": "NHD"
+      },
+      "identity": "6e06527251e0b387ab52aa9a4957106ce8be2dbc87ba05acbbc1d8afd343fc32",
+      "resources": {
+        "float_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105613610713088,
+          "bytes": 536870912,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "int_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615061942272,
+          "bytes": 8388608,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586368,
+          "bytes": 260,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "indices": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222854656,
+          "bytes": 65536,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "last_page_len": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586880,
+          "bytes": 256,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "qo_indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615059845120,
+          "bytes": 260,
+          "dtype": "torch.int32",
+          "contiguous": true
+        }
+      },
+      "initialize_seconds": 0.02939798915758729,
+      "initial_plan_calls": 1
+    },
+    {
+      "recipe": {
+        "batch": 63,
+        "qo_heads": 16,
+        "kv_heads": 2,
+        "head_dim": 128,
+        "tensor_cores": true,
+        "dtype": "bfloat16",
+        "page_size": 1,
+        "backend": "fa2",
+        "layout": "NHD"
+      },
+      "identity": "f1d7e931c9b604403d188af9bd731b35f6e088d3615b87cdef1ccd2841dc6af4",
+      "resources": {
+        "float_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105613610713088,
+          "bytes": 536870912,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "int_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615070330880,
+          "bytes": 8388608,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586368,
+          "bytes": 256,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "indices": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222854656,
+          "bytes": 65536,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "last_page_len": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586880,
+          "bytes": 252,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "qo_indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615059845632,
+          "bytes": 256,
+          "dtype": "torch.int32",
+          "contiguous": true
+        }
+      },
+      "initialize_seconds": 0.0002378597855567932,
+      "initial_plan_calls": 1
+    },
+    {
+      "recipe": {
+        "batch": 62,
+        "qo_heads": 16,
+        "kv_heads": 2,
+        "head_dim": 128,
+        "tensor_cores": true,
+        "dtype": "bfloat16",
+        "page_size": 1,
+        "backend": "fa2",
+        "layout": "NHD"
+      },
+      "identity": "80647692e32d69bfc7c2eb307ead674d81176cf145c8c0a80ae2a869b17ac906",
+      "resources": {
+        "float_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105613610713088,
+          "bytes": 536870912,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "int_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615141634048,
+          "bytes": 8388608,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586368,
+          "bytes": 252,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "indices": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222854656,
+          "bytes": 65536,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "last_page_len": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586880,
+          "bytes": 248,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "qo_indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615059846144,
+          "bytes": 252,
+          "dtype": "torch.int32",
+          "contiguous": true
+        }
+      },
+      "initialize_seconds": 0.0001819259487092495,
+      "initial_plan_calls": 1
+    },
+    {
+      "recipe": {
+        "batch": 61,
+        "qo_heads": 16,
+        "kv_heads": 2,
+        "head_dim": 128,
+        "tensor_cores": true,
+        "dtype": "bfloat16",
+        "page_size": 1,
+        "backend": "fa2",
+        "layout": "NHD"
+      },
+      "identity": "25a1269c85148d4c851dd6b75e2db7686c50dbb96a6787d2a6dc442ec3b98a94",
+      "resources": {
+        "float_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105613610713088,
+          "bytes": 536870912,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "int_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615150022656,
+          "bytes": 8388608,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586368,
+          "bytes": 248,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "indices": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222854656,
+          "bytes": 65536,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "last_page_len": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586880,
+          "bytes": 244,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "qo_indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615059846656,
+          "bytes": 248,
+          "dtype": "torch.int32",
+          "contiguous": true
+        }
+      },
+      "initialize_seconds": 0.00020112097263336182,
+      "initial_plan_calls": 1
+    },
+    {
+      "recipe": {
+        "batch": 60,
+        "qo_heads": 16,
+        "kv_heads": 2,
+        "head_dim": 128,
+        "tensor_cores": true,
+        "dtype": "bfloat16",
+        "page_size": 1,
+        "backend": "fa2",
+        "layout": "NHD"
+      },
+      "identity": "505d05b8152d10dfbbd1e933de93e15cd7c04bfb7d363f7654a2356b3c6f1236",
+      "resources": {
+        "float_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105613610713088,
+          "bytes": 536870912,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "int_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615162605568,
+          "bytes": 8388608,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586368,
+          "bytes": 244,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "indices": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222854656,
+          "bytes": 65536,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "last_page_len": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586880,
+          "bytes": 240,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "qo_indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615059847168,
+          "bytes": 244,
+          "dtype": "torch.int32",
+          "contiguous": true
+        }
+      },
+      "initialize_seconds": 0.00018541421741247177,
+      "initial_plan_calls": 1
+    },
+    {
+      "recipe": {
+        "batch": 59,
+        "qo_heads": 16,
+        "kv_heads": 2,
+        "head_dim": 128,
+        "tensor_cores": true,
+        "dtype": "bfloat16",
+        "page_size": 1,
+        "backend": "fa2",
+        "layout": "NHD"
+      },
+      "identity": "38b195c589fd0e6882810b00f9130ed5ad189383480ffdf77e5156a3c1436ba6",
+      "resources": {
+        "float_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105613610713088,
+          "bytes": 536870912,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "int_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615170994176,
+          "bytes": 8388608,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586368,
+          "bytes": 240,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "indices": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222854656,
+          "bytes": 65536,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "last_page_len": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586880,
+          "bytes": 236,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "qo_indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615059847680,
+          "bytes": 240,
+          "dtype": "torch.int32",
+          "contiguous": true
+        }
+      },
+      "initialize_seconds": 0.00017648888751864433,
+      "initial_plan_calls": 1
+    },
+    {
+      "recipe": {
+        "batch": 58,
+        "qo_heads": 16,
+        "kv_heads": 2,
+        "head_dim": 128,
+        "tensor_cores": true,
+        "dtype": "bfloat16",
+        "page_size": 1,
+        "backend": "fa2",
+        "layout": "NHD"
+      },
+      "identity": "e6f185a893b199864bebadd07ed96fbafbf3a9ca1b335aec3ba1140f0b5b24c0",
+      "resources": {
+        "float_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105613610713088,
+          "bytes": 536870912,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "int_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615183577088,
+          "bytes": 8388608,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586368,
+          "bytes": 236,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "indices": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222854656,
+          "bytes": 65536,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "last_page_len": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586880,
+          "bytes": 232,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "qo_indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615059848192,
+          "bytes": 236,
+          "dtype": "torch.int32",
+          "contiguous": true
+        }
+      },
+      "initialize_seconds": 0.00017408421263098717,
+      "initial_plan_calls": 1
+    },
+    {
+      "recipe": {
+        "batch": 57,
+        "qo_heads": 16,
+        "kv_heads": 2,
+        "head_dim": 128,
+        "tensor_cores": true,
+        "dtype": "bfloat16",
+        "page_size": 1,
+        "backend": "fa2",
+        "layout": "NHD"
+      },
+      "identity": "47d60660a5bf499b41b77af9080379d1826e9294b447da9265374a3eaadec137",
+      "resources": {
+        "float_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105613610713088,
+          "bytes": 536870912,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "int_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615191965696,
+          "bytes": 8388608,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586368,
+          "bytes": 232,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "indices": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222854656,
+          "bytes": 65536,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "last_page_len": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586880,
+          "bytes": 228,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "qo_indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615059848704,
+          "bytes": 232,
+          "dtype": "torch.int32",
+          "contiguous": true
+        }
+      },
+      "initialize_seconds": 0.0001784912310540676,
+      "initial_plan_calls": 1
+    },
+    {
+      "recipe": {
+        "batch": 56,
+        "qo_heads": 16,
+        "kv_heads": 2,
+        "head_dim": 128,
+        "tensor_cores": true,
+        "dtype": "bfloat16",
+        "page_size": 1,
+        "backend": "fa2",
+        "layout": "NHD"
+      },
+      "identity": "5e518813738a15eede69754861ab75d831ffb36c9513eb268808b0ffacdfdc46",
+      "resources": {
+        "float_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105613610713088,
+          "bytes": 536870912,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "int_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615204548608,
+          "bytes": 8388608,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586368,
+          "bytes": 228,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "indices": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222854656,
+          "bytes": 65536,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "last_page_len": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586880,
+          "bytes": 224,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "qo_indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615059849216,
+          "bytes": 228,
+          "dtype": "torch.int32",
+          "contiguous": true
+        }
+      },
+      "initialize_seconds": 0.00019579613581299782,
+      "initial_plan_calls": 1
+    },
+    {
+      "recipe": {
+        "batch": 55,
+        "qo_heads": 16,
+        "kv_heads": 2,
+        "head_dim": 128,
+        "tensor_cores": true,
+        "dtype": "bfloat16",
+        "page_size": 1,
+        "backend": "fa2",
+        "layout": "NHD"
+      },
+      "identity": "ad8f7a837e45814828f00ba2c4358db4800fc9ddb441cf4faf51ec5b2804380a",
+      "resources": {
+        "float_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105613610713088,
+          "bytes": 536870912,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "int_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615212937216,
+          "bytes": 8388608,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586368,
+          "bytes": 224,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "indices": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222854656,
+          "bytes": 65536,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "last_page_len": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586880,
+          "bytes": 220,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "qo_indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615059849728,
+          "bytes": 224,
+          "dtype": "torch.int32",
+          "contiguous": true
+        }
+      },
+      "initialize_seconds": 0.00017480691894888878,
+      "initial_plan_calls": 1
+    },
+    {
+      "recipe": {
+        "batch": 54,
+        "qo_heads": 16,
+        "kv_heads": 2,
+        "head_dim": 128,
+        "tensor_cores": true,
+        "dtype": "bfloat16",
+        "page_size": 1,
+        "backend": "fa2",
+        "layout": "NHD"
+      },
+      "identity": "92d419ac06fe48f554175229f054221de08ea297864a8ecce54231ace06f297f",
+      "resources": {
+        "float_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105613610713088,
+          "bytes": 536870912,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "int_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615225520128,
+          "bytes": 8388608,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586368,
+          "bytes": 220,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "indices": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222854656,
+          "bytes": 65536,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "last_page_len": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586880,
+          "bytes": 216,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "qo_indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615059850240,
+          "bytes": 220,
+          "dtype": "torch.int32",
+          "contiguous": true
+        }
+      },
+      "initialize_seconds": 0.00017242925241589546,
+      "initial_plan_calls": 1
+    },
+    {
+      "recipe": {
+        "batch": 53,
+        "qo_heads": 16,
+        "kv_heads": 2,
+        "head_dim": 128,
+        "tensor_cores": true,
+        "dtype": "bfloat16",
+        "page_size": 1,
+        "backend": "fa2",
+        "layout": "NHD"
+      },
+      "identity": "edf3d96e3d1d91e0996cdb49828fd9b5cea67f15b0342c63af23f69fc3fa0c79",
+      "resources": {
+        "float_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105613610713088,
+          "bytes": 536870912,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "int_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615233908736,
+          "bytes": 8388608,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586368,
+          "bytes": 216,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "indices": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222854656,
+          "bytes": 65536,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "last_page_len": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586880,
+          "bytes": 212,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "qo_indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615059850752,
+          "bytes": 216,
+          "dtype": "torch.int32",
+          "contiguous": true
+        }
+      },
+      "initialize_seconds": 0.00018186494708061218,
+      "initial_plan_calls": 1
+    },
+    {
+      "recipe": {
+        "batch": 52,
+        "qo_heads": 16,
+        "kv_heads": 2,
+        "head_dim": 128,
+        "tensor_cores": true,
+        "dtype": "bfloat16",
+        "page_size": 1,
+        "backend": "fa2",
+        "layout": "NHD"
+      },
+      "identity": "3d660c5b0d0ba97818b0bdc6bdbf2fd7c286fc971865982949db571ffb031fe4",
+      "resources": {
+        "float_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105613610713088,
+          "bytes": 536870912,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "int_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615246491648,
+          "bytes": 8388608,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586368,
+          "bytes": 212,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "indices": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222854656,
+          "bytes": 65536,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "last_page_len": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586880,
+          "bytes": 208,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "qo_indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615059851264,
+          "bytes": 212,
+          "dtype": "torch.int32",
+          "contiguous": true
+        }
+      },
+      "initialize_seconds": 0.00017539691179990768,
+      "initial_plan_calls": 1
+    },
+    {
+      "recipe": {
+        "batch": 51,
+        "qo_heads": 16,
+        "kv_heads": 2,
+        "head_dim": 128,
+        "tensor_cores": true,
+        "dtype": "bfloat16",
+        "page_size": 1,
+        "backend": "fa2",
+        "layout": "NHD"
+      },
+      "identity": "d54d6ba9c143c5b69a32e0641148e19fd682f51f3d10a216f3be29a990c49fa9",
+      "resources": {
+        "float_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105613610713088,
+          "bytes": 536870912,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "int_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615254880256,
+          "bytes": 8388608,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586368,
+          "bytes": 208,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "indices": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222854656,
+          "bytes": 65536,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "last_page_len": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586880,
+          "bytes": 204,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "qo_indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615059851776,
+          "bytes": 208,
+          "dtype": "torch.int32",
+          "contiguous": true
+        }
+      },
+      "initialize_seconds": 0.00017748819664120674,
+      "initial_plan_calls": 1
+    },
+    {
+      "recipe": {
+        "batch": 50,
+        "qo_heads": 16,
+        "kv_heads": 2,
+        "head_dim": 128,
+        "tensor_cores": true,
+        "dtype": "bfloat16",
+        "page_size": 1,
+        "backend": "fa2",
+        "layout": "NHD"
+      },
+      "identity": "93081e951940eaa191c565ff9d7c5c4aa2436987c9f44bdf172e2d8d081b9108",
+      "resources": {
+        "float_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105613610713088,
+          "bytes": 536870912,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "int_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615267463168,
+          "bytes": 8388608,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586368,
+          "bytes": 204,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "indices": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222854656,
+          "bytes": 65536,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "last_page_len": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586880,
+          "bytes": 200,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "qo_indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615059852288,
+          "bytes": 204,
+          "dtype": "torch.int32",
+          "contiguous": true
+        }
+      },
+      "initialize_seconds": 0.00017416896298527718,
+      "initial_plan_calls": 1
+    },
+    {
+      "recipe": {
+        "batch": 49,
+        "qo_heads": 16,
+        "kv_heads": 2,
+        "head_dim": 128,
+        "tensor_cores": true,
+        "dtype": "bfloat16",
+        "page_size": 1,
+        "backend": "fa2",
+        "layout": "NHD"
+      },
+      "identity": "502b3922fe09f453c05205e902ed111af4997772630215dda02548f1f8f9aae3",
+      "resources": {
+        "float_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105613610713088,
+          "bytes": 536870912,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "int_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615275851776,
+          "bytes": 8388608,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586368,
+          "bytes": 200,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "indices": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222854656,
+          "bytes": 65536,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "last_page_len": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586880,
+          "bytes": 196,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "qo_indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615059852800,
+          "bytes": 200,
+          "dtype": "torch.int32",
+          "contiguous": true
+        }
+      },
+      "initialize_seconds": 0.0002042129635810852,
+      "initial_plan_calls": 1
+    },
+    {
+      "recipe": {
+        "batch": 48,
+        "qo_heads": 16,
+        "kv_heads": 2,
+        "head_dim": 128,
+        "tensor_cores": true,
+        "dtype": "bfloat16",
+        "page_size": 1,
+        "backend": "fa2",
+        "layout": "NHD"
+      },
+      "identity": "95e258041233c2903ae66ac67b27b1ca9aa3cbd326b1406418f87f077a60b8c3",
+      "resources": {
+        "float_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105613610713088,
+          "bytes": 536870912,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "int_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615288434688,
+          "bytes": 8388608,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586368,
+          "bytes": 196,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "indices": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222854656,
+          "bytes": 65536,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "last_page_len": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586880,
+          "bytes": 192,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "qo_indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615059853312,
+          "bytes": 196,
+          "dtype": "torch.int32",
+          "contiguous": true
+        }
+      },
+      "initialize_seconds": 0.0001716916449368,
+      "initial_plan_calls": 1
+    },
+    {
+      "recipe": {
+        "batch": 47,
+        "qo_heads": 16,
+        "kv_heads": 2,
+        "head_dim": 128,
+        "tensor_cores": true,
+        "dtype": "bfloat16",
+        "page_size": 1,
+        "backend": "fa2",
+        "layout": "NHD"
+      },
+      "identity": "4e58c31cd65bdefe3b7969c8d24ad8f7fb3bd48762ea3097c18e17d011a57554",
+      "resources": {
+        "float_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105613610713088,
+          "bytes": 536870912,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "int_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615296823296,
+          "bytes": 8388608,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586368,
+          "bytes": 192,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "indices": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222854656,
+          "bytes": 65536,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "last_page_len": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586880,
+          "bytes": 188,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "qo_indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615059853824,
+          "bytes": 192,
+          "dtype": "torch.int32",
+          "contiguous": true
+        }
+      },
+      "initialize_seconds": 0.00017938902601599693,
+      "initial_plan_calls": 1
+    },
+    {
+      "recipe": {
+        "batch": 46,
+        "qo_heads": 16,
+        "kv_heads": 2,
+        "head_dim": 128,
+        "tensor_cores": true,
+        "dtype": "bfloat16",
+        "page_size": 1,
+        "backend": "fa2",
+        "layout": "NHD"
+      },
+      "identity": "0649c45f0a1494236863b36d731e3b13445108a5d8043a8445b2da7ffa6fae39",
+      "resources": {
+        "float_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105613610713088,
+          "bytes": 536870912,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "int_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615309406208,
+          "bytes": 8388608,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586368,
+          "bytes": 188,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "indices": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222854656,
+          "bytes": 65536,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "last_page_len": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586880,
+          "bytes": 184,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "qo_indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615059854336,
+          "bytes": 188,
+          "dtype": "torch.int32",
+          "contiguous": true
+        }
+      },
+      "initialize_seconds": 0.00017626909539103508,
+      "initial_plan_calls": 1
+    },
+    {
+      "recipe": {
+        "batch": 45,
+        "qo_heads": 16,
+        "kv_heads": 2,
+        "head_dim": 128,
+        "tensor_cores": true,
+        "dtype": "bfloat16",
+        "page_size": 1,
+        "backend": "fa2",
+        "layout": "NHD"
+      },
+      "identity": "9873da6fbd8c96341c4da1279c5fe0b86c14e4aa7e09690b506f28edf416480d",
+      "resources": {
+        "float_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105613610713088,
+          "bytes": 536870912,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "int_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615317794816,
+          "bytes": 8388608,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586368,
+          "bytes": 184,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "indices": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222854656,
+          "bytes": 65536,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "last_page_len": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586880,
+          "bytes": 180,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "qo_indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615059854848,
+          "bytes": 184,
+          "dtype": "torch.int32",
+          "contiguous": true
+        }
+      },
+      "initialize_seconds": 0.00017083389684557915,
+      "initial_plan_calls": 1
+    },
+    {
+      "recipe": {
+        "batch": 44,
+        "qo_heads": 16,
+        "kv_heads": 2,
+        "head_dim": 128,
+        "tensor_cores": true,
+        "dtype": "bfloat16",
+        "page_size": 1,
+        "backend": "fa2",
+        "layout": "NHD"
+      },
+      "identity": "ce451f85fd0c572909300284dea996460d16ebc436d356e7739c5b9d306bd847",
+      "resources": {
+        "float_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105613610713088,
+          "bytes": 536870912,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "int_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615330377728,
+          "bytes": 8388608,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586368,
+          "bytes": 180,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "indices": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222854656,
+          "bytes": 65536,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "last_page_len": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586880,
+          "bytes": 176,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "qo_indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615059855360,
+          "bytes": 180,
+          "dtype": "torch.int32",
+          "contiguous": true
+        }
+      },
+      "initialize_seconds": 0.0001741829328238964,
+      "initial_plan_calls": 1
+    },
+    {
+      "recipe": {
+        "batch": 43,
+        "qo_heads": 16,
+        "kv_heads": 2,
+        "head_dim": 128,
+        "tensor_cores": true,
+        "dtype": "bfloat16",
+        "page_size": 1,
+        "backend": "fa2",
+        "layout": "NHD"
+      },
+      "identity": "191703dad3aea776951e4d08cdfc9cb1ec94b0478fb0721f5c375db39425e31c",
+      "resources": {
+        "float_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105613610713088,
+          "bytes": 536870912,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "int_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615338766336,
+          "bytes": 8388608,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586368,
+          "bytes": 176,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "indices": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222854656,
+          "bytes": 65536,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "last_page_len": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586880,
+          "bytes": 172,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "qo_indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615059855872,
+          "bytes": 176,
+          "dtype": "torch.int32",
+          "contiguous": true
+        }
+      },
+      "initialize_seconds": 0.0001736045815050602,
+      "initial_plan_calls": 1
+    },
+    {
+      "recipe": {
+        "batch": 42,
+        "qo_heads": 16,
+        "kv_heads": 2,
+        "head_dim": 128,
+        "tensor_cores": true,
+        "dtype": "bfloat16",
+        "page_size": 1,
+        "backend": "fa2",
+        "layout": "NHD"
+      },
+      "identity": "754b02a812afa7c2463ef365493226292bae53a2957453fa54d6ce01ab034706",
+      "resources": {
+        "float_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105613610713088,
+          "bytes": 536870912,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "int_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615351349248,
+          "bytes": 8388608,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586368,
+          "bytes": 172,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "indices": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222854656,
+          "bytes": 65536,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "last_page_len": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586880,
+          "bytes": 168,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "qo_indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615059856384,
+          "bytes": 172,
+          "dtype": "torch.int32",
+          "contiguous": true
+        }
+      },
+      "initialize_seconds": 0.00017801905050873756,
+      "initial_plan_calls": 1
+    },
+    {
+      "recipe": {
+        "batch": 41,
+        "qo_heads": 16,
+        "kv_heads": 2,
+        "head_dim": 128,
+        "tensor_cores": true,
+        "dtype": "bfloat16",
+        "page_size": 1,
+        "backend": "fa2",
+        "layout": "NHD"
+      },
+      "identity": "091e41acb657399c910046bf4a3b33ddf80de17522b24d76dfef41f48865c8c4",
+      "resources": {
+        "float_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105613610713088,
+          "bytes": 536870912,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "int_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615359737856,
+          "bytes": 8388608,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586368,
+          "bytes": 168,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "indices": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222854656,
+          "bytes": 65536,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "last_page_len": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586880,
+          "bytes": 164,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "qo_indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615059856896,
+          "bytes": 168,
+          "dtype": "torch.int32",
+          "contiguous": true
+        }
+      },
+      "initialize_seconds": 0.00017737830057740211,
+      "initial_plan_calls": 1
+    },
+    {
+      "recipe": {
+        "batch": 40,
+        "qo_heads": 16,
+        "kv_heads": 2,
+        "head_dim": 128,
+        "tensor_cores": true,
+        "dtype": "bfloat16",
+        "page_size": 1,
+        "backend": "fa2",
+        "layout": "NHD"
+      },
+      "identity": "b7125c051852ee1b1198b15b9a3faeacb6ac19431453d530fd601f639f563bc4",
+      "resources": {
+        "float_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105613610713088,
+          "bytes": 536870912,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "int_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615372320768,
+          "bytes": 8388608,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586368,
+          "bytes": 164,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "indices": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222854656,
+          "bytes": 65536,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "last_page_len": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586880,
+          "bytes": 160,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "qo_indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615059857408,
+          "bytes": 164,
+          "dtype": "torch.int32",
+          "contiguous": true
+        }
+      },
+      "initialize_seconds": 0.00017448002472519875,
+      "initial_plan_calls": 1
+    },
+    {
+      "recipe": {
+        "batch": 39,
+        "qo_heads": 16,
+        "kv_heads": 2,
+        "head_dim": 128,
+        "tensor_cores": true,
+        "dtype": "bfloat16",
+        "page_size": 1,
+        "backend": "fa2",
+        "layout": "NHD"
+      },
+      "identity": "a3a1ca31674c513a89e4c0f553dd89713938015eac76d5bdd1ff5943edb1ede9",
+      "resources": {
+        "float_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105613610713088,
+          "bytes": 536870912,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "int_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615380709376,
+          "bytes": 8388608,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586368,
+          "bytes": 160,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "indices": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222854656,
+          "bytes": 65536,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "last_page_len": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586880,
+          "bytes": 156,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "qo_indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615059857920,
+          "bytes": 160,
+          "dtype": "torch.int32",
+          "contiguous": true
+        }
+      },
+      "initialize_seconds": 0.00018033012747764587,
+      "initial_plan_calls": 1
+    },
+    {
+      "recipe": {
+        "batch": 38,
+        "qo_heads": 16,
+        "kv_heads": 2,
+        "head_dim": 128,
+        "tensor_cores": true,
+        "dtype": "bfloat16",
+        "page_size": 1,
+        "backend": "fa2",
+        "layout": "NHD"
+      },
+      "identity": "e4e9e04f4b52087dba08a0b3b14221f2b7f672ba0b4505d98d6193f44fbf0042",
+      "resources": {
+        "float_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105613610713088,
+          "bytes": 536870912,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "int_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615393292288,
+          "bytes": 8388608,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586368,
+          "bytes": 156,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "indices": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222854656,
+          "bytes": 65536,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "last_page_len": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586880,
+          "bytes": 152,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "qo_indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615059858432,
+          "bytes": 156,
+          "dtype": "torch.int32",
+          "contiguous": true
+        }
+      },
+      "initialize_seconds": 0.00017991987988352776,
+      "initial_plan_calls": 1
+    },
+    {
+      "recipe": {
+        "batch": 37,
+        "qo_heads": 16,
+        "kv_heads": 2,
+        "head_dim": 128,
+        "tensor_cores": true,
+        "dtype": "bfloat16",
+        "page_size": 1,
+        "backend": "fa2",
+        "layout": "NHD"
+      },
+      "identity": "e8079a72a35bbabe81181550cae77f542e538edea6b381622adb7412a77cd6ef",
+      "resources": {
+        "float_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105613610713088,
+          "bytes": 536870912,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "int_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615401680896,
+          "bytes": 8388608,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586368,
+          "bytes": 152,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "indices": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222854656,
+          "bytes": 65536,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "last_page_len": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586880,
+          "bytes": 148,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "qo_indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615059858944,
+          "bytes": 152,
+          "dtype": "torch.int32",
+          "contiguous": true
+        }
+      },
+      "initialize_seconds": 0.000180928036570549,
+      "initial_plan_calls": 1
+    },
+    {
+      "recipe": {
+        "batch": 36,
+        "qo_heads": 16,
+        "kv_heads": 2,
+        "head_dim": 128,
+        "tensor_cores": true,
+        "dtype": "bfloat16",
+        "page_size": 1,
+        "backend": "fa2",
+        "layout": "NHD"
+      },
+      "identity": "22ab98d83ecf54a05e733ccb6527dda8f3558e2d4d4a296a741618d48b497a2e",
+      "resources": {
+        "float_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105613610713088,
+          "bytes": 536870912,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "int_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615414263808,
+          "bytes": 8388608,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586368,
+          "bytes": 148,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "indices": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222854656,
+          "bytes": 65536,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "last_page_len": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586880,
+          "bytes": 144,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "qo_indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615059859456,
+          "bytes": 148,
+          "dtype": "torch.int32",
+          "contiguous": true
+        }
+      },
+      "initialize_seconds": 0.00017634499818086624,
+      "initial_plan_calls": 1
+    },
+    {
+      "recipe": {
+        "batch": 35,
+        "qo_heads": 16,
+        "kv_heads": 2,
+        "head_dim": 128,
+        "tensor_cores": true,
+        "dtype": "bfloat16",
+        "page_size": 1,
+        "backend": "fa2",
+        "layout": "NHD"
+      },
+      "identity": "f1bb5218c68514069c23f6c97166a2be98e606862e3bbbe96e70e946aeacb78a",
+      "resources": {
+        "float_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105613610713088,
+          "bytes": 536870912,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "int_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615422652416,
+          "bytes": 8388608,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586368,
+          "bytes": 144,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "indices": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222854656,
+          "bytes": 65536,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "last_page_len": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586880,
+          "bytes": 140,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "qo_indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615059859968,
+          "bytes": 144,
+          "dtype": "torch.int32",
+          "contiguous": true
+        }
+      },
+      "initialize_seconds": 0.0001756749115884304,
+      "initial_plan_calls": 1
+    },
+    {
+      "recipe": {
+        "batch": 34,
+        "qo_heads": 16,
+        "kv_heads": 2,
+        "head_dim": 128,
+        "tensor_cores": true,
+        "dtype": "bfloat16",
+        "page_size": 1,
+        "backend": "fa2",
+        "layout": "NHD"
+      },
+      "identity": "5fdc25ff8cfdbc3f65870f3f2d956045101035a4beec3f1def429a575bc87b69",
+      "resources": {
+        "float_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105613610713088,
+          "bytes": 536870912,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "int_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615435235328,
+          "bytes": 8388608,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586368,
+          "bytes": 140,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "indices": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222854656,
+          "bytes": 65536,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "last_page_len": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586880,
+          "bytes": 136,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "qo_indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615059860480,
+          "bytes": 140,
+          "dtype": "torch.int32",
+          "contiguous": true
+        }
+      },
+      "initialize_seconds": 0.00018099090084433556,
+      "initial_plan_calls": 1
+    },
+    {
+      "recipe": {
+        "batch": 33,
+        "qo_heads": 16,
+        "kv_heads": 2,
+        "head_dim": 128,
+        "tensor_cores": true,
+        "dtype": "bfloat16",
+        "page_size": 1,
+        "backend": "fa2",
+        "layout": "NHD"
+      },
+      "identity": "109fbcad3c10725559d5b1e565b2563db707d27d9c031aff661a52ff99bb3463",
+      "resources": {
+        "float_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105613610713088,
+          "bytes": 536870912,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "int_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615443623936,
+          "bytes": 8388608,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586368,
+          "bytes": 136,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "indices": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222854656,
+          "bytes": 65536,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "last_page_len": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586880,
+          "bytes": 132,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "qo_indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615059860992,
+          "bytes": 136,
+          "dtype": "torch.int32",
+          "contiguous": true
+        }
+      },
+      "initialize_seconds": 0.0001757461577653885,
+      "initial_plan_calls": 1
+    },
+    {
+      "recipe": {
+        "batch": 32,
+        "qo_heads": 16,
+        "kv_heads": 2,
+        "head_dim": 128,
+        "tensor_cores": true,
+        "dtype": "bfloat16",
+        "page_size": 1,
+        "backend": "fa2",
+        "layout": "NHD"
+      },
+      "identity": "c36de18f8979813d67107996c19ecc6512b4fb3faae9017d5cd63fbd7e1a7eaa",
+      "resources": {
+        "float_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105613610713088,
+          "bytes": 536870912,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "int_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615456206848,
+          "bytes": 8388608,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586368,
+          "bytes": 132,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "indices": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222854656,
+          "bytes": 65536,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "last_page_len": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586880,
+          "bytes": 128,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "qo_indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615059861504,
+          "bytes": 132,
+          "dtype": "torch.int32",
+          "contiguous": true
+        }
+      },
+      "initialize_seconds": 0.00017728935927152634,
+      "initial_plan_calls": 1
+    },
+    {
+      "recipe": {
+        "batch": 31,
+        "qo_heads": 16,
+        "kv_heads": 2,
+        "head_dim": 128,
+        "tensor_cores": true,
+        "dtype": "bfloat16",
+        "page_size": 1,
+        "backend": "fa2",
+        "layout": "NHD"
+      },
+      "identity": "784ad3950c0126cb69502839471fb6822ae54e51f006477676a19aeb7d7b88b7",
+      "resources": {
+        "float_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105613610713088,
+          "bytes": 536870912,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "int_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615464595456,
+          "bytes": 8388608,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586368,
+          "bytes": 128,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "indices": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222854656,
+          "bytes": 65536,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "last_page_len": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586880,
+          "bytes": 124,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "qo_indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615059862016,
+          "bytes": 128,
+          "dtype": "torch.int32",
+          "contiguous": true
+        }
+      },
+      "initialize_seconds": 0.00020039081573486328,
+      "initial_plan_calls": 1
+    },
+    {
+      "recipe": {
+        "batch": 30,
+        "qo_heads": 16,
+        "kv_heads": 2,
+        "head_dim": 128,
+        "tensor_cores": true,
+        "dtype": "bfloat16",
+        "page_size": 1,
+        "backend": "fa2",
+        "layout": "NHD"
+      },
+      "identity": "227e0f0c40dbc54314313103a6d7c9f4b2d796fd15aa011b91c0446030c33f96",
+      "resources": {
+        "float_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105613610713088,
+          "bytes": 536870912,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "int_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615477178368,
+          "bytes": 8388608,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586368,
+          "bytes": 124,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "indices": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222854656,
+          "bytes": 65536,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "last_page_len": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586880,
+          "bytes": 120,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "qo_indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615059862528,
+          "bytes": 124,
+          "dtype": "torch.int32",
+          "contiguous": true
+        }
+      },
+      "initialize_seconds": 0.00017703697085380554,
+      "initial_plan_calls": 1
+    },
+    {
+      "recipe": {
+        "batch": 29,
+        "qo_heads": 16,
+        "kv_heads": 2,
+        "head_dim": 128,
+        "tensor_cores": true,
+        "dtype": "bfloat16",
+        "page_size": 1,
+        "backend": "fa2",
+        "layout": "NHD"
+      },
+      "identity": "ba44fd94d26a8742b4df9f776941f2379de3810f31e9665b9b78b934a8eaca3c",
+      "resources": {
+        "float_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105613610713088,
+          "bytes": 536870912,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "int_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615485566976,
+          "bytes": 8388608,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586368,
+          "bytes": 120,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "indices": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222854656,
+          "bytes": 65536,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "last_page_len": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586880,
+          "bytes": 116,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "qo_indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615059863040,
+          "bytes": 120,
+          "dtype": "torch.int32",
+          "contiguous": true
+        }
+      },
+      "initialize_seconds": 0.0001737009733915329,
+      "initial_plan_calls": 1
+    },
+    {
+      "recipe": {
+        "batch": 28,
+        "qo_heads": 16,
+        "kv_heads": 2,
+        "head_dim": 128,
+        "tensor_cores": true,
+        "dtype": "bfloat16",
+        "page_size": 1,
+        "backend": "fa2",
+        "layout": "NHD"
+      },
+      "identity": "15902f722a61c880b8ee6e1038a625dca46d7f9cd2584565bca47dc06c1a13e7",
+      "resources": {
+        "float_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105613610713088,
+          "bytes": 536870912,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "int_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615498149888,
+          "bytes": 8388608,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586368,
+          "bytes": 116,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "indices": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222854656,
+          "bytes": 65536,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "last_page_len": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586880,
+          "bytes": 112,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "qo_indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615059863552,
+          "bytes": 116,
+          "dtype": "torch.int32",
+          "contiguous": true
+        }
+      },
+      "initialize_seconds": 0.0001781480386853218,
+      "initial_plan_calls": 1
+    },
+    {
+      "recipe": {
+        "batch": 27,
+        "qo_heads": 16,
+        "kv_heads": 2,
+        "head_dim": 128,
+        "tensor_cores": true,
+        "dtype": "bfloat16",
+        "page_size": 1,
+        "backend": "fa2",
+        "layout": "NHD"
+      },
+      "identity": "f3586220e0118f843422ac33cb147c0c69adf3a3d61cd8423ee44678b6fbb13f",
+      "resources": {
+        "float_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105613610713088,
+          "bytes": 536870912,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "int_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615506538496,
+          "bytes": 8388608,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586368,
+          "bytes": 112,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "indices": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222854656,
+          "bytes": 65536,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "last_page_len": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586880,
+          "bytes": 108,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "qo_indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615059864064,
+          "bytes": 112,
+          "dtype": "torch.int32",
+          "contiguous": true
+        }
+      },
+      "initialize_seconds": 0.00018512224778532982,
+      "initial_plan_calls": 1
+    },
+    {
+      "recipe": {
+        "batch": 26,
+        "qo_heads": 16,
+        "kv_heads": 2,
+        "head_dim": 128,
+        "tensor_cores": true,
+        "dtype": "bfloat16",
+        "page_size": 1,
+        "backend": "fa2",
+        "layout": "NHD"
+      },
+      "identity": "733ca19104ae9b103b89de3ace83d6d9e056cd1236c16120b6f7ebc6c8b06348",
+      "resources": {
+        "float_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105613610713088,
+          "bytes": 536870912,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "int_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615519121408,
+          "bytes": 8388608,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586368,
+          "bytes": 108,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "indices": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222854656,
+          "bytes": 65536,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "last_page_len": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586880,
+          "bytes": 104,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "qo_indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615059864576,
+          "bytes": 108,
+          "dtype": "torch.int32",
+          "contiguous": true
+        }
+      },
+      "initialize_seconds": 0.0001906389370560646,
+      "initial_plan_calls": 1
+    },
+    {
+      "recipe": {
+        "batch": 25,
+        "qo_heads": 16,
+        "kv_heads": 2,
+        "head_dim": 128,
+        "tensor_cores": true,
+        "dtype": "bfloat16",
+        "page_size": 1,
+        "backend": "fa2",
+        "layout": "NHD"
+      },
+      "identity": "a58eb41849d5fc928ea62e3b7528e4cb20e2a33ddec42b75cdf9135a3b0a2d00",
+      "resources": {
+        "float_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105613610713088,
+          "bytes": 536870912,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "int_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615527510016,
+          "bytes": 8388608,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586368,
+          "bytes": 104,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "indices": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222854656,
+          "bytes": 65536,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "last_page_len": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586880,
+          "bytes": 100,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "qo_indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615059865088,
+          "bytes": 104,
+          "dtype": "torch.int32",
+          "contiguous": true
+        }
+      },
+      "initialize_seconds": 0.00017548026517033577,
+      "initial_plan_calls": 1
+    },
+    {
+      "recipe": {
+        "batch": 24,
+        "qo_heads": 16,
+        "kv_heads": 2,
+        "head_dim": 128,
+        "tensor_cores": true,
+        "dtype": "bfloat16",
+        "page_size": 1,
+        "backend": "fa2",
+        "layout": "NHD"
+      },
+      "identity": "4a407de98f0ac6eba8e26a5bdf180c75806056e5a4ac380877479b3aff087c5f",
+      "resources": {
+        "float_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105613610713088,
+          "bytes": 536870912,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "int_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615540092928,
+          "bytes": 8388608,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586368,
+          "bytes": 100,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "indices": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222854656,
+          "bytes": 65536,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "last_page_len": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586880,
+          "bytes": 96,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "qo_indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615059865600,
+          "bytes": 100,
+          "dtype": "torch.int32",
+          "contiguous": true
+        }
+      },
+      "initialize_seconds": 0.00017352309077978134,
+      "initial_plan_calls": 1
+    },
+    {
+      "recipe": {
+        "batch": 23,
+        "qo_heads": 16,
+        "kv_heads": 2,
+        "head_dim": 128,
+        "tensor_cores": true,
+        "dtype": "bfloat16",
+        "page_size": 1,
+        "backend": "fa2",
+        "layout": "NHD"
+      },
+      "identity": "074e4ddc787d1488cfb930552b8f0301ae19e69e55a7fa6faec6027b95f7a431",
+      "resources": {
+        "float_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105613610713088,
+          "bytes": 536870912,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "int_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615548481536,
+          "bytes": 8388608,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586368,
+          "bytes": 96,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "indices": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222854656,
+          "bytes": 65536,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "last_page_len": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586880,
+          "bytes": 92,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "qo_indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615059866112,
+          "bytes": 96,
+          "dtype": "torch.int32",
+          "contiguous": true
+        }
+      },
+      "initialize_seconds": 0.00016741780564188957,
+      "initial_plan_calls": 1
+    },
+    {
+      "recipe": {
+        "batch": 22,
+        "qo_heads": 16,
+        "kv_heads": 2,
+        "head_dim": 128,
+        "tensor_cores": true,
+        "dtype": "bfloat16",
+        "page_size": 1,
+        "backend": "fa2",
+        "layout": "NHD"
+      },
+      "identity": "75c22174e7050af0072840ceede0367d23e5c06cd8b66ca1a79ad5587df3097e",
+      "resources": {
+        "float_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105613610713088,
+          "bytes": 536870912,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "int_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615561064448,
+          "bytes": 8388608,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586368,
+          "bytes": 92,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "indices": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222854656,
+          "bytes": 65536,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "last_page_len": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586880,
+          "bytes": 88,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "qo_indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615059866624,
+          "bytes": 92,
+          "dtype": "torch.int32",
+          "contiguous": true
+        }
+      },
+      "initialize_seconds": 0.0001783529296517372,
+      "initial_plan_calls": 1
+    },
+    {
+      "recipe": {
+        "batch": 21,
+        "qo_heads": 16,
+        "kv_heads": 2,
+        "head_dim": 128,
+        "tensor_cores": true,
+        "dtype": "bfloat16",
+        "page_size": 1,
+        "backend": "fa2",
+        "layout": "NHD"
+      },
+      "identity": "f5bb003585d020712e5ddbb333e34d0c89ac8b24bf6190e7bc720e699e70f243",
+      "resources": {
+        "float_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105613610713088,
+          "bytes": 536870912,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "int_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615569453056,
+          "bytes": 8388608,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586368,
+          "bytes": 88,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "indices": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222854656,
+          "bytes": 65536,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "last_page_len": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586880,
+          "bytes": 84,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "qo_indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615059867136,
+          "bytes": 88,
+          "dtype": "torch.int32",
+          "contiguous": true
+        }
+      },
+      "initialize_seconds": 0.00017544906586408615,
+      "initial_plan_calls": 1
+    },
+    {
+      "recipe": {
+        "batch": 20,
+        "qo_heads": 16,
+        "kv_heads": 2,
+        "head_dim": 128,
+        "tensor_cores": true,
+        "dtype": "bfloat16",
+        "page_size": 1,
+        "backend": "fa2",
+        "layout": "NHD"
+      },
+      "identity": "1210705ee0467d99a413dc61336182a27a7737774e8f3147796f2c706e1f6cc5",
+      "resources": {
+        "float_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105613610713088,
+          "bytes": 536870912,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "int_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615582035968,
+          "bytes": 8388608,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586368,
+          "bytes": 84,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "indices": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222854656,
+          "bytes": 65536,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "last_page_len": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586880,
+          "bytes": 80,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "qo_indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615059867648,
+          "bytes": 84,
+          "dtype": "torch.int32",
+          "contiguous": true
+        }
+      },
+      "initialize_seconds": 0.00016875797882676125,
+      "initial_plan_calls": 1
+    },
+    {
+      "recipe": {
+        "batch": 19,
+        "qo_heads": 16,
+        "kv_heads": 2,
+        "head_dim": 128,
+        "tensor_cores": true,
+        "dtype": "bfloat16",
+        "page_size": 1,
+        "backend": "fa2",
+        "layout": "NHD"
+      },
+      "identity": "86b22c576be3095a1a51a407983bcd93d32169ca5db75ee4ed79a8116d095901",
+      "resources": {
+        "float_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105613610713088,
+          "bytes": 536870912,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "int_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615590424576,
+          "bytes": 8388608,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586368,
+          "bytes": 80,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "indices": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222854656,
+          "bytes": 65536,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "last_page_len": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586880,
+          "bytes": 76,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "qo_indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615059868160,
+          "bytes": 80,
+          "dtype": "torch.int32",
+          "contiguous": true
+        }
+      },
+      "initialize_seconds": 0.00017537083476781845,
+      "initial_plan_calls": 1
+    },
+    {
+      "recipe": {
+        "batch": 18,
+        "qo_heads": 16,
+        "kv_heads": 2,
+        "head_dim": 128,
+        "tensor_cores": true,
+        "dtype": "bfloat16",
+        "page_size": 1,
+        "backend": "fa2",
+        "layout": "NHD"
+      },
+      "identity": "1e20289144eab659c111566bc6ab6bd06df6776ce02906daafe8aa947efd679b",
+      "resources": {
+        "float_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105613610713088,
+          "bytes": 536870912,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "int_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615603007488,
+          "bytes": 8388608,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586368,
+          "bytes": 76,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "indices": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222854656,
+          "bytes": 65536,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "last_page_len": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586880,
+          "bytes": 72,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "qo_indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615059868672,
+          "bytes": 76,
+          "dtype": "torch.int32",
+          "contiguous": true
+        }
+      },
+      "initialize_seconds": 0.0001710178330540657,
+      "initial_plan_calls": 1
+    },
+    {
+      "recipe": {
+        "batch": 17,
+        "qo_heads": 16,
+        "kv_heads": 2,
+        "head_dim": 128,
+        "tensor_cores": true,
+        "dtype": "bfloat16",
+        "page_size": 1,
+        "backend": "fa2",
+        "layout": "NHD"
+      },
+      "identity": "7d97e47ab10720e71c4236a5b17fbec3672f0169c6326b7f8420acdaba73133c",
+      "resources": {
+        "float_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105613610713088,
+          "bytes": 536870912,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "int_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615611396096,
+          "bytes": 8388608,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586368,
+          "bytes": 72,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "indices": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222854656,
+          "bytes": 65536,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "last_page_len": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586880,
+          "bytes": 68,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "qo_indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615059869184,
+          "bytes": 72,
+          "dtype": "torch.int32",
+          "contiguous": true
+        }
+      },
+      "initialize_seconds": 0.00016772374510765076,
+      "initial_plan_calls": 1
+    },
+    {
+      "recipe": {
+        "batch": 16,
+        "qo_heads": 16,
+        "kv_heads": 2,
+        "head_dim": 128,
+        "tensor_cores": true,
+        "dtype": "bfloat16",
+        "page_size": 1,
+        "backend": "fa2",
+        "layout": "NHD"
+      },
+      "identity": "e09afb71092903ad5e5584b729361080ce377b51078d4eca72dc7a7b25ef689d",
+      "resources": {
+        "float_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105613610713088,
+          "bytes": 536870912,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "int_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615623979008,
+          "bytes": 8388608,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586368,
+          "bytes": 68,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "indices": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222854656,
+          "bytes": 65536,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "last_page_len": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586880,
+          "bytes": 64,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "qo_indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615059869696,
+          "bytes": 68,
+          "dtype": "torch.int32",
+          "contiguous": true
+        }
+      },
+      "initialize_seconds": 0.0001759757287800312,
+      "initial_plan_calls": 1
+    },
+    {
+      "recipe": {
+        "batch": 15,
+        "qo_heads": 16,
+        "kv_heads": 2,
+        "head_dim": 128,
+        "tensor_cores": true,
+        "dtype": "bfloat16",
+        "page_size": 1,
+        "backend": "fa2",
+        "layout": "NHD"
+      },
+      "identity": "e55125d7d7d4c0408dc755a9c0d5187c52c17f367ebef237499ca930707b27c6",
+      "resources": {
+        "float_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105613610713088,
+          "bytes": 536870912,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "int_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615632367616,
+          "bytes": 8388608,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586368,
+          "bytes": 64,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "indices": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222854656,
+          "bytes": 65536,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "last_page_len": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586880,
+          "bytes": 60,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "qo_indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615059870208,
+          "bytes": 64,
+          "dtype": "torch.int32",
+          "contiguous": true
+        }
+      },
+      "initialize_seconds": 0.00020882021635770798,
+      "initial_plan_calls": 1
+    },
+    {
+      "recipe": {
+        "batch": 14,
+        "qo_heads": 16,
+        "kv_heads": 2,
+        "head_dim": 128,
+        "tensor_cores": true,
+        "dtype": "bfloat16",
+        "page_size": 1,
+        "backend": "fa2",
+        "layout": "NHD"
+      },
+      "identity": "0d7e6d9c232c60e90f1c5de554ec271bd1302755968d6a2f7ffa1c3af4b287e1",
+      "resources": {
+        "float_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105613610713088,
+          "bytes": 536870912,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "int_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615644950528,
+          "bytes": 8388608,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586368,
+          "bytes": 60,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "indices": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222854656,
+          "bytes": 65536,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "last_page_len": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586880,
+          "bytes": 56,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "qo_indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615059870720,
+          "bytes": 60,
+          "dtype": "torch.int32",
+          "contiguous": true
+        }
+      },
+      "initialize_seconds": 0.00017989613115787506,
+      "initial_plan_calls": 1
+    },
+    {
+      "recipe": {
+        "batch": 13,
+        "qo_heads": 16,
+        "kv_heads": 2,
+        "head_dim": 128,
+        "tensor_cores": true,
+        "dtype": "bfloat16",
+        "page_size": 1,
+        "backend": "fa2",
+        "layout": "NHD"
+      },
+      "identity": "eb1866b8a10a3974bc3a31da69c93864b816d5db3428f28b0ec2f31bbd58a112",
+      "resources": {
+        "float_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105613610713088,
+          "bytes": 536870912,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "int_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615653339136,
+          "bytes": 8388608,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586368,
+          "bytes": 56,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "indices": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222854656,
+          "bytes": 65536,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "last_page_len": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586880,
+          "bytes": 52,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "qo_indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615059871232,
+          "bytes": 56,
+          "dtype": "torch.int32",
+          "contiguous": true
+        }
+      },
+      "initialize_seconds": 0.00018112873658537865,
+      "initial_plan_calls": 1
+    },
+    {
+      "recipe": {
+        "batch": 12,
+        "qo_heads": 16,
+        "kv_heads": 2,
+        "head_dim": 128,
+        "tensor_cores": true,
+        "dtype": "bfloat16",
+        "page_size": 1,
+        "backend": "fa2",
+        "layout": "NHD"
+      },
+      "identity": "3792bff71510c4ae14d7cbeca7a87e5f24361a063ea50957f99bcae4f9822d31",
+      "resources": {
+        "float_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105613610713088,
+          "bytes": 536870912,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "int_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615665922048,
+          "bytes": 8388608,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586368,
+          "bytes": 52,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "indices": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222854656,
+          "bytes": 65536,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "last_page_len": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586880,
+          "bytes": 48,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "qo_indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615059871744,
+          "bytes": 52,
+          "dtype": "torch.int32",
+          "contiguous": true
+        }
+      },
+      "initialize_seconds": 0.00016866903752088547,
+      "initial_plan_calls": 1
+    },
+    {
+      "recipe": {
+        "batch": 11,
+        "qo_heads": 16,
+        "kv_heads": 2,
+        "head_dim": 128,
+        "tensor_cores": true,
+        "dtype": "bfloat16",
+        "page_size": 1,
+        "backend": "fa2",
+        "layout": "NHD"
+      },
+      "identity": "3871939266fb5d0581b5cbe21926853524347f77c2a36af6db6dd8560c076c77",
+      "resources": {
+        "float_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105613610713088,
+          "bytes": 536870912,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "int_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615674310656,
+          "bytes": 8388608,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586368,
+          "bytes": 48,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "indices": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222854656,
+          "bytes": 65536,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "last_page_len": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586880,
+          "bytes": 44,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "qo_indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615059872256,
+          "bytes": 48,
+          "dtype": "torch.int32",
+          "contiguous": true
+        }
+      },
+      "initialize_seconds": 0.00019547389820218086,
+      "initial_plan_calls": 1
+    },
+    {
+      "recipe": {
+        "batch": 10,
+        "qo_heads": 16,
+        "kv_heads": 2,
+        "head_dim": 128,
+        "tensor_cores": true,
+        "dtype": "bfloat16",
+        "page_size": 1,
+        "backend": "fa2",
+        "layout": "NHD"
+      },
+      "identity": "23f5d7ffd628bb674273c38bb09d930cf8d1b3b1a204fb04774598747089d60b",
+      "resources": {
+        "float_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105613610713088,
+          "bytes": 536870912,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "int_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615686893568,
+          "bytes": 8388608,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586368,
+          "bytes": 44,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "indices": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222854656,
+          "bytes": 65536,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "last_page_len": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586880,
+          "bytes": 40,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "qo_indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615059872768,
+          "bytes": 44,
+          "dtype": "torch.int32",
+          "contiguous": true
+        }
+      },
+      "initialize_seconds": 0.00017718970775604248,
+      "initial_plan_calls": 1
+    },
+    {
+      "recipe": {
+        "batch": 9,
+        "qo_heads": 16,
+        "kv_heads": 2,
+        "head_dim": 128,
+        "tensor_cores": true,
+        "dtype": "bfloat16",
+        "page_size": 1,
+        "backend": "fa2",
+        "layout": "NHD"
+      },
+      "identity": "d7974d274cfe6d6b0486bbb64446dc7b1c17e33347b260420cfbde3836f471f8",
+      "resources": {
+        "float_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105613610713088,
+          "bytes": 536870912,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "int_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615695282176,
+          "bytes": 8388608,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586368,
+          "bytes": 40,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "indices": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222854656,
+          "bytes": 65536,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "last_page_len": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586880,
+          "bytes": 36,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "qo_indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615059873280,
+          "bytes": 40,
+          "dtype": "torch.int32",
+          "contiguous": true
+        }
+      },
+      "initialize_seconds": 0.00018493179231882095,
+      "initial_plan_calls": 1
+    },
+    {
+      "recipe": {
+        "batch": 8,
+        "qo_heads": 16,
+        "kv_heads": 2,
+        "head_dim": 128,
+        "tensor_cores": true,
+        "dtype": "bfloat16",
+        "page_size": 1,
+        "backend": "fa2",
+        "layout": "NHD"
+      },
+      "identity": "3e80bf0130a77255d7eb4aeb9448b770a1c4040ba27010b5b92f6f451319aac3",
+      "resources": {
+        "float_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105613610713088,
+          "bytes": 536870912,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "int_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615707865088,
+          "bytes": 8388608,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586368,
+          "bytes": 36,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "indices": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222854656,
+          "bytes": 65536,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "last_page_len": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586880,
+          "bytes": 32,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "qo_indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615059873792,
+          "bytes": 36,
+          "dtype": "torch.int32",
+          "contiguous": true
+        }
+      },
+      "initialize_seconds": 0.00017571309581398964,
+      "initial_plan_calls": 1
+    },
+    {
+      "recipe": {
+        "batch": 7,
+        "qo_heads": 16,
+        "kv_heads": 2,
+        "head_dim": 128,
+        "tensor_cores": true,
+        "dtype": "bfloat16",
+        "page_size": 1,
+        "backend": "fa2",
+        "layout": "NHD"
+      },
+      "identity": "9a44bc5ec677c809a71215cc842483f74dc4f7abd8e4a8d07735cde4f3195c82",
+      "resources": {
+        "float_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105613610713088,
+          "bytes": 536870912,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "int_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615716253696,
+          "bytes": 8388608,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586368,
+          "bytes": 32,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "indices": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222854656,
+          "bytes": 65536,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "last_page_len": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586880,
+          "bytes": 28,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "qo_indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615059874304,
+          "bytes": 32,
+          "dtype": "torch.int32",
+          "contiguous": true
+        }
+      },
+      "initialize_seconds": 0.00019357260316610336,
+      "initial_plan_calls": 1
+    },
+    {
+      "recipe": {
+        "batch": 6,
+        "qo_heads": 16,
+        "kv_heads": 2,
+        "head_dim": 128,
+        "tensor_cores": true,
+        "dtype": "bfloat16",
+        "page_size": 1,
+        "backend": "fa2",
+        "layout": "NHD"
+      },
+      "identity": "1ef17068dd9be38978b6d3080e91be46917b9adb1dd588953f8e6431641b8b4a",
+      "resources": {
+        "float_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105613610713088,
+          "bytes": 536870912,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "int_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615728836608,
+          "bytes": 8388608,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586368,
+          "bytes": 28,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "indices": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222854656,
+          "bytes": 65536,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "last_page_len": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586880,
+          "bytes": 24,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "qo_indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615059874816,
+          "bytes": 28,
+          "dtype": "torch.int32",
+          "contiguous": true
+        }
+      },
+      "initialize_seconds": 0.0001745801419019699,
+      "initial_plan_calls": 1
+    },
+    {
+      "recipe": {
+        "batch": 5,
+        "qo_heads": 16,
+        "kv_heads": 2,
+        "head_dim": 128,
+        "tensor_cores": true,
+        "dtype": "bfloat16",
+        "page_size": 1,
+        "backend": "fa2",
+        "layout": "NHD"
+      },
+      "identity": "1a2d3c2138a61ecc204e35a3e32434d1d6402dc9843f79c7b75d8608c654b105",
+      "resources": {
+        "float_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105613610713088,
+          "bytes": 536870912,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "int_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615737225216,
+          "bytes": 8388608,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586368,
+          "bytes": 24,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "indices": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222854656,
+          "bytes": 65536,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "last_page_len": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586880,
+          "bytes": 20,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "qo_indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615059875328,
+          "bytes": 24,
+          "dtype": "torch.int32",
+          "contiguous": true
+        }
+      },
+      "initialize_seconds": 0.00017348583787679672,
+      "initial_plan_calls": 1
+    },
+    {
+      "recipe": {
+        "batch": 4,
+        "qo_heads": 16,
+        "kv_heads": 2,
+        "head_dim": 128,
+        "tensor_cores": true,
+        "dtype": "bfloat16",
+        "page_size": 1,
+        "backend": "fa2",
+        "layout": "NHD"
+      },
+      "identity": "ca328cc74ef5e9f2a71cdf9b07f86030cb37dd7e7b42bc8436000826b58b9a49",
+      "resources": {
+        "float_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105613610713088,
+          "bytes": 536870912,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "int_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615749808128,
+          "bytes": 8388608,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586368,
+          "bytes": 20,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "indices": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222854656,
+          "bytes": 65536,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "last_page_len": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586880,
+          "bytes": 16,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "qo_indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615059875840,
+          "bytes": 20,
+          "dtype": "torch.int32",
+          "contiguous": true
+        }
+      },
+      "initialize_seconds": 0.00017165392637252808,
+      "initial_plan_calls": 1
+    },
+    {
+      "recipe": {
+        "batch": 3,
+        "qo_heads": 16,
+        "kv_heads": 2,
+        "head_dim": 128,
+        "tensor_cores": true,
+        "dtype": "bfloat16",
+        "page_size": 1,
+        "backend": "fa2",
+        "layout": "NHD"
+      },
+      "identity": "e29cfe950fc3a59509fe032e908f5bf605ebe4495fb9d170bb1e591477f11bc5",
+      "resources": {
+        "float_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105613610713088,
+          "bytes": 536870912,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "int_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615758196736,
+          "bytes": 8388608,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586368,
+          "bytes": 16,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "indices": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222854656,
+          "bytes": 65536,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "last_page_len": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586880,
+          "bytes": 12,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "qo_indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615059876352,
+          "bytes": 16,
+          "dtype": "torch.int32",
+          "contiguous": true
+        }
+      },
+      "initialize_seconds": 0.0001938091591000557,
+      "initial_plan_calls": 1
+    },
+    {
+      "recipe": {
+        "batch": 2,
+        "qo_heads": 16,
+        "kv_heads": 2,
+        "head_dim": 128,
+        "tensor_cores": true,
+        "dtype": "bfloat16",
+        "page_size": 1,
+        "backend": "fa2",
+        "layout": "NHD"
+      },
+      "identity": "1ec995385aa410a9195e5a45bca73f29dd58d9bb933f09cca011f23f04cab330",
+      "resources": {
+        "float_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105613610713088,
+          "bytes": 536870912,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "int_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615770779648,
+          "bytes": 8388608,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586368,
+          "bytes": 12,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "indices": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222854656,
+          "bytes": 65536,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "last_page_len": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586880,
+          "bytes": 8,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "qo_indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615059876864,
+          "bytes": 12,
+          "dtype": "torch.int32",
+          "contiguous": true
+        }
+      },
+      "initialize_seconds": 0.00017384393140673637,
+      "initial_plan_calls": 1
+    },
+    {
+      "recipe": {
+        "batch": 1,
+        "qo_heads": 16,
+        "kv_heads": 2,
+        "head_dim": 128,
+        "tensor_cores": true,
+        "dtype": "bfloat16",
+        "page_size": 1,
+        "backend": "fa2",
+        "layout": "NHD"
+      },
+      "identity": "d2ac1c786809b18973cc15f2202be1699a29a7e7dd6521dca70ee498e68523b4",
+      "resources": {
+        "float_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105613610713088,
+          "bytes": 536870912,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "int_workspace": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615779168256,
+          "bytes": 8388608,
+          "dtype": "torch.uint8",
+          "contiguous": true
+        },
+        "indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586368,
+          "bytes": 8,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "indices": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222854656,
+          "bytes": 65536,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "last_page_len": {
+          "owner": 1,
+          "device": 1,
+          "address": 105553222586880,
+          "bytes": 4,
+          "dtype": "torch.int32",
+          "contiguous": true
+        },
+        "qo_indptr": {
+          "owner": 1,
+          "device": 1,
+          "address": 105615059877376,
+          "bytes": 8,
+          "dtype": "torch.int32",
+          "contiguous": true
+        }
+      },
+      "initialize_seconds": 0.00018257787451148033,
+      "initial_plan_calls": 1
+    }
+  ],
+  "initial_plan_calls": 64,
+  "initialize_seconds": 0.04076206497848034,
+  "full_model_capture_eliminated": false
+}

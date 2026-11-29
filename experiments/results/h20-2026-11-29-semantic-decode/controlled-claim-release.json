@@ -1,0 +1,72 @@
+{
+  "id": "c_45f1a68c4ae34d69b736ea82f6623808",
+  "lease": {
+    "id": "c_45f1a68c4ae34d69b736ea82f6623808",
+    "kind": "claim",
+    "uid": 1010,
+    "owner": "kanascale",
+    "gpu_ids": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "active_gpu_ids": [],
+    "start": "2026-11-29T15:22:45.149290+00:00",
+    "end": "2026-11-29T15:24:44.081287+00:00",
+    "state": "released",
+    "reason": "released",
+    "per_gpu": null
+  },
+  "allocations": [
+    {
+      "id": "c_45f1a68c4ae34d69b736ea82f6623808",
+      "kind": "claim",
+      "gpu_id": "0",
+      "uid": 1010,
+      "owner": "kanascale",
+      "start": "2026-11-29T15:22:45.149290+00:00",
+      "end": "2026-11-29T15:24:44.081287+00:00",
+      "scheduled_end": "2026-11-29T16:00:00+00:00",
+      "state": "released",
+      "reason": "released"
+    },
+    {
+      "id": "c_45f1a68c4ae34d69b736ea82f6623808",
+      "kind": "claim",
+      "gpu_id": "1",
+      "uid": 1010,
+      "owner": "kanascale",
+      "start": "2026-11-29T15:22:45.149290+00:00",
+      "end": "2026-11-29T15:24:44.081287+00:00",
+      "scheduled_end": "2026-11-29T16:00:00+00:00",
+      "state": "released",
+      "reason": "released"
+    },
+    {
+      "id": "c_45f1a68c4ae34d69b736ea82f6623808",
+      "kind": "claim",
+      "gpu_id": "2",
+      "uid": 1010,
+      "owner": "kanascale",
+      "start": "2026-11-29T15:22:45.149290+00:00",
+      "end": "2026-11-29T15:24:44.081287+00:00",
+      "scheduled_end": "2026-11-29T16:00:00+00:00",
+      "state": "released",
+      "reason": "released"
+    },
+    {
+      "id": "c_45f1a68c4ae34d69b736ea82f6623808",
+      "kind": "claim",
+      "gpu_id": "3",
+      "uid": 1010,
+      "owner": "kanascale",
+      "start": "2026-11-29T15:22:45.149290+00:00",
+      "end": "2026-11-29T15:24:44.081287+00:00",
+      "scheduled_end": "2026-11-29T16:00:00+00:00",
+      "state": "released",
+      "reason": "released"
+    }
+  ],
+  "changed": 4
+}

@@ -13,6 +13,7 @@
 | workspace / tactics / 直接 rank 文件共享 / 旧 Graph 切换 | 已有停止结论 | 只有新依赖或实测瓶颈才重开；不建设通用管理层 |
 | 复现流程 | 构建指纹、来源与歧义归档检查已实现；[第二阶段 SAVE 准备入口](../../experiments/README.md#vllm-两阶段-save-的准备与验收)已用真实容量种子完成 CPU 验证 | 不覆盖旧目录，不把准备记录当作 SAVE 成功；以后按入口执行，不为包装重新跑 GPU |
 | 跨 rank Graph Template | 分支已完成[Runtime 直接消费与真实 TP4 模型验收](../experiments/2026-11-29-h20-direct-template-runtime.md)：无完整旧图展开，binary-only 归档减少 18.9%；启动观测 35.634→35.420 s，但图解析更慢，未证明稳定净加速。整模型仍依赖全部 rank capture | 直接消费成为后续基线；保留已关闭的展开路线。下一步须从框架资源接口生成至少一个非代表 rank 的绑定，并实际减少 capture/逐 shape 准备；不追逐本轮不足 1% 的波动 |
+| 注意力资源语义准备 | [真实 Qwen3-32B TP4 原型](../experiments/2026-11-29-h20-semantic-decode-resources.md)从当前 wrapper 绑定 FA2 内核和本地资源，初始计划由每 rank 64 次降为 0；完整输出/形状通过。启动 ABBA 未体现净收益 | 保留显式 opt-in 的机制实验，停止初始 planner 的微调；下一阶段转向算子调用层导出参数来源，完整 kernel ABI 与非代表 rank 免 capture 仍为未完成项 |
 | 通用资源管理层 | 尚缺跨独立子系统、相对最小补丁的增量证据 | 不扩建通用框架；模板原型仅定义 GraphTemplate、RankBinding、DistributedGraphPlan 的必要边界 |
 
 每次 GPU 实验先记录问题、准确版本及必需阶段、主要变量、正确性参考、计时边界和停止条件。失败先核对前提；没有能区分新解释的证据，不继续切换开关。原始日志即时保留，Sites 按稳定的研究阶段合并更新。
@@ -25,7 +26,7 @@
 | --- | --- | --- |
 | TP2 push / TP4 pull 通信 | 当前进程重建 workspace/epoch；pull 另外在原生入口重建输入表注册 | 有资源依赖差异，但仍属一个通信子系统，不能按两个独立案例计数 |
 | vLLM 图外编译与容量 profiling | 复用上游编译能力；严格执行两阶段 SAVE | 本轮没有新增编译恢复资源或重绑定逻辑，流程准备不能充当第二个资源适配器 |
-| FlashInfer workspace | 使用已修复上游，同序准备保持地址身份 | 尚未证明需要超出局部准备的公共接口，也未测得值得抽象的净资源收益 |
+| FlashInfer workspace | 当前本地 buffer + 显式 FA2 实现键已用于替代 LOAD 初始计划；请求计划仍由原生接口生成，VMM 布局保持不变 | 准备责任可以分离，但尚无净启动收益；它没有为整模型 opaque 参数提供语义，不据此扩建通用管理器 |
 
 这些局部适配不直接合并为通用资源管理器。根据后续研究方向，当前进入 **跨 rank Graph Template 的有界架构原型**：以公共程序描述和有语义的 rank 绑定为边界，检验能否减少各 rank 独立 capture 的依赖，而非继续增加通信补丁。完整[可行性、收益与分阶段门槛](cross-rank-graph-template-feasibility.md)已用现有归档和日志评估。
 

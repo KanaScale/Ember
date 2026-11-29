@@ -154,7 +154,8 @@ def probe_scope(phase, kind):
             logging.getLogger(__name__).warning('[Ember TP4 empty table] %s', json.dumps(dict(
                 rank=comm.rank, start_row=start, rows=count)))
 
-        with restore_registration(comm, saved['calls'], require_empty_table, timings):
+        from experiments.semantic_decode_preparation import preparation_scope
+        with restore_registration(comm, saved['calls'], require_empty_table, timings), preparation_scope():
             yield
         started = time.monotonic()
         inputs = [pair for call in saved['calls'] for pair in call['inputs']]

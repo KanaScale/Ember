@@ -1,0 +1,94 @@
+{
+  "url": "http://127.0.0.1:31883",
+  "client_hostname": "iv-yexl3scidcxjd1ui20lh",
+  "measurement": "same-host HTTP SSE event arrival",
+  "prompt": "Continue this ordered list of colors: red, orange, yellow, green, blue, indigo, violet. Next colors:",
+  "max_new_tokens": 16,
+  "concurrency": [
+    1
+  ],
+  "runs_requested": 1,
+  "reference": null,
+  "runs": [
+    {
+      "index": 0,
+      "concurrency": 1,
+      "makespan_seconds": 0.15705242985859513,
+      "output_tokens_per_second": 101.87680645505374,
+      "requests": [
+        {
+          "token_ids": [
+            4878,
+            16576,
+            11,
+            57888,
+            11,
+            3691,
+            11,
+            4158,
+            13,
+            3555,
+            374,
+            279,
+            5383,
+            1588,
+            30,
+            576
+          ],
+          "request_id": "ca9ca8bf33fa4f948a1d3061b5969a20",
+          "ttft_seconds": 0.04730907781049609,
+          "token_intervals_seconds": [
+            0.007014106027781963,
+            0.007303874008357525,
+            0.0073255388997495174,
+            0.007313824258744717,
+            0.0073046307079494,
+            0.007358131930232048,
+            0.007325196173042059,
+            0.007306089159101248,
+            0.0073201837949454784,
+            0.007321585901081562,
+            0.007313421927392483,
+            0.007324526086449623,
+            0.0073298122733831406,
+            0.00731892604380846,
+            0.007526202592998743
+          ],
+          "total_seconds": 0.15705242985859513,
+          "server_e2e_seconds": 0.15597608592361212
+        }
+      ],
+      "token_sequences_match": true
+    }
+  ],
+  "token_reference_by_concurrency": {
+    "1": [
+      4878,
+      16576,
+      11,
+      57888,
+      11,
+      3691,
+      11,
+      4158,
+      13,
+      3555,
+      374,
+      279,
+      5383,
+      1588,
+      30,
+      576
+    ]
+  },
+  "medians_by_concurrency": {
+    "1": {
+      "output_tokens_per_second": 101.87680645505374,
+      "ttft_seconds": 0.04730907781049609,
+      "total_seconds": 0.15705242985859513,
+      "server_e2e_seconds": 0.15597608592361212
+    }
+  },
+  "all_passed": true,
+  "all_outputs_match_reference": true
+}

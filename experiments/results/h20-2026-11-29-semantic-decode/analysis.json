@@ -1,0 +1,300 @@
+{
+  "all_passed": true,
+  "scope": "FlashInfer decode preparation only; full-rank graph parameters remain capture-backed",
+  "full_model_capture_eliminated": false,
+  "full_graph_materialization": false,
+  "startup": {
+    "baseline": 34.72293864260428,
+    "bound": 34.84951337776147,
+    "saved_seconds": -0.12657473515719175,
+    "individual_seconds": [
+      34.93253224110231,
+      34.75145556777716,
+      34.94757118774578,
+      34.513345044106245
+    ],
+    "pair_saved_seconds": [
+      0.1810766733251512,
+      -0.4342261436395347
+    ]
+  },
+  "preparation": {
+    "baseline_max_rank_median": 1.302,
+    "bound_max_rank_median": 1.3455,
+    "change_percent": 3.3410138248847865,
+    "individual_max_rank_seconds": [
+      1.304,
+      1.355,
+      1.336,
+      1.3
+    ],
+    "caveat": "max rank duration is a stage proxy, not an independently measured all-rank Ready interval"
+  },
+  "throughput": {
+    "1": {
+      "baseline": 125.47793201072511,
+      "bound": 125.05088906503192,
+      "change_percent": -0.3403331078621008,
+      "pair_changes_percent": [
+        0.1256492219437355,
+        -0.8049334160731503
+      ]
+    },
+    "32": {
+      "baseline": 2581.5346619862403,
+      "bound": 2580.7696018458482,
+      "change_percent": -0.029635865505028836,
+      "pair_changes_percent": [
+        0.163453853069373,
+        -0.22257634739438759
+      ]
+    },
+    "64": {
+      "baseline": 3678.282331651875,
+      "bound": 3651.176468811935,
+      "change_percent": -0.7369163211505603,
+      "pair_changes_percent": [
+        0.8539620671591974,
+        -2.3153673694722654
+      ]
+    }
+  },
+  "performance_repeated_outputs_equal": [
+    false,
+    false,
+    false,
+    false
+  ],
+  "records": [
+    {
+      "key": "controlled-0-observe",
+      "mode": "observe",
+      "phase": "controlled",
+      "prep_seconds": [
+        1.36,
+        1.362,
+        1.368,
+        1.362
+      ],
+      "initial_plan_calls": [
+        64,
+        64,
+        64,
+        64
+      ],
+      "initialize_seconds": [
+        0.19525282317772508,
+        0.04076206497848034,
+        0.14428831543773413,
+        0.09289806988090277
+      ]
+    },
+    {
+      "key": "controlled-1-bind",
+      "mode": "bind",
+      "phase": "controlled",
+      "prep_seconds": [
+        1.344,
+        1.348,
+        1.344,
+        1.35
+      ],
+      "initial_plan_calls": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "initialize_seconds": [
+        0.18401880329474807,
+        0.08096086233854294,
+        0.030137664172798395,
+        0.13355275662615895
+      ]
+    },
+    {
+      "key": "startup-0-observe",
+      "mode": "observe",
+      "phase": "startup",
+      "prep_seconds": [
+        1.299,
+        1.3,
+        1.304,
+        1.298
+      ],
+      "initial_plan_calls": [
+        64,
+        64,
+        64,
+        64
+      ],
+      "initialize_seconds": [
+        0.09432937717065215,
+        0.14624981535598636,
+        0.041581276804208755,
+        0.042024824768304825
+      ]
+    },
+    {
+      "key": "startup-1-bind",
+      "mode": "bind",
+      "phase": "startup",
+      "prep_seconds": [
+        1.345,
+        1.351,
+        1.349,
+        1.355
+      ],
+      "initial_plan_calls": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "initialize_seconds": [
+        0.18398288870230317,
+        0.1336913611739874,
+        0.030191354919224977,
+        0.08211060147732496
+      ]
+    },
+    {
+      "key": "startup-2-bind",
+      "mode": "bind",
+      "phase": "startup",
+      "prep_seconds": [
+        1.306,
+        1.312,
+        1.336,
+        1.332
+      ],
+      "initial_plan_calls": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "initialize_seconds": [
+        0.0301881842315197,
+        0.029817124363034964,
+        0.08276369934901595,
+        0.13569630403071642
+      ]
+    },
+    {
+      "key": "startup-3-observe",
+      "mode": "observe",
+      "phase": "startup",
+      "prep_seconds": [
+        1.292,
+        1.292,
+        1.3,
+        1.294
+      ],
+      "initial_plan_calls": [
+        64,
+        64,
+        64,
+        64
+      ],
+      "initialize_seconds": [
+        0.040478968527168036,
+        0.14554020576179028,
+        0.09237625217065215,
+        0.041258356999605894
+      ]
+    },
+    {
+      "key": "performance-0-observe",
+      "mode": "observe",
+      "phase": "performance",
+      "prep_seconds": [
+        1.348,
+        1.348,
+        1.355,
+        1.354
+      ],
+      "initial_plan_calls": [
+        64,
+        64,
+        64,
+        64
+      ],
+      "initialize_seconds": [
+        0.0930756377056241,
+        0.14496391965076327,
+        0.19525423226878047,
+        0.041049372870475054
+      ]
+    },
+    {
+      "key": "performance-1-bind",
+      "mode": "bind",
+      "phase": "performance",
+      "prep_seconds": [
+        1.332,
+        1.327,
+        1.336,
+        1.333
+      ],
+      "initial_plan_calls": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "initialize_seconds": [
+        0.03106465097516775,
+        0.1831308277323842,
+        0.08309645811095834,
+        0.13309385161846876
+      ]
+    },
+    {
+      "key": "performance-2-bind",
+      "mode": "bind",
+      "phase": "performance",
+      "prep_seconds": [
+        1.34,
+        1.34,
+        1.347,
+        1.343
+      ],
+      "initial_plan_calls": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "initialize_seconds": [
+        0.13558190409094095,
+        0.18404991645365953,
+        0.030761237256228924,
+        0.0824270723387599
+      ]
+    },
+    {
+      "key": "performance-3-observe",
+      "mode": "observe",
+      "phase": "performance",
+      "prep_seconds": [
+        1.334,
+        1.338,
+        1.336,
+        1.344
+      ],
+      "initial_plan_calls": [
+        64,
+        64,
+        64,
+        64
+      ],
+      "initialize_seconds": [
+        0.1940527786500752,
+        0.1443520556204021,
+        0.041100856848061085,
+        0.09200236853212118
+      ]
+    }
+  ]
+}

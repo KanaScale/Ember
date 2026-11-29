@@ -1,0 +1,10 @@
+BEGIN controlled-0-observe
+load: measured
+load: stopped, GPUs empty
+{"all_passed": true, "output": "/home/kanascale/Ember/experiments/runs/tp4-semantic-decode-2026-11-29a/controlled-0-observe"}
+PASS controlled-0-observe
+BEGIN controlled-1-bind
+load: measured
+load: stopped, GPUs empty
+{"all_passed": true, "output": "/home/kanascale/Ember/experiments/runs/tp4-semantic-decode-2026-11-29a/controlled-1-bind"}
+PASS controlled-1-bind

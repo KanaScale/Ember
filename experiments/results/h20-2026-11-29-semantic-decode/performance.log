@@ -1,0 +1,20 @@
+BEGIN performance-0-observe
+load: measured
+load: stopped, GPUs empty
+{"all_passed": true, "output": "/home/kanascale/Ember/experiments/runs/tp4-semantic-decode-2026-11-29a/performance-0-observe"}
+PASS performance-0-observe
+BEGIN performance-1-bind
+load: measured
+load: stopped, GPUs empty
+{"all_passed": true, "output": "/home/kanascale/Ember/experiments/runs/tp4-semantic-decode-2026-11-29a/performance-1-bind"}
+PASS performance-1-bind
+BEGIN performance-2-bind
+load: measured
+load: stopped, GPUs empty
+{"all_passed": true, "output": "/home/kanascale/Ember/experiments/runs/tp4-semantic-decode-2026-11-29a/performance-2-bind"}
+PASS performance-2-bind
+BEGIN performance-3-observe
+load: measured
+load: stopped, GPUs empty
+{"all_passed": true, "output": "/home/kanascale/Ember/experiments/runs/tp4-semantic-decode-2026-11-29a/performance-3-observe"}
+PASS performance-3-observe
