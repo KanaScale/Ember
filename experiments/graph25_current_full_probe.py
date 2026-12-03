@@ -35,7 +35,8 @@ def run_full_graph(runner, scope, held, arena, adapter, ops, structure,
     norm_offsets = assets / f'norm-offsets-{graph_index}.json'
     tail_offsets = assets / f'tail-offsets-{graph_index}.json'
     recipe = assets / f'semantic-recipe-{graph_index}.json'
-    sources = {p.name: hashlib.sha256(p.read_bytes()).hexdigest()
+    from experiments.current_graph_sources import read_source
+    sources = {p.name: hashlib.sha256(read_source(graph_index, p)).hexdigest()
                for p in (attention_offsets, norm_offsets, tail_offsets, recipe)}
     from experiments.graph25_current_attention import prepare_calls
     setup_capture, setup_nodes = None, ()
@@ -86,7 +87,7 @@ def run_full_graph(runner, scope, held, arena, adapter, ops, structure,
     if graph_index >= 26:
         from experiments.graph63_current_tail_functions import resolve_current_tail_functions
         from experiments.graph63_current_full_graph import produce_graph63_current_rank
-        tail_source = json.loads(tail_offsets.read_bytes())
+        tail_source = json.loads(read_source(graph_index, tail_offsets))
         if __import__('os').environ.get('EMBER_CURRENT_CAPTURED_PUSH_FUNCTION') == '1':
             from experiments.graph63_current_tail_functions import prepare_current_push_function
             tail_functions = prepare_current_push_function(scope, comm=ca_comm,

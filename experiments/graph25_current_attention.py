@@ -51,7 +51,8 @@ class CurrentAttentionCall:
 
 def prepare_calls(held, arena, path, alibi, graph_index=25):
     batch_size = 64 - graph_index
-    data = path.read_bytes()
+    from experiments.current_graph_sources import read_source
+    data = read_source(graph_index, path)
     from experiments.current_graph_sources import qualification, verify_source
     if qualification(graph_index):
         verify_source(graph_index, path)

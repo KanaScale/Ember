@@ -242,7 +242,8 @@ def lower_graph63_operators(model, *, recipe_path: Path,
     import torch
     from foundry.integration.sglang import runtime
 
-    recipe_bytes = Path(recipe_path).read_bytes()
+    from experiments.current_graph_sources import read_source, prepared_operator_source
+    recipe_bytes = read_source(graph_index, recipe_path)
     from experiments.current_graph_sources import qualification, verify_source
     q = qualification(graph_index)
     if q:
@@ -251,11 +252,14 @@ def lower_graph63_operators(model, *, recipe_path: Path,
         if structure.source_sha256 != q['graph_sha256'] or structure.structural_sha256 != q['structural_sha256']:
             raise ValueError('all64 operator template mismatch')
     source_nodes = expected_nodes + (q['counts'].get('memset', 0) if q else (64 if graph_index == 56 else 0))
-    _, recipe, parsed_calls = prepare_current_source_coverage(
-        recipe_bytes, Path(missing_recipe_path).read_bytes(),
-        graph_index=graph_index, graph_nodes=len(structure.nodes),
-        operator_nodes=source_nodes,
-        qualified_operator_sha256=q['files'][Path(recipe_path).name] if q else None)
+    prepared = prepared_operator_source(graph_index)
+    if prepared is None:
+        prepared = prepare_current_source_coverage(
+            recipe_bytes, read_source(graph_index, missing_recipe_path),
+            graph_index=graph_index, graph_nodes=len(structure.nodes),
+            operator_nodes=source_nodes,
+            qualified_operator_sha256=q['files'][Path(recipe_path).name] if q else None)
+    _, recipe, parsed_calls = prepared
     layout = json.loads(layout_bytes)
     from ember.mapped_ranges import MappedRangeIndex
     mapped_ranges = MappedRangeIndex(layout['live_ranges'])
@@ -299,35 +303,43 @@ def lower_graph63_operators(model, *, recipe_path: Path,
             or any(type(node) is not int or not 0 <= node < len(structure.nodes)
                    for node in all_nodes)):
         raise ValueError('operator node ownership is incomplete')
-    calls, borrowed, interfaces = [], [], []
-    for row, call in zip(selected_calls, parsed_calls):
-        for view in call.views:
-            if view.resource == 'graph-arena':
-                require_mapped(view, mapped_ranges)
-        addresses = call.resolve(resources, scope.rank, generation)
-        operands = tuple(adapter.borrow_tensor(
-            address, list(view.shape), list(view.stride),
-            torch.cuda.current_device(), view.dtype)
-            for address, view in zip(addresses, call.views))
-        borrowed.append(operands)
-        calls.append((row, call))
-        if isinstance(call, OperatorCall):
-            _, name, overload = call.operator.split('.')
-            function = getattr(getattr(torch.ops.sglang, name), overload)
-            if str(function._schema) != call.schema:
-                raise ValueError('current SGLang operator ABI differs from recipe')
-            interfaces.append(function)
-        else:
-            interfaces.append(None)
+    from experiments.current_operand_prefetch import current_prepared_operands
+    prepared_operands = current_prepared_operands(graph_index, model, scope, arena, structure)
+    if prepared_operands is not None:
+        calls, borrowed, interfaces = (prepared_operands.calls, prepared_operands.borrowed,
+                                        prepared_operands.interfaces)
+        invocations = prepared_operands.invocations
+    else:
+        calls, borrowed, interfaces = [], [], []
+        for row, call in zip(selected_calls, parsed_calls):
+            for view in call.views:
+                if view.resource == 'graph-arena':
+                    require_mapped(view, mapped_ranges)
+            addresses = call.resolve(resources, scope.rank, generation)
+            operands = tuple(adapter.borrow_tensor(
+                address, list(view.shape), list(view.stride),
+                torch.cuda.current_device(), view.dtype)
+                for address, view in zip(addresses, call.views))
+            borrowed.append(operands)
+            calls.append((row, call))
+            if isinstance(call, OperatorCall):
+                _, name, overload = call.operator.split('.')
+                function = getattr(getattr(torch.ops.sglang, name), overload)
+                if str(function._schema) != call.schema:
+                    raise ValueError('current SGLang operator ABI differs from recipe')
+                interfaces.append(function)
+            else:
+                interfaces.append(None)
+        invocations = tuple(None for _ in calls)
     with runtime.allocation_region_suspended():
         graph = torch.cuda.CUDAGraph(keep_graph=True)
         stream = torch.cuda.Stream()
         torch.cuda.synchronize()
         started = time.monotonic()
         with torch.cuda.graph(graph, stream=stream):
-            for (row, call), operands, function in zip(calls, borrowed, interfaces):
+            for (row, call), operands, function, invocation in zip(calls, borrowed, interfaces, invocations):
                 if function is not None:
-                    args, kwargs = call.invocation(operands)
+                    args, kwargs = invocation if invocation is not None else call.invocation(operands)
                     function(*args, **kwargs)
                 elif row['call']['operator'] == 'aten.mm':
                     torch.mm(operands[0], operands[1], out=operands[2])

@@ -2,7 +2,17 @@
 
 这是当前接口导航及实现约束，不是新建的稳定 SDK。符号以源码为准；更改签名/格式必须同步调用方、测试和本页，并由主 Agent 协调。
 
+2026-12-03 启动来源流水线候选：`CurrentSourcePrefetch` 将下一图代表来源的读取、SHA 核验、结构与算子描述解析放到单个 CPU 线程，`graph(index)` 在原 CUDA 线程发布逐图来源上下文。`read_source`/`verify_source` 消费同一已认证快照，`prepared_operator_source` 转交已解析调用描述；不跨线程传递或生成当前 tensor、function handle、plan、通信或 VMM 状态。最多当前/下一两份来源，按声明顺序消费，退出清理上下文和线程。`off/serial/overlap` 分别保留原路径、同步同机制和后台同机制，供消融。`read_representative_graph(..., source_bytes=...)` 可读传入的不可变字节，保留路径/rank/格式检查，字节来源身份由调用方另验。此候选模型/性能验收见[本轮实验](../experiments/2026-12-03-startup-source-overlap.md)，不能继承旧版本收益。
+
+第二候选 `early` 将 producer 在固定 Framework 的 `ModelRunner.__init__` 中提前启动，并将预取上限设为本次图集（最多64）。`start_early_source_preparation` 创建唯一来源准备实例，`take_early_source_preparation(root, indices)` 验证输入目录/图序并转移所有权给正常准备阶段；没有对应 Framework hook 时拒绝执行 early。未接走的 CPU 工作在进程退出时关闭。旧 `overlap` 默认深度1保持不变；early 多保留约140 MB/rank原始来源加Python描述，实际内存增量另测。Framework patch通过固定输入SHA限制版本，输出manifest记录新SHA，性能runner两臂共用该新Framework源码。
+
 2026-12-02 batch 8 接缝：`prepare_graph8_capture_memsets` 从当前局部 cuBLAS 调用的 64 个 memset 参数取得 split-K counter 地址；代表图只提供节点归属与几何，禁止把旧 VMM counter offset 用于当前 cuBLAS workspace。返回 storage/nodes 持有当前 operator capture，限定无请求的 disposable startup，Framework 必须保持 cuBLAS workspace 至 replay drain。native v2 host preflight 已支持 memset 格式并通过 CPU 检查；该当前地址路径尚未通过 GPU replay/输出验收，详见 [实验记录](../experiments/2026-12-02-batch8-current-operator.md)。
+
+`early` 已在2026-12-03固定Qwen3-32B BF16 TP4配置完成全64图与308请求验收：净启动中位数46.147s，对照off47.559s、capture47.309s。图间`overlap`无净收益，保留作消融入口；默认仍off。该结果不改变上述资源所有权与准备阶段约束。
+
+2026-12-03 当前操作数overlap接缝：`start_current_operand_preparation(model)`由固定loader在存储分配后、权重填充前调用；第一阶段仅准备当前地址描述与调用树。`admit_current_operand_preparation(model, scope, arena)`核对所有权重tensor/storage/地址/形状与已物化VMM，再允许后台创建tensor view。`current_prepared_operands`按图序单次交付，现有capture owner持有view至图释放。CUDA kernel/capture/plan/通信仍归原线程；后台第二阶段只选择当前device、通过adapter查询指针并创建host view。限定无结构性mutation的准备窗口。固定配置全64图/308请求已验收，净性能以[本轮记录](../experiments/2026-12-03-startup-operand-overlap.md)为准。
+
+可选`EMBER_CURRENT_SOURCE_PROCESS=1`将early来源生产切到独立CPU解释器，私有父子管道仅传代表来源及地址无关的描述；当前rank的地址、tensor、函数、plan、通信owner不跨进程。子进程移除CUDA预加载并隐藏GPU，父进程持有future、按图消费并回收子进程。与`EMBER_CURRENT_OPERAND_PREFETCH=1`组合时，静态调用树在更早窗口编译，当前storage绑定仍在rank进程。该模式只支持完整early预取窗口；启动、序列化和反序列化费用均计入端到端计时。独立来源进程及其与操作数预取的组合均通过固定配置全图输出验收，默认关闭；线程版操作数预取未取得净启动收益。
 
 ## 已有接口
 

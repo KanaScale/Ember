@@ -55,7 +55,8 @@ def lower_graph63_norms(model, *, source_path: Path, arena, adapter, ops,
     import sgl_kernel
     from foundry.integration.sglang import runtime
 
-    source_bytes = Path(source_path).read_bytes()
+    from experiments.current_graph_sources import read_source
+    source_bytes = read_source(graph_index, source_path)
     from experiments.current_graph_sources import qualification, verify_source
     q = qualification(graph_index)
     if q: verify_source(graph_index, source_path)

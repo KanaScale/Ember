@@ -48,12 +48,34 @@ def run(runner, parallel):
         result['stage'] = name
         (root / f'rank-{scope.rank}-progress.json').write_text(json.dumps(result, indent=2)+'\n')
         print(f'[Ember rank {scope.rank}] shared: {name}', flush=True)
+    source_stack = ExitStack()
+    prefetch = None
     try:
+        indices = tuple(int(x) for x in os.environ.get('EMBER_CURRENT_GRAPH_INDICES', '0,25').split(','))
+        if not indices or len(set(indices)) != len(indices) or any(i not in range(64) for i in indices):
+            raise ValueError('invalid current graph set')
+        source_mode = os.environ.get('EMBER_CURRENT_SOURCE_PREPARATION', 'off')
+        if source_mode not in ('off', 'serial', 'overlap', 'early'):
+            raise ValueError('invalid source preparation mode')
+        if source_mode == 'early':
+            from experiments.current_source_prefetch import take_early_source_preparation
+            prefetch = take_early_source_preparation(assets, indices)
+            source_stack.callback(prefetch.__exit__, None, None, None)
+        elif source_mode != 'off':
+            from experiments.current_source_prefetch import CurrentSourcePrefetch
+            prefetch = source_stack.enter_context(CurrentSourcePrefetch(
+                assets, indices, background=source_mode == 'overlap'))
         sys.path.insert(0, os.environ['EMBER_GRAPH63_ADAPTER_DIR'])
         import ember_gemm_resource_view as adapter
         state, before, after = _begin_current_layout(runner, ops)
         arena = materialize_graph63_activations(layout, scope=scope,
                     lease=_ProbeVmmLease(scope, runner, state), ops=ops)
+        from experiments.current_operand_prefetch import (
+            admit_current_operand_preparation, close_current_operand_preparation)
+        operands = admit_current_operand_preparation(runner.model, scope, arena)
+        if operands is not None:
+            source_stack.callback(close_current_operand_preparation)
+            result['operand_preparation'] = operands.metrics
         registry = KernelRegistry(scope)
         held = runner.prepare_graph63_first_plan(binding_scope=scope, no_active_work=lambda: None)
         static = runner.graph63_static_decode_runner
@@ -66,9 +88,6 @@ def run(runner, parallel):
         golden = {}
         validate_output = os.environ.get('EMBER_CURRENT_DEFER_OUTPUT_VALIDATION') != '1'
         result['startup_output_validation'] = validate_output
-        indices = tuple(int(x) for x in os.environ.get('EMBER_CURRENT_GRAPH_INDICES', '0,25').split(','))
-        if len(set(indices)) != len(indices) or any(i not in range(64) for i in indices):
-            raise ValueError('invalid current graph set')
         all_allocations = os.environ.get('EMBER_CURRENT_PREP_ALL_GRAPHS') == '1'
         result['shared_allocation_preparation'] = all_allocations
         with ExitStack() as shared_allocation:
@@ -91,6 +110,8 @@ def run(runner, parallel):
                     profiler = cProfile.Profile()
                     profiler.enable()
                 with ExitStack() as validation_batch, ExitStack() as allocation_batch:
+                    prefetched = (validation_batch.enter_context(prefetch.graph(index))
+                                  if prefetch is not None else None)
                     if os.environ.get('EMBER_CURRENT_PREP_BATCH') == '1':
                         from ember.owner_validation import owner_validation_batch
                         from experiments.current_preparation_epoch import allocation_preparation_batch
@@ -99,7 +120,7 @@ def run(runner, parallel):
                         if not all_allocations:
                             allocation_batch.enter_context(allocation_preparation_batch(runtime))
                     bs = 64 - index
-                    structure = read_representative_graph(
+                    structure = prefetched.structure if prefetched is not None else read_representative_graph(
                         assets / f'graph_{index}_FULL_t{bs}_r{bs}_UX_pcN.cugraph', representative_rank=0)
                     from experiments.current_graph_sources import qualification, verify_source
                     q = qualification(index)
@@ -201,6 +222,9 @@ def run(runner, parallel):
         result.update(status='failed', error=f'{type(exc).__name__}: {exc}')
         raise
     finally:
+        source_stack.close()
+        if prefetch is not None:
+            result['source_preparation'] = dict(prefetch.metrics)
         faulthandler.disable()
         crash_log.close()
         (root / f'rank-{scope.rank}.json').write_text(json.dumps(result, indent=2)+'\n')

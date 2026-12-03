@@ -80,7 +80,9 @@ def lower_current_pull(runner, *, source_path, scope, arena, adapter, ops, struc
     import torch
     from foundry.integration.sglang import runtime
 
-    source = json.loads(source_path.read_bytes())
+    from experiments.current_graph_sources import read_source
+    source_bytes = read_source(graph_index, source_path)
+    source = json.loads(source_bytes)
     if (source['graph_index'] != graph_index or source['graph_sha256'] != structure.source_sha256
             or len(source['calls']) != 129
             or comm._pending_graph_inputs or comm.disabled):
@@ -140,5 +142,5 @@ def lower_current_pull(runner, *, source_path, scope, arena, adapter, ops, struc
         table, table.data_ptr(), 129, structure.structural_sha256, batch_size, row_start)
     result.require_live()
     return result, dict(nodes=129, registered_rows=129, row_start=row_start, local_rows_match=True,
-        parameter_bytes=104, source_sha256=hashlib.sha256(source_path.read_bytes()).hexdigest(),
+        parameter_bytes=104, source_sha256=hashlib.sha256(source_bytes).hexdigest(),
         full_model_capture_calls=runner.graph63_decode_capture_calls)

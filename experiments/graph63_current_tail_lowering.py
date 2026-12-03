@@ -68,7 +68,8 @@ def lower_graph63_tail(runner, *, source_path: Path, arena, adapter, ops,
         MultimemAllGatherState, all_gather_inner,
     )
 
-    source_bytes = Path(source_path).read_bytes()
+    from experiments.current_graph_sources import read_source
+    source_bytes = read_source(graph_index, source_path)
     from experiments.current_graph_sources import qualification, verify_source
     q = qualification(graph_index)
     if q: verify_source(graph_index, source_path)

@@ -89,7 +89,8 @@ def _section(raw: bytes, directory: tuple[tuple[int, int], ...], index: int) -> 
     return raw[start:start + size]
 
 
-def read_representative_graph(path: str | Path, *, representative_rank: int) -> RepresentativeGraphStructure:
+def read_representative_graph(path: str | Path, *, representative_rank: int,
+                              source_bytes: bytes | None = None) -> RepresentativeGraphStructure:
     """Read exactly one explicitly supplied representative-rank binary file.
 
     `representative_rank` is a provenance guard when the file lives in a
@@ -108,7 +109,11 @@ def read_representative_graph(path: str | Path, *, representative_rank: int) -> 
             _fail('invalid rank directory')
         if directory_rank != representative_rank:
             _fail('wrong representative rank directory')
-    raw = source.read_bytes()  # no directory enumeration, JSON fallback, or sidecars
+    # A prefetch producer may supply the exact authenticated immutable snapshot.
+    # Path/rank provenance checks still apply; authentication belongs to caller.
+    if source_bytes is not None and type(source_bytes) is not bytes:
+        _fail('source snapshot must be immutable bytes')
+    raw = source.read_bytes() if source_bytes is None else source_bytes
     if len(raw) < 328:
         _fail('truncated header or section directory')
     magic, version, flags, count, edge_count, generator_count, sections, string_count, missing_attrs, reserved = _HEADER.unpack_from(raw)

@@ -72,7 +72,8 @@ def lower_graph63_attention(runner, *, packets, recipe_path: Path,
     from experiments.current_graph_sources import qualification, verify_source
     qualified_source = qualification(graph_index)
     if qualified_source: verify_source(graph_index, recipe_path)
-    pairs = attention_merge_pairs(Path(recipe_path).read_bytes(), graph_index)
+    from experiments.current_graph_sources import read_source
+    pairs = attention_merge_pairs(read_source(graph_index, recipe_path), graph_index)
     packets = tuple(packets)
     batch_size = 64 - graph_index
     if (len(packets) != 64 or not isinstance(structure, RepresentativeGraphStructure)

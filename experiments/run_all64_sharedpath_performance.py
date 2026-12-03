@@ -65,7 +65,22 @@ def run(args):
         if actual_commit != 'b8eab207d843333be3a5a6739678dd59fe47e89a':
             raise ValueError('SGLang reference commit changed')
         result['sglang_commit'] = actual_commit
-        for relative, expected in EXPECTED.items():
+        expected_sources = dict(EXPECTED)
+        if args.operand_loader_manifest:
+            loader = json.loads(args.operand_loader_manifest.read_bytes())
+            if (loader.get('kind') != 'ember-current-operand-loader-v1' or
+                    loader.get('base_sha256') != 'f5dd973d6d0d0d4d89f28cd933b72ee64f2df4c6adf7819a86a29fac8e008324'):
+                raise ValueError('operand loader must derive from the qualified baseline')
+            expected_sources['python/sglang/srt/model_loader/loader.py'] = loader['loader_sha256']
+        if args.framework_source_manifest:
+            manifest_bytes = args.framework_source_manifest.read_bytes()
+            framework = json.loads(manifest_bytes)
+            if (framework.get('kind') != 'ember-early-source-framework-v1'
+                    or framework.get('base_sha256') != EXPECTED['python/sglang/srt/model_executor/model_runner.py']):
+                raise ValueError('early Framework source must derive from the qualified baseline')
+            expected_sources['python/sglang/srt/model_executor/model_runner.py'] = framework['model_runner_sha256']
+            result['sources']['framework_source_manifest'] = hashlib.sha256(manifest_bytes).hexdigest()
+        for relative, expected in expected_sources.items():
             path = args.worktree / relative
             result['sources'][relative] = sha(path)
             if result['sources'][relative] != expected:
@@ -148,6 +163,18 @@ def run(args):
                 'EMBER_GRAPH62_ASSETS': str(assets),
                 'EMBER_CURRENT_SOURCE_MANIFEST': str(assets / 'current-source-manifest.json'),
             })
+        if args.source_preparation != 'off':
+            if args.mode != 'current':
+                raise ValueError('source preparation requires current mode')
+            env['EMBER_CURRENT_SOURCE_PREPARATION'] = args.source_preparation
+        if args.operand_prefetch:
+            if args.mode != 'current' or args.source_preparation != 'early' or not args.operand_loader_manifest:
+                raise ValueError('operand prefetch requires early sources and qualified loader hook')
+            env['EMBER_CURRENT_OPERAND_PREFETCH'] = '1'
+        if args.source_process:
+            if args.mode != 'current' or args.source_preparation != 'early':
+                raise ValueError('CPU source process requires early sources')
+            env['EMBER_CURRENT_SOURCE_PROCESS'] = '1'
         if args.profile_graph is not None:
             if args.mode != 'current':
                 raise ValueError('graph profiling requires current mode')
@@ -261,4 +288,9 @@ if __name__ == '__main__':
     parser.add_argument('--batch-binding', action='store_true')
     parser.add_argument('--binary-catalog', action='store_true')
     parser.add_argument('--ready-poll-seconds', type=float, default=1)
+    parser.add_argument('--framework-source-manifest', type=Path)
+    parser.add_argument('--operand-loader-manifest', type=Path)
+    parser.add_argument('--operand-prefetch', action='store_true')
+    parser.add_argument('--source-process', action='store_true')
+    parser.add_argument('--source-preparation', choices=('off', 'serial', 'overlap', 'early'), default='off')
     run(parser.parse_args())
