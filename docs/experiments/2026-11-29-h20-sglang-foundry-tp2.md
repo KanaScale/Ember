@@ -1,6 +1,6 @@
 # h20：SGLang TP2 Foundry SAVE/LOAD 与原生通信对照
 
-> 北京时间 2026-11-29 10:00–10:26。承接[原生 Custom / torch symmetric memory 筛选](2026-11-29-h20-sglang-tp2-torch-symm.md)，这次直接测量固定版本的 Foundry 集成，而非用上游开关差额代替 LOAD 结果。
+> 北京时间 2026-11-29 10:00–10:26。承接[原生 Custom / torch symmetric memory 筛选](history.md#2026-11-29-h20-sglang-tp2-torch-symm)，这次直接测量固定版本的 Foundry 集成，而非用上游开关差额代替 LOAD 结果。
 
 ## 环境与方法
 

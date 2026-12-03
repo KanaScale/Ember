@@ -2,11 +2,22 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
-from ember.direct_template import create, read_view, sections, split
+from ember.direct_template import bind_memset_nodes, create, read_view, sections, split
 from tests.test_foundry_template_archive import binary
 
 
 class DirectTemplateTest(unittest.TestCase):
+    def test_typed_rank_memset_binding_changes_only_declared_node(self):
+        import struct
+        nodes=bytearray(336);nodes[4]=1
+        params=dict(dst=0x10000,elementSize=1,height=1,pitch=0,value=0,width=4)
+        result=bind_memset_nodes(bytes(nodes),[dict(node=0,params=params)])
+        self.assertEqual(struct.unpack_from('<Q',result,8)[0],params['dst'])
+        self.assertEqual(result[168:],bytes(nodes[168:]))
+        for binding in ([dict(node=1,params=params)],[dict(node=0,params={**params,'dst':0})],
+                        [dict(node=0,params=params)]*2):
+            with self.assertRaises(ValueError): bind_memset_nodes(bytes(nodes),binding)
+
     def test_rank_sections_and_kernel_identity_remain_separate(self):
         shared, bound = split(binary(0))
         for rank in range(4):

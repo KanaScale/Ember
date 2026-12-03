@@ -1,0 +1,31 @@
+diff --git a/python/sglang/srt/distributed/device_communicators/symm_workspace.py b/python/sglang/srt/distributed/device_communicators/symm_workspace.py
+index a533137..bf7a878 100644
+--- a/python/sglang/srt/distributed/device_communicators/symm_workspace.py
++++ b/python/sglang/srt/distributed/device_communicators/symm_workspace.py
+@@ -212,7 +212,18 @@ class _Workspace:
+                     for r in self._requests
+                 ),
+             )
++        if os.environ.get("EMBER_GRAPH63_STATIC_PREP_SMOKE") == "1":
++            # The epoch tensor was allocated after the first barrier. Complete
++            # its zero fill before publishing a graph-63 workspace receipt.
++            torch.cuda.synchronize(self.device)
+         dist.barrier(group=self.group)
++        if os.environ.get("EMBER_GRAPH63_STATIC_PREP_SMOKE") == "1":
++            # Only this post-barrier point attests local zeroing and the
++            # collective peer mapping. An adapter must still check live owner,
++            # current phase and quiescence before using push parameters.
++            self._graph63_finalized = (
++                self._symm_owner, self._data, self._control, self._capacity
++            )
+ 
+     def _check_ranks_agree(self, layout: Tuple[int, int, int]) -> None:
+         """Fail loudly, before the collective allocation, if ranks disagree.
+@@ -242,6 +253,7 @@ class _Workspace:
+     def close(self) -> None:
+         if self._symm_owner is None:
+             return
++        self._graph63_finalized = None
+         owner, self._symm_owner = self._symm_owner, None
+         self._data = self._control = None  # drop the views before the memory
+         _release_symmetric_memory(owner, self.group, self.device, self.multinode)

@@ -1,7 +1,12 @@
 window.EMBER_DATA = {
-  updated: "2026-11-29",
+  updated: "2026-12-01",
   repository: "https://github.com/KanaScale/Ember",
   sourceRoot: "https://github.com/KanaScale/Ember/blob/main/",
+  sourceOverrides: {
+    "docs/experiments/2026-12-01-graph63-current-native.md": "https://github.com/KanaScale/Ember/blob/8ffca48648165430a7cea6e227462f992c00a1a2/docs/experiments/2026-12-01-graph63-current-native.md",
+    "docs/experiments/2026-12-01-graph63-sharedpath-throughput.md": "https://github.com/KanaScale/Ember/blob/8ffca48648165430a7cea6e227462f992c00a1a2/docs/experiments/2026-12-01-graph63-sharedpath-throughput.md",
+    "docs/experiments/2026-12-01-all-graph-call-trace.md": "https://github.com/KanaScale/Ember/blob/8ffca48648165430a7cea6e227462f992c00a1a2/docs/experiments/2026-12-01-all-graph-call-trace.md"
+  },
   experiments: [
     {
       id: "smoke", date: "2026-11-27", status: "已验证", type: "功能验收",
@@ -11,74 +16,11 @@ window.EMBER_DATA = {
       source: "docs/experiments/2026-11-27-h20-smoke.md"
     },
     {
-      id: "batch", date: "2026-11-27", status: "已验证", type: "功能验收",
-      title: "Continuous batching 与 Graph bucket 1/2/4",
-      summary: "四路 HTTP 请求实际形成 batch 4；Foundry LOAD 恢复三张 Decode Graph 并 replay，结束后 KV blocks 归还。",
-      boundary: "尚未测量吞吐或延迟分布。",
-      source: "docs/experiments/2026-11-27-h20-batch.md"
-    },
-    {
-      id: "decode", date: "2026-11-27", status: "已验证", type: "功能验收",
-      title: "FlashInfer decode 持久化路径",
-      summary: "FlashInfer paged KV decode 已在 eager、原生 Graph、Foundry SAVE/LOAD 和 HTTP 路径完成输出验收。",
-      boundary: "资源与 metadata 在 replay 前显式准备；尚未证明性能收益。",
-      source: "docs/experiments/2026-11-27-h20-flashinfer.md"
-    },
-    {
-      id: "chunk", date: "2026-11-27", status: "已验证", type: "功能与配对测量",
-      title: "PyTorch chunked prefill：正确性与混合请求",
-      summary: "16-token chunk 的跨页、SAVE/LOAD 和 LOAD→HTTP 并发路径通过；长短请求配对中，短请求完成时间高于整段 prefill。",
-      boundary: "交错执行成立，延迟收益未获验证。",
-      source: "docs/experiments/2026-11-27-h20-chunk-prefill.md"
-    },
-    {
-      id: "stagger", date: "2026-11-28", status: "已记录", type: "三组配对",
-      title: "10 ms 错峰长短请求",
-      summary: "三组 full 与 16-token chunk 配对：长请求 TTFT 中位数约 17.8 → 135.3 ms，短请求 TTFT 约 24.9 → 25.2 ms，短请求完成时间约 150.8 → 217.3 ms。",
-      boundary: "当前负载下，chunk 没有稳定的短请求 TTFT 收益，完整响应更慢。",
-      source: "docs/experiments/2026-11-28-h20-mixed-prefill-stagger.md"
-    },
-    {
-      id: "cost", date: "2026-11-28", status: "已记录", type: "诊断计时",
-      title: "Prefill / decode 分段成本",
-      summary: "同步 forward 计时中，full 的 2 次 prefill 合计约 42 ms；chunk 的 5 次合计约 96.4 ms。",
-      boundary: "同步改变运行时序；只用于定位多次整模型 forward 的成本，不能当作端到端服务延迟。",
-      source: "docs/experiments/2026-11-28-h20-prefill-stage-cost.md"
-    },
-    {
       id: "paged", date: "2026-11-28", status: "已验证", type: "功能与配对测量",
       title: "FlashInfer 分页 chunk prefill",
       summary: "跨页、batch、eager、原生 Graph、Foundry SAVE/LOAD 与 LOAD→HTTP 输出验收通过；同卡配对改善部分时间，但没有稳定消除多次整模型 forward 的成本。",
       boundary: "FlashInfer plan 和页表准备并非主要瓶颈；尚未证明稳定的端到端收益。",
       source: "docs/experiments/2026-11-28-h20-paged-prefill.md"
-    },
-    {
-      id: "fork", date: "2026-11-28", status: "已记录", type: "隔离基线",
-      title: "Foundry-vLLM 隔离基线",
-      summary: "在干净的 Foundry-vLLM fork worktree 上完成三轮 Qwen3-1.7B 流式运行，核对导入路径与完整输出。",
-      boundary: "Python 源码隔离，但引用同提交的预编译组件；这不是上游 vLLM，也不能与经 SSH 转发的 HTTP 计时直接排名。",
-      source: "docs/experiments/2026-11-28-h20-vllm-clean-baseline.md"
-    },
-    {
-      id: "local-timing", date: "2026-11-28", status: "已定位", type: "计时边界",
-      title: "服务器同机 SSE 计时",
-      summary: "Windows 经 SSH 转发时 SSE 事件会成批到达；h20 同机客户端与 Ember 内部 /profile 通常仅差约 1–2 ms。",
-      boundary: "此前跨框架的转发计时只用于协议与输出核对；性能判断需在服务同机记录时间戳。",
-      source: "docs/experiments/2026-11-28-h20-ember-http-streaming.md"
-    },
-    {
-      id: "tp2-nccl", date: "2026-11-28", status: "已测原生", type: "TP2 通信筛选",
-      title: "SGLang Custom AllReduce 与 NCCL",
-      summary: "Qwen3-32B BF16、TP2、并发 1/8/32 的四臂交替测量中，Custom 输出吞吐在两次相邻配对均高于强制 NCCL；双 rank trace 确认通信内核切换。",
-      boundary: "这是原生 SGLang 0.5.23 的筛选，不是 Foundry LOAD 的性能损失；并发 8 的精确输出尚有分歧。",
-      source: "docs/experiments/2026-11-28-h20-sglang-tp2-custom-ar.md"
-    },
-    {
-      id: "tp2-symm", date: "2026-11-29", status: "已测原生", type: "TP2 通信筛选",
-      title: "SGLang Custom 与 torch symmetric memory",
-      summary: "同配置四臂交替测量中，Custom 对实际派发的 symmetric memory 路径有约 6.7%–10.2% 的相邻配对吞吐优势；双 rank trace 确认 one-shot 与 two-shot 内核切换。",
-      boundary: "这是旧版原生筛选；后续已用固定版本实测 Foundry SAVE/LOAD。严格逐请求 token 等价仍未通过。",
-      source: "docs/experiments/2026-11-29-h20-sglang-tp2-torch-symm.md"
     },
     {
       id: "tp2-foundry", date: "2026-11-29", status: "已测 LOAD", type: "TP2 兼容性损失",
@@ -95,25 +37,11 @@ window.EMBER_DATA = {
       source: "docs/experiments/2026-11-29-h20-sglang-custom-push.md"
     },
     {
-      id: "push-output", date: "2026-11-29", status: "已定位", type: "输出分歧诊断",
-      title: "流式分歧：批次历史与候选并列",
-      summary: "四臂 12,288 个 token 与采样前 argmax 全部对齐。第 26/48 token 的分歧在原生 Custom 和 LOAD 中都出现，序列变化对应不同 prefill 分组。",
-      boundary: "同步诊断会影响调度，不能作为吞吐结果；后续受控批次验收已通过，任意异步调度仍不保证 bitwise 一致。",
-      source: "docs/experiments/2026-11-29-h20-sglang-push-output-diagnostic.md"
-    },
-    {
       id: "push-controlled", date: "2026-11-29", status: "受控已验证", type: "严格配对验收",
       title: "多 prompt、batch 32 与 EOS 缩批通过",
       summary: "核心矩阵中原生/SAVE/LOAD 各 218 个请求完整输出一致；边界矩阵原生/LOAD 另各 144 个请求一致，包含 batch 32 与 EOS 后 batch 8→5 的 Graph 切换。",
       boundary: "完整 token、结束原因和实际执行形状均配对；仅限固定 H20 TP2、Qwen3-32B BF16 与软件版本，不等于任意异步调度下 bitwise 一致。",
       source: "docs/experiments/2026-11-29-h20-sglang-push-controlled.md"
-    },
-    {
-      id: "tp4-baseline", date: "2026-11-29", status: "已量化", type: "真实 LOAD 对照",
-      title: "TP4：Symm 替代与原生通信差额",
-      summary: "未修复 Foundry LOAD 与原生 Symm 吞吐相差不足 0.31%；原生 Custom 相对 LOAD 的优势约 3.2%–13.2%。四 rank trace 确认替代内核。",
-      boundary: "固定 H20、Qwen3-32B BF16 与版本；异步序列有差异，不替代受控正确性验收。",
-      source: "docs/experiments/2026-11-29-h20-sglang-tp4-foundry.md"
     },
     {
       id: "tp4-pull", date: "2026-11-29", status: "受控已验证", type: "恢复与性能闭环",
@@ -123,27 +51,6 @@ window.EMBER_DATA = {
       source: "docs/experiments/2026-11-29-h20-sglang-tp4-pull.md"
     },
     {
-      id: "workspace", date: "2026-11-29", status: "边界已验证", type: "上游与独立恢复",
-      title: "Workspace：上游捕获修复与 Host cache 身份",
-      summary: "新版 Foundry 消除旧 rc5 首次分配异常；真实 FP8 GEMM 的原生、SAVE、独立 LOAD 全部输出通过。lazy LOAD 后 eager 另取 workspace，同 stream 提前准备可复用地址。",
-      boundary: "API 请求 40 MiB workspace，但未测净显存或模型性能代价；不开发旧版补丁或通用 rebind。",
-      source: "docs/experiments/2026-11-29-h20-flashinfer-workspace.md"
-    },
-    {
-      id: "tactics-screen", date: "2026-11-29", status: "停止扩大", type: "原生收益筛选",
-      title: "V2 tactics：三种 GEMM 尚无明显原生收益",
-      summary: "H20 FP8 cuBLAS 的新进程 strict replay 51 次查询全命中；三形状默认/replay 时间比 1.0006×、1.0001×、1.0044×，完整输出与参考相等。",
-      boundary: "Hot-cache 算子筛选，未运行 Foundry 或模型；不能外推 GB200 MoE，也不据此开发归档格式。",
-      source: "docs/experiments/2026-11-29-h20-flashinfer-tactics.md"
-    },
-    {
-      id: "compile-boundary", date: "2026-11-29", status: "结论已更正", type: "执行路径诊断",
-      title: "图外编译有收益，旧 LOAD 失败来自不完整流程",
-      summary: "同一组 Graph 下，mixed forward 约 8 ms 与 30 ms，decode 约 1.96 ms 不变。此前 LOAD 停滞使用了漏做第二阶段 SAVE 的归档；补齐流程后已通过。",
-      boundary: "同步诊断不等于服务吞吐；旧失败保留为流程错误证据，不能据此判断合规归档的恢复能力。",
-      source: "docs/experiments/2026-11-29-h20-vllm-compile-boundary.md"
-    },
-    {
       id: "rank-structure", date: "2026-11-29", status: "CPU 审计完成", type: "共享候选筛选",
       title: "四 rank 依赖结构相同，绑定不能直接互换",
       summary: "每 rank 64 张图、72,067 条依赖边逐项一致，含 PDL 端口和类型；embedding / all-gather 的二进制身份及大量参数仍随 rank 改变。",
@@ -151,32 +58,25 @@ window.EMBER_DATA = {
       source: "docs/experiments/2026-11-29-h20-tp4-rank-structure.md"
     },
     {
-      id: "new-foundry-buckets", date: "2026-11-29", status: "已验证", type: "整模型功能与诊断",
-      title: "新版 Foundry：实际 bucket 切换验收",
-      summary: "Qwen3-1.7B 四模式输出通过；native/LOAD/LOAD/native 每臂 36 请求完整 token 一致。LOAD 切换调用约 54–55 μs，native 约 48 μs。",
-      boundary: "当前固定组负载没有旧版毫秒级切换开销；复用上游默认策略。不是旧负载倍速或服务吞吐结论。",
-      source: "docs/experiments/2026-11-29-h20-foundry-graph-switch.md"
+      id: "graph63-native", date: "2026-12-01", status: "固定配置已验证", type: "当前 rank 全图重建",
+      title: "Graph 63：四 rank 当前参数独立建图",
+      summary: "Qwen3-32B BF16 TP4 的四个 rank 各自准备当前函数、activation、attention 与通信参数，生成 1,095 节点 native 图；单次 replay 的 logits 与同 rank eager 逐元素一致，完整 decode capture 计数均为 0。",
+      boundary: "只验固定 batch 1 图和受控输出；目标 rank 完整归档读取尚未做系统调用追踪，64 图与一般 serving 生命周期未验收。",
+      source: "docs/experiments/2026-12-01-graph63-current-native.md"
     },
     {
-      id: "archive-identity", date: "2026-11-29", status: "已验证", type: "兼容边界",
-      title: "归档格式 2：校验实际 Foundry 构建",
-      summary: "同名 rc5 可能对应不同构建。新归档保存运行库文件指纹；独立 SAVE/LOAD 输出通过，错误构建与旧格式三个 CPU 负例提前拒绝。",
-      boundary: "所选运行库身份不是完整环境锁；旧归档需保留原环境或新目录重新 SAVE。SGLang 既有归档协议不受影响。",
-      source: "docs/experiments/2026-11-29-h20-archive-runtime-identity.md"
+      id: "graph63-attribution", date: "2026-12-01", status: "已归因", type: "同通信性能对照",
+      title: "Graph 63：稳态收益来自通信恢复",
+      summary: "同二进制、同服务入口、同 Custom AllReduce 下，模板重建与完整 capture 的服务吞吐为 116.665 与 116.216 token/s，CUDA event replay 为 7.293 与 7.297 ms；固定负载基本持平。",
+      boundary: "先前约 13.67% 的差距主要来自普通 capture 改用 Torch symmetric memory，不能归给模板；当前图仍未取得净启动收益。",
+      source: "docs/experiments/2026-12-01-graph63-sharedpath-throughput.md"
     },
     {
-      id: "source-preflight", date: "2026-11-29", status: "已验证", type: "复现检查",
-      title: "SGLang 启动前核验源码与构建",
-      summary: "TP2/TP4 两个有效环境通过；错误 commit、错误 overlay 和同名新版 rc5 在服务启动前拒绝。",
-      boundary: "限定已有通信验收环境，不是任意依赖的兼容认证；未为包装重新跑吞吐。",
-      source: "docs/experiments/2026-11-29-h20-source-preflight.md"
-    },
-    {
-      id: "vllm-two-pass", date: "2026-11-29", status: "已验证", type: "流程修正与功能验收",
-      title: "补齐第二阶段 SAVE，编译 LOAD 通过",
-      summary: "复用容量信息在新目录正式 SAVE，归档从 6 张含重复标识变为 4 张无歧义图。独立 LOAD 的 4 请求、64 token、40 step 与原生编译参考完整一致。",
-      boundary: "修正实验漏做的上游必需阶段，不是新增 co-design 机制；尚未量化合规归档的编译开关恢复收益。",
-      source: "docs/experiments/2026-11-29-h20-vllm-two-pass.md"
+      id: "all-graph-trace", date: "2026-12-01", status: "代表 rank 已验证", type: "多图扩展前置证据",
+      title: "Batch 2/8/39/64：调用归属已闭合",
+      summary: "代表 rank 的四类边界图完成逐节点调用映射；四 rank 的完整 SAVE 受控输出 308 请求、18,100 token 与参考一致。batch 2 当前参数接缝只有 CPU 证据。",
+      boundary: "代表 rank 的 SAVE 不是目标 rank 重建；新增图的 native 构建、模型输出和 64 图净收益均未验证。",
+      source: "docs/experiments/2026-12-01-all-graph-call-trace.md"
     }
   ],
   questions: [
@@ -205,10 +105,10 @@ window.EMBER_DATA = {
       source: "docs/experiments/2026-11-29-h20-vllm-compile-boundary.md"
     },
     {
-      id: "rank", status: "停止直接共享", title: "跨 Rank Graph Template 能否减少重复 Capture？",
-      summary: "已证实同名图的节点和完整依赖边一致，但两个同名内核的二进制身份不同，参数也不能统一套用 rank 0。",
-      boundary: "缺少重复构建瓶颈证据；结构相同不代表可共享 executable，先保留逐 rank 的有效归档。",
-      source: "docs/experiments/2026-11-29-h20-tp4-rank-structure.md"
+      id: "rank", status: "固定图已验证", title: "跨 Rank Graph Template 能否减少重复 Capture？",
+      summary: "Graph 63 的四 rank 当前参数独立建图和受控输出已通过；同通信对照显示稳态基本持平，启动尚无净收益。",
+      boundary: "只有固定 batch 1 图完成；其余图、完整 serving 生命周期和相同覆盖范围的端到端收益仍待验证。",
+      source: "docs/experiments/2026-12-01-graph63-sharedpath-throughput.md"
     }
   ],
   mechanisms: [
@@ -245,9 +145,9 @@ window.EMBER_DATA = {
       source: "docs/experiments/2026-11-28-h20-paged-prefill.md"
     },
     {
-      id: "sharing", stage: "结构已审计", title: "跨 Rank Template 候选",
-      summary: "CPU 审计已分离相同结构与不同内核/参数绑定；当前停止直接共享，未实现通用模板运行时。",
-      source: "docs/experiments/2026-11-29-h20-tp4-rank-structure.md"
+      id: "sharing", stage: "固定图已实现", title: "跨 Rank Template 候选",
+      summary: "Graph 63 使用代表结构和各 rank 当前参数构建 native 图；其他图按调用来源与资源类别继续扩展。",
+      source: "docs/experiments/2026-12-01-graph63-current-native.md"
     }
   ],
   decisions: [

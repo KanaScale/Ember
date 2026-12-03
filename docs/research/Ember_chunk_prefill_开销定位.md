@@ -1,6 +1,6 @@
 # Ember chunk prefill 的开销假设与下一轮验证
 
-> 2026-11-27。依据 `codex/chunk-prefill` 的 `273767c`、[h20 chunk 实验](../experiments/2026-11-27-h20-chunk-prefill.md)与[成熟框架复用计划](../strategy/framework-reuse-plan.md)。以下把代码事实、实测结果与待验证解释分开。
+> 2026-11-27。依据 `codex/chunk-prefill` 的 `273767c`、[h20 chunk 实验](../experiments/history.md#2026-11-27-h20-chunk-prefill)与[成熟框架复用计划](../strategy/framework-reuse-plan.md)。以下把代码事实、实测结果与待验证解释分开。
 
 ## 已观察到什么
 
@@ -20,7 +20,7 @@
 
 [vLLM V1 Scheduler](https://github.com/vllm-project/vllm/blob/3fadb96f1caefc14a05b87bd33ace4084fd5e1e1/vllm/v1/core/sched/scheduler.py)用每步 token budget 表达部分 prefill；[SGLang 的混合 batch 路径](https://github.com/sgl-project/sglang/blob/c269302082327f0899ac3c470bf713fe1446a8fa/python/sglang/srt/managers/schedule_batch.py)可将运行中的 decode 并入 prefill。Ember 下一轮应先把上述成本分段，再验证复用成熟 paged prefill 算子或混合 forward 是否值得。若优化需要新增持久化资源，必须同时验证原生 Graph、Foundry SAVE 与新进程 LOAD 的地址、metadata 和输出。
 
-已在实验脚本中增加 `--stagger-ms`，可让短请求在长请求提交后若干毫秒到达；默认 0 保持原负载。[10 ms 错峰、16-token chunk 的三组 GPU 配对](../experiments/2026-11-28-h20-mixed-prefill-stagger.md)全部正确且发生交错，但短请求 TTFT 仅变化 −0.7 至 +0.6 ms，完整响应增加 61.7–68.0 ms。[同步分段计时](../experiments/2026-11-28-h20-prefill-stage-cost.md)表明长请求的 51-token prefill 从一次约 19.7 ms 的 forward 变为四次合计约 79.2 ms，另有三次交错 decode。下一步优先验证成熟 paged prefill / 混合 forward 接口；若要归因到 KV gather、mask 或 SDPA，还需算子级测量。
+已在实验脚本中增加 `--stagger-ms`，可让短请求在长请求提交后若干毫秒到达；默认 0 保持原负载。[10 ms 错峰、16-token chunk 的三组 GPU 配对](../experiments/history.md#2026-11-28-h20-mixed-prefill-stagger)全部正确且发生交错，但短请求 TTFT 仅变化 −0.7 至 +0.6 ms，完整响应增加 61.7–68.0 ms。[同步分段计时](../experiments/history.md#2026-11-28-h20-prefill-stage-cost)表明长请求的 51-token prefill 从一次约 19.7 ms 的 forward 变为四次合计约 79.2 ms，另有三次交错 decode。下一步优先验证成熟 paged prefill / 混合 forward 接口；若要归因到 KV gather、mask 或 SDPA，还需算子级测量。
 
 ## 可复用接口的当前版本核对
 

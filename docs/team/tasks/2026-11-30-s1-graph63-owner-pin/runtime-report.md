@@ -1,0 +1,25 @@
+# S1 graph 63 owner pin / Runtime 独立审查
+
+- 状态：完成只读契约审查；真实 owner manager、native 入口及 GPU 生命周期均未实现或验证。
+- 结论：Framework 报告提出的排他 mutation gate、独立 output 借用计数和 graph drain 次序是必要基础；其示例 API **尚不足以直接交给合格 Foundry v2 native graph/exec 使用**。需要把 pin 升为可跨 Python/C++ 持有的执行租约，覆盖当前逐节点函数、module、事件、generator、VMM、push peer 和全部 replay stream，并对 TLS/device/pool 给出严格入口合同。
+- 改动：仅本报告；未改 fixed fork、producer、smoke、canonical 文档或其他 dirty 文件。
+- 验证：本地只读核对任务报告、`ember/graph63_framework_resources.py`、`ember/current_v2_sections.py`、固定 SGLang fork `b8eab207d843333be3a5a6739678dd59fe47e89a` 工作树及合格 h20 Foundry v2 源码副本；未运行测试、SSH/GPU 或模型。
+
+## 契约判断
+
+1. **代次与排他边界。** `Graph63FrameworkResources._require_owners` 只检查 `pin.scope/epoch/live`、`runner/decode_owner` 身份并调用 `require_current`；catalog 每次查询重看 tensor storage。`CurrentV2SingleGraph.produce()` 对 function/output/allocator/generator/event owner 只要求同 scope 的 `require_live`，`ValidatedCurrentV2Sections.require_live()` 再验一次。这些 CPU 断言不能排除检查后、native 建图前或 replay 入队后的换代。Framework manager 应分配不可复用的 scope generation 与单调 epoch，在同一控制锁下取得并保持真实排他 lease；所有结构性 mutation/close 入口必须先取同一锁并在副作用前拒绝。`require_current` 应给出可核查的冻结回执/nonce，而非仅返回成功；C++ 要持有 lease 的强 owner，直到最后 GPU 使用完成。若任何可达直接写或 teardown 不受 gate 管理，不能发布 native Ready。正常 KV/req 内容更新与 push counter 前进属于执行值更新，须有同步规则，但不自动换资源 generation。
+2. **native 所有权。** 建议显式 `acquire_native_build(scope, epoch, device, context, nonzero_pool, thread_or_region_handle) -> NativeBuildLease`，在一个不可撤销的 build 临界区内 pin 当前 tensor/attention workspace、输出 backing、module/function、event、generator、VMM region、push group/peer slabs 与 host 11-section bytes。每个 `CurrentKernel` 的函数 owner 及其 module、binary hash+symbol+ABI、geometry/属性必须与当前注册回执匹配；只 pin model 和 tensor 不保护 `CUfunction`。`KernelRegistry.close()` 仅信任外部 graph drain 且不自行 CUDA 同步。图/exec/本入口创建的 CUevent 需要独立 RAII，失败逆序清理；合格 v2 源码中 `created_events` 有记录但未见 graph 侧销毁，不能假定 vector 析构已释放 CUDA event。`PushGroupReady.close(...drained,graphs_destroyed,communicators_closed)` 也仅消费调用方布尔声明，不是 native drain 证明。native build/finish/Ready 任一失败应整组 abort，旧 lease 不复活。
+3. **TLS、设备、pool、stream。** 合格 v2 `hook.cpp:288` 的分配区是 `thread_local tls_storage`；VMM cursor 检查、generator 的 `SuspendAllocationRegion`、空事件 finish 必须在**同一 OS 线程的同一 TLS region**完成，或使用可核验的显式 region handle。只持全局 epoch/锁不足以保护该状态。`CUDAGraphParallel.cpp:204-219` 的 `prepare_graph_shell`读取 ambient `c10::cuda::current_device()`，`pool=(0,0)` 时会静默新建 pool；严格入口须拒绝空 pool，绑定当前 device/CUcontext/既有 pool owner，且在相同线程进入 shell/finish。`CUDAGraph::replay()` 在 `at::cuda::getCurrentCUDAStream()` 入队 `cudaGraphLaunch`，没有内部同步（`CUDAGraph.cpp:902-965`）。租约须登记每次实际 replay stream 和完成 event/同步回执，阻止新 replay 后等待全部在途 stream；graph/exec/event 销毁后才能释放 module、VMM/backing、attention workspace、communicator/peer。仅 `release_decode_cuda_graph()` 的全局同步和 backend cleanup（固定 fork `cuda_graph_setup.py:385-394`）不能替代新 graph 的明确所有权及 output 借用。
+4. **output 与重用。** `borrow_output(tensor)` 要返回与 backing 绑定的 native/Python 强 owner token，并被最终交付的 tensor/deleter 持有至最后引用释放。图 drain 后只可释放 graph 使用计数；output backing 最后一个借用归还后才可关闭/换代。合格 v2 `CUDAGraph.cpp:1614-1643` 旧重建用无 deleter 的 `at::from_blob`，不能直接用于此合同。固定 fork `GraphSharedOutput.get_logits_buffer()` 返回进程共享 logits 的 slice；内存存活不保证下一请求不覆盖数值，调用层还须在消费者完成前阻止重用或复制。输出 borrow 可在 DRAINING 后归还，不能再新增；释放应幂等并能处理 Python GC 延迟。
+
+## 建议的最小 API / 状态与 CPU 合同测试
+
+- `acquire_static` 返回 `FrameworkOwnerLease(scope, epoch, nonce, owner_receipts)`；`acquire_native_build` 从同一代次冻结并让 C++ 持有所有强 owner；`enter_replay(stream)` 登记当前 stream 并持有执行 lease，`complete_replay(event)`/`begin_drain`/`complete_graph_drain(receipts)`/`destroy_native_handles()`/`close()` 按序执行。`begin_drain` 先拒新 build、replay、borrow；关闭后 generation 不可复用，失败进入 INVALID 并保留未清理 handle 以重试。跨 rank group Ready 应在各 rank 的同一模板身份、各自 owner/graph 回执均提交后发布。
+- 用 fake owner manager 验证：同对象权重 `copy_`、memory saver offload/resume、KV backing 换代、FlashInfer state reset、decode recapture、TP group destroy、共享输出替换在 active lease 下均于副作用前拒绝；合法 req 行/KV 内容更新不换代。相同地址或新对象复用旧 generation/nonce 均拒绝；构建中换代、finish 前换代、replay 入队后 drain、失败后重复 close 都不能放行旧图。
+- fake native state machine 验证：错误 rank/scope/module/function owner、未注册 symbol/ABI、过期 peer slab、错误 device/context/空 pool、不同 OS 线程/TLS region、跨 stream 未完成、CUevent/graph/exec 失败清理各自拒绝且每个 handle 恰清理一次；不能用 CPU fake 证明真实 CUDA handle、物理 backing 或同步。output graph drain 后尚有 borrow 时 `close` 拒绝；最后 tensor finalizer 才释放 backing；未完成消费者时拒绝共享 buffer 覆写或显式复制。
+
+- 契约影响：请主 Agent先把真实 Framework 排他 lease、native 强 owner/nonce、线程 TLS+device/context/pool、逐 stream drain、output borrow 与失败清理写成跨层接口；现有 `Graph63FrameworkResources.pin` 只是其 CPU 适配入口，不能用 `graph63_static_prepared` 或 Python 强引用冒充。首版只限固定 graph 63 push 路径，其他 peer/allocator event 显式拒绝。
+- 计划复评：Framework 审计准确定位多条换代入口，值得继续有界实现；若权重原地写、memory saver、FlashInfer reset 或 group teardown 无法统一 gate，应暂缓 native 接线并改用独占实验进程/更强的 Framework 生命周期控制。新增租约可能降低逐 node 全量 snapshot 成本，但只有真实 owner pin 与 GPU 正确性后才能测量收益；当前不证明非代表 rank 全模型无 capture 或模型收益。
+- 独立核验：本审查交叉对照源码与合格 v2 版本，未核验所有动态 plugin 的旁路 mutation；需要 Reviewer 对 gate 覆盖和 native RAII 做独立复核，随后受控 GPU 验证实际 device storage、stream 完成及 peer 生存期。
+- 风险/未完成：首要阻断为真实排他 gate 和 native 资源生命周期尚不存在；事件销毁、函数 handle 安全查询、output deleter 与 VMM TLS 的具体实现仍待合格 build 编译及实测。无失败实验可重试。
+- 资源清理：未启动 GPU/SSH/服务或预约；无临时文件。

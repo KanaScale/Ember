@@ -2,7 +2,7 @@
 
 ## 结论
 
-在[TP4 原生筛选](2026-11-29-h20-sglang-tp4-native.md)之后，同版本 Qwen3-32B BF16 完成原生 Custom → 原生 Symm → Foundry SAVE → 独立 LOAD → 原生 Custom 五臂对照。**LOAD 与原生 Symm 的吞吐差异在 0.31% 内；原生 Custom 相对真实 LOAD 的优势仍然存在。**四 rank 独立 trace 确认 LOAD 实际使用 PyTorch multimem AllReduce，而原生 Custom 包含输入指针表 two-shot pull。
+在[TP4 原生筛选](history.md#2026-11-29-h20-sglang-tp4-native)之后，同版本 Qwen3-32B BF16 完成原生 Custom → 原生 Symm → Foundry SAVE → 独立 LOAD → 原生 Custom 五臂对照。**LOAD 与原生 Symm 的吞吐差异在 0.31% 内；原生 Custom 相对真实 LOAD 的优势仍然存在。**四 rank 独立 trace 确认 LOAD 实际使用 PyTorch multimem AllReduce，而原生 Custom 包含输入指针表 two-shot pull。
 
 这把候选从“原生开关有收益”推进到“真实持久化替代路径存在差额”。尚未恢复 TP4 Custom，不能宣称 Ember 已收回这些收益，也没有通过任意异步调度下严格输出等价。
 

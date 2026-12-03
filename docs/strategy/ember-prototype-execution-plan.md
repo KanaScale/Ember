@@ -9,7 +9,7 @@
 | 工作 | 当前状态 | 下一动作 / 重新进入条件 |
 | --- | --- | --- |
 | TP2/TP4 通信 | 已完成受控输出、局部吞吐和 TP4 热缓存启动验收 | 保留最小集成；新正确性失败或新目标负载才重开，不追逐同负载残余百分比 |
-| LOAD 图外编译 | [正式 LOAD 同图 ABBA](../experiments/2026-11-29-h20-vllm-load-branch.md)通过输出、形状、Graph 身份检查，局部优势保留 | 关闭当前筛选，复用上游；尚无服务级吞吐结论，不为相同问题加扫矩阵 |
+| LOAD 图外编译 | [正式 LOAD 同图 ABBA](../experiments/history.md#2026-11-29-h20-vllm-load-branch)通过输出、形状、Graph 身份检查，局部优势保留 | 关闭当前筛选，复用上游；尚无服务级吞吐结论，不为相同问题加扫矩阵 |
 | workspace / tactics / 直接 rank 文件共享 / 旧 Graph 切换 | 已有停止结论 | 只有新依赖或实测瓶颈才重开；不建设通用管理层 |
 | 复现流程 | 构建指纹、来源与歧义归档检查已实现；[第二阶段 SAVE 准备入口](../../experiments/README.md#vllm-两阶段-save-的准备与验收)已用真实容量种子完成 CPU 验证 | 不覆盖旧目录，不把准备记录当作 SAVE 成功；以后按入口执行，不为包装重新跑 GPU |
 | 跨 rank Graph Template | 分支已完成[Runtime 直接消费与真实 TP4 模型验收](../experiments/2026-11-29-h20-direct-template-runtime.md)：无完整旧图展开，binary-only 归档减少 18.9%；启动观测 35.634→35.420 s，但图解析更慢，未证明稳定净加速。整模型仍依赖全部 rank capture | 直接消费成为后续基线；保留已关闭的展开路线。下一步须从框架资源接口生成至少一个非代表 rank 的绑定，并实际减少 capture/逐 shape 准备；不追逐本轮不足 1% 的波动 |
@@ -43,11 +43,11 @@ batch 1/39 的 CPU 清点已覆盖四 rank、25 个内核符号，确认仍有�
 | 能力 | 已有实现与证据 | 仍需验证或实现 |
 | --- | --- | --- |
 | Qwen3 Dense 推理 | 单 GPU 模型加载、贪心生成、逐 token prefill/decode；整段 prompt 与 chunk prefill 均已在 1.7B BF16 的跨页输入上与 Hugging Face token 对齐 | 更多输入长度、EOS 与模型规格 |
-| 调度与 KV cache | 基础连续批处理调度、分页 KV block 分配与回收；20 项 CPU 测试与 [h20 多请求实验](../experiments/2026-11-27-h20-batch.md)通过 | 更长上下文与更高并发下的资源压力 |
+| 调度与 KV cache | 基础连续批处理调度、分页 KV block 分配与回收；20 项 CPU 测试与 [h20 多请求实验](../experiments/history.md#2026-11-27-h20-batch)通过 | 更长上下文与更高并发下的资源压力 |
 | Graph 与持久化 | 原生 CUDA Graph；Foundry SAVE → 进程退出 → LOAD → HTTP Serving 已在 batch 1/2/4 验证 | 更多模型/配置的布局稳定性与失败恢复 |
 | Attention | PyTorch prefill 与参考路径；FlashInfer 0.6.13 paged KV decode 已完成 eager/native/SAVE/LOAD/HTTP 验证；可选 [paged chunk prefill](../experiments/2026-11-28-h20-paged-prefill.md)已完成跨页、batch、eager/native/SAVE/LOAD/HTTP 输出验收及同卡 backend 配对，plan/metadata 分段成本也已测量 | 更多配置只在具体研究候选需要时扩展 |
-| 性能 | 已增加启动阶段、TTFT、TPOT、输出速率、plan 时间与 PyTorch 显存计时；[逐 token Graph prefill](../experiments/2026-11-27-h20-prefill-profile.md)、[整段 prompt prefill](../experiments/2026-11-27-h20-full-prefill.md)及[chunk prefill](../experiments/2026-11-27-h20-chunk-prefill.md)都有单次模式对照，长短混合请求另有 8/16-token 同时到达与 [10 ms 错峰](../experiments/2026-11-28-h20-mixed-prefill-stagger.md)的三组配对测量；[archive 文件组成](../experiments/2026-11-27-h20-archive-inventory.md)和[同步分段开销](../experiments/2026-11-28-h20-prefill-stage-cost.md)已记录 | 优先用可控开关实验量化兼容性损失；启动与 archive 细分只针对已发现的瓶颈继续测 |
-| 成熟框架对照 | Foundry-vLLM fork、[上游 vLLM 0.33.0](../experiments/2026-11-28-h20-vllm-upstream-baseline.md)与[上游 SGLang 0.5.23](../experiments/2026-11-28-h20-sglang-baseline.md)均完成同模型输出检查和三轮流式测量；[上游 HTTP 部分交替](../experiments/2026-11-28-h20-upstream-http-comparison.md)已统一协议，但旧客户端经 SSH 转发；[Ember SSE 同机计时及逐步 Graph 诊断](../experiments/2026-11-28-h20-ember-http-streaming.md)已把 LOAD 的 bucket 切换 CPU 调用成本定位到约 3.4–4.2 ms/次；[Foundry SGLang TP2 SAVE/LOAD](../experiments/2026-11-29-h20-sglang-foundry-tp2.md)完成同版本四臂与交替复测、双 rank 通信派发核验 | TP2/TP4 的受控输出与恢复性能已验收；后续只按独立候选扩展。跨框架排名仍须统一同机计时口径 |
+| 性能 | 已增加启动阶段、TTFT、TPOT、输出速率、plan 时间与 PyTorch 显存计时；[逐 token Graph prefill](../experiments/history.md#2026-11-27-h20-prefill-profile)、[整段 prompt prefill](../experiments/history.md#2026-11-27-h20-full-prefill)及[chunk prefill](../experiments/history.md#2026-11-27-h20-chunk-prefill)都有单次模式对照，长短混合请求另有 8/16-token 同时到达与 [10 ms 错峰](../experiments/history.md#2026-11-28-h20-mixed-prefill-stagger)的三组配对测量；[archive 文件组成](../experiments/history.md#2026-11-27-h20-archive-inventory)和[同步分段开销](../experiments/history.md#2026-11-28-h20-prefill-stage-cost)已记录 | 优先用可控开关实验量化兼容性损失；启动与 archive 细分只针对已发现的瓶颈继续测 |
+| 成熟框架对照 | Foundry-vLLM fork、[上游 vLLM 0.33.0](../experiments/history.md#2026-11-28-h20-vllm-upstream-baseline)与[上游 SGLang 0.5.23](../experiments/history.md#2026-11-28-h20-sglang-baseline)均完成同模型输出检查和三轮流式测量；[上游 HTTP 部分交替](../experiments/history.md#2026-11-28-h20-upstream-http-comparison)已统一协议，但旧客户端经 SSH 转发；[Ember SSE 同机计时及逐步 Graph 诊断](../experiments/history.md#2026-11-28-h20-ember-http-streaming)已把 LOAD 的 bucket 切换 CPU 调用成本定位到约 3.4–4.2 ms/次；[Foundry SGLang TP2 SAVE/LOAD](../experiments/2026-11-29-h20-sglang-foundry-tp2.md)完成同版本四臂与交替复测、双 rank 通信派发核验 | TP2/TP4 的受控输出与恢复性能已验收；后续只按独立候选扩展。跨框架排名仍须统一同机计时口径 |
 
 目前是 **V0/V1 的功能纵向切片，并已有 TP2/TP4 成熟框架通信恢复原型**。`main` 已包含 chunk prefill、LOAD→HTTP 验收、同时到达与错峰配对测量；已验证原型不意味着后续组件都必须自行实现。
 
@@ -73,13 +73,13 @@ batch 1/39 的 CPU 清点已覆盖四 rank、25 个内核符号，确认仍有�
 
 ### V2 tactics：原生筛选已完成，未达到适配门槛
 
-[三形状 FP8 cuBLAS 筛选](../experiments/2026-11-29-h20-flashinfer-tactics.md)已完成：新进程 strict replay 51 hits / 0 misses，全部输出与参考相等；默认/replay 时间比为 1.0006×、1.0001×、1.0044×。当前 hot-cache 算子负载没有足够的原生收益，停止该配置的 Foundry 适配，不实现通用归档格式。此结果不否定其他后端/模型，也不能套用 GB200 MoE 历史 12%–17%。
+[三形状 FP8 cuBLAS 筛选](../experiments/history.md#2026-11-29-h20-flashinfer-tactics)已完成：新进程 strict replay 51 hits / 0 misses，全部输出与参考相等；默认/replay 时间比为 1.0006×、1.0001×、1.0044×。当前 hot-cache 算子负载没有足够的原生收益，停止该配置的 Foundry 适配，不实现通用归档格式。此结果不否定其他后端/模型，也不能套用 GB200 MoE 历史 12%–17%。
 
 ### 未捕获 forward：原生因果边界与正式编译 LOAD 已验收
 
 [单卡执行路径诊断](../experiments/2026-11-29-h20-vllm-compile-boundary.md)直接捕获 mixed 1+63、1+63、1+2；在同一组已编译 Graph 上切换图外分支，mixed 同步 forward 约 8 ms 与 30 ms，decode 约 1.96 ms 不变。完整输出存在编译状态差异，不能当作已验收恢复收益。
 
-最初两次单进程 LOAD 停滞使用了缺少第二阶段 SAVE 的归档。[流程修正](../experiments/2026-11-29-h20-vllm-two-pass.md)后功能通过。[正式 LOAD 同图分支对照](../experiments/2026-11-29-h20-vllm-load-branch.md)进一步通过 8 请求、128 token、80 step 的对应原生输出与形状验收，四轮 Graph 身份和捕获计数不变；mixed 约 8.2–8.7 ms / 31.1 ms，decode 约 1.97 ms。复用已有编译支持，关闭当前筛选；同步诊断不等于服务性能。
+最初两次单进程 LOAD 停滞使用了缺少第二阶段 SAVE 的归档。[流程修正](../experiments/2026-11-29-h20-vllm-two-pass.md)后功能通过。[正式 LOAD 同图分支对照](../experiments/history.md#2026-11-29-h20-vllm-load-branch)进一步通过 8 请求、128 token、80 step 的对应原生输出与形状验收，四轮 Graph 身份和捕获计数不变；mixed 约 8.2–8.7 ms / 31.1 ms，decode 约 1.97 ms。复用已有编译支持，关闭当前筛选；同步诊断不等于服务性能。
 
 ### CPU 结构审计：已完成，停止直接共享候选
 
@@ -91,7 +91,7 @@ batch 1/39 的 CPU 清点已覆盖四 rank、25 个内核符号，确认仍有�
 
 ### 执行约束
 
-[新版 Graph 切换路径](../experiments/2026-11-29-h20-foundry-graph-switch.md)已完成整模型四模式验收和 native/LOAD/LOAD/native 同序列诊断：每臂 36 请求完整 token 一致，36 测量 step / 12 切换；LOAD 切换调用约 54–55 μs，native 约 48 μs。当前配置没有旧版毫秒级开销，停止自行实现切换缓存，也不为了确认同一结论扩大 HTTP 扫描。
+[新版 Graph 切换路径](../experiments/history.md#2026-11-29-h20-foundry-graph-switch)已完成整模型四模式验收和 native/LOAD/LOAD/native 同序列诊断：每臂 36 请求完整 token 一致，36 测量 step / 12 切换；LOAD 切换调用约 54–55 μs，native 约 48 μs。当前配置没有旧版毫秒级开销，停止自行实现切换缓存，也不为了确认同一结论扩大 HTTP 扫描。
 
 [归档运行库身份](../experiments/2026-11-29-h20-archive-runtime-identity.md)已写入 Ember 格式 2 并通过新 SAVE/LOAD 与三个 CPU 拒绝负例；SGLang 既有归档不受影响。恢复开发后已完成一次有界编译对照，GPU 随结束释放。接下来按顶部当前决策推进，不重复失败归档、不新建已有上游能力的替代实现。
 
@@ -122,9 +122,9 @@ batch 1/39 的 CPU 清点已覆盖四 rank、25 个内核符号，确认仍有�
 
 ### 3. 改善执行路径并建立性能基线
 
-- 已用可选 `--graph-prefill` 让逐 token prefill 复用 FlashInfer Graph；`--full-prefill` 已对单个请求一次执行整段 prompt。`--prefill-chunk-size` 的跨页 token、KV 回收、SAVE/LOAD 和 LOAD→HTTP 并发已在 GPU 验收；长短混合请求的[同时到达配对](../experiments/2026-11-27-h20-chunk-prefill.md#交替顺序的重复测量)和[10 ms 错峰配对](../experiments/2026-11-28-h20-mixed-prefill-stagger.md)均确认了 chunk 与 decode 交错执行，但当前 chunk 显著增加完整响应和长请求 TTFT，短请求 TTFT 无稳定收益。[同步分段计时](../experiments/2026-11-28-h20-prefill-stage-cost.md)显示多次独立模型 forward 是直接成本；[同卡 FlashInfer paged chunk 配对](../experiments/2026-11-28-h20-paged-prefill.md)改善了部分时延，尚未改变多次模型 forward 的结构性成本。下一步对照成熟框架的混合执行，再决定是否实现混合 forward。避免把当前全量预留 KV 和 FIFO 等待误当成最终设计。
+- 已用可选 `--graph-prefill` 让逐 token prefill 复用 FlashInfer Graph；`--full-prefill` 已对单个请求一次执行整段 prompt。`--prefill-chunk-size` 的跨页 token、KV 回收、SAVE/LOAD 和 LOAD→HTTP 并发已在 GPU 验收；长短混合请求的[同时到达配对](../experiments/history.md#2026-11-27-h20-chunk-prefill)和[10 ms 错峰配对](../experiments/history.md#2026-11-28-h20-mixed-prefill-stagger)均确认了 chunk 与 decode 交错执行，但当前 chunk 显著增加完整响应和长请求 TTFT，短请求 TTFT 无稳定收益。[同步分段计时](../experiments/history.md#2026-11-28-h20-prefill-stage-cost)显示多次独立模型 forward 是直接成本；[同卡 FlashInfer paged chunk 配对](../experiments/2026-11-28-h20-paged-prefill.md)改善了部分时延，尚未改变多次模型 forward 的结构性成本。下一步对照成熟框架的混合执行，再决定是否实现混合 forward。避免把当前全量预留 KV 和 FIFO 等待误当成最终设计。
 - 用同一模型、attention backend、请求集合与 batch 配置比较 Ember eager、原生 Graph、Foundry SAVE/LOAD。已补充 Foundry binary 导入、Graph warmup、capture/save/pack 与 restore/build 的分段计时字段；首轮 GPU 测量已保存原始数据，长短混合请求已经按交替顺序重复三组。下一步同卡重复配对测量完整服务的启动至 ready、稳态 TPOT、吞吐和峰值显存，并结合 archive 大小定位开销。
-- 已对首次实验约 2.14 GB 与后续约 1.61 GB 的 archive 做[文件组成分析](../experiments/2026-11-27-h20-archive-inventory.md)；下一步在相同配置下拆分 kernel image、Graph 构建与 archive I/O 的实际时间成本。
+- 已对首次实验约 2.14 GB 与后续约 1.61 GB 的 archive 做[文件组成分析](../experiments/history.md#2026-11-27-h20-archive-inventory)；下一步在相同配置下拆分 kernel image、Graph 构建与 archive I/O 的实际时间成本。
 
 **通过条件：** 可以将性能差异归因到具体阶段或资源，而不是只比较单条请求的总进程耗时。若 LOAD 的总成本高于基线，先定位 I/O、二进制加载或 Graph 恢复时间，再决定优化方向。
 

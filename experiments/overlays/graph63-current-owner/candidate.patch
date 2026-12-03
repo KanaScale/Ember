@@ -1,0 +1,1025 @@
+diff --git a/python/sglang/srt/distributed/device_communicators/symm_workspace.py b/python/sglang/srt/distributed/device_communicators/symm_workspace.py
+index a533137..bf7a878 100644
+--- a/python/sglang/srt/distributed/device_communicators/symm_workspace.py
++++ b/python/sglang/srt/distributed/device_communicators/symm_workspace.py
+@@ -212,7 +212,18 @@ class _Workspace:
+                     for r in self._requests
+                 ),
+             )
++        if os.environ.get("EMBER_GRAPH63_STATIC_PREP_SMOKE") == "1":
++            # The epoch tensor was allocated after the first barrier. Complete
++            # its zero fill before publishing a graph-63 workspace receipt.
++            torch.cuda.synchronize(self.device)
+         dist.barrier(group=self.group)
++        if os.environ.get("EMBER_GRAPH63_STATIC_PREP_SMOKE") == "1":
++            # Only this post-barrier point attests local zeroing and the
++            # collective peer mapping. An adapter must still check live owner,
++            # current phase and quiescence before using push parameters.
++            self._graph63_finalized = (
++                self._symm_owner, self._data, self._control, self._capacity
++            )
+ 
+     def _check_ranks_agree(self, layout: Tuple[int, int, int]) -> None:
+         """Fail loudly, before the collective allocation, if ranks disagree.
+@@ -242,6 +253,7 @@ class _Workspace:
+     def close(self) -> None:
+         if self._symm_owner is None:
+             return
++        self._graph63_finalized = None
+         owner, self._symm_owner = self._symm_owner, None
+         self._data = self._control = None  # drop the views before the memory
+         _release_symmetric_memory(owner, self.group, self.device, self.multinode)
+diff --git a/python/sglang/srt/layers/attention/flashinfer_backend.py b/python/sglang/srt/layers/attention/flashinfer_backend.py
+index b616307..5569a19 100644
+--- a/python/sglang/srt/layers/attention/flashinfer_backend.py
++++ b/python/sglang/srt/layers/attention/flashinfer_backend.py
+@@ -494,24 +494,43 @@ class FlashInferAttnBackend(AttentionBackend):
+         # Read by prefill_cp_unsupported_reason; the CP strategy owns the check.
+         self._model_config = model_runner.model_config
+ 
+-        # Allocate buffers
+-        # different from flashinfer zero_init_global_workspace_buffer
+-        global_workspace_buffer = get_buffer(
+-            "flashinfer_workspace",
+-            lambda: torch.empty(
++        # Own and zero graph-63's workspace before any eager warmup or plan.
++        # The completion event is retained for the startup owner manager.
++        self.graph63_workspace_zero_receipt = None
++        if init_new_workspace and getattr(model_runner, "graph63_explicit_workspace", False):
++            self.workspace_buffer = torch.zeros(
+                 envs.SGLANG_FLASHINFER_WORKSPACE_SIZE.get(),
+                 dtype=torch.uint8,
+                 device=model_runner.device,
+-            ),
+-        )
+-        if init_new_workspace:
++            )
++            zero_done = torch.cuda.Event()
++            zero_done.record(torch.cuda.current_stream(device=model_runner.device))
++            zero_done.synchronize()
++            storage = self.workspace_buffer.untyped_storage()
++            self.graph63_workspace_zero_receipt = {
++                "tensor": self.workspace_buffer,
++                "storage_token": storage._cdata,
++                "data_ptr": self.workspace_buffer.data_ptr(),
++                "nbytes": storage.nbytes(),
++                "device": str(self.workspace_buffer.device),
++                "completion_event": zero_done,
++            }
++        elif init_new_workspace:
+             self.workspace_buffer = torch.empty(
+                 envs.SGLANG_FLASHINFER_WORKSPACE_SIZE.get(),
+                 dtype=torch.uint8,
+                 device=model_runner.device,
+             )
+         else:
+-            self.workspace_buffer = global_workspace_buffer
++            # Preserve the shared-workspace behavior for the normal path.
++            self.workspace_buffer = get_buffer(
++                "flashinfer_workspace",
++                lambda: torch.empty(
++                    envs.SGLANG_FLASHINFER_WORKSPACE_SIZE.get(),
++                    dtype=torch.uint8,
++                    device=model_runner.device,
++                ),
++            )
+         max_bs = get_cuda_graph_max_batch_size(model_runner.req_to_token_pool.size)
+         if kv_indptr_buf is None:
+             self.kv_indptr = [
+@@ -2029,68 +2048,71 @@ class FlashInferIndicesUpdaterDecode:
+             kv_indices[:kv_last_index] = self._swa_space.ids(kv_indices[:kv_last_index])
+ 
+         global global_override_indptr_cpu
++        previous_override = global_override_indptr_cpu
+         locally_override = False
+-        if (
+-            not window_rail
+-            and seq_lens_cpu is not None
+-            and global_override_indptr_cpu is None
+-        ):
+-            locally_override = True
+-            global_override_indptr_cpu = torch.empty_like(kv_indptr, device="cpu")
+-            global_override_indptr_cpu[0] = 0
+-            global_override_indptr_cpu[1 : bs + 1] = torch.cumsum(seq_lens_cpu, dim=0)
+-
+-        # Check if this specific wrapper's begin_forward has been replaced with fast_decode_plan
+-        # by checking if it's a partial function with fast_decode_plan as the func
+-        wrapper_uses_fast_decode_plan = (
+-            hasattr(wrapper.begin_forward, "func")
+-            and wrapper.begin_forward.func == fast_decode_plan
+-        )
+-
+-        if wrapper_uses_fast_decode_plan:
+-            # When begin_forward is replaced with fast_decode_plan, pass global_override_indptr_cpu
+-            wrapper.begin_forward(
+-                kv_indptr,
+-                kv_indices,
+-                self.kv_last_page_len[:bs],
+-                self.num_qo_heads,
+-                self.num_kv_heads,
+-                self.head_dim,
+-                1,
+-                data_type=self.data_type,
+-                q_data_type=self.q_data_type,
+-                non_blocking=True,
+-                fixed_split_size=fixed_split_size,
+-                disable_split_kv=(
+-                    disable_split_kv if disable_split_kv is not None else False
+-                ),
+-                global_override_indptr_cpu=(
+-                    global_override_window_indptr_cpu
+-                    if window_rail
+-                    else global_override_indptr_cpu
+-                ),
+-            )
+-        else:
+-            # When using original begin_forward, don't pass global_override_indptr_cpu
+-            wrapper.begin_forward(
+-                kv_indptr,
+-                kv_indices,
+-                self.kv_last_page_len[:bs],
+-                self.num_qo_heads,
+-                self.num_kv_heads,
+-                self.head_dim,
+-                1,
+-                data_type=self.data_type,
+-                q_data_type=self.q_data_type,
+-                non_blocking=True,
+-                fixed_split_size=fixed_split_size,
+-                disable_split_kv=(
+-                    disable_split_kv if disable_split_kv is not None else False
+-                ),
+-            )
++        try:
++            if (
++                not window_rail
++                and seq_lens_cpu is not None
++                and global_override_indptr_cpu is None
++            ):
++                locally_override = True
++                global_override_indptr_cpu = torch.empty_like(kv_indptr, device="cpu")
++                global_override_indptr_cpu[0] = 0
++                global_override_indptr_cpu[1 : bs + 1] = torch.cumsum(seq_lens_cpu, dim=0)
++
++            # Check if this specific wrapper's begin_forward has been replaced with fast_decode_plan
++            # by checking if it's a partial function with fast_decode_plan as the func
++            wrapper_uses_fast_decode_plan = (
++                hasattr(wrapper.begin_forward, "func")
++                and wrapper.begin_forward.func == fast_decode_plan
++            )
++
++            if wrapper_uses_fast_decode_plan:
++                # When begin_forward is replaced with fast_decode_plan, pass global_override_indptr_cpu
++                wrapper.begin_forward(
++                    kv_indptr,
++                    kv_indices,
++                    self.kv_last_page_len[:bs],
++                    self.num_qo_heads,
++                    self.num_kv_heads,
++                    self.head_dim,
++                    1,
++                    data_type=self.data_type,
++                    q_data_type=self.q_data_type,
++                    non_blocking=True,
++                    fixed_split_size=fixed_split_size,
++                    disable_split_kv=(
++                        disable_split_kv if disable_split_kv is not None else False
++                    ),
++                    global_override_indptr_cpu=(
++                        global_override_window_indptr_cpu
++                        if window_rail
++                        else global_override_indptr_cpu
++                    ),
++                )
++            else:
++                # When using original begin_forward, don't pass global_override_indptr_cpu
++                wrapper.begin_forward(
++                    kv_indptr,
++                    kv_indices,
++                    self.kv_last_page_len[:bs],
++                    self.num_qo_heads,
++                    self.num_kv_heads,
++                    self.head_dim,
++                    1,
++                    data_type=self.data_type,
++                    q_data_type=self.q_data_type,
++                    non_blocking=True,
++                    fixed_split_size=fixed_split_size,
++                    disable_split_kv=(
++                        disable_split_kv if disable_split_kv is not None else False
++                    ),
++                )
+ 
+-        if locally_override:
+-            global_override_indptr_cpu = None
++        finally:
++            if locally_override:
++                global_override_indptr_cpu = previous_override
+ 
+ 
+ class FlashInferIndicesUpdaterPrefill:
+diff --git a/python/sglang/srt/model_executor/model_runner.py b/python/sglang/srt/model_executor/model_runner.py
+index 99d9913..86e7050 100644
+--- a/python/sglang/srt/model_executor/model_runner.py
++++ b/python/sglang/srt/model_executor/model_runner.py
+@@ -17,7 +17,9 @@ from __future__ import annotations
+ 
+ import contextlib
+ import inspect
++import json
+ import logging
++import os
+ import time
+ from dataclasses import dataclass
+ from typing import List, Optional, Union
+@@ -329,6 +331,40 @@ def resolve_draft_attention_backend(
+     return draft_attention_backend or get_spec().speculative_draft_attention_backend
+ 
+ 
++def _graph63_static_smoke_requested(environment) -> bool:
++    value = environment.get("EMBER_GRAPH63_STATIC_PREP_SMOKE", "0")
++    if value not in ("0", "1"):
++        raise ValueError("EMBER_GRAPH63_STATIC_PREP_SMOKE must be 0 or 1")
++    return value == "1"
++
++
++def _graph63_startup_marker(model_runner, parallel, static_only):
++    common = {
++        "tp_rank": parallel.tp_rank,
++        "gpu_id": model_runner.gpu_id,
++        "decode_cuda_graph_captured": model_runner.decode_cuda_graph_captured,
++        "graph63_decode_capture_calls": model_runner.graph63_decode_capture_calls,
++        "eager_warmup_invoked": getattr(model_runner, "_kernel_warmed_up", False),
++    }
++    if static_only:
++        owner = model_runner.graph63_static_decode_runner
++        if owner is None or model_runner.decode_cuda_graph_runner is not None:
++            raise RuntimeError("graph 63 static startup published a decode graph")
++        common.update(
++            graph63_static_prepared=owner.graph63_static_prepared,
++            graph63_capture_complete=owner.graph63_capture_complete,
++            target_bs=owner.graph63_static_bucket[1],
++            capture_bs=list(owner.graph63_static_bucket[2]),
++            max_bs=owner.graph63_static_bucket[3],
++            max_num_token=owner.graph63_static_bucket[4],
++            phase=model_runner.graph63_static_prep_phase,
++            static_prep_attempts=model_runner.graph63_static_prep_attempts,
++        )
++        return "EMBER_GRAPH63_STATIC_PREP", json.dumps(common, sort_keys=True)
++    common["capture_bs"] = model_runner.decode_cuda_graph_capture_bs
++    return "EMBER_GRAPH63_DECODE_CAPTURE", json.dumps(common, sort_keys=True)
++
++
+ class ModelRunner:
+     """ModelRunner runs the forward passes of the models."""
+ 
+@@ -445,7 +481,9 @@ class ModelRunner:
+         self.enable_elastic_ep = get_exec().moe.elastic_ep_backend is not None
+         self.forward_pass_id = 0
+         self._pending_elastic_scale_update = None
+-        self.init_new_workspace = False
++        # The graph-63 static candidate owns its FlashInfer workspace before warmup.
++        self.graph63_explicit_workspace = _graph63_static_smoke_requested(os.environ)
++        self.init_new_workspace = self.graph63_explicit_workspace
+         self.draft_model_idx = draft_model_idx
+         # HiSparse owns target KV only. Draft KV keeps its logical GPU page
+         # space and must not construct a second sparse coordinator.
+@@ -1025,6 +1063,7 @@ class ModelRunner:
+         draft_parallel_layout: DraftParallelLayout | None = None,
+     ):
+         """Allocate KV cache memory pools only (no backends or cuda graphs)."""
++        self._require_graph63_static_inactive("memory pool replacement")
+         if memory_pool_config is not None:
+             self.memory_pool_config = memory_pool_config
+ 
+@@ -1059,6 +1098,7 @@ class ModelRunner:
+     def _init_post_memory_pool_components(self):
+         """Post-pool component wiring, split out of alloc_memory_pool so forks
+         that build bespoke memory pools can reuse it after allocating them."""
++        self._require_graph63_static_inactive("post-pool owner replacement")
+         self.init_runner_ids()
+ 
+         # Must be called AFTER init_memory_pool so the pool object exists for
+@@ -1079,6 +1119,12 @@ class ModelRunner:
+         self.init_indexer_capturer()
+ 
+         self.graph_shared_output = None
++        # Experimental graph-63 static owner is deliberately separate from the
++        # replayable decode runner and is published only after setup succeeds.
++        self.graph63_static_decode_runner = None
++        self.graph63_static_prep_attempts = 0
++        self.graph63_static_prep_phase = "disabled"
++        self.graph63_decode_capture_calls = 0
+         # Set once real decode CUDA graphs are captured (makes on-flip role-switch
+         # capture idempotent).
+         self.decode_cuda_graph_captured = False
+@@ -1118,6 +1164,7 @@ class ModelRunner:
+         )
+ 
+     def post_capture_resize_kv_pool(self, *, draft_runners=()):
++        self._require_graph63_static_inactive("post-capture KV resize")
+         resize = compute_post_capture_kv_resize(self, draft_runners=draft_runners)
+         self.max_total_num_tokens = resize.max_total_num_tokens
+         if self.is_hybrid_swa:
+@@ -1163,6 +1210,7 @@ class ModelRunner:
+ 
+     def init_attention_backends(self):
+         """Initialize attention backends only (no cuda graph capture)."""
++        self._require_graph63_static_inactive("attention backend replacement")
+         # Must be called BEFORE init_decode_cuda_graph() so CUDA graph capture
+         # runs with aux hidden state capture enabled.
+         configure_aux_hidden_state_capture(
+@@ -1248,7 +1296,17 @@ class ModelRunner:
+         self.sampling_prewarm_result = SamplingPrewarmResult()
+         return self.sampling_prewarm_result
+ 
++    def _require_graph63_static_inactive(self, operation: str) -> None:
++        if (
++            getattr(self, "graph63_static_decode_runner", None) is not None
++            or getattr(self, "graph63_static_prep_attempts", 0) != 0
++        ):
++            raise RuntimeError(f"graph 63 static owner forbids {operation}")
++
+     def init_cuda_graphs(self, capture_decode_cuda_graph: bool = True):
++        self._require_graph63_static_inactive("repeated graph initialization")
++        graph63_smoke_marker_requested = "EMBER_GRAPH63_STATIC_PREP_SMOKE" in os.environ
++        prepare_graph63_static_only = _graph63_static_smoke_requested(os.environ)
+         # from sglang.srt.layers.moe.utils import get_moe_runner_backend
+ 
+         # if get_moe_runner_backend().is_flashinfer_megamoe():
+@@ -1277,6 +1335,7 @@ class ModelRunner:
+             ),
+             finalize=not defer_decode_capture,
+             defer_distributed_setup=defer_decode_capture,
++            prepare_graph63_static_only=prepare_graph63_static_only,
+         )
+         self.eager_runner = capture.eager_runner
+         self.prefill_cuda_graph_runner = capture.prefill.runner
+@@ -1298,7 +1357,20 @@ class ModelRunner:
+             target_size = get_parallel().ep_join_rank_offset + get_parallel().tp_size
+             self._finalize_elastic_ep_joiner(target_size)
+ 
+-        prebuild_deepep_v2_buffer(model=self.model)
++        try:
++            prebuild_deepep_v2_buffer(model=self.model)
++            if graph63_smoke_marker_requested and (
++                prepare_graph63_static_only or self.decode_cuda_graph_captured
++            ):
++                label, payload = _graph63_startup_marker(
++                    self, get_parallel(), prepare_graph63_static_only
++                )
++                logger.info("%s %s", label, payload)
++        except BaseException:
++            if prepare_graph63_static_only:
++                self.graph63_static_decode_runner = None
++                self.graph63_static_prep_phase = "failed"
++            raise
+ 
+     def init_routed_experts_capturer(self):
+         if self.is_draft_worker:
+@@ -1682,6 +1754,19 @@ class ModelRunner:
+             )
+         )
+ 
++    def prepare_graph63_first_plan(self, *, binding_scope, no_active_work):
++        """One-shot explicit FlashInfer plan for the static graph-63 owner.
++
++        The startup caller supplies its TP scope and synchronous request/work
++        gate. The result is diagnostic; it never enables ordinary replay.
++        """
++        from ember.graph63_first_plan_owner import probe_graph63_first_plan
++
++        static_runner = self.graph63_static_decode_runner
++        return probe_graph63_first_plan(
++            binding_scope, self, static_runner, no_active_work=no_active_work
++        )
++
+     def _get_attention_backend(self, init_new_workspace: bool = False):
+         return get_attention_backend(
+             model_runner=self, init_new_workspace=init_new_workspace
+@@ -1723,6 +1808,7 @@ class ModelRunner:
+             self.capture_tail_hooks.append(self.uocr_greedy_graph.capture_tail_hook)
+ 
+     def init_decode_cuda_graph(self):
++        self._require_graph63_static_inactive("decode graph capture")
+         release_decode_cuda_graph(
+             decode_runner=self.decode_cuda_graph_runner, eager_runner=self.eager_runner
+         )
+@@ -1768,6 +1854,7 @@ class ModelRunner:
+         enable the decode CUDA graph and capture it here, so the flipped
+         instance replays decode graphs instead of running eager.
+         """
++        self._require_graph63_static_inactive("decode role switch")
+         if self.decode_cuda_graph_captured:
+             logger.info("Decode CUDA graphs already captured; skipping re-capture.")
+             return
+@@ -2716,6 +2803,7 @@ class ModelRunner:
+         load_format: str,
+         load_config: LoadConfig,
+     ) -> None:
++        self._require_graph63_static_inactive("model replacement")
+         self.model = new_model
+         # The record says what model this PROCESS serves; a draft's weight
+         # update is not that (its own state is on the runner).
+diff --git a/python/sglang/srt/model_executor/model_runner_components/cuda_graph_setup.py b/python/sglang/srt/model_executor/model_runner_components/cuda_graph_setup.py
+index 0b2dbd5..a89e77d 100644
+--- a/python/sglang/srt/model_executor/model_runner_components/cuda_graph_setup.py
++++ b/python/sglang/srt/model_executor/model_runner_components/cuda_graph_setup.py
+@@ -409,6 +409,7 @@ def capture_cuda_graphs(
+     capture_decode_cuda_graph: bool = True,
+     finalize: bool = True,
+     defer_distributed_setup: bool = False,
++    prepare_graph63_static_only: bool = False,
+ ) -> CudaGraphsCapture:
+     """Capture cuda graphs. Requires init_attention_backends() to have run.
+ 
+@@ -417,6 +418,14 @@ def capture_cuda_graphs(
+ 
+     """
+ 
++    if prepare_graph63_static_only:
++        return _capture_graph63_static_smoke(
++            model_runner=model_runner,
++            capture_decode_cuda_graph=capture_decode_cuda_graph,
++            finalize=finalize,
++            defer_distributed_setup=defer_distributed_setup,
++        )
++
+     model_runner.graph_shared_output = GraphSharedOutput.create_for_model_runner(
+         model_runner
+     )
+@@ -467,6 +476,84 @@ def capture_cuda_graphs(
+     return CudaGraphsCapture(eager_runner=eager_runner, prefill=prefill, decode=decode)
+ 
+ 
++def _validate_graph63_startup_smoke(
++    model_runner, *, capture_decode_cuda_graph, finalize,
++    defer_distributed_setup, graph_capture_available, prefill_disabled,
++):
++    if (
++        not capture_decode_cuda_graph
++        or not finalize
++        or defer_distributed_setup
++        or model_runner.device != "cuda"
++        or model_runner.is_draft_worker
++        or not model_runner.spec_algorithm.is_none()
++        or not graph_capture_available
++        or not prefill_disabled
++        or getattr(model_runner.token_to_kv_pool, "post_capture_active", False)
++        or getattr(model_runner, "graph63_static_decode_runner", None) is not None
++        or getattr(model_runner, "graph63_static_prep_attempts", 0) != 0
++    ):
++        raise ValueError("graph 63 static smoke requires one fresh decode startup")
++
++
++def _capture_graph63_static_smoke(
++    *, model_runner, capture_decode_cuda_graph, finalize, defer_distributed_setup
++) -> CudaGraphsCapture:
++    """One-use startup seam; never publish an uncaptured decode graph runner."""
++    _validate_graph63_startup_smoke(
++        model_runner,
++        capture_decode_cuda_graph=capture_decode_cuda_graph,
++        finalize=finalize,
++        defer_distributed_setup=defer_distributed_setup,
++        graph_capture_available=current_platform.capabilities.graph_capture,
++        prefill_disabled=check_cuda_graph_backend(Phase.PREFILL, Backend.DISABLED),
++    )
++    model_runner.graph63_static_prep_attempts = 1
++    model_runner.graph63_static_prep_phase = "requested"
++    try:
++        model_runner.graph_shared_output = GraphSharedOutput.create_for_model_runner(
++            model_runner
++        )
++        model_runner.graph63_static_prep_phase = "eager-warmup"
++        eager_runner = EagerRunner(model_runner, run_warmup=True)
++        model_runner.graph63_static_prep_phase = "eager-warmup-done"
++        refresh_deep_gemm_layout_memory_budget(model_runner)
++        prefill = capture_prefill_graph(
++            model_runner=model_runner, eager_runner=eager_runner
++        )
++        # The preflight above requires a disabled prefill graph. It should be
++        # the eager runner; reject an unexpected capture rather than publish it.
++        if prefill.runner is not eager_runner:
++            raise RuntimeError("graph 63 smoke unexpectedly captured prefill")
++        model_runner.graph63_static_prep_phase = "static-construction"
++        static_runner = model_runner._decode_cuda_graph_runner_cls()(
++            model_runner, prepare_graph63_static_only=True
++        )
++        if (
++            static_runner.graph63_static_prepared is not True
++            or static_runner.graph63_capture_complete is not False
++        ):
++            raise RuntimeError("graph 63 static runner did not stop before capture")
++        model_runner.graph63_static_prep_phase = "static-constructed"
++        finalize_cuda_graph_capture(model_runner)
++        decode = GraphCapture(
++            runner=None, memory_phase="decode", memory_usage_gb=0,
++            capture_time=0,
++        )
++        capture = CudaGraphsCapture(
++            eager_runner=eager_runner, prefill=prefill, decode=decode
++        )
++        # Publish only after all setup succeeded. GraphCapture.runner remains
++        # None, so ModelRunner routes ordinary decode through eager_runner.
++        model_runner.graph63_static_decode_runner = static_runner
++        model_runner.graph63_static_prep_phase = "static-prepared"
++        return capture
++    except BaseException:
++        model_runner.graph63_static_decode_runner = None
++        model_runner.graph63_static_prep_phase = "failed"
++        raise
++
++
+ def finalize_cuda_graph_capture(model_runner: ModelRunner) -> None:
+     """Run setup that must happen after the final graph capture."""
+     # Register forward hooks AFTER cuda-graph capture so their tensor ops are
+diff --git a/python/sglang/srt/model_executor/runner/decode_cuda_graph_runner.py b/python/sglang/srt/model_executor/runner/decode_cuda_graph_runner.py
+index 6aa7201..ac79f51 100644
+--- a/python/sglang/srt/model_executor/runner/decode_cuda_graph_runner.py
++++ b/python/sglang/srt/model_executor/runner/decode_cuda_graph_runner.py
+@@ -48,6 +48,7 @@ from sglang.srt.kernel_plugins.nvidia.binding import (
+ from sglang.srt.layers.attention.base_attn_backend import (
+     SharedReadEnds,
+ )
++from sglang.srt.layers.attention import flashinfer_backend as flashinfer_backend_module
+ from sglang.srt.layers.attention.dsa.utils import is_dsa_enable_prefill_cp
+ from sglang.srt.layers.attention.graph_variants import (
+     DSV41_EARLY_VERIFY_VARIANTS,
+@@ -147,6 +148,24 @@ except ImportError:
+ logger = logging.getLogger(__name__)
+ 
+ 
++def _graph63_plan_tensor_token(tensor):
++    """Diagnostic storage identity, never a substitute for an owner lease."""
++    if tensor is None or not callable(getattr(tensor, "untyped_storage", None)):
++        raise ValueError("graph 63 plan tensor has no current storage")
++    storage = tensor.untyped_storage()
++    return (
++        id(tensor),
++        int(tensor.data_ptr()),
++        int(storage.data_ptr()),
++        int(storage.nbytes()),
++        tuple(tensor.shape),
++        tuple(tensor.stride()),
++        str(tensor.dtype),
++        str(tensor.device),
++        int(tensor.storage_offset()),
++    )
++
++
+ @contextlib.contextmanager
+ def _attention_variant_during_prep(attention_variant):
+     before = get_capture_attention_variant()
+@@ -269,6 +288,87 @@ def _should_record_nolora_graph(model_runner, explicitly_requested=False) -> boo
+     )
+ 
+ 
++def _validate_graph63_static_request(
++    model_runner, attn_backend, parallel, torch_compile,
++    disable_padding, two_batch_overlap, decode_backend,
++):
++    """Keep the capture-free preparation seam limited to the audited bucket."""
++    config = model_runner.model_config
++    hf_config = config.hf_config
++    if (
++        getattr(hf_config, "model_type", None) != "qwen3"
++        or getattr(hf_config, "num_hidden_layers", None) != 64
++        or getattr(config, "hidden_size", None) != 5120
++        or getattr(config, "vocab_size", None) != 151936
++        or str(getattr(config, "dtype", None)) != "torch.bfloat16"
++        or getattr(config, "quantization", object()) is not None
++        or parallel.tp_size != 4
++        or parallel.pp_size != 1
++        or parallel.dp_size != 1
++        or parallel.attn_dp_size != 1
++        or parallel.attn_cp_size != 1
++        or parallel.dcp_size != 1
++        or model_runner.is_draft_worker
++        or model_runner.lora_manager is not None
++        or not model_runner.spec_algorithm.is_none()
++        or torch_compile
++        or disable_padding is not True
++        or two_batch_overlap is not False
++        or decode_backend != "full"
++        or type(attn_backend).__name__ != "FlashInferAttnBackend"
++    ):
++        raise ValueError("graph 63 static-only preparation requires Qwen3 BF16 TP4 decode")
++
++
++def _validate_graph63_static_bucket(forward_mode, capture_bs, captured_req_width):
++    if (
++        forward_mode.name != "DECODE"
++        or tuple(capture_bs) != tuple(range(1, 65))
++        or captured_req_width != 1
++    ):
++        raise ValueError("graph 63 static-only preparation requires decode buckets 1..64")
++
++
++def _validate_graph63_flashinfer_graph_state(backend, max_bs, max_num_token):
++    """Check allocated graph-state buffers, not attention wrappers or plan()."""
++    wrapper_count = getattr(backend, "num_wrappers", None)
++    if type(wrapper_count) is not int or wrapper_count < 1:
++        raise ValueError("graph 63 FlashInfer graph state has no wrappers")
++    workspace = getattr(backend, "workspace_buffer", None)
++    indptr = getattr(backend, "kv_indptr", None)
++    last_page_len = getattr(backend, "kv_last_page_len", None)
++    indices = getattr(backend, "cuda_graph_kv_indices", None)
++    metadata = getattr(backend, "decode_cuda_graph_metadata", None)
++    if (
++        not isinstance(indptr, (list, tuple))
++        or len(indptr) != wrapper_count
++        or not isinstance(indices, (list, tuple))
++        or len(indices) != wrapper_count
++        or not isinstance(metadata, dict)
++    ):
++        raise ValueError("graph 63 FlashInfer graph state is incomplete")
++
++    def require_buffer(buffer, *, dtype, minimum):
++        if (
++            buffer is None
++            or str(getattr(buffer, "dtype", None)) != dtype
++            or not str(getattr(buffer, "device", None)).startswith("cuda")
++            or not callable(getattr(buffer, "numel", None))
++            or buffer.numel() < minimum
++        ):
++            raise ValueError("graph 63 FlashInfer graph buffer is incomplete")
++
++    require_buffer(workspace, dtype="torch.uint8", minimum=1)
++    require_buffer(last_page_len, dtype="torch.int32", minimum=max_bs)
++    context_len = getattr(backend, "max_context_len", None)
++    if type(context_len) is not int or context_len < 1:
++        raise ValueError("graph 63 FlashInfer context extent is missing")
++    for ptr, index in zip(indptr, indices):
++        require_buffer(ptr, dtype="torch.int32", minimum=max_bs + 1)
++        require_buffer(index, dtype="torch.int32",
++                       minimum=max_num_token * context_len)
++
++
+ class DecodeCudaGraphRunner(BaseCudaGraphRunner):
+     """Decode-phase CUDA graph runner.
+ 
+@@ -317,7 +417,10 @@ class DecodeCudaGraphRunner(BaseCudaGraphRunner):
+         speculative_num_steps: Optional[int] = None,
+         speculative_num_draft_tokens: Optional[int] = None,
+         record_nolora_graph: bool = False,
++        prepare_graph63_static_only: bool = False,
+     ):
++        if type(prepare_graph63_static_only) is not bool:
++            raise ValueError("prepare_graph63_static_only must be bool")
+         super().__init__(model_runner)
+         # The env only opts in to the automatic LoRA variant pair; explicit
+         # requests (the UNO runner) are honoured regardless.
+@@ -379,6 +482,14 @@ class DecodeCudaGraphRunner(BaseCudaGraphRunner):
+             self.is_dllm and self.dllm_config.requires_separate_context_encoding
+         )
+         self.attn_backend = attn_backend or model_runner.attn_backend
++        if prepare_graph63_static_only:
++            graph_config = get_exec().graph.cuda_graph_config
++            _validate_graph63_static_request(
++                model_runner, self.attn_backend, get_parallel(),
++                get_flags().capture.enable_torch_compile,
++                self.disable_padding, self.enable_two_batch_overlap,
++                None if graph_config is None else graph_config.decode.backend,
++            )
+         self.speculative_num_steps = (
+             get_spec().speculative_num_steps
+             if speculative_num_steps is None
+@@ -436,6 +547,10 @@ class DecodeCudaGraphRunner(BaseCudaGraphRunner):
+             gathered_buffer_required=self.require_gathered_buffer,
+         )
+         self.max_bs = max(self.capture_bs)
++        if prepare_graph63_static_only:
++            _validate_graph63_static_bucket(
++                self.capture_forward_mode, self.capture_bs, self.captured_req_width
++            )
+         if KTRANSFORMERS_AVAILABLE:
+             KTMoEWrapper.set_capture_batch_sizes(self.capture_bs)
+         # a target megakernel's verify variants, unless SGLang captures its own
+@@ -683,7 +798,48 @@ class DecodeCudaGraphRunner(BaseCudaGraphRunner):
+                 sorted(DSV41_EARLY_VERIFY_VARIANTS),
+             )
+ 
+-        # --- capture --------------------------------------------------
++        # --- capture or explicitly stop at static resources -----------
++        self._finish_graph63_static_prep(prepare_graph63_static_only)
++
++    def _finish_graph63_static_prep(self, prepare_graph63_static_only: bool) -> None:
++        self.graph63_static_prepared = False
++        self.graph63_capture_complete = False
++        if prepare_graph63_static_only:
++            if (
++                self.buffers is None
++                or self.buffer_registry is None
++                or self.attn_backend is None
++                or self.model_runner.model is None
++                or self.model_runner.token_to_kv_pool is None
++                or self.model_runner.req_to_token_pool is None
++                or self.model_runner.graph_shared_output is None
++                or getattr(self.buffers, "next_token_logits_buffer", None) is None
++                or not self.capture_bs
++            ):
++                raise ValueError("graph 63 static resources are incomplete")
++            _validate_graph63_flashinfer_graph_state(
++                self.attn_backend, self.max_bs, self.max_num_token
++            )
++            # Identity only: this is not an owner pin, attention plan, or graph.
++            self.graph63_static_bucket = (
++                self.capture_forward_mode.name,
++                1,
++                tuple(self.capture_bs),
++                self.max_bs,
++                self.max_num_token,
++                self.captured_req_width,
++            )
++            self.graph63_static_owners = (
++                self.model_runner.model,
++                self.model_runner.token_to_kv_pool,
++                self.model_runner.req_to_token_pool,
++                self.buffers,
++                self.buffer_registry,
++                self.attn_backend,
++                self.model_runner.graph_shared_output,
++            )
++            self.graph63_static_prepared = True
++            return
+         try:
+             with model_capture_mode():
+                 self.capture()
+@@ -691,6 +847,242 @@ class DecodeCudaGraphRunner(BaseCudaGraphRunner):
+             raise Exception(
+                 f"Capture cuda graph failed: {e}\n{CUDA_GRAPH_CAPTURE_FAILED_MSG}"
+             )
++        self.graph63_capture_complete = True
++
++    def probe_graph63_first_decode_plan(self, *, owner_lease, workspace_receipt):
++        """Probe batch-1 FlashInfer plan; never publish a replayable graph.
++
++        A real Framework owner manager must supply exclusive, current resource
++        and first-use workspace evidence. This fork does not install one, so the
++        normal startup path fails closed before any input buffer is touched.
++        """
++        if (
++            self.graph63_static_prepared is not True
++            or self.graph63_capture_complete is not False
++            or self.graph63_static_bucket
++            != ("DECODE", 1, tuple(range(1, 65)), 64, 64, 1)
++            or self.model_runner.graph63_static_decode_runner is not self
++            or self.model_runner.decode_cuda_graph_runner is not None
++            or getattr(self, "graph63_first_plan_attempted", False)
++        ):
++            raise RuntimeError("graph 63 first-plan probe requires one fresh static owner")
++        receipt = getattr(self.attn_backend, "graph63_workspace_zero_receipt", None)
++        workspace = getattr(self.attn_backend, "workspace_buffer", None)
++        if not isinstance(receipt, dict) or workspace_receipt is not receipt:
++            raise RuntimeError("graph 63 first plan lacks its own zeroed workspace")
++        storage = workspace.untyped_storage()
++        zero_event = receipt.get("completion_event")
++        if (
++            receipt.get("tensor") is not workspace
++            or receipt.get("storage_token") != storage._cdata
++            or receipt.get("data_ptr") != workspace.data_ptr()
++            or receipt.get("nbytes") != storage.nbytes()
++            or receipt.get("device") != str(workspace.device)
++            or not callable(getattr(zero_event, "query", None))
++            or zero_event.query() is not True
++        ):
++            raise RuntimeError("graph 63 workspace zero receipt is stale")
++        manager = getattr(self.model_runner, "graph63_owner_manager", None)
++        exclusive_factory = getattr(manager, "exclusive_first_plan", None)
++        assert_current = getattr(manager, "assert_first_plan_current", None)
++        if not callable(exclusive_factory) or not callable(assert_current):
++            raise RuntimeError("graph 63 first-plan owner manager is not connected")
++        if torch.cuda.is_current_stream_capturing():
++            raise RuntimeError("graph 63 first plan cannot run in CUDA capture")
++        if (
++            type(self.attn_backend).__name__ != "FlashInferAttnBackend"
++            or self.attn_backend.num_wrappers != 1
++        ):
++            raise RuntimeError("graph 63 first plan requires one FlashInfer wrapper")
++        if self.attn_backend.decode_cuda_graph_metadata.get(1) is not None:
++            raise RuntimeError("graph 63 batch-1 plan already exists")
++        if (
++            flashinfer_backend_module.global_override_indptr_cpu is not None
++            or flashinfer_backend_module.global_override_window_indptr_cpu is not None
++        ):
++            raise RuntimeError("graph 63 FlashInfer host override is already active")
++
++        # The context holds exclusion; assert_current is a separate synchronous
++        # check. A lazy @contextmanager factory alone cannot recheck epoch.
++        exclusive = exclusive_factory(owner_lease, workspace_receipt, self)
++        if not (
++            callable(getattr(exclusive, "__enter__", None))
++            and callable(getattr(exclusive, "__exit__", None))
++        ):
++            raise RuntimeError("graph 63 first-plan manager has no exclusive lease")
++
++        def checked_current():
++            # Must validate live rank/scope/generation, no active requests,
++            # exact current storage and a real first-use zeroing token for the
++            # float workspace. Returning a context manager is not validation.
++            result = assert_current(owner_lease, workspace_receipt, self)
++            if result is not None:
++                raise RuntimeError("graph 63 owner check must be synchronous")
++
++        try:
++            with exclusive:
++                return self._probe_graph63_first_decode_plan_locked(
++                    owner_lease, checked_current
++                )
++        except BaseException:
++            # Also catches __exit__ failure after plan/replan. The normal
++            # serving path has no poisoned-worker gate, so this probe remains
++            # disconnected and an experimental caller must terminate worker.
++            if getattr(self, "graph63_first_plan_attempted", False):
++                flashinfer_backend_module.global_override_indptr_cpu = None
++                flashinfer_backend_module.global_override_window_indptr_cpu = None
++                self.graph63_first_plan_failed = True
++                self.model_runner.graph63_first_plan_poisoned = True
++            raise
++
++    def _probe_graph63_first_decode_plan_locked(
++        self, owner_lease, checked_current
++    ):
++        checked_current()
++        backend = self.attn_backend
++
++        def backend_storage():
++            return (
++                _graph63_plan_tensor_token(backend.workspace_buffer),
++                _graph63_plan_tensor_token(backend.kv_last_page_len),
++                tuple(_graph63_plan_tensor_token(x) for x in backend.kv_indptr),
++                tuple(
++                    _graph63_plan_tensor_token(x)
++                    for x in backend.cuda_graph_kv_indices
++                ),
++            )
++
++        def wrapper_storage(wrappers):
++            fields = (
++                "_float_workspace_buffer",
++                "_int_workspace_buffer",
++                "_pin_memory_int_workspace_buffer",
++                "_paged_kv_indptr_buf",
++                "_paged_kv_indices_buf",
++                "_paged_kv_last_page_len_buf",
++            )
++            return tuple(
++                tuple(_graph63_plan_tensor_token(getattr(w, name)) for name in fields)
++                for w in wrappers
++            )
++
++        initial_storage = backend_storage()
++        initial_capture_calls = self.model_runner.graph63_decode_capture_calls
++        ca_comm = get_parallel().tp_group.ca_comm
++        if ca_comm is None:
++            raise RuntimeError("graph 63 push communicator is missing")
++
++        def registration_state():
++            pending = getattr(ca_comm, "_pending_graph_inputs", None)
++            rows = getattr(ca_comm, "_num_registered_rows", None)
++            if pending is None or type(rows) is not int:
++                raise RuntimeError("graph 63 communicator registration state is unknown")
++            return len(pending), rows
++
++        registration_before = registration_state()
++        if registration_before[0] != 0:
++            raise RuntimeError("graph 63 communicator has pending graph inputs")
++        self.graph63_first_plan_attempted = True
++        try:
++            with self.model_context():
++                # share_buffers() may have reused eager input storage.
++                self.buffers.seq_lens.fill_(self.seq_len_fill_value)
++                self.buffers.seq_lens_cpu.fill_(self.seq_len_fill_value)
++                self.buffers.reset_index_buffers()
++                with graph_capture(
++                    stream=get_or_create_global_graph_capture_stream()
++                ) as capture_context:
++                    stream = capture_context.stream
++                    with self.backend.capture_session(stream):
++                        if torch.cuda.is_current_stream_capturing():
++                            raise RuntimeError("graph 63 first plan entered CUDA capture")
++                        if torch.cuda.current_stream() != stream:
++                            raise RuntimeError("graph 63 first-plan stream changed")
++                        batch, active_backend, pp_proxy = self.capture_prepare(
++                            1, num_tokens=1
++                        )
++                        if (
++                            active_backend is not backend
++                            or pp_proxy is not None
++                            or batch.forward_mode != ForwardMode.DECODE
++                            or batch.batch_size != 1
++                            or int(batch.seq_lens[0].item()) != 1
++                            or int(batch.seq_lens_cpu[0].item()) != 1
++                            or int(batch.req_pool_indices[0].item()) != 0
++                            or int(self.model_runner.req_to_token_pool.req_to_token[0, 0].item()) != 0
++                        ):
++                            raise RuntimeError("graph 63 first-plan dummy inputs changed")
++                        with forward_context(
++                            ForwardContext(attn_backend=backend), forward_batch=batch
++                        ):
++                            self.tbo_plugin.capture_one_batch_size(batch, num_tokens=1)
++                            backend.init_forward_metadata_out_graph(
++                                batch, in_capture=True
++                            )
++                            wrappers = backend.decode_cuda_graph_metadata.get(1)
++                            if not wrappers or len(wrappers) != backend.num_wrappers:
++                                raise RuntimeError("graph 63 first plan has missing wrappers")
++                            if any(
++                                getattr(w, "_cached_module", None) is None
++                                or getattr(w, "_plan_info", None) is None
++                                for w in wrappers
++                            ):
++                                raise RuntimeError("graph 63 first plan did not cache a plan")
++                            wrapper_ids = tuple(id(w) for w in wrappers)
++                            initial_wrapper_storage = wrapper_storage(wrappers)
++                            backend.init_forward_metadata_out_graph(
++                                batch, in_capture=False
++                            )
++                            if (
++                                tuple(id(w) for w in backend.decode_cuda_graph_metadata[1])
++                                != wrapper_ids
++                                or any(getattr(w, "_plan_info", None) is None for w in wrappers)
++                                or wrapper_storage(wrappers) != initial_wrapper_storage
++                            ):
++                                raise RuntimeError("graph 63 fast replan replaced wrapper storage")
++                        if torch.cuda.is_current_stream_capturing():
++                            raise RuntimeError("graph 63 first plan entered CUDA capture")
++                        if torch.cuda.current_stream() != stream:
++                            raise RuntimeError("graph 63 first-plan stream changed")
++                        if backend_storage() != initial_storage:
++                            raise RuntimeError("graph 63 plan replaced backend storage")
++                        checked_current()
++            if registration_state() != registration_before:
++                raise RuntimeError("graph 63 outer context registered graph inputs")
++            # graph_capture.__exit__ can run communication registration. The
++            # final receipt event is recorded only after it exits and after a
++            # device-wide boundary for any work that exit may have launched.
++            torch.cuda.synchronize(self.device)
++            with torch.cuda.stream(stream):
++                done = torch.cuda.Event()
++                done.record(stream)
++            done.synchronize()
++            if (
++                backend_storage() != initial_storage
++                or wrapper_storage(wrappers) != initial_wrapper_storage
++                or registration_state() != registration_before
++                or self.model_runner.graph63_decode_capture_calls != initial_capture_calls
++                or torch.cuda.is_current_stream_capturing()
++            ):
++                raise RuntimeError("graph 63 plan owner or capture state changed")
++            checked_current()
++            # A diagnostic probe, never a native graph/whole-model Ready receipt.
++            return {
++                "kind": "graph63-first-plan-probe",
++                "graph_ready": False,
++                "rank_scope": owner_lease.scope,
++                "owner_epoch": owner_lease.epoch,
++                "storage": initial_storage,
++                "wrapper_ids": wrapper_ids,
++                "stream": stream,
++                "completion_event": done,
++                "registration_state": registration_before,
++                "first_plan_count": len(wrapper_ids),
++                "fast_replan_count": len(wrapper_ids),
++            }
++        except BaseException:
++            # The outer exclusive scope marks the disposable worker poisoned.
++            raise
+ 
+     def _next_token_logits_buffer_capacity_rows(self, max_num_tokens: int) -> int:
+         """Rows reserved for the largest shared logits output."""
+@@ -978,6 +1370,10 @@ class DecodeCudaGraphRunner(BaseCudaGraphRunner):
+         )
+ 
+     def can_run_graph(self, forward_batch: ForwardBatch):
++        if getattr(self, "graph63_static_prepared", False) and not getattr(
++            self, "graph63_capture_complete", False
++        ):
++            return False
+         if not megakernel_can_run_graph(self.model_runner.model, forward_batch):
+             return False
+         # Disable for token embedding overrides (dynamic per-request)
+@@ -1310,6 +1706,12 @@ class DecodeCudaGraphRunner(BaseCudaGraphRunner):
+         return forward_batch, attn_backend, pp_proxy_tensors
+ 
+     def capture(self) -> None:
++        # Entry count includes a failed attempt and is independent of the
++        # graph63_static_prepared/capture_complete status flags.
++        calls = getattr(self.model_runner, "graph63_decode_capture_calls", 0)
++        if type(calls) is not int or calls < 0:
++            raise ValueError("invalid graph 63 decode capture call count")
++        self.model_runner.graph63_decode_capture_calls = calls + 1
+         # Foundry: SAVE archives the graphs this loop captures, LOAD restores them.
+         with (
+             self.model_context(),
+@@ -2156,6 +2558,10 @@ class DecodeCudaGraphRunner(BaseCudaGraphRunner):
+         forward_batch: ForwardBatch,
+         pp_proxy_tensors: Optional[PPProxyTensors] = None,
+     ) -> Union[LogitsProcessorOutput, PPProxyTensors]:
++        if getattr(self, "graph63_static_prepared", False) and not getattr(
++            self, "graph63_capture_complete", False
++        ):
++            raise RuntimeError("graph 63 static resources have no captured replay graph")
+         timer_ctx = device_timer_ctx(
+             self.model_runner.device_timer, forward_batch.forward_mode.name.lower()
+         )

@@ -13,6 +13,13 @@ const sandbox = { window: {} };
 runInNewContext(readFileSync(resolve(dist, "data.js"), "utf8"), sandbox);
 const data = sandbox.window.EMBER_DATA;
 if (!/^\d{4}-\d{2}-\d{2}$/.test(data.updated)) throw new Error("Invalid update date");
+if (!data.sourceOverrides || typeof data.sourceOverrides !== "object") throw new Error("Missing source overrides");
+for (const [source, url] of Object.entries(data.sourceOverrides)) {
+  if (!existsSync(resolve(root, source))) throw new Error(`Missing repository source: ${source}`);
+  if (url !== `https://github.com/KanaScale/Ember/blob/8ffca48648165430a7cea6e227462f992c00a1a2/${source}`) {
+    throw new Error(`Invalid GitHub source URL: ${source}`);
+  }
+}
 const seen = new Set();
 let count = 0;
 for (const collection of ["experiments", "questions", "mechanisms", "decisions"]) {

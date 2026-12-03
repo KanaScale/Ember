@@ -17,7 +17,8 @@
   const $ = id => document.getElementById(id);
   let currentView = "overview";
 
-  const sourceUrl = path => data.sourceRoot + path.split("/").map(encodeURIComponent).join("/");
+  const sourceUrl = path => data.sourceOverrides[path] ||
+    data.sourceRoot + path.split("/").map(encodeURIComponent).join("/");
   const addText = (parent, tag, value, className) => {
     const element = document.createElement(tag);
     element.textContent = value;

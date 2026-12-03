@@ -129,7 +129,9 @@ def probe_scope(phase, kind):
                        pull_mc=ws.data.pull_mc, semaphore_mc=ws.control.semaphore_mc)
     destination = Path(get_config().workspace_dir) / 'ember-tp4-pull-observation.json'
     if observe:
-        with observe_registration(comm, destination, observation) as calls:
+        from experiments.trace_model_gemm_calls import trace_scope
+        from experiments.trace_graph63_missing_calls import trace_scope as missing_trace_scope
+        with observe_registration(comm, destination, observation) as calls, missing_trace_scope(), trace_scope():
             yield
         if not calls or not any(c['inputs'] for c in calls) or not all(c['completed'] for c in calls):
             raise RuntimeError('SAVE did not complete graph input registration')

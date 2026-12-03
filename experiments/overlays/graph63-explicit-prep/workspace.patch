@@ -1,0 +1,67 @@
+diff --git a/python/sglang/srt/model_executor/model_runner.py b/python/sglang/srt/model_executor/model_runner.py
+--- a/python/sglang/srt/model_executor/model_runner.py
++++ b/python/sglang/srt/model_executor/model_runner.py
+@@ -481,6 +481,8 @@
+         self.forward_pass_id = 0
+         self._pending_elastic_scale_update = None
+-        self.init_new_workspace = False
++        # The graph-63 static candidate owns its FlashInfer workspace before warmup.
++        self.graph63_explicit_workspace = _graph63_static_smoke_requested(os.environ)
++        self.init_new_workspace = self.graph63_explicit_workspace
+         self.draft_model_idx = draft_model_idx
+         # HiSparse owns target KV only. Draft KV keeps its logical GPU page
+         # space and must not construct a second sparse coordinator.
+diff --git a/python/sglang/srt/layers/attention/flashinfer_backend.py b/python/sglang/srt/layers/attention/flashinfer_backend.py
+--- a/python/sglang/srt/layers/attention/flashinfer_backend.py
++++ b/python/sglang/srt/layers/attention/flashinfer_backend.py
+@@ -493,22 +493,41 @@
+         # Read by prefill_cp_unsupported_reason; the CP strategy owns the check.
+         self._model_config = model_runner.model_config
+ 
+-        # Allocate buffers
+-        # different from flashinfer zero_init_global_workspace_buffer
+-        global_workspace_buffer = get_buffer(
+-            "flashinfer_workspace",
+-            lambda: torch.empty(
++        # Own and zero graph-63's workspace before any eager warmup or plan.
++        # The completion event is retained for the startup owner manager.
++        self.graph63_workspace_zero_receipt = None
++        if init_new_workspace and getattr(model_runner, "graph63_explicit_workspace", False):
++            self.workspace_buffer = torch.zeros(
+                 envs.SGLANG_FLASHINFER_WORKSPACE_SIZE.get(),
+                 dtype=torch.uint8,
+                 device=model_runner.device,
+-            ),
+-        )
+-        if init_new_workspace:
++            )
++            zero_done = torch.cuda.Event()
++            zero_done.record(torch.cuda.current_stream(device=model_runner.device))
++            zero_done.synchronize()
++            storage = self.workspace_buffer.untyped_storage()
++            self.graph63_workspace_zero_receipt = {
++                "tensor": self.workspace_buffer,
++                "storage_token": storage._cdata,
++                "data_ptr": self.workspace_buffer.data_ptr(),
++                "nbytes": storage.nbytes(),
++                "device": str(self.workspace_buffer.device),
++                "completion_event": zero_done,
++            }
++        elif init_new_workspace:
+             self.workspace_buffer = torch.empty(
+                 envs.SGLANG_FLASHINFER_WORKSPACE_SIZE.get(),
+                 dtype=torch.uint8,
+                 device=model_runner.device,
+             )
+         else:
+-            self.workspace_buffer = global_workspace_buffer
++            # Preserve the shared-workspace behavior for the normal path.
++            self.workspace_buffer = get_buffer(
++                "flashinfer_workspace",
++                lambda: torch.empty(
++                    envs.SGLANG_FLASHINFER_WORKSPACE_SIZE.get(),
++                    dtype=torch.uint8,
++                    device=model_runner.device,
++                ),
++            )
+         max_bs = get_cuda_graph_max_batch_size(model_runner.req_to_token_pool.size)

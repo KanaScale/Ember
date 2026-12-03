@@ -1,0 +1,29 @@
+# 2026-11-30-s1-graph63-capture-free-prep / Framework 结果
+
+- 状态：固定 fork 的显式 opt-in 静态准备接缝已实现并通过隔离 CPU 行为测试；正常服务器启动仍走完整 capture，真实资源/plan 未经 GPU 验证。
+- 结论：`DecodeCudaGraphRunner(..., prepare_graph63_static_only=True)` 仅对固定 Qwen3 BF16、64 层、hidden 5120、vocab 151936、普通 TP4 PP1、无 LoRA/量化、非 draft/speculative/torch.compile、FlashInfer、decode backend `full`、禁用 graph padding、无两 batch overlap，且 capture bucket 含 batch 1、每请求 1 token 时，在现有 constructor 的 graph state、`DecodeInputBuffers` 和 buffer registry 建好后停在完整 `capture()` 前。默认参数为 `False`，原构造仍完整 capture。opt-in 仅暴露静态资源，未执行 FlashInfer plan、模型 forward、Foundry SAVE/LOAD 或 CUDA graph capture。
+- 改动：仅固定 fork decode runner（本地材料，未纳入 Git：`experiments/runs/sglang-foundry-dep-b8eab/python/sglang/srt/model_executor/runner/decode_cuda_graph_runner.py`）新增前置配置/bucket gate、`_finish_graph63_static_prep`、`graph63_static_prepared`/`graph63_capture_complete`、bucket 与 owner identity 记录、`can_run_graph`/`execute` 拒绝；仅主仓 [CPU 测试](../../../../tests/test_graph63_capture_free_prep.py)新增隔离方法执行。未改调用方、其他 fork 文件或主仓生产模块。
+- 验证：`python -m unittest tests.test_graph63_capture_free_prep -q`，4 项通过；`python -m compileall -q .../decode_cuda_graph_runner.py tests/test_graph63_capture_free_prep.py` 通过。测试从实际 fork 文件 AST 提取新的纯 gate/最终化方法及 replay 守卫并执行，用 fake owner 证明默认 finalizer 调 `capture()`、opt-in 不调且不完整时拒绝，未加载 CUDA/SGLang 完整 constructor。因此 constructor 外部依赖、实际 GPU allocation/plan、真实 replay 尚未验证。
+
+## 源码与时序证据
+
+固定 fork 基线为 `b8eab207d843333be3a5a6739678dd59fe47e89a`，本任务开始时嵌套仓 clean。原 `DecodeCudaGraphRunner.__init__` 先 `attn_backend.init_cuda_graph_state(max_bs,max_num_token)`，再建 `DecodeInputBuffers.create()` 和 `CudaGraphBufferRegistry`，末尾 `with model_capture_mode(): self.capture()`；完整 capture 的 `_capture()` 先 `self.warmup()`，后逐 bucket forward/capture。新 opt-in 在这条末尾边界返回，故**直接构造**此 runner 时不会由它调用 `warmup()`。正常非 defer 的 `capture_cuda_graphs()` 则先建 `EagerRunner(run_warmup=True)`，其 `_warmup()` 可初始化并 finalize symmetric workspace，且部分 FlashInfer autotune 可能执行 dummy forward；之后才进入 decode runner。未来若在此正常调用方接线 opt-in，不能简单声称通信 workspace 未 finalize，也不能把 eager warmup 说成无 forward。实际资源与 native peer 可见性仍需真实回执/GPU 验证，不能据此宣称通信 Ready 或全模型节点 ABI 可绑定。base runner（本地材料，未纳入 Git：`experiments/runs/sglang-foundry-dep-b8eab/python/sglang/srt/model_executor/runner/base_runner.py`）、startup（本地材料，未纳入 Git：`experiments/runs/sglang-foundry-dep-b8eab/python/sglang/srt/model_executor/model_runner_components/cuda_graph_setup.py`）、FlashInfer（本地材料，未纳入 Git：`experiments/runs/sglang-foundry-dep-b8eab/python/sglang/srt/layers/attention/flashinfer_backend.py`）。
+
+固定 [launcher](../../../../experiments/run_sglang_foundry_tp2.py)在 `tp4-boundary` 将 `max_batch` 至少设为 64，并传 `--cuda-graph-bs-decode 1 ... max_batch`；graph 63 是该 64 图中 batch 1 的旧 oracle。新 gate **不缩成 `[1]` 或 max_bs 1**，仅要求 bucket 集合含 1；`graph63_static_bucket` 记录目标 batch 1、完整 bucket 列表、原 `max_bs/max_num_token/captured_req_width`，静态 buffer 仍按原最大 bucket 分配。当前适配器的 `[1,151936]` logits view 仅取共享 output 的第一行；真实 output ABI/写入仍需 GPU 证实。
+
+`graph63_static_owners` 是 model/KV/req pool/buffers/registry/attention backend/shared output 的构造时对象身份快照，**不是 pin 或 epoch**。`can_run_graph` 对 opt-in 未捕获对象返回 False，`execute` 在任何 backend replay 前抛错；它不让该对象假装有可重放图。若后续 producer 要取静态对象，需外部真实 owner pin 和 epoch 覆盖 model replacement、KV resize、decode recapture、plan 与 output 换代，并在销毁/排空及最后 output 使用之前保持 owner；本轮未提供该协议。
+
+Reviewer 复现的 P2 已修复：`prepared` 发布前现在明确要求 model/KV pool/req pool、静态 logits buffer 非空，并检查固定 FlashInfer graph state 的 `workspace_buffer`、`kv_indptr`、`kv_last_page_len`、`cuda_graph_kv_indices`、`decode_cuda_graph_metadata`；indices 与 indptr 列表长度必须等于 `num_wrappers`，每个 CUDA buffer 的 dtype 与最小元素数按 `max_bs/max_num_token/max_context_len` 校验。源码 `FlashInferAttnBackend.__init__` 分配 workspace/indptr/last-page，`init_cuda_graph_state` 重置 metadata 并建立每 wrapper 的 indices；这里仅检查已分配 graph state，**不把 wrapper 或 plan 当成就绪**。CPU fake 正例现在具备这些字段，负例覆盖 owner 为 None、indices 缺失/数量不符/长度不足及 workspace/indptr 缺失。
+
+Reviewer 后续指出固定候选还需排除 LoRA、量化及其他拓扑/结构变体。`ModelRunner.lora_manager` 在固定 fork 默认为 None、启用时由 `maybe_init_lora_manager()` 设置；`ModelConfig.quantization` 是实际模型配置字段。opt-in 前置 gate 现要求两者为 None，且 `get_parallel()` 发布的 `dp_size/attn_dp_size/attn_cp_size/dcp_size` 均为 1；runner 的 `disable_cuda_graph_padding=True`、`enable_two_batch_overlap=False`，显式 decode backend 为 `full`。这些字段均经固定 fork 与旧 launcher 核对；CPU gate 对 LoRA、量化、每种额外并行维度、padding/overlap/backend 偏离分别给负例。默认完整 capture 不使用这些新增限制。
+
+## 计划复评、独立核验与边界
+
+- **接线缺口**：正常 `model_runner_components/cuda_graph_setup.py:capture_decode_graph` 仍以 `GraphRunnerCls(model_runner)` 构造；`ModelRunner.init_decode_cuda_graph()` 仍调用它。本轮白名单不含这些调用方，所以正常服务器启动**不可能到达 opt-in**，依然完整 capture。主 Agent 需另分配显式实验入口，将 opt-in 对象放在独立静态准备 owner 中，不得直接当 `decode_cuda_graph_runner` 的可 replay 实例发布，并避免调用方误设 `decode_cuda_graph_captured=True`。
+- **下一可证伪 GPU smoke**：在同一固定 fork/TP4/bucket 列表/模型配置上，以“是否执行 constructor 尾部完整 capture”为唯一主要变量；服务器内记录 `capture()`、模型 forward、FlashInfer plan、workspace finalize 次数和当前 buffers/registry/output/storage 身份。先核实构造前半段无隐式完整 forward/capture，再尝试对 batch 1 显式调用 `FlashInferAttnBackend.init_forward_metadata_out_graph(..., in_capture=True)` 做真实计划，确认 `_cached_module`/workspace 与 64 attention 需求，不用 wrapper 存在冒充 plan 就绪。GPU 必须由唯一实验负责人先预约，随后才能受控输出验证。
+- 计划复评：CPU 行为支持保留这个小接缝；它尚未解决 graph 63 当前 plan、通信、activation/VMM、函数 ABI、generator/output 的全节点绑定。若 plan 或临时值只能由目标完整 capture 取得，停止该接缝，转显式 Framework provider 或受控局部 lowering。
+- 独立核验：请 Reviewer 检查默认路径、opt-in gate、replay 守卫、bucket 64 的原配置及 constructor 内是否存在隐式 forward。隔离 AST 测试不能证明实际 SGLang/CUDA 构造可达，替代解释是前半段已有设备侧依赖或配套 warmup 必需。
+- 契约影响：请主 Agent在接口决策中区分“静态准备完成”“plan/通信 ready”“图已捕获/可 replay”，并指定调用方单独接线与 owner pin 生命周期。本报告不更新 canonical 文档。
+- 风险、失败尝试与已排除原因：初版 gate 误要求仅 `[1]` bucket；核对固定 launcher 后按原 1..64 列表修正，CPU 测试覆盖该配置。没有第二次无新证据试探。
+- 未完成 / 阻塞：正常启动 opt-in 接线、真实 pin/epoch、plan 和 GPU smoke 均待后续；本 CPU 子任务无额外阻塞。
+- 资源清理：无 SSH、GPU 预约/作业、外部进程或本任务临时文件；未清理工作区已有成果。

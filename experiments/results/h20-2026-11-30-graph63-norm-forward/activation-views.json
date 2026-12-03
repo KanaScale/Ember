@@ -1,0 +1,8561 @@
+{
+  "version": 1,
+  "status": "representative_offsets_only",
+  "target_rank_materialized": false,
+  "layout_sha256": "4643f5709237d30503fbe951173d5c3f51aefcbee9cfde3ef85a1432ac0170b9",
+  "calls": [
+    {
+      "call_id": 2,
+      "node_id": 3,
+      "family": "rmsnorm",
+      "weight": "model.layers.0.input_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "output": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 3,
+      "node_id": 9,
+      "merge_node_id": 10,
+      "family": "attention",
+      "layer_id": 0,
+      "views": {
+        "query": {
+          "offset": 61968569344,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2560,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_key": {
+          "offset": 61968573440,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_value": {
+          "offset": 61968573952,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "output": {
+          "offset": 61968574464,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2048,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 5,
+      "node_id": 13,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.0.post_attention_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 7,
+      "node_id": 20,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.1.input_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 8,
+      "node_id": 26,
+      "merge_node_id": 27,
+      "family": "attention",
+      "layer_id": 1,
+      "views": {
+        "query": {
+          "offset": 61968569344,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2560,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_key": {
+          "offset": 61968573440,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_value": {
+          "offset": 61968573952,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "output": {
+          "offset": 61968574464,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2048,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 10,
+      "node_id": 30,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.1.post_attention_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 12,
+      "node_id": 37,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.2.input_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 13,
+      "node_id": 43,
+      "merge_node_id": 44,
+      "family": "attention",
+      "layer_id": 2,
+      "views": {
+        "query": {
+          "offset": 61968569344,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2560,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_key": {
+          "offset": 61968573440,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_value": {
+          "offset": 61968573952,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "output": {
+          "offset": 61968574464,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2048,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 15,
+      "node_id": 47,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.2.post_attention_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 17,
+      "node_id": 54,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.3.input_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 18,
+      "node_id": 60,
+      "merge_node_id": 61,
+      "family": "attention",
+      "layer_id": 3,
+      "views": {
+        "query": {
+          "offset": 61968569344,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2560,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_key": {
+          "offset": 61968573440,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_value": {
+          "offset": 61968573952,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "output": {
+          "offset": 61968574464,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2048,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 20,
+      "node_id": 64,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.3.post_attention_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 22,
+      "node_id": 71,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.4.input_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 23,
+      "node_id": 77,
+      "merge_node_id": 78,
+      "family": "attention",
+      "layer_id": 4,
+      "views": {
+        "query": {
+          "offset": 61968569344,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2560,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_key": {
+          "offset": 61968573440,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_value": {
+          "offset": 61968573952,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "output": {
+          "offset": 61968574464,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2048,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 25,
+      "node_id": 81,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.4.post_attention_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 27,
+      "node_id": 88,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.5.input_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 28,
+      "node_id": 94,
+      "merge_node_id": 95,
+      "family": "attention",
+      "layer_id": 5,
+      "views": {
+        "query": {
+          "offset": 61968569344,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2560,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_key": {
+          "offset": 61968573440,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_value": {
+          "offset": 61968573952,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "output": {
+          "offset": 61968574464,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2048,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 30,
+      "node_id": 98,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.5.post_attention_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 32,
+      "node_id": 105,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.6.input_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 33,
+      "node_id": 111,
+      "merge_node_id": 112,
+      "family": "attention",
+      "layer_id": 6,
+      "views": {
+        "query": {
+          "offset": 61968569344,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2560,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_key": {
+          "offset": 61968573440,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_value": {
+          "offset": 61968573952,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "output": {
+          "offset": 61968574464,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2048,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 35,
+      "node_id": 115,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.6.post_attention_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 37,
+      "node_id": 122,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.7.input_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 38,
+      "node_id": 128,
+      "merge_node_id": 129,
+      "family": "attention",
+      "layer_id": 7,
+      "views": {
+        "query": {
+          "offset": 61968569344,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2560,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_key": {
+          "offset": 61968573440,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_value": {
+          "offset": 61968573952,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "output": {
+          "offset": 61968574464,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2048,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 40,
+      "node_id": 132,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.7.post_attention_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 42,
+      "node_id": 139,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.8.input_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 43,
+      "node_id": 145,
+      "merge_node_id": 146,
+      "family": "attention",
+      "layer_id": 8,
+      "views": {
+        "query": {
+          "offset": 61968569344,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2560,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_key": {
+          "offset": 61968573440,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_value": {
+          "offset": 61968573952,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "output": {
+          "offset": 61968574464,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2048,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 45,
+      "node_id": 149,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.8.post_attention_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 47,
+      "node_id": 156,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.9.input_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 48,
+      "node_id": 162,
+      "merge_node_id": 163,
+      "family": "attention",
+      "layer_id": 9,
+      "views": {
+        "query": {
+          "offset": 61968569344,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2560,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_key": {
+          "offset": 61968573440,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_value": {
+          "offset": 61968573952,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "output": {
+          "offset": 61968574464,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2048,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 50,
+      "node_id": 166,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.9.post_attention_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 52,
+      "node_id": 173,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.10.input_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 53,
+      "node_id": 179,
+      "merge_node_id": 180,
+      "family": "attention",
+      "layer_id": 10,
+      "views": {
+        "query": {
+          "offset": 61968569344,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2560,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_key": {
+          "offset": 61968573440,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_value": {
+          "offset": 61968573952,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "output": {
+          "offset": 61968574464,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2048,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 55,
+      "node_id": 183,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.10.post_attention_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 57,
+      "node_id": 190,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.11.input_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 58,
+      "node_id": 196,
+      "merge_node_id": 197,
+      "family": "attention",
+      "layer_id": 11,
+      "views": {
+        "query": {
+          "offset": 61968569344,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2560,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_key": {
+          "offset": 61968573440,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_value": {
+          "offset": 61968573952,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "output": {
+          "offset": 61968574464,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2048,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 60,
+      "node_id": 200,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.11.post_attention_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 62,
+      "node_id": 207,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.12.input_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 63,
+      "node_id": 213,
+      "merge_node_id": 214,
+      "family": "attention",
+      "layer_id": 12,
+      "views": {
+        "query": {
+          "offset": 61968569344,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2560,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_key": {
+          "offset": 61968573440,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_value": {
+          "offset": 61968573952,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "output": {
+          "offset": 61968574464,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2048,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 65,
+      "node_id": 217,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.12.post_attention_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 67,
+      "node_id": 224,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.13.input_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 68,
+      "node_id": 230,
+      "merge_node_id": 231,
+      "family": "attention",
+      "layer_id": 13,
+      "views": {
+        "query": {
+          "offset": 61968569344,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2560,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_key": {
+          "offset": 61968573440,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_value": {
+          "offset": 61968573952,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "output": {
+          "offset": 61968574464,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2048,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 70,
+      "node_id": 234,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.13.post_attention_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 72,
+      "node_id": 241,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.14.input_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 73,
+      "node_id": 247,
+      "merge_node_id": 248,
+      "family": "attention",
+      "layer_id": 14,
+      "views": {
+        "query": {
+          "offset": 61968569344,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2560,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_key": {
+          "offset": 61968573440,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_value": {
+          "offset": 61968573952,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "output": {
+          "offset": 61968574464,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2048,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 75,
+      "node_id": 251,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.14.post_attention_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 77,
+      "node_id": 258,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.15.input_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 78,
+      "node_id": 264,
+      "merge_node_id": 265,
+      "family": "attention",
+      "layer_id": 15,
+      "views": {
+        "query": {
+          "offset": 61968569344,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2560,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_key": {
+          "offset": 61968573440,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_value": {
+          "offset": 61968573952,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "output": {
+          "offset": 61968574464,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2048,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 80,
+      "node_id": 268,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.15.post_attention_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 82,
+      "node_id": 275,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.16.input_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 83,
+      "node_id": 281,
+      "merge_node_id": 282,
+      "family": "attention",
+      "layer_id": 16,
+      "views": {
+        "query": {
+          "offset": 61968569344,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2560,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_key": {
+          "offset": 61968573440,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_value": {
+          "offset": 61968573952,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "output": {
+          "offset": 61968574464,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2048,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 85,
+      "node_id": 285,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.16.post_attention_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 87,
+      "node_id": 292,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.17.input_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 88,
+      "node_id": 298,
+      "merge_node_id": 299,
+      "family": "attention",
+      "layer_id": 17,
+      "views": {
+        "query": {
+          "offset": 61968569344,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2560,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_key": {
+          "offset": 61968573440,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_value": {
+          "offset": 61968573952,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "output": {
+          "offset": 61968574464,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2048,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 90,
+      "node_id": 302,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.17.post_attention_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 92,
+      "node_id": 309,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.18.input_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 93,
+      "node_id": 315,
+      "merge_node_id": 316,
+      "family": "attention",
+      "layer_id": 18,
+      "views": {
+        "query": {
+          "offset": 61968569344,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2560,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_key": {
+          "offset": 61968573440,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_value": {
+          "offset": 61968573952,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "output": {
+          "offset": 61968574464,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2048,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 95,
+      "node_id": 319,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.18.post_attention_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 97,
+      "node_id": 326,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.19.input_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 98,
+      "node_id": 332,
+      "merge_node_id": 333,
+      "family": "attention",
+      "layer_id": 19,
+      "views": {
+        "query": {
+          "offset": 61968569344,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2560,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_key": {
+          "offset": 61968573440,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_value": {
+          "offset": 61968573952,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "output": {
+          "offset": 61968574464,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2048,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 100,
+      "node_id": 336,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.19.post_attention_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 102,
+      "node_id": 343,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.20.input_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 103,
+      "node_id": 349,
+      "merge_node_id": 350,
+      "family": "attention",
+      "layer_id": 20,
+      "views": {
+        "query": {
+          "offset": 61968569344,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2560,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_key": {
+          "offset": 61968573440,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_value": {
+          "offset": 61968573952,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "output": {
+          "offset": 61968574464,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2048,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 105,
+      "node_id": 353,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.20.post_attention_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 107,
+      "node_id": 360,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.21.input_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 108,
+      "node_id": 366,
+      "merge_node_id": 367,
+      "family": "attention",
+      "layer_id": 21,
+      "views": {
+        "query": {
+          "offset": 61968569344,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2560,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_key": {
+          "offset": 61968573440,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_value": {
+          "offset": 61968573952,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "output": {
+          "offset": 61968574464,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2048,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 110,
+      "node_id": 370,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.21.post_attention_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 112,
+      "node_id": 377,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.22.input_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 113,
+      "node_id": 383,
+      "merge_node_id": 384,
+      "family": "attention",
+      "layer_id": 22,
+      "views": {
+        "query": {
+          "offset": 61968569344,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2560,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_key": {
+          "offset": 61968573440,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_value": {
+          "offset": 61968573952,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "output": {
+          "offset": 61968574464,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2048,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 115,
+      "node_id": 387,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.22.post_attention_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 117,
+      "node_id": 394,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.23.input_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 118,
+      "node_id": 400,
+      "merge_node_id": 401,
+      "family": "attention",
+      "layer_id": 23,
+      "views": {
+        "query": {
+          "offset": 61968569344,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2560,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_key": {
+          "offset": 61968573440,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_value": {
+          "offset": 61968573952,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "output": {
+          "offset": 61968574464,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2048,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 120,
+      "node_id": 404,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.23.post_attention_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 122,
+      "node_id": 411,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.24.input_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 123,
+      "node_id": 417,
+      "merge_node_id": 418,
+      "family": "attention",
+      "layer_id": 24,
+      "views": {
+        "query": {
+          "offset": 61968569344,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2560,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_key": {
+          "offset": 61968573440,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_value": {
+          "offset": 61968573952,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "output": {
+          "offset": 61968574464,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2048,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 125,
+      "node_id": 421,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.24.post_attention_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 127,
+      "node_id": 428,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.25.input_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 128,
+      "node_id": 434,
+      "merge_node_id": 435,
+      "family": "attention",
+      "layer_id": 25,
+      "views": {
+        "query": {
+          "offset": 61968569344,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2560,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_key": {
+          "offset": 61968573440,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_value": {
+          "offset": 61968573952,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "output": {
+          "offset": 61968574464,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2048,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 130,
+      "node_id": 438,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.25.post_attention_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 132,
+      "node_id": 445,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.26.input_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 133,
+      "node_id": 451,
+      "merge_node_id": 452,
+      "family": "attention",
+      "layer_id": 26,
+      "views": {
+        "query": {
+          "offset": 61968569344,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2560,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_key": {
+          "offset": 61968573440,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_value": {
+          "offset": 61968573952,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "output": {
+          "offset": 61968574464,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2048,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 135,
+      "node_id": 455,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.26.post_attention_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 137,
+      "node_id": 462,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.27.input_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 138,
+      "node_id": 468,
+      "merge_node_id": 469,
+      "family": "attention",
+      "layer_id": 27,
+      "views": {
+        "query": {
+          "offset": 61968569344,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2560,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_key": {
+          "offset": 61968573440,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_value": {
+          "offset": 61968573952,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "output": {
+          "offset": 61968574464,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2048,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 140,
+      "node_id": 472,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.27.post_attention_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 142,
+      "node_id": 479,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.28.input_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 143,
+      "node_id": 485,
+      "merge_node_id": 486,
+      "family": "attention",
+      "layer_id": 28,
+      "views": {
+        "query": {
+          "offset": 61968569344,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2560,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_key": {
+          "offset": 61968573440,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_value": {
+          "offset": 61968573952,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "output": {
+          "offset": 61968574464,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2048,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 145,
+      "node_id": 489,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.28.post_attention_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 147,
+      "node_id": 496,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.29.input_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 148,
+      "node_id": 502,
+      "merge_node_id": 503,
+      "family": "attention",
+      "layer_id": 29,
+      "views": {
+        "query": {
+          "offset": 61968569344,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2560,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_key": {
+          "offset": 61968573440,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_value": {
+          "offset": 61968573952,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "output": {
+          "offset": 61968574464,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2048,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 150,
+      "node_id": 506,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.29.post_attention_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 152,
+      "node_id": 513,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.30.input_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 153,
+      "node_id": 519,
+      "merge_node_id": 520,
+      "family": "attention",
+      "layer_id": 30,
+      "views": {
+        "query": {
+          "offset": 61968569344,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2560,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_key": {
+          "offset": 61968573440,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_value": {
+          "offset": 61968573952,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "output": {
+          "offset": 61968574464,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2048,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 155,
+      "node_id": 523,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.30.post_attention_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 157,
+      "node_id": 530,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.31.input_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 158,
+      "node_id": 536,
+      "merge_node_id": 537,
+      "family": "attention",
+      "layer_id": 31,
+      "views": {
+        "query": {
+          "offset": 61968569344,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2560,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_key": {
+          "offset": 61968573440,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_value": {
+          "offset": 61968573952,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "output": {
+          "offset": 61968574464,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2048,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 160,
+      "node_id": 540,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.31.post_attention_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 162,
+      "node_id": 547,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.32.input_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 163,
+      "node_id": 553,
+      "merge_node_id": 554,
+      "family": "attention",
+      "layer_id": 32,
+      "views": {
+        "query": {
+          "offset": 61968569344,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2560,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_key": {
+          "offset": 61968573440,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_value": {
+          "offset": 61968573952,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "output": {
+          "offset": 61968574464,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2048,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 165,
+      "node_id": 557,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.32.post_attention_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 167,
+      "node_id": 564,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.33.input_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 168,
+      "node_id": 570,
+      "merge_node_id": 571,
+      "family": "attention",
+      "layer_id": 33,
+      "views": {
+        "query": {
+          "offset": 61968569344,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2560,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_key": {
+          "offset": 61968573440,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_value": {
+          "offset": 61968573952,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "output": {
+          "offset": 61968574464,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2048,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 170,
+      "node_id": 574,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.33.post_attention_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 172,
+      "node_id": 581,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.34.input_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 173,
+      "node_id": 587,
+      "merge_node_id": 588,
+      "family": "attention",
+      "layer_id": 34,
+      "views": {
+        "query": {
+          "offset": 61968569344,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2560,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_key": {
+          "offset": 61968573440,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_value": {
+          "offset": 61968573952,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "output": {
+          "offset": 61968574464,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2048,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 175,
+      "node_id": 591,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.34.post_attention_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 177,
+      "node_id": 598,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.35.input_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 178,
+      "node_id": 604,
+      "merge_node_id": 605,
+      "family": "attention",
+      "layer_id": 35,
+      "views": {
+        "query": {
+          "offset": 61968569344,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2560,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_key": {
+          "offset": 61968573440,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_value": {
+          "offset": 61968573952,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "output": {
+          "offset": 61968574464,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2048,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 180,
+      "node_id": 608,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.35.post_attention_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 182,
+      "node_id": 615,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.36.input_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 183,
+      "node_id": 621,
+      "merge_node_id": 622,
+      "family": "attention",
+      "layer_id": 36,
+      "views": {
+        "query": {
+          "offset": 61968569344,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2560,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_key": {
+          "offset": 61968573440,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_value": {
+          "offset": 61968573952,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "output": {
+          "offset": 61968574464,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2048,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 185,
+      "node_id": 625,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.36.post_attention_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 187,
+      "node_id": 632,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.37.input_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 188,
+      "node_id": 638,
+      "merge_node_id": 639,
+      "family": "attention",
+      "layer_id": 37,
+      "views": {
+        "query": {
+          "offset": 61968569344,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2560,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_key": {
+          "offset": 61968573440,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_value": {
+          "offset": 61968573952,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "output": {
+          "offset": 61968574464,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2048,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 190,
+      "node_id": 642,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.37.post_attention_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 192,
+      "node_id": 649,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.38.input_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 193,
+      "node_id": 655,
+      "merge_node_id": 656,
+      "family": "attention",
+      "layer_id": 38,
+      "views": {
+        "query": {
+          "offset": 61968569344,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2560,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_key": {
+          "offset": 61968573440,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_value": {
+          "offset": 61968573952,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "output": {
+          "offset": 61968574464,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2048,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 195,
+      "node_id": 659,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.38.post_attention_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 197,
+      "node_id": 666,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.39.input_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 198,
+      "node_id": 672,
+      "merge_node_id": 673,
+      "family": "attention",
+      "layer_id": 39,
+      "views": {
+        "query": {
+          "offset": 61968569344,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2560,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_key": {
+          "offset": 61968573440,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_value": {
+          "offset": 61968573952,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "output": {
+          "offset": 61968574464,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2048,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 200,
+      "node_id": 676,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.39.post_attention_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 202,
+      "node_id": 683,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.40.input_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 203,
+      "node_id": 689,
+      "merge_node_id": 690,
+      "family": "attention",
+      "layer_id": 40,
+      "views": {
+        "query": {
+          "offset": 61968569344,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2560,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_key": {
+          "offset": 61968573440,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_value": {
+          "offset": 61968573952,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "output": {
+          "offset": 61968574464,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2048,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 205,
+      "node_id": 693,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.40.post_attention_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 207,
+      "node_id": 700,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.41.input_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 208,
+      "node_id": 706,
+      "merge_node_id": 707,
+      "family": "attention",
+      "layer_id": 41,
+      "views": {
+        "query": {
+          "offset": 61968569344,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2560,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_key": {
+          "offset": 61968573440,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_value": {
+          "offset": 61968573952,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "output": {
+          "offset": 61968574464,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2048,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 210,
+      "node_id": 710,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.41.post_attention_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 212,
+      "node_id": 717,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.42.input_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 213,
+      "node_id": 723,
+      "merge_node_id": 724,
+      "family": "attention",
+      "layer_id": 42,
+      "views": {
+        "query": {
+          "offset": 61968569344,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2560,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_key": {
+          "offset": 61968573440,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_value": {
+          "offset": 61968573952,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "output": {
+          "offset": 61968574464,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2048,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 215,
+      "node_id": 727,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.42.post_attention_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 217,
+      "node_id": 734,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.43.input_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 218,
+      "node_id": 740,
+      "merge_node_id": 741,
+      "family": "attention",
+      "layer_id": 43,
+      "views": {
+        "query": {
+          "offset": 61968569344,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2560,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_key": {
+          "offset": 61968573440,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_value": {
+          "offset": 61968573952,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "output": {
+          "offset": 61968574464,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2048,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 220,
+      "node_id": 744,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.43.post_attention_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 222,
+      "node_id": 751,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.44.input_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 223,
+      "node_id": 757,
+      "merge_node_id": 758,
+      "family": "attention",
+      "layer_id": 44,
+      "views": {
+        "query": {
+          "offset": 61968569344,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2560,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_key": {
+          "offset": 61968573440,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_value": {
+          "offset": 61968573952,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "output": {
+          "offset": 61968574464,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2048,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 225,
+      "node_id": 761,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.44.post_attention_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 227,
+      "node_id": 768,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.45.input_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 228,
+      "node_id": 774,
+      "merge_node_id": 775,
+      "family": "attention",
+      "layer_id": 45,
+      "views": {
+        "query": {
+          "offset": 61968569344,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2560,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_key": {
+          "offset": 61968573440,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_value": {
+          "offset": 61968573952,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "output": {
+          "offset": 61968574464,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2048,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 230,
+      "node_id": 778,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.45.post_attention_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 232,
+      "node_id": 785,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.46.input_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 233,
+      "node_id": 791,
+      "merge_node_id": 792,
+      "family": "attention",
+      "layer_id": 46,
+      "views": {
+        "query": {
+          "offset": 61968569344,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2560,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_key": {
+          "offset": 61968573440,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_value": {
+          "offset": 61968573952,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "output": {
+          "offset": 61968574464,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2048,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 235,
+      "node_id": 795,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.46.post_attention_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 237,
+      "node_id": 802,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.47.input_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 238,
+      "node_id": 808,
+      "merge_node_id": 809,
+      "family": "attention",
+      "layer_id": 47,
+      "views": {
+        "query": {
+          "offset": 61968569344,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2560,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_key": {
+          "offset": 61968573440,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_value": {
+          "offset": 61968573952,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "output": {
+          "offset": 61968574464,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2048,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 240,
+      "node_id": 812,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.47.post_attention_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 242,
+      "node_id": 819,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.48.input_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 243,
+      "node_id": 825,
+      "merge_node_id": 826,
+      "family": "attention",
+      "layer_id": 48,
+      "views": {
+        "query": {
+          "offset": 61968569344,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2560,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_key": {
+          "offset": 61968573440,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_value": {
+          "offset": 61968573952,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "output": {
+          "offset": 61968574464,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2048,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 245,
+      "node_id": 829,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.48.post_attention_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 247,
+      "node_id": 836,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.49.input_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 248,
+      "node_id": 842,
+      "merge_node_id": 843,
+      "family": "attention",
+      "layer_id": 49,
+      "views": {
+        "query": {
+          "offset": 61968569344,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2560,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_key": {
+          "offset": 61968573440,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_value": {
+          "offset": 61968573952,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "output": {
+          "offset": 61968574464,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2048,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 250,
+      "node_id": 846,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.49.post_attention_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 252,
+      "node_id": 853,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.50.input_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 253,
+      "node_id": 859,
+      "merge_node_id": 860,
+      "family": "attention",
+      "layer_id": 50,
+      "views": {
+        "query": {
+          "offset": 61968569344,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2560,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_key": {
+          "offset": 61968573440,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_value": {
+          "offset": 61968573952,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "output": {
+          "offset": 61968574464,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2048,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 255,
+      "node_id": 863,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.50.post_attention_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 257,
+      "node_id": 870,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.51.input_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 258,
+      "node_id": 876,
+      "merge_node_id": 877,
+      "family": "attention",
+      "layer_id": 51,
+      "views": {
+        "query": {
+          "offset": 61968569344,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2560,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_key": {
+          "offset": 61968573440,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_value": {
+          "offset": 61968573952,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "output": {
+          "offset": 61968574464,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2048,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 260,
+      "node_id": 880,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.51.post_attention_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 262,
+      "node_id": 887,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.52.input_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 263,
+      "node_id": 893,
+      "merge_node_id": 894,
+      "family": "attention",
+      "layer_id": 52,
+      "views": {
+        "query": {
+          "offset": 61968569344,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2560,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_key": {
+          "offset": 61968573440,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_value": {
+          "offset": 61968573952,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "output": {
+          "offset": 61968574464,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2048,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 265,
+      "node_id": 897,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.52.post_attention_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 267,
+      "node_id": 904,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.53.input_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 268,
+      "node_id": 910,
+      "merge_node_id": 911,
+      "family": "attention",
+      "layer_id": 53,
+      "views": {
+        "query": {
+          "offset": 61968569344,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2560,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_key": {
+          "offset": 61968573440,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_value": {
+          "offset": 61968573952,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "output": {
+          "offset": 61968574464,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2048,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 270,
+      "node_id": 914,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.53.post_attention_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 272,
+      "node_id": 921,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.54.input_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 273,
+      "node_id": 927,
+      "merge_node_id": 928,
+      "family": "attention",
+      "layer_id": 54,
+      "views": {
+        "query": {
+          "offset": 61968569344,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2560,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_key": {
+          "offset": 61968573440,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_value": {
+          "offset": 61968573952,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "output": {
+          "offset": 61968574464,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2048,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 275,
+      "node_id": 931,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.54.post_attention_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 277,
+      "node_id": 938,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.55.input_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 278,
+      "node_id": 944,
+      "merge_node_id": 945,
+      "family": "attention",
+      "layer_id": 55,
+      "views": {
+        "query": {
+          "offset": 61968569344,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2560,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_key": {
+          "offset": 61968573440,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_value": {
+          "offset": 61968573952,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "output": {
+          "offset": 61968574464,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2048,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 280,
+      "node_id": 948,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.55.post_attention_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 282,
+      "node_id": 955,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.56.input_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 283,
+      "node_id": 961,
+      "merge_node_id": 962,
+      "family": "attention",
+      "layer_id": 56,
+      "views": {
+        "query": {
+          "offset": 61968569344,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2560,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_key": {
+          "offset": 61968573440,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_value": {
+          "offset": 61968573952,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "output": {
+          "offset": 61968574464,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2048,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 285,
+      "node_id": 965,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.56.post_attention_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 287,
+      "node_id": 972,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.57.input_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 288,
+      "node_id": 978,
+      "merge_node_id": 979,
+      "family": "attention",
+      "layer_id": 57,
+      "views": {
+        "query": {
+          "offset": 61968569344,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2560,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_key": {
+          "offset": 61968573440,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_value": {
+          "offset": 61968573952,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "output": {
+          "offset": 61968574464,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2048,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 290,
+      "node_id": 982,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.57.post_attention_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 292,
+      "node_id": 989,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.58.input_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 293,
+      "node_id": 995,
+      "merge_node_id": 996,
+      "family": "attention",
+      "layer_id": 58,
+      "views": {
+        "query": {
+          "offset": 61968569344,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2560,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_key": {
+          "offset": 61968573440,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_value": {
+          "offset": 61968573952,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "output": {
+          "offset": 61968574464,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2048,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 295,
+      "node_id": 999,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.58.post_attention_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 297,
+      "node_id": 1006,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.59.input_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 298,
+      "node_id": 1012,
+      "merge_node_id": 1013,
+      "family": "attention",
+      "layer_id": 59,
+      "views": {
+        "query": {
+          "offset": 61968569344,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2560,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_key": {
+          "offset": 61968573440,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_value": {
+          "offset": 61968573952,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "output": {
+          "offset": 61968574464,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2048,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 300,
+      "node_id": 1016,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.59.post_attention_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 302,
+      "node_id": 1023,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.60.input_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 303,
+      "node_id": 1029,
+      "merge_node_id": 1030,
+      "family": "attention",
+      "layer_id": 60,
+      "views": {
+        "query": {
+          "offset": 61968569344,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2560,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_key": {
+          "offset": 61968573440,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_value": {
+          "offset": 61968573952,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "output": {
+          "offset": 61968574464,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2048,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 305,
+      "node_id": 1033,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.60.post_attention_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 307,
+      "node_id": 1040,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.61.input_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 308,
+      "node_id": 1046,
+      "merge_node_id": 1047,
+      "family": "attention",
+      "layer_id": 61,
+      "views": {
+        "query": {
+          "offset": 61968569344,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2560,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_key": {
+          "offset": 61968573440,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_value": {
+          "offset": 61968573952,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "output": {
+          "offset": 61968574464,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2048,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 310,
+      "node_id": 1050,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.61.post_attention_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 312,
+      "node_id": 1057,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.62.input_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 313,
+      "node_id": 1063,
+      "merge_node_id": 1064,
+      "family": "attention",
+      "layer_id": 62,
+      "views": {
+        "query": {
+          "offset": 61968569344,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2560,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_key": {
+          "offset": 61968573440,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_value": {
+          "offset": 61968573952,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "output": {
+          "offset": 61968574464,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2048,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 315,
+      "node_id": 1067,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.62.post_attention_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 317,
+      "node_id": 1074,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.63.input_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 318,
+      "node_id": 1080,
+      "merge_node_id": 1081,
+      "family": "attention",
+      "layer_id": 63,
+      "views": {
+        "query": {
+          "offset": 61968569344,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2560,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_key": {
+          "offset": 61968573440,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "new_value": {
+          "offset": 61968573952,
+          "span_bytes": 512,
+          "shape": [
+            1,
+            2,
+            128
+          ],
+          "stride": [
+            256,
+            128,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "output": {
+          "offset": 61968574464,
+          "span_bytes": 4096,
+          "shape": [
+            1,
+            2048
+          ],
+          "stride": [
+            2048,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 320,
+      "node_id": 1084,
+      "family": "fused_rmsnorm",
+      "weight": "model.layers.63.post_attention_layernorm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    },
+    {
+      "call_id": 322,
+      "node_id": 1091,
+      "family": "fused_rmsnorm",
+      "weight": "model.norm.weight",
+      "views": {
+        "input": {
+          "offset": 61968548864,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "offset": 61968559104,
+          "span_bytes": 10240,
+          "shape": [
+            1,
+            5120
+          ],
+          "stride": [
+            5120,
+            1
+          ],
+          "dtype": "bfloat16"
+        }
+      }
+    }
+  ],
+  "source_sha256": {
+    "graph": "f6827d14ed544f040f928c1edb6d2032b7457b7a24b85b5bc4890b26195b8308",
+    "trace": "930506fac56c10e5ba984959a48614643c39b0ca944a7a017cb1c20eec4c65f5",
+    "recipes": "f03330f321d1cdf77b828da838099be0e57a5e8ab2e6d4ffcc46a762fec676e3",
+    "weights": "60ab65dc31a3f943a48a1f54449c3d445509e74e0c20379ebe3574b806fb3155",
+    "layout": "4643f5709237d30503fbe951173d5c3f51aefcbee9cfde3ef85a1432ac0170b9"
+  }
+}

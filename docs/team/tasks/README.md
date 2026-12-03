@@ -1,0 +1,31 @@
+# 任务索引
+
+本索引保留过去的任务分配、审查和技术证据，负责人列是历史记录。当前改为单会话工作；新工作按需要记录有界目标、验证和结果，不再按专家角色建任务。
+
+| 编号 / 事项 | 状态 | 负责人 | 接续 / 证据 |
+| --- | --- | --- | --- |
+| 2026-11-30：多 Agent 配置与接手文档 | 历史机制，现已封存 | 原主会话 | 本地归档 `archives/multi-agent-team-2026-11-30.zip`；当前[单会话入口](../README.md) |
+| 2026-11-30：跨 rank 算子绑定（已有工作） | 已有 checkpoint；新 GPU 候选待调度 | 主 Agent；按需专家 | [checkpoint](../../experiments/2026-11-30-operator-binding-checkpoint.md)、[当前状态](../status.md) |
+| 2026-11-30：全模型共享模板缺口与分阶段验收 | 路线梳理完成，独立审查通过 | 主 Agent；Runtime、Integration 审计，Reviewer 审查 | [任务](2026-11-30-full-model-binding-plan/task.md)、[方案](2026-11-30-full-model-binding-plan/plan.md)、[审查](2026-11-30-full-model-binding-plan/reviewer-report.md) |
+| 2026-11-30：S0/S1 三契约与 CPU 集成 | 三契约及 CPU 集成已验收；S1 全阶段部分完成 | 主 Agent；Framework/Runtime/Integration 实现，Reviewer 独立审查 | [任务](2026-11-30-s0-s1-cpu-binding/task.md)、[S0 证据](2026-11-30-s0-s1-cpu-binding/s0-evidence.md)、[整合验收](2026-11-30-s0-s1-cpu-binding/integration-result.md) |
+| 2026-11-30：S1 真实资源与单图接缝 | 限定 CPU 切片及四张真实结构样本通过独立审查；CUDA 未实现 | 主 Agent；Framework/Runtime/Integration 实现，Reviewer 审查 | [任务](2026-11-30-s1-real-providers/task.md)、[契约](2026-11-30-s1-real-providers/s1-contract.md)、[审查](2026-11-30-s1-real-providers/reviewer-report.md) |
+| 2026-11-30：S1 graph 63 单 bucket 来源覆盖 | 离线覆盖审计经独立核验；当前 rank provider/producer 未实现 | 主 Agent；Framework、Runtime、Integration 审计，Reviewer 核验 | [任务](2026-11-30-s1-graph63-coverage/task.md)、[覆盖矩阵](2026-11-30-s1-graph63-coverage/coverage.md)、[审查](2026-11-30-s1-graph63-coverage/reviewer-report.md) |
+| 2026-11-30：S1 graph 63 live bridge | CPU push gate 经修复和独立审查通过；真实 provider/native/GPU 未接 | 主 Agent；新建 Framework、Runtime、Integration，Reviewer | [任务](2026-11-30-s1-graph63-live-bridge/task.md)、[集成验收](2026-11-30-s1-graph63-live-bridge/integration-result.md) |
+| 2026-11-30：S1 graph 63 当前来源及 v2 producer | 受限 CPU 合同经修复和独立审查通过；真实 graph 63 缺当前 provider/native | 主 Agent；Framework、Runtime、Reviewer | [任务](2026-11-30-s1-graph63-current-producer/task.md)、[集成验收](2026-11-30-s1-graph63-current-producer/integration-result.md) |
+| 2026-11-30：S1 graph 63 免完整 capture 静态准备 | 固定 fork opt-in CPU 接缝经修复和独立审查；正常启动仍完整 capture | 主 Agent；Framework、Reviewer | [任务](2026-11-30-s1-graph63-capture-free-prep/task.md)、[集成验收](2026-11-30-s1-graph63-capture-free-prep/integration-result.md) |
+| 2026-11-30：S1 graph 63 push 参数接 producer | 受限 CPU 接线经修复和独立审查；真实映射/native 未接 | 主 Agent；Integration、Runtime、Reviewer | [任务](2026-11-30-s1-graph63-push-producer/task.md)、[集成验收](2026-11-30-s1-graph63-push-producer/integration-result.md) |
+| 2026-11-30：S1 graph 63 正常 startup 静态准备入口 | 固定 fork opt-in CPU 接线经独立审查；GPU/模型未验证 | 主 Agent；Framework、Reviewer | [任务](2026-11-30-s1-graph63-startup-smoke-entry/task.md)、[审查](2026-11-30-s1-graph63-startup-smoke-entry/reviewer-report.md) |
+| 2026-11-30：S1 graph 63 静态准备 GPU smoke | 脚本经独立审查、h20 CPU 来源/trace 预检通过；用户暂停，未启动 GPU，预约已取消 | 主 Agent；Performance、Reviewer | [任务](2026-11-30-s1-graph63-static-gpu-smoke/task.md)、[计划](2026-11-30-s1-graph63-static-gpu-smoke/experiment-plan.md)、[审查](2026-11-30-s1-graph63-static-gpu-smoke/reviewer-report.md)、[暂停记录](2026-11-30-s1-graph63-static-gpu-smoke/pause-record.md) |
+| 2026-11-30：S1 graph 63 live Ready 接缝 | 固定 fork 只读审计完成；首次 plan、peer 注册、排他 owner 待实现/验证 | 主 Agent；Framework，后续 Reviewer | [任务](2026-11-30-s1-graph63-live-readiness/task.md)、[报告](2026-11-30-s1-graph63-live-readiness/framework-report.md) |
+| 2026-11-30：S1 合格 v2 原生单图内存入口 | 设计经独立审查，P1 同线程/TLS、device/pool、owner 合同待 CPU 实现；无模型能力 | 主 Agent；Runtime、Integration、Reviewer | [任务](2026-11-30-s1-v2-native-entry/task.md)、[Runtime](2026-11-30-s1-v2-native-entry/runtime-report.md)、[Integration](2026-11-30-s1-v2-native-entry/integration-report.md)、[审查](2026-11-30-s1-v2-native-entry/reviewer-report.md) |
+| 2026-11-30：S1 FlashInfer 首次 plan 物化 | 固定 0.7.4 与 fork 调用链只读研究完成；GPU 未验证 | 主 Agent；Researcher，后续 Framework/Reviewer | [任务](2026-11-30-s1-flashinfer-plan-provider/task.md)、[研究](2026-11-30-s1-flashinfer-plan-provider/researcher-report.md) |
+| 2026-11-30：S1 graph 63 当前 owner pin | 跨层设计经独立审查，TP 写前一致决议/native stream 等 P1 待实现 | 主 Agent；Framework、Runtime、Reviewer | [任务](2026-11-30-s1-graph63-owner-pin/task.md)、[审查](2026-11-30-s1-graph63-owner-pin/reviewer-report.md) |
+| 2026-11-30：S1 batch1 首次 plan 接缝合同 | Framework 只读合同完成，Reviewer 指出两项 P1/两项 P2 待候选实现修订；GPU 未验 | 主 Agent；Researcher、Framework、Reviewer | [研究](2026-11-30-s1-flashinfer-plan-provider/researcher-report.md)、[任务](2026-11-30-s1-first-plan-framework-contract/task.md)、[合同](2026-11-30-s1-first-plan-framework-contract/framework-report.md)、[审查](2026-11-30-s1-first-plan-framework-contract/reviewer-report.md) |
+| 2026-11-30：S1 batch1 首次 plan CPU 候选 | 两项 P1 修复后 13 项 CPU 测试及独立复核通过；缺真实 owner/零化/停用门槛，冻结 smoke 不变 | 主 Agent；Framework、Reviewer | [任务](2026-11-30-s1-first-plan-cpu-provider/task.md)、[Framework](2026-11-30-s1-first-plan-cpu-provider/framework-report.md)、[复核](2026-11-30-s1-first-plan-cpu-provider/reviewer-report.md) |
+| 2026-11-30：S1 batch1 plan owner/零化来源 | Framework 只读审计完成，待独立复核；真实 owner/零化未实现，已暂停 | 主 Agent；Framework，后续 Reviewer | [任务](2026-11-30-s1-first-plan-owner-zero-contract/task.md)、[报告](2026-11-30-s1-first-plan-owner-zero-contract/framework-report.md) |
+| 2026-11-30：S1 v2 内存 owner CPU 预检 | 三项审查缺口修复后 9 项 CPU 测试及独立复核通过；未接 CUDA/模型 | 主 Agent；Runtime、Reviewer | [任务](2026-11-30-s1-v2-host-preflight/task.md)、[Runtime](2026-11-30-s1-v2-host-preflight/runtime-report.md)、[复核](2026-11-30-s1-v2-host-preflight/reviewer-report.md) |
+| 2026-11-30：S1 v2 受验证只读句柄 | 11 项 CPU 测试及独立审查通过；未来 builder 强制接句柄，尚无 native 接入 | 主 Agent；Runtime、Reviewer | [任务](2026-11-30-s1-v2-opaque-handle/task.md)、[Runtime](2026-11-30-s1-v2-opaque-handle/runtime-report.md)、[审查](2026-11-30-s1-v2-opaque-handle/reviewer-report.md) |
+| 2026-11-30：S1 v2 当前函数安全查询合同 | 合格 v2 注册/查找/生命周期只读合同经独立复核；current registrar/checked hook 未实现，已暂停 | 主 Agent；Runtime、Reviewer | [任务](2026-11-30-s1-v2-safe-function-contract/task.md)、[Runtime](2026-11-30-s1-v2-safe-function-contract/runtime-report.md)、[审查](2026-11-30-s1-v2-safe-function-contract/reviewer-report.md) |
+| 2026-11-30：S1 graph 63 服务器 overlay 审计 | 六文件只读内容核查完成：仅 CRLF 差异；未部署 | 主 Agent；Integration 独立核验 | [任务](2026-11-30-s1-graph63-server-overlay-audit/task.md)、[报告](2026-11-30-s1-graph63-server-overlay-audit/integration-report.md) |
+
+新会话按[工作约定](../../../AGENTS.md)与[当前状态](../status.md)接续；历史任务与报告不因协作方式变化而改写。

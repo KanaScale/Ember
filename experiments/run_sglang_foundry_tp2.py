@@ -40,6 +40,8 @@ def main() -> None:
                         help='exact hashes for a CPU-prepared direct-template candidate build')
     parser.add_argument('--single-load-budget', type=int,
                         help='bounded LOAD-only arm; reserve this many seconds plus 120s cleanup')
+    parser.add_argument('--single-save-budget', type=int,
+                        help='bounded SAVE-only arm; reserve this many seconds plus 120s cleanup')
     parser.add_argument("--port", type=int, default=31883)
     parser.add_argument("--runs", type=int, default=3)
     parser.add_argument("--concurrency", type=int, nargs="+", default=[1, 8, 32])
@@ -64,6 +66,10 @@ def main() -> None:
     args = parser.parse_args()
     if args.single_load_budget is not None and (args.modes != ['load'] or args.single_load_budget < 180):
         parser.error('single-load budget requires one LOAD arm and at least 180 seconds')
+    if args.single_save_budget is not None and (args.modes != ['save'] or args.single_save_budget < 180
+                                               or args.single_load_budget is not None):
+        parser.error('single-save budget requires one SAVE arm and at least 180 seconds')
+    single_arm_budget = args.single_load_budget or args.single_save_budget
     if len(args.gpus) not in (2, 4) or len(set(args.gpus)) != len(args.gpus):
         parser.error("choose two or four distinct allocated GPUs")
     if args.experimental_custom_ar and len(args.gpus) != 2:
@@ -112,7 +118,7 @@ def main() -> None:
     lease_kind = "reservation" if args.reservation_id else "claim"
     lease = allocation(lease_id, args.gpus, lease_kind)
     end = datetime.fromisoformat(lease["end"])
-    minimum_lease = args.single_load_budget + 120 if args.single_load_budget else 900
+    minimum_lease = single_arm_budget + 120 if single_arm_budget else 900
     if (end - datetime.now(end.tzinfo)).total_seconds() < minimum_lease:
         parser.error(f'less than {minimum_lease} seconds remain in reservation')
     args.output.mkdir(parents=True, exist_ok=False)
@@ -237,7 +243,7 @@ def main() -> None:
     for index, mode in enumerate(args.modes):
         allocation(lease_id, args.gpus, lease_kind)
         remaining = (end - datetime.now(end.tzinfo)).total_seconds() - 120
-        if remaining < (args.single_load_budget or 300):
+        if remaining < (single_arm_budget or 300):
             raise TimeoutError("not enough reservation time for another arm")
         assert_port_free(args.port)
         arm_dir = args.output / f"arm{index}-{mode}"
@@ -273,12 +279,12 @@ def main() -> None:
                                       env=env, start_new_session=True)
             previous_alarm = None
             try:
-                if args.single_load_budget:
+                if single_arm_budget:
                     def expire_arm(signum, frame):
-                        raise TimeoutError('bounded LOAD arm deadline reached')
+                        raise TimeoutError('bounded single arm deadline reached')
                     previous_alarm = signal.signal(signal.SIGALRM, expire_arm)
-                    signal.setitimer(signal.ITIMER_REAL, min(args.single_load_budget, remaining))
-                wait_ready(url, server, time.monotonic() + min(args.single_load_budget or 900, remaining), ready_path="/health",
+                    signal.setitimer(signal.ITIMER_REAL, min(single_arm_budget, remaining))
+                wait_ready(url, server, time.monotonic() + min(single_arm_budget or 900, remaining), ready_path="/health",
                            poll_seconds=summary['ready_poll_seconds'])
                 record["ready_seconds"] = time.monotonic() - started
                 if args.startup_probe:
@@ -289,8 +295,8 @@ def main() -> None:
                     record['process_to_first_completion_seconds'] = first['_ended'] - started_perf
                     record['first_request'] = {k: v for k, v in first.items() if not k.startswith('_')}
                 remaining = (end - datetime.now(end.tzinfo)).total_seconds() - 120
-                if args.single_load_budget:
-                    remaining = min(remaining, args.single_load_budget - (time.monotonic() - started))
+                if single_arm_budget:
+                    remaining = min(remaining, single_arm_budget - (time.monotonic() - started))
                 if remaining < 60:
                     raise TimeoutError("reservation nearly over after startup")
                 client = [sys.executable, str(suite), "--url", url,

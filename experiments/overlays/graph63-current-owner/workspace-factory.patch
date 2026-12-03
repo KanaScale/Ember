@@ -1,0 +1,20 @@
+diff --git a/python/sglang/srt/model_executor/model_runner_components/attention_backend_setup.py b/python/sglang/srt/model_executor/model_runner_components/attention_backend_setup.py
+index a76714f..f533e60 100644
+--- a/python/sglang/srt/model_executor/model_runner_components/attention_backend_setup.py
++++ b/python/sglang/srt/model_executor/model_runner_components/attention_backend_setup.py
+@@ -115,12 +115,13 @@ def build_attention_backends(*, model_runner: ModelRunner) -> AttentionBackends:
+             lambda: _build_resolved_backend(
+                 model_runner=model_runner,
+                 resolved=resolved,
+-                init_new_workspace=False,
++                init_new_workspace=bool(getattr(model_runner, "graph63_explicit_workspace", False)),
+             )
+         )
+     else:
+         attn_backend = _build_resolved_backend(
+-            model_runner=model_runner, resolved=resolved, init_new_workspace=False
++            model_runner=model_runner, resolved=resolved,
++            init_new_workspace=bool(getattr(model_runner, "graph63_explicit_workspace", False)),
+         )
+ 
+     if (

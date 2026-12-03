@@ -1,6 +1,6 @@
 # SGLang 跨启动计时边界与 GPU 时钟检查（2026-11-28）
 
-[统一 HTTP 边界初查](2026-11-28-h20-upstream-http-comparison.md)发现 SGLang 一次启动的长请求客户端 TTFT 中位数约 94 ms，而更早一次同配置启动约 61 ms。为区分客户端到达时间与服务器内部执行，在同一台 h20 的 GPU 6 上用 SGLang 0.5.23、Qwen3-1.7B BF16、`chunked_prefill_size=64`、FlashInfer、禁用 CUDA Graph/radix cache 的原配置重启两次；两次均由本机 Node 客户端通过 SSH 本机端口转发发送 10 ms 错峰的长短请求。每次先热身一组，然后运行 30 组，每请求 8 个贪心 token，完整输出均通过校验。
+[统一 HTTP 边界初查](history.md#2026-11-28-h20-upstream-http-comparison)发现 SGLang 一次启动的长请求客户端 TTFT 中位数约 94 ms，而更早一次同配置启动约 61 ms。为区分客户端到达时间与服务器内部执行，在同一台 h20 的 GPU 6 上用 SGLang 0.5.23、Qwen3-1.7B BF16、`chunked_prefill_size=64`、FlashInfer、禁用 CUDA Graph/radix cache 的原配置重启两次；两次均由本机 Node 客户端通过 SSH 本机端口转发发送 10 ms 错峰的长短请求。每次先热身一组，然后运行 30 组，每请求 8 个贪心 token，完整输出均通过校验。
 
 客户端新增读取 SGLang 最终 SSE 事件的 `meta_info.e2e_latency`；该字段由 SGLang 服务生成，与客户端从发起请求到流结束的计时边界不同。第一进程 A 在同一服务中连续测了两批 30 组，第一批尚未记录服务器字段；第二进程 B 测一批。表中是每批 30 组中位数，单位 ms。
 

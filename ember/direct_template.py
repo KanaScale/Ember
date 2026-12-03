@@ -76,7 +76,7 @@ def read_view(path):
             result[kind] = raw[offset:offset + size]
         return struct.unpack_from('<I', raw, 16)[0], result
     descriptor = json.loads(path.read_bytes())
-    if descriptor['format'] != 1 or descriptor['world_size'] != 4 or descriptor['rank'] not in range(4):
+    if descriptor['format'] not in (1,2) or descriptor['world_size'] != 4 or descriptor['rank'] not in range(4):
         raise ValueError('unsupported direct rank descriptor')
     if path.parent.name != f"rank_{descriptor['rank']}":
         raise ValueError('rank descriptor belongs to another rank')
@@ -94,7 +94,29 @@ def read_view(path):
     if len(shared[1]) != count * 168 or len(bound[12]) != count * 8:
         raise ValueError('direct node/binary identity count mismatch')
     result = {kind: (bound if kind in RANK_SECTIONS else shared)[kind] for kind in range(11)}
+    if descriptor['format']==2:
+        result[1]=bind_memset_nodes(result[1],descriptor['memset_bindings'])
+    elif descriptor.get('memset_bindings'):
+        raise ValueError('node bindings require descriptor format 2')
     return count, result
+
+
+def bind_memset_nodes(nodes,bindings):
+    """Small typed rank-local node fields, not a reconstructed binary archive."""
+    result=bytearray(nodes)
+    seen=set()
+    for item in bindings:
+        index=item['node']
+        if type(index) is not int or index in seen or index<0 or (index+1)*168>len(nodes) or nodes[index*168+4]!=1:
+            raise ValueError('invalid memset binding node')
+        seen.add(index)
+        p=item['params']
+        if set(p)!={'dst','elementSize','height','pitch','value','width'}:
+            raise ValueError('invalid memset fields')
+        if any(type(v) is not int or v<0 for v in p.values()) or p['dst']==0 or p['elementSize'] not in (1,2,4):
+            raise ValueError('invalid memset resource')
+        struct.pack_into('<QI4xQQI4xQ',result,index*168+8,p['dst'],p['elementSize'],p['height'],p['pitch'],p['value'],p['width'])
+    return bytes(result)
 
 
 def kernel_records(path):

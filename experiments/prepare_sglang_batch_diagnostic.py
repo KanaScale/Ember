@@ -11,11 +11,11 @@ INSERT = ("            from experiments.sglang_batch_diagnostic import record_ba
           "                         can_run_cuda_graph, get_parallel().tp_rank)\n\n")
 
 
-def patch(path, restore=False):
+def patch(path, restore=False, *, source_sha256=SOURCE_SHA256):
     raw = path.read_bytes()
     backup = path.with_suffix(".py.ember-batch-original")
     original = backup.read_bytes() if restore else raw
-    if hashlib.sha256(original).hexdigest() != SOURCE_SHA256:
+    if hashlib.sha256(original).hexdigest() != source_sha256:
         raise ValueError("unexpected SGLang source; refusing to patch")
     source = original.decode()
     if source.count(ANCHOR) != 1:

@@ -68,12 +68,33 @@ def inspect_sources(sglang, foundry, expected_commit, probe_kind=None, source_ma
         required = {**FOUNDRY_FILES, 'integration/sglang/hooks.py': HOOKS_SHA[probe_kind]}
         if source_manifest:
             candidate = json.loads(Path(source_manifest).read_text())
-            if candidate.get('kind') != 'ember-direct-template-candidate-v1' or probe_kind != 'tp4-pull':
+            if candidate.get('kind') not in ('ember-direct-template-candidate-v1', 'ember-gemm-binding-candidate-v1',
+                    'ember-operator-binding-runtime-v1') or probe_kind != 'tp4-pull':
                 raise ValueError('source manifest is not a TP4 direct-template candidate')
             required = candidate['foundry_files']
             if set(required) != set(foundry_hashes):
                 raise ValueError('candidate source manifest is incomplete')
-            if required['graph.py'] != FOUNDRY_FILES['graph.py'] or required['integration/sglang/hooks.py'] != HOOKS_SHA['tp4-pull']:
+            expected_hooks = HOOKS_SHA['tp4-pull']
+            if candidate['kind'] in ('ember-gemm-binding-candidate-v1','ember-operator-binding-runtime-v1'):
+                from experiments.prepare_gemm_binding_model import operator_hooks
+                base = candidate['base_foundry_files']
+                base_root = Path(candidate['base_overlay'])/'foundry'
+                if set(base)!=set(required) or base['integration/sglang/hooks.py']!=expected_hooks:
+                    raise ValueError('operator binder has no qualified parent hooks')
+                if any(sha(base_root/n)!=h for n,h in base.items()):
+                    raise ValueError('operator binder parent provenance changed')
+                changes={'integration/sglang/hooks.py'}
+                if candidate['kind']=='ember-operator-binding-runtime-v1':
+                    runtime=candidate['runtime_provenance']
+                    binary='ops.cpython-312-x86_64-linux-gnu.so'
+                    if runtime['node_binding_format']!=2 or required[binary]!=runtime['binary_sha256']:
+                        raise ValueError('typed node binding runtime provenance mismatch')
+                    changes.add(binary)
+                if any(required[n]!=h for n,h in base.items() if n not in changes):
+                    raise ValueError('operator binder changed an unrelated loader component')
+                expected_hooks = hashlib.sha256(operator_hooks(
+                    (base_root/'integration/sglang/hooks.py').read_text()).encode()).hexdigest()
+            if required['graph.py'] != FOUNDRY_FILES['graph.py'] or required['integration/sglang/hooks.py'] != expected_hooks:
                 raise ValueError('candidate changed the qualified Python loader or TP4 hooks')
         mismatches = [name for name, expected in required.items() if foundry_hashes.get(name) != expected]
         if mismatches:

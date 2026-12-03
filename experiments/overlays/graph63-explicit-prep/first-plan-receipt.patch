@@ -1,0 +1,26 @@
+diff --git a/python/sglang/srt/model_executor/runner/decode_cuda_graph_runner.py b/python/sglang/srt/model_executor/runner/decode_cuda_graph_runner.py
+--- a/python/sglang/srt/model_executor/runner/decode_cuda_graph_runner.py
++++ b/python/sglang/srt/model_executor/runner/decode_cuda_graph_runner.py
+@@ -865,6 +865,22 @@
+             or getattr(self, "graph63_first_plan_attempted", False)
+         ):
+             raise RuntimeError("graph 63 first-plan probe requires one fresh static owner")
++        receipt = getattr(self.attn_backend, "graph63_workspace_zero_receipt", None)
++        workspace = getattr(self.attn_backend, "workspace_buffer", None)
++        if not isinstance(receipt, dict) or workspace_receipt is not receipt:
++            raise RuntimeError("graph 63 first plan lacks its own zeroed workspace")
++        storage = workspace.untyped_storage()
++        zero_event = receipt.get("completion_event")
++        if (
++            receipt.get("tensor") is not workspace
++            or receipt.get("storage_token") != storage._cdata
++            or receipt.get("data_ptr") != workspace.data_ptr()
++            or receipt.get("nbytes") != storage.nbytes()
++            or receipt.get("device") != str(workspace.device)
++            or not callable(getattr(zero_event, "query", None))
++            or zero_event.query() is not True
++        ):
++            raise RuntimeError("graph 63 workspace zero receipt is stale")
+         manager = getattr(self.model_runner, "graph63_owner_manager", None)
+         exclusive_factory = getattr(manager, "exclusive_first_plan", None)
+         assert_current = getattr(manager, "assert_first_plan_current", None)

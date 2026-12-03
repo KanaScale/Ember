@@ -2,7 +2,7 @@
 
 日期：2026-11-29。基于现有 H20 / Qwen3-32B BF16 / 固定 SGLang TP4 归档与启动日志；本轮只运行 CPU 分析，未申请 GPU、未修改已验收归档。
 
-后续实施状态：`feature/cross-rank-graph-template` 分支已实现语义模板核心和[双 GPU 受控验收](../experiments/2026-11-29-h20-rank-template-proof.md)，并完成 [Qwen3-32B TP4 capture-backed 归档桥接实验](../experiments/2026-11-29-h20-foundry-template-model.md)。真实模型输出/实际形状通过，但还原加启动由 36.18 s 增至 47.97 s，未取得吞吐收益；该展开路线停止性能优化。整模型语义资源绑定及减少非代表 rank capture 仍未完成。下文保留实施前的评估依据，不将阶段 C 的中间验收当作最终架构验收。
+后续实施状态：`feature/cross-rank-graph-template` 分支已实现语义模板核心和[双 GPU 受控验收](../experiments/history.md#2026-11-29-h20-rank-template-proof)，并完成 [Qwen3-32B TP4 capture-backed 归档桥接实验](../experiments/history.md#2026-11-29-h20-foundry-template-model)。真实模型输出/实际形状通过，但还原加启动由 36.18 s 增至 47.97 s，未取得吞吐收益；该展开路线停止性能优化。整模型语义资源绑定及减少非代表 rank capture 仍未完成。下文保留实施前的评估依据，不将阶段 C 的中间验收当作最终架构验收。
 
 最新进展：[C++ Runtime 直接消费公共段与 rank 绑定](../experiments/2026-11-29-h20-direct-template-runtime.md)已完成真实 TP4 模型验收，没有再展开旧图。相对同源码普通加载，binary-only 归档减少 18.9%；启动观测小幅改善 0.214 s，但图解析阶段更慢，未形成稳定净性能收益证据。保留直接消费作为下一阶段基线，最终语义绑定与减少 capture 的验收门槛保持不变。
 

@@ -1,0 +1,12 @@
+--- a/python/sglang/srt/model_executor/model_runner.py
++++ b/python/sglang/srt/model_executor/model_runner.py
+@@ -1359,6 +1359,9 @@
+ 
+         try:
+             prebuild_deepep_v2_buffer(model=self.model)
++            if os.environ.get("EMBER_GRAPH63_LIVE_OWNER_PROBE") == "1":
++                from experiments.graph63_live_owner_probe import run
++                run(self, get_parallel())
+             if graph63_smoke_marker_requested and (
+                 prepare_graph63_static_only or self.decode_cuda_graph_captured
+             ):

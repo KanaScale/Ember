@@ -44,6 +44,7 @@ struct EmberMapping {
 struct EmberViews {
   std::shared_ptr<EmberMapping> common, binding;
   std::array<binary_format::SectionEntry, 11> directory;
+  std::vector<binary_format::BinNodeEntry> bound_nodes;
 };
 
 BinaryGraphFile read_ember_template(const std::string& path) {
@@ -55,7 +56,8 @@ BinaryGraphFile read_ember_template(const std::string& path) {
   auto value = boost::json::parse(stream.str());
   const auto& descriptor = value.as_object();
   int rank = descriptor.at("rank").to_number<int>();
-  if (descriptor.at("format").to_number<int>() != 1 ||
+  int format = descriptor.at("format").to_number<int>();
+  if ((format != 1 && format != 2) ||
       descriptor.at("world_size").to_number<int>() != 4 || rank < 0 || rank >= 4 ||
       fs::path(path).parent_path().filename() != "rank_" + std::to_string(rank))
     throw std::runtime_error("Ember: unsupported or wrong-rank descriptor");
@@ -93,6 +95,33 @@ BinaryGraphFile read_ember_template(const std::string& path) {
       owner->binding->directory()[12].size != size_t(result.header.num_nodes) * sizeof(uint64_t))
     throw std::runtime_error("Ember: graph count/identity dimensions mismatch");
   result.rank_binary_hashes = reinterpret_cast<const uint64_t*>(owner->binding->section(12));
+  if (format == 2) {
+    const auto& bindings = descriptor.at("memset_bindings").as_array();
+    const auto* nodes = reinterpret_cast<const binary_format::BinNodeEntry*>(result.direct_views[1]);
+    owner->bound_nodes.assign(nodes, nodes + result.header.num_nodes);
+    std::vector<bool> seen(result.header.num_nodes, false);
+    for (const auto& entry : bindings) {
+      const auto& item = entry.as_object();
+      size_t index = item.at("node").to_number<size_t>();
+      if (index >= result.header.num_nodes || seen[index] || nodes[index].type != binary_format::NODE_MEMSET)
+        throw std::runtime_error("Ember: invalid memset binding node");
+      seen[index] = true;
+      const auto& p = item.at("params").as_object();
+      if (p.size() != 6) throw std::runtime_error("Ember: invalid memset fields");
+      auto& m = owner->bound_nodes[index].memset;
+      m.dst = p.at("dst").to_number<uint64_t>();
+      m.elementSize = p.at("elementSize").to_number<uint32_t>();
+      m.height = p.at("height").to_number<uint64_t>();
+      m.pitch = p.at("pitch").to_number<uint64_t>();
+      m.value = p.at("value").to_number<uint32_t>();
+      m.width = p.at("width").to_number<uint64_t>();
+      if (!m.dst || (m.elementSize != 1 && m.elementSize != 2 && m.elementSize != 4))
+        throw std::runtime_error("Ember: invalid memset resource");
+    }
+    result.direct_views[1] = reinterpret_cast<const uint8_t*>(owner->bound_nodes.data());
+  } else if (descriptor.contains("memset_bindings") && !descriptor.at("memset_bindings").as_array().empty()) {
+    throw std::runtime_error("Ember: node bindings require descriptor format 2");
+  }
   result.sections = owner->directory.data();
   result.direct_owner = owner;
   // Deliberately empty: callers consume the section pointers, never a full file.

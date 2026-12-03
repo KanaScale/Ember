@@ -1,0 +1,65 @@
+# Keep new source checkouts portable.
+*.py text eol=lf
+*.cpp text eol=lf
+*.h text eol=lf
+*.cu text eol=lf
+*.cuh text eol=lf
+*.inc text eol=lf
+*.sh text eol=lf
+
+# These qualified source files must retain their exact GPU-run byte hashes.
+ember/batch_current_binding.py -text
+ember/current_binary_catalog.py -text
+ember/foundry_binary_identity.py -text
+ember/gemm_binding.py -text
+ember/gemm_calls.py -text
+ember/graph63_distributed_push.py -text
+ember/graph63_push_resources.py -text
+ember/owner_validation.py -text
+ember/representative_graph_source.py -text
+experiments/graph25_current_attention.py -text
+experiments/graph25_current_full_probe.py -text
+experiments/graph25_current_pull.py -text
+experiments/graph63_current_attention_lowering.py -text
+experiments/graph63_current_full_graph.py -text
+experiments/graph63_current_norm_lowering.py -text
+experiments/graph63_current_operator_lowering.py -text
+experiments/graph63_current_tail_lowering.py -text
+experiments/graph_multi_current_probe.py -text
+experiments/run_all64_sharedpath_performance.py -text
+
+# CPU snapshots and curated evidence retain original bytes.
+tests/fixtures/** -text
+experiments/results/README.md -text
+experiments/results/h20-2026-11-29-vllm-execution/shared-graphs.json -text
+experiments/results/h20-2026-11-30-graph63-attention-packet/semantic-recipes.json -text
+experiments/results/h20-2026-11-30-graph63-norm-forward/activation-views.json -text
+experiments/results/h20-2026-11-30-graph63-norm-forward/ember-missing-calls-63.json -text
+experiments/results/h20-2026-11-30-graph63-norm-forward/ember-model-resources.json -text
+experiments/results/h20-2026-11-30-graph63-norm-forward/graph_63_FULL_t1_r1_UX_pcN.json -text
+experiments/results/h20-2026-11-30-graph63-norm-forward/semantic-recipes.json -text
+experiments/results/h20-2026-11-30-s0-binding-evidence/binary-topology-inventory.json -text
+experiments/results/h20-2026-11-30-s0-binding-evidence/qualified-v2-source/BinaryGraphFormat.h -text
+experiments/results/h20-2026-11-30-s1-first-plan-cpu-provider/first-plan-candidate.patch -text
+experiments/results/h20-2026-11-30-s1-first-plan-cpu-provider/source/python/sglang/srt/layers/attention/flashinfer_backend.py -text
+experiments/results/h20-2026-11-30-s1-first-plan-cpu-provider/source/python/sglang/srt/model_executor/runner/decode_cuda_graph_runner.py -text
+experiments/results/h20-2026-11-30-s1-single-bucket-oracle/ember-gemm-calls-63.json -text
+experiments/results/h20-2026-11-30-s1-single-bucket-oracle/graph_63_FULL_t1_r1_UX_pcN.cugraph -text
+experiments/results/h20-2026-11-30-s1-single-bucket-oracle/graph_63_FULL_t1_r1_UX_pcN.json -text
+experiments/results/h20-2026-12-01-all-graph-call-trace/graph8-memset-layout.json -text
+experiments/results/h20-2026-12-01-all-graph-call-trace/rank_0/graph_56_FULL_t8_r8_UX_pcN.cugraph -text
+experiments/results/h20-2026-12-02-batch-current-binding/analysis-summary.json -text
+experiments/results/h20-2026-12-02-batch-current-binding/batch-current-binding-evidence-manifest-20261202.json -text
+experiments/results/h20-2026-12-02-batch-current-binding/batch-qualified-recipe-20261202/results/run-20261202-1939-qualified-all64/summary.json -text
+experiments/results/h20-2026-12-02-batch-current-binding/batch-qualified-recipe-20261202/results/run-20261202-final-capture-1/summary.json -text
+experiments/results/h20-2026-12-02-batch-current-binding/batch-qualified-recipe-20261202/results/run-20261202-final-capture-2/summary.json -text
+experiments/results/h20-2026-12-02-batch-current-binding/batch-qualified-recipe-20261202/results/run-20261202-final-capture-3/summary.json -text
+experiments/results/h20-2026-12-02-batch-current-binding/batch-qualified-recipe-20261202/results/run-20261202-final-current-1/summary.json -text
+experiments/results/h20-2026-12-02-batch-current-binding/batch-qualified-recipe-20261202/results/run-20261202-final-current-2/summary.json -text
+experiments/results/h20-2026-12-02-batch-current-binding/batch-qualified-recipe-20261202/results/run-20261202-final-current-3/summary.json -text
+experiments/results/h20-2026-12-02-batch-current-binding/batch-qualified-recipe-20261202/results/run-20261202-precise-capture-1/summary.json -text
+experiments/results/h20-2026-12-02-batch-current-binding/batch-qualified-recipe-20261202/results/run-20261202-precise-capture-2/summary.json -text
+experiments/results/h20-2026-12-02-batch-current-binding/batch-qualified-recipe-20261202/results/run-20261202-precise-current-1/summary.json -text
+experiments/results/h20-2026-12-02-batch-current-binding/batch-qualified-recipe-20261202/results/run-20261202-precise-current-2/summary.json -text
+experiments/results/h20-2026-12-02-batch-current-binding/local-source-hashes.json -text
+experiments/results/local-2026-11-30-graph63-semantic-recipe/shared-region-layout.json -text

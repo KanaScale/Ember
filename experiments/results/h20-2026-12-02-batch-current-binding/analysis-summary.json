@@ -1,0 +1,397 @@
+{
+  "verified_files": 1172,
+  "archive_sha256": "d80e13d6fd23e3e5a5330a797922fc7c2e9a9670325d6d0707018830c8514951",
+  "runs": [
+    {
+      "run": "run-20261202-1930-catalog-all64",
+      "variant": "batch-binary-catalog-20261202",
+      "status": "four-rank-current-multigraph-serving-validated",
+      "startup_seconds": 53.031834688037634
+    },
+    {
+      "run": "run-20261202-1931-catalog-perf",
+      "variant": "batch-binary-catalog-20261202",
+      "status": "validated-common-entry-benchmark",
+      "startup_seconds": 49.027263671159744,
+      "token_per_s": 124.9370754200716,
+      "gpu_replay_ms_by_rank": [
+        7.310688018798828,
+        7.310175895690918,
+        7.3112640380859375,
+        7.308383941650391
+      ],
+      "cpu_enqueue_us_by_rank": [
+        86.876,
+        90.015,
+        88.311,
+        88.716
+      ],
+      "rank0_preparation_seconds": {
+        "operators": 7.361057268455625,
+        "plan_and_communication": 0.7328822687268257,
+        "remaining_lowering_build_and_output": 5.748853495810181
+      }
+    },
+    {
+      "run": "run-20261202-1932-capture-control",
+      "variant": "batch-binary-catalog-20261202",
+      "status": "validated-common-entry-benchmark",
+      "startup_seconds": 51.31330385385081,
+      "token_per_s": 124.68181828762832,
+      "gpu_replay_ms_by_rank": [
+        7.305952072143555,
+        7.305503845214844,
+        7.304351806640625,
+        7.302432060241699
+      ],
+      "cpu_enqueue_us_by_rank": [
+        91.085,
+        91.926,
+        90.636,
+        90.932
+      ]
+    },
+    {
+      "run": "run-20261202-1918-batch-boundaries",
+      "variant": "batch-current-binding-20261202",
+      "status": "four-rank-current-multigraph-serving-validated",
+      "startup_seconds": 38.170786222908646
+    },
+    {
+      "run": "run-20261202-1920-batch-all64",
+      "variant": "batch-current-binding-20261202",
+      "status": "four-rank-current-multigraph-serving-validated",
+      "startup_seconds": 56.11364595917985
+    },
+    {
+      "run": "run-20261202-1921-batch-perf",
+      "variant": "batch-current-binding-20261202",
+      "status": "validated-common-entry-benchmark",
+      "startup_seconds": 52.110354740638286,
+      "token_per_s": 124.5511434704889,
+      "gpu_replay_ms_by_rank": [
+        7.3048319816589355,
+        7.304512023925781,
+        7.308544158935547,
+        7.306623935699463
+      ],
+      "cpu_enqueue_us_by_rank": [
+        88.472,
+        87.189,
+        88.81,
+        89.284
+      ],
+      "rank0_preparation_seconds": {
+        "operators": 9.226250425446779,
+        "plan_and_communication": 0.8244098066352308,
+        "remaining_lowering_build_and_output": 7.438682397361845
+      }
+    },
+    {
+      "run": "run-20261202-1922-batch-profile",
+      "variant": "batch-current-binding-20261202",
+      "status": "four-rank-current-multigraph-serving-validated",
+      "startup_seconds": 58.36350320791826
+    },
+    {
+      "run": "run-20261202-1926-owner-all64",
+      "variant": "batch-owner-snapshot-20261202",
+      "status": "four-rank-current-multigraph-serving-validated",
+      "startup_seconds": 56.15910586388782
+    },
+    {
+      "run": "run-20261202-1927-owner-perf",
+      "variant": "batch-owner-snapshot-20261202",
+      "status": "validated-common-entry-benchmark",
+      "startup_seconds": 50.02778685186058,
+      "token_per_s": 124.8414737579162,
+      "gpu_replay_ms_by_rank": [
+        7.29699182510376,
+        7.299647808074951,
+        7.300992012023926,
+        7.29856014251709
+      ],
+      "cpu_enqueue_us_by_rank": [
+        88.557,
+        88.969,
+        90.809,
+        90.32
+      ],
+      "rank0_preparation_seconds": {
+        "operators": 8.387389205396175,
+        "plan_and_communication": 0.721842828206718,
+        "remaining_lowering_build_and_output": 6.035783423110843
+      }
+    },
+    {
+      "run": "run-20261202-1934-program-all64",
+      "variant": "batch-prepared-program-20261202",
+      "status": "four-rank-current-multigraph-serving-validated",
+      "startup_seconds": 54.02867713011801
+    },
+    {
+      "run": "run-20261202-1935-program-a",
+      "variant": "batch-prepared-program-20261202",
+      "status": "validated-common-entry-benchmark",
+      "startup_seconds": 49.468023106921464,
+      "token_per_s": 124.94126047632243,
+      "gpu_replay_ms_by_rank": [
+        7.303040027618408,
+        7.304895877838135,
+        7.304160118103027,
+        7.305247783660889
+      ],
+      "cpu_enqueue_us_by_rank": [
+        91.947,
+        88.735,
+        87.403,
+        90.156
+      ],
+      "rank0_preparation_seconds": {
+        "operators": 8.59629304241389,
+        "plan_and_communication": 0.6777609488926828,
+        "remaining_lowering_build_and_output": 5.494185181800276
+      }
+    },
+    {
+      "run": "run-20261202-1937-capture-b",
+      "variant": "batch-prepared-program-20261202",
+      "status": "validated-common-entry-benchmark",
+      "startup_seconds": 48.06182109890506,
+      "token_per_s": 124.78789933421517,
+      "gpu_replay_ms_by_rank": [
+        7.306335926055908,
+        7.308671951293945,
+        7.308288097381592,
+        7.307712078094482
+      ],
+      "cpu_enqueue_us_by_rank": [
+        90.399,
+        92.509,
+        90.926,
+        87.428
+      ]
+    },
+    {
+      "run": "run-20261202-1939-qualified-all64",
+      "variant": "batch-qualified-recipe-20261202",
+      "status": "four-rank-current-multigraph-serving-validated",
+      "startup_seconds": 52.07225085794926
+    },
+    {
+      "run": "run-20261202-final-capture-1",
+      "variant": "batch-qualified-recipe-20261202",
+      "status": "validated-common-entry-benchmark",
+      "startup_seconds": 49.02747364109382,
+      "token_per_s": 124.27819611504938,
+      "gpu_replay_ms_by_rank": [
+        7.3024001121521,
+        7.302720069885254,
+        7.304287910461426,
+        7.304543972015381
+      ],
+      "cpu_enqueue_us_by_rank": [
+        92.172,
+        90.532,
+        88.248,
+        89.617
+      ]
+    },
+    {
+      "run": "run-20261202-final-capture-2",
+      "variant": "batch-qualified-recipe-20261202",
+      "status": "validated-common-entry-benchmark",
+      "startup_seconds": 48.02753954799846,
+      "token_per_s": 125.11941247409275,
+      "gpu_replay_ms_by_rank": [
+        7.300127983093262,
+        7.300928115844727,
+        7.2982401847839355,
+        7.300127983093262
+      ],
+      "cpu_enqueue_us_by_rank": [
+        90.61,
+        87.096,
+        87.667,
+        90.565
+      ]
+    },
+    {
+      "run": "run-20261202-final-capture-3",
+      "variant": "batch-qualified-recipe-20261202",
+      "status": "validated-common-entry-benchmark",
+      "startup_seconds": 48.033037692308426,
+      "token_per_s": 124.97360564629813,
+      "gpu_replay_ms_by_rank": [
+        7.306528091430664,
+        7.304895877838135,
+        7.30511999130249,
+        7.3060479164123535
+      ],
+      "cpu_enqueue_us_by_rank": [
+        92.554,
+        88.014,
+        88.236,
+        91.704
+      ]
+    },
+    {
+      "run": "run-20261202-final-current-1",
+      "variant": "batch-qualified-recipe-20261202",
+      "status": "validated-common-entry-benchmark",
+      "startup_seconds": 49.157368525862694,
+      "token_per_s": 124.7746085747193,
+      "gpu_replay_ms_by_rank": [
+        7.306079864501953,
+        7.308159828186035,
+        7.30841588973999,
+        7.307680130004883
+      ],
+      "cpu_enqueue_us_by_rank": [
+        89.985,
+        87.826,
+        90.626,
+        89.859
+      ],
+      "rank0_preparation_seconds": {
+        "operators": 7.499010854866356,
+        "plan_and_communication": 0.8464039559476078,
+        "remaining_lowering_build_and_output": 5.043558171018958
+      }
+    },
+    {
+      "run": "run-20261202-final-current-2",
+      "variant": "batch-qualified-recipe-20261202",
+      "status": "validated-common-entry-benchmark",
+      "startup_seconds": 49.028342260979116,
+      "token_per_s": 124.74531267620301,
+      "gpu_replay_ms_by_rank": [
+        7.307072162628174,
+        7.307424068450928,
+        7.308608055114746,
+        7.307839870452881
+      ],
+      "cpu_enqueue_us_by_rank": [
+        89.241,
+        89.787,
+        89.529,
+        89.249
+      ],
+      "rank0_preparation_seconds": {
+        "operators": 7.478914798237383,
+        "plan_and_communication": 0.7915941220708191,
+        "remaining_lowering_build_and_output": 4.842565136030316
+      }
+    },
+    {
+      "run": "run-20261202-final-current-3",
+      "variant": "batch-qualified-recipe-20261202",
+      "status": "validated-common-entry-benchmark",
+      "startup_seconds": 48.032917025033385,
+      "token_per_s": 124.6820934819587,
+      "gpu_replay_ms_by_rank": [
+        7.307072162628174,
+        7.304768085479736,
+        7.305952072143555,
+        7.306272029876709
+      ],
+      "cpu_enqueue_us_by_rank": [
+        88.608,
+        89.285,
+        89.548,
+        91.488
+      ],
+      "rank0_preparation_seconds": {
+        "operators": 7.425853127148002,
+        "plan_and_communication": 0.9255658951587975,
+        "remaining_lowering_build_and_output": 4.889338310807943
+      }
+    },
+    {
+      "run": "run-20261202-precise-capture-1",
+      "variant": "batch-qualified-recipe-20261202",
+      "status": "validated-common-entry-benchmark",
+      "startup_seconds": 47.73270617099479,
+      "token_per_s": 124.91471860441844,
+      "gpu_replay_ms_by_rank": [
+        7.305920124053955,
+        7.30617618560791,
+        7.3051838874816895,
+        7.305600166320801
+      ],
+      "cpu_enqueue_us_by_rank": [
+        89.66,
+        88.416,
+        90.109,
+        87.509
+      ]
+    },
+    {
+      "run": "run-20261202-precise-capture-2",
+      "variant": "batch-qualified-recipe-20261202",
+      "status": "validated-common-entry-benchmark",
+      "startup_seconds": 46.77532845316455,
+      "token_per_s": 125.1303890131936,
+      "gpu_replay_ms_by_rank": [
+        7.305056095123291,
+        7.304096221923828,
+        7.3048319816589355,
+        7.303808212280273
+      ],
+      "cpu_enqueue_us_by_rank": [
+        87.875,
+        89.659,
+        92.271,
+        91.016
+      ]
+    },
+    {
+      "run": "run-20261202-precise-current-1",
+      "variant": "batch-qualified-recipe-20261202",
+      "status": "validated-common-entry-benchmark",
+      "startup_seconds": 47.99864033283666,
+      "token_per_s": 124.9108512645904,
+      "gpu_replay_ms_by_rank": [
+        7.31056022644043,
+        7.310175895690918,
+        7.309279918670654,
+        7.310207843780518
+      ],
+      "cpu_enqueue_us_by_rank": [
+        89.554,
+        86.449,
+        90.818,
+        89.656
+      ],
+      "rank0_preparation_seconds": {
+        "operators": 7.545067435596138,
+        "plan_and_communication": 0.6785203428007662,
+        "remaining_lowering_build_and_output": 4.954204784706235
+      }
+    },
+    {
+      "run": "run-20261202-precise-current-2",
+      "variant": "batch-qualified-recipe-20261202",
+      "status": "validated-common-entry-benchmark",
+      "startup_seconds": 47.31537496205419,
+      "token_per_s": 124.88952451695265,
+      "gpu_replay_ms_by_rank": [
+        7.304255962371826,
+        7.305535793304443,
+        7.304863929748535,
+        7.3045759201049805
+      ],
+      "cpu_enqueue_us_by_rank": [
+        91.51,
+        89.458,
+        86.206,
+        88.879
+      ],
+      "rank0_preparation_seconds": {
+        "operators": 7.423183425795287,
+        "plan_and_communication": 0.7987587624229491,
+        "remaining_lowering_build_and_output": 4.7309084087610245
+      }
+    }
+  ]
+}

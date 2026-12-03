@@ -1,19 +1,23 @@
 # Ember 原型
 
+单会话接手入口：[项目与架构](docs/team/project.md) · [当前状态](docs/team/status.md) · [工作约定](AGENTS.md)。原有策略与实验文档保留；接手时先核对实际工作区、版本和暂停点。
+
+最新跨 rank 实现已在固定 Qwen3-32B BF16 TP4 配置下完成全部 64 图的当前参数独立构建与模型输出验收。Framework 提供当前资源、函数和通信参数，Runtime 批量绑定并持有 native 图；非代表 rank 不做完整模型 capture，也不读取自己的完整节点归档。同口径启动优化约 14.4%；50ms 精测仍比 capture 慢 0.27–0.54s，稳态吞吐基本持平。详见[批量绑定实验](docs/experiments/2026-12-02-batch-current-binding.md)及[复现与证据说明](experiments/results/README.md)。
+
 项目维护的公开研究工作台：[Ember Research Lab](https://ember-lab.pastel-hill-2334.chatgpt.site)。站点源码位于 [`site/ember-lab`](site/ember-lab/README.md)，实验与策略仍以本仓库文档为准。
 
 当前研究已在成熟框架集成中完成 [SGLang TP2 push](docs/experiments/2026-11-29-h20-sglang-custom-push.md) 和 [TP4 表项 pull](docs/experiments/2026-11-29-h20-sglang-tp4-pull.md) 的独立 LOAD、受控输出及性能验证。固定 H20/Qwen3-32B BF16 下，TP4 恢复 LOAD 相对 Symm 吞吐 +2.6%–12.8%，热缓存进程重启至首请求完成约快 1.25×；适用范围、残余差额和原始数据见实验记录。这些能力位于实验集成层，下面的 Ember 命令仍是单卡原型。近期安排见[当前执行计划](docs/strategy/ember-prototype-execution-plan.md)，资源边界见[通信恢复契约](docs/experiments/sglang-communication-resource-contract.md)。
 
 Ember 是面向 CUDA Graph 跨进程持久化的单 GPU 推理原型。当前代码实现了 Qwen3 Dense 的最小推理路径：本地 safetensors 加载、逐 token 或整段 prompt prefill、贪心 decode、分页 KV cache、基础 continuous batching，以及固定 batch 的 Decode Graph 管理。Graph 后端有 eager、原生 CUDA Graph、Foundry SAVE 和 Foundry LOAD 四种模式。
 
-设计依据见 [Co-design 路线图](docs/strategy/ember-co-design-roadmap.md)。这是 **V0/V1 的第一条纵向路径**。Qwen3-1.7B 的单卡生成、跨进程 Graph 恢复与 HTTP Serving 已在 [h20 首次实验](docs/experiments/2026-11-27-h20-smoke.md)中通过；FlashInfer decode 的验证见 [实验记录](docs/experiments/2026-11-27-h20-flashinfer.md)。[逐 token Graph prefill](docs/experiments/2026-11-27-h20-prefill-profile.md)和[整段 prompt prefill](docs/experiments/2026-11-27-h20-full-prefill.md)均已有探索性测量，稳健基线仍需重复实验。
+设计依据见 [Co-design 路线图](docs/strategy/ember-co-design-roadmap.md)。这是 **V0/V1 的第一条纵向路径**。Qwen3-1.7B 的单卡生成、跨进程 Graph 恢复与 HTTP Serving 已在 [h20 首次实验](docs/experiments/2026-11-27-h20-smoke.md)中通过；FlashInfer decode 的验证见 [实验记录](docs/experiments/history.md#2026-11-27-h20-flashinfer)。[逐 token Graph prefill](docs/experiments/history.md#2026-11-27-h20-prefill-profile)和[整段 prompt prefill](docs/experiments/history.md#2026-11-27-h20-full-prefill)均已有探索性测量，稳健基线仍需重复实验。
 
 ## 运行条件
 
 - Linux、NVIDIA GPU、可用的 CUDA 驱动；进程只能看到一张 GPU。
 - 本地 Qwen3 **Dense** 模型目录，包含 `config.json`、tokenizer 文件和 `*.safetensors`。
 - 匹配的 PyTorch / CUDA 环境。SAVE / LOAD 还需要与该 PyTorch 版本配套的 Foundry wheel。
-- 使用 `--attention flashinfer` 或 `--chunk-attention flashinfer` 时需要与 GPU/CUDA 环境匹配的 FlashInfer；历史 h20 验证为 0.6.13，[新版 full-prefill / decode 验收](docs/experiments/2026-11-29-h20-foundry-graph-switch.md)为 0.7.4。
+- 使用 `--attention flashinfer` 或 `--chunk-attention flashinfer` 时需要与 GPU/CUDA 环境匹配的 FlashInfer；历史 h20 验证为 0.6.13，[新版 full-prefill / decode 验收](docs/experiments/history.md#2026-11-29-h20-foundry-graph-switch)为 0.7.4。
 
 ```bash
 python -m pip install -e .
@@ -62,7 +66,7 @@ curl -N -s http://127.0.0.1:8000/generate_stream \
   -d '{"prompt":"你好","max_new_tokens":16}'
 ```
 
-`/generate_stream` 使用 SSE，每次发送累计的 `output_ids`，结束时发送 `[DONE]`；用于与上游服务在同一客户端边界测量 TTFT。[GPU 验收](docs/experiments/2026-11-28-h20-ember-http-streaming.md)已覆盖 eager、原生 Graph、Foundry LOAD 的完整输出和 Graph replay。`GET /health` 返回就绪状态，`GET /stats` 返回实际 batch 和 Graph replay 计数。多个 HTTP 请求会进入同一个 GPU worker，在 token 边界加入 batch；[h20 并发实验](docs/experiments/2026-11-27-h20-batch.md)已观察到四路请求形成 batch 4。当前调度器一次为请求预留全部 KV 容量，队首请求等不到 block 时后续请求也等待；这些是原型的简单策略。
+`/generate_stream` 使用 SSE，每次发送累计的 `output_ids`，结束时发送 `[DONE]`；用于与上游服务在同一客户端边界测量 TTFT。[GPU 验收](docs/experiments/history.md#2026-11-28-h20-ember-http-streaming)已覆盖 eager、原生 Graph、Foundry LOAD 的完整输出和 Graph replay。`GET /health` 返回就绪状态，`GET /stats` 返回实际 batch 和 Graph replay 计数。多个 HTTP 请求会进入同一个 GPU worker，在 token 边界加入 batch；[h20 并发实验](docs/experiments/history.md#2026-11-27-h20-batch)已观察到四路请求形成 batch 4。当前调度器一次为请求预留全部 KV 容量，队首请求等不到 block 时后续请求也等待；这些是原型的简单策略。
 
 ## 资源生命周期
 
@@ -79,7 +83,7 @@ Graph 直接引用的权重、KV cache、静态输入、FlashInfer GPU workspace
 
 ## 当前限制与验证
 
-- 默认 prefill 仍逐 token 使用 PyTorch 固定最大上下文 attention；启用 `--graph-prefill` 后逐 token 使用 FlashInfer Graph。可选 `--full-prefill` 已实现单请求多 token forward，`--prefill-chunk-size` 已实现可轮转的多 token chunk；原有 chunk 路径已通过 h20 的 batch、SAVE/LOAD 和 LOAD→HTTP 长 prompt 验证，详见[实验记录](docs/experiments/2026-11-27-h20-chunk-prefill.md)。新 paged chunk attention 已通过 batch、SAVE/LOAD 和 LOAD→HTTP 的输出验收。跨请求批量 prefill 尚未实现。`plan()` 每步在 CPU 侧重算；[分段测量](docs/experiments/2026-11-28-h20-paged-prefill.md)显示页表与张量构造仅占少量时间，应先研究整模型 forward 的次数。
+- 默认 prefill 仍逐 token 使用 PyTorch 固定最大上下文 attention；启用 `--graph-prefill` 后逐 token 使用 FlashInfer Graph。可选 `--full-prefill` 已实现单请求多 token forward，`--prefill-chunk-size` 已实现可轮转的多 token chunk；原有 chunk 路径已通过 h20 的 batch、SAVE/LOAD 和 LOAD→HTTP 长 prompt 验证，详见[实验记录](docs/experiments/history.md#2026-11-27-h20-chunk-prefill)。新 paged chunk attention 已通过 batch、SAVE/LOAD 和 LOAD→HTTP 的输出验收。跨请求批量 prefill 尚未实现。`plan()` 每步在 CPU 侧重算；[分段测量](docs/experiments/2026-11-28-h20-paged-prefill.md)显示页表与张量构造仅占少量时间，应先研究整模型 forward 的次数。
 - 仅支持 Qwen3 Dense、未缩放 RoPE、单 GPU、贪心采样；没有 TP/EP、MoE、prefix cache 或 speculative decoding。
 - h20 上 Qwen3-1.7B BF16 的 eager、native、Foundry SAVE/LOAD 和 LOAD 后 HTTP 生成已与 Hugging Face 短 prompt 的贪心 token 对齐；详见[实验记录](docs/experiments/2026-11-27-h20-smoke.md)。本地机器仍缺少 PyTorch/Foundry/CUDA，不能运行 GPU 验收。
 - `python3 -m unittest discover -s tests -v` 检查不依赖 GPU 的分页分配与调度行为。

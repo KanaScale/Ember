@@ -6,3 +6,18 @@ __pycache__/
 *.egg-info/
 experiments/runs/
 sites/
+
+# Private reports and local evidence stay on the workstation. Curated existing
+# result fixtures remain tracked; new evidence must be selected explicitly.
+docs/reports/
+docs/team/next-session-prompt.md
+experiments/results/
+archives/*.zip
+!archives/history_experiments.zip
+archives/ember-historical-local-artifacts-*-manifest.json
+experiments/overlays/graph63-current-native/*window*.sh
+experiments/overlays/graph63-current-native/activate_window.py
+experiments/overlays/graph63-current-native/refresh_window_*.py
+experiments/run_graph63_sharedpath_capture_retry.sh
+experiments/run_graph63_sharedpath_window.sh
+experiments/run_graph63_unchecked_window.sh

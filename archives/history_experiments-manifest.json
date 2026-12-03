@@ -1,0 +1,165 @@
+{
+  "purpose": "Historical intermediate experiment documents removed from the active documentation surface",
+  "created_local_date": "2026-12-01",
+  "git_head_at_archive": "7d20f76c7e342db1acba2304c2a3660bff3409ce",
+  "zip_sha256": "210eaa1f848512fec24d1ed828525f217d46f9a109e184317105da2f29e2f050",
+  "zip_bytes": 73318,
+  "files": [
+    {
+      "path": "docs/experiments/2026-11-27-h20-archive-inventory.md",
+      "sha256": "03cefad96a5c74733aca2c82117297a22df10f3425c3dc6000e10ea0f1a67335",
+      "bytes": 1852,
+      "title": "Foundry archive 文件组成（2026-11-27）"
+    },
+    {
+      "path": "docs/experiments/2026-11-27-h20-batch.md",
+      "sha256": "6b984a76eb1766d0123af0ec23ef7036ad428aa8a80cbff05b140802e2bce327",
+      "bytes": 2615,
+      "title": "Ember 多请求与 Graph batch 验证（2026-11-27）"
+    },
+    {
+      "path": "docs/experiments/2026-11-27-h20-chunk-prefill.md",
+      "sha256": "b73d931b0786c01ad1714dc967eb9812761c3d1e76783a3307b8645d8717a971",
+      "bytes": 6753,
+      "title": "分块 prefill 的首轮 GPU 验证（2026-11-27）"
+    },
+    {
+      "path": "docs/experiments/2026-11-27-h20-flashinfer.md",
+      "sha256": "d82678c9c72bc5d86b721c3c72b64a33a6c918a52cee9eaf5ce56bf5204aa8fc",
+      "bytes": 4377,
+      "title": "Ember FlashInfer decode 与 Foundry 恢复实验（2026-11-27）"
+    },
+    {
+      "path": "docs/experiments/2026-11-27-h20-full-prefill.md",
+      "sha256": "4546828601dc879c37e5e7f9dfcf44d311c0f97e497d02bf8205559b04a49388",
+      "bytes": 3586,
+      "title": "整段 prompt prefill 的正确性与初步性能（2026-11-27）"
+    },
+    {
+      "path": "docs/experiments/2026-11-27-h20-prefill-profile.md",
+      "sha256": "5852b3e4a856c0d469029c137c184380e697d6d8817c3658a6508c0a0d22a6bb",
+      "bytes": 3557,
+      "title": "FlashInfer Graph prefill 初步测量（2026-11-27）"
+    },
+    {
+      "path": "docs/experiments/2026-11-27-h20-vllm-fork-smoke.md",
+      "sha256": "a00ba65b3a681d16c423d3d117f6b850078eeb8481697439f90d07ec09b4c493",
+      "bytes": 2654,
+      "title": "Foundry-vLLM fork 的同模型可行性检查（2026-11-27）"
+    },
+    {
+      "path": "docs/experiments/2026-11-28-h20-ember-http-streaming.md",
+      "sha256": "ece9a24aafaa3524038dff07e8380be206268317b4a1f65f2671ef5f01135b4c",
+      "bytes": 15600,
+      "title": "Ember 流式 HTTP 服务 GPU 验收（2026-11-28）"
+    },
+    {
+      "path": "docs/experiments/2026-11-28-h20-mixed-prefill-stagger.md",
+      "sha256": "20db7c27b791cce6da61b6bf4db6ef71a075c81612a005d0fab314b0bdd3f654",
+      "bytes": 2108,
+      "title": "错峰到达的长短混合请求（2026-11-28）"
+    },
+    {
+      "path": "docs/experiments/2026-11-28-h20-prefill-stage-cost.md",
+      "sha256": "bbf1b0b4305085aa57dd4abcc09c51f6f091cb05ceafa69c93f77690076bc815",
+      "bytes": 2108,
+      "title": "长短混合请求的同步分段计时（2026-11-28）"
+    },
+    {
+      "path": "docs/experiments/2026-11-28-h20-sglang-baseline.md",
+      "sha256": "328f7ce32db1c3b324dc46b0cc2c044f40ad3f939a5b80d6587ece71c7aa0c5d",
+      "bytes": 6183,
+      "title": "SGLang 0.5.23 流式基线与混合 chunk 检查（2026-11-28）"
+    },
+    {
+      "path": "docs/experiments/2026-11-28-h20-sglang-tp2-custom-ar.md",
+      "sha256": "a15c2da2192505be396326037675e21ab4080ce3b55a98661ce34e5a01b63d1d",
+      "bytes": 7741,
+      "title": "h20：SGLang TP2 Custom AllReduce 原生开关筛选"
+    },
+    {
+      "path": "docs/experiments/2026-11-28-h20-upstream-http-comparison.md",
+      "sha256": "3904706340feb4f4c7abf2828c47a24987b1dbe36a36dbdf1884e151a35d150a",
+      "bytes": 3960,
+      "title": "上游服务统一 HTTP 边界初查（2026-11-28）"
+    },
+    {
+      "path": "docs/experiments/2026-11-28-h20-vllm-clean-baseline.md",
+      "sha256": "ea36647b2d4707f4da9ecac84d288a6acdc186b5143e1ae44cf7e0f96bfb2753",
+      "bytes": 2673,
+      "title": "Foundry-vLLM 隔离 worktree 流式基线（2026-11-28）"
+    },
+    {
+      "path": "docs/experiments/2026-11-28-h20-vllm-clean-prep.md",
+      "sha256": "c44048d4069fe7a0fd9c4301146f8e1561a912913cb1eecde24584303ea8675d",
+      "bytes": 2302,
+      "title": "Foundry-vLLM 隔离基线准备（2026-11-28）"
+    },
+    {
+      "path": "docs/experiments/2026-11-28-h20-vllm-upstream-baseline.md",
+      "sha256": "93c4ec746824af97af043a7380687dc2e6aa5347b4995334389a72076ac73eed",
+      "bytes": 2507,
+      "title": "上游 vLLM 0.33.0 流式基线（2026-11-28）"
+    },
+    {
+      "path": "docs/experiments/2026-11-29-h20-flashinfer-tactics.md",
+      "sha256": "fa7b739f68fe3d90b1ced774e41ef6d824188b2172976e0ff466a0a8c8306762",
+      "bytes": 3911,
+      "title": "H20：FlashInfer V2 tactics 原生收益筛选"
+    },
+    {
+      "path": "docs/experiments/2026-11-29-h20-foundry-graph-switch.md",
+      "sha256": "94752448268b04cd640c0a87a39a92dd4b4adb96c510919a142714432560936a",
+      "bytes": 5156,
+      "title": "新版 Foundry Graph 切换策略验证"
+    },
+    {
+      "path": "docs/experiments/2026-11-29-h20-foundry-template-model.md",
+      "sha256": "6e8a6b962db6e653718bfbfbaae00bfd26a48ce560e57f7f2caeb4619d9d08ad",
+      "bytes": 10958,
+      "title": "Qwen3-32B TP4：跨 rank 模板归档的真实模型验证"
+    },
+    {
+      "path": "docs/experiments/2026-11-29-h20-rank-template-proof.md",
+      "sha256": "998950c405e7d5f2b630222c2401464d161ee05eb886c9bae496f3f807e3d2ff",
+      "bytes": 8907,
+      "title": "跨 rank Graph Template：语义绑定原型与双 GPU 验收"
+    },
+    {
+      "path": "docs/experiments/2026-11-29-h20-sglang-push-output-diagnostic.md",
+      "sha256": "06e3719d3fb75303720fb1e1db6ad253b62b5412e28278a5040567fcbd11e6f5",
+      "bytes": 6712,
+      "title": "h20：Custom push 流式输出分歧诊断"
+    },
+    {
+      "path": "docs/experiments/2026-11-29-h20-sglang-tp2-torch-symm.md",
+      "sha256": "7ec60be2b680ca793ec57e8113faa2566d638a9a0b2dedbad492b8d59b21a831",
+      "bytes": 5288,
+      "title": "h20：SGLang TP2 Custom 与 torch symmetric memory 原生对照"
+    },
+    {
+      "path": "docs/experiments/2026-11-29-h20-sglang-tp4-native.md",
+      "sha256": "6f5da291ee1bbd9eb87127f06b0e41e4046987a030fbefc6836c24a47987cbfa",
+      "bytes": 4365,
+      "title": "h20：TP4 原生通信筛选与输入指针表证据"
+    },
+    {
+      "path": "docs/experiments/2026-11-29-h20-vllm-load-branch.md",
+      "sha256": "1b42321674f001fe3442cb977f541c32515962bcdd618097ca7551f325fe0e53",
+      "bytes": 4985,
+      "title": "正式 LOAD 中保持 Graph 不变的编译分支对照"
+    },
+    {
+      "path": "docs/experiments/2026-11-29-sglang-custom-ar-restore-analysis.md",
+      "sha256": "392ea9e4ff6798623026736b8315893c682bd4a88c60edc875cb0aec32a430b4",
+      "bytes": 4115,
+      "title": "SGLang Custom AllReduce 的 LOAD 恢复切入点"
+    },
+    {
+      "path": "docs/experiments/2026-11-29-sglang-tp4-pull-analysis.md",
+      "sha256": "56928ec0891cf44a42a419ae0392964534cd5afae209fc8968bc17ef729a4229",
+      "bytes": 3347,
+      "title": "TP4 pull：由真实派发收窄恢复协议"
+    }
+  ]
+}

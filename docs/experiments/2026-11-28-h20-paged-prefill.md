@@ -18,7 +18,7 @@ h20 GPU 6、Qwen3-1.7B BF16、FlashInfer decode、KV block size 16、max context
 
 ## 初步延迟
 
-在同卡、10 ms 错峰下运行一组 full→FlashInfer chunk 配对，[原始摘要](../../experiments/results/h20-2026-11-28-paged-prefill-stagger10-pair1/summary.json)的两次运行均通过，chunk/decode 交错 3 次。full 的长请求 TTFT、短请求 TTFT、短请求完成时间分别为 18.0、25.1、152.7 ms；FlashInfer chunk 分别为 127.4、26.5、208.1 ms。chunk 减 full 为 +109.5、+1.4、+55.4 ms。单组结果仍显示明显的完整响应成本；与[此前 PyTorch chunk 的三组配对](2026-11-28-h20-mixed-prefill-stagger.md)跨实验比较不能证明算子替换有稳健收益。
+在同卡、10 ms 错峰下运行一组 full→FlashInfer chunk 配对，[原始摘要](../../experiments/results/h20-2026-11-28-paged-prefill-stagger10-pair1/summary.json)的两次运行均通过，chunk/decode 交错 3 次。full 的长请求 TTFT、短请求 TTFT、短请求完成时间分别为 18.0、25.1、152.7 ms；FlashInfer chunk 分别为 127.4、26.5、208.1 ms。chunk 减 full 为 +109.5、+1.4、+55.4 ms。单组结果仍显示明显的完整响应成本；与[此前 PyTorch chunk 的三组配对](history.md#2026-11-28-h20-mixed-prefill-stagger)跨实验比较不能证明算子替换有稳健收益。
 
 ## 同卡 backend 配对与 LOAD→HTTP（16:51–16:57）
 

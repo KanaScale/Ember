@@ -1,0 +1,11 @@
+{
+  "upstream": "https://github.com/foundry-org/sglang",
+  "base_commit": "b8eab207d843333be3a5a6739678dd59fe47e89a",
+  "kind": "modified local CPU contract source snapshot, not upstream pristine or GPU qualification",
+  "files": {
+    "python/sglang/srt/model_executor/model_runner.py": "1416accc26d4b76c2ef40502e044ef9895fb39afe484b7e0409ddf08b59c36ef",
+    "python/sglang/srt/model_executor/model_runner_components/attention_backend_setup.py": "e38b65b67f509b10d57b116698c82fd73264091d67e661f6ca35dc77f6c4c1d9",
+    "python/sglang/srt/model_executor/model_runner_components/cuda_graph_setup.py": "5c51677d66cde582fc90932185281cb2b9259328d1a9b8c63d997288befef5b9",
+    "python/sglang/srt/model_executor/runner/decode_cuda_graph_runner.py": "1a6cbc669b6c7e7b453cac360af62acb130e50fb146567db619e7f76614152d7"
+  }
+}
