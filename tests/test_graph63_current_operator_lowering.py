@@ -75,6 +75,21 @@ class Graph63CurrentOperatorLoweringTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'parameters changed'):
             nodes[0].capture_owner.require_live(scope)
 
+    def test_explicit_jit_descriptor_state_is_held_by_model(self):
+        scope = BindingScope(1, 4, 'tp4', 'epoch-1', 1, 'ctx', 'graph63')
+        graph = SimpleNamespace(raw_cuda_graph=lambda: 0x1234)
+        lease = SimpleNamespace(require_live=lambda s: scope.require_same(s))
+        model = SimpleNamespace()
+        state = dict(scope=scope, modules={'qknorm': object()})
+        model._ember_explicit_qknorm = state
+        capture = CurrentOperatorCapture(scope, SimpleNamespace(lease=lease),
+            graph, object(), (), model, ({'node_id': 1},), 0.1, 0x1234, 1)
+        capture.descriptor_state = state
+        capture.require_live()
+        model._ember_explicit_qknorm = dict(state)
+        with self.assertRaisesRegex(ValueError, 'descriptor owner changed'):
+            capture.require_live()
+
 
 if __name__ == '__main__':
     unittest.main()

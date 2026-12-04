@@ -62,6 +62,9 @@ def prepare_calls(held, arena, path, alibi, graph_index=25):
     rows = json.loads(data)['calls']
     if len(rows) != 64 or [r['layer_id'] for r in rows] != list(range(64)):
         raise ValueError('incomplete batch39 attention mapping')
+    if __import__('os').environ.get('EMBER_ATTENTION_RESOURCE_BATCH') == '1':
+        from experiments.current_attention_resources import prepare_attention_batch
+        return prepare_attention_batch(held, arena, rows, alibi, batch_size)
     backend = held.lease.decode_owner.attn_backend
     wrapper, = backend.decode_cuda_graph_metadata[batch_size]
     calls = []

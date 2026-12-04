@@ -63,3 +63,28 @@ experiments/results/h20-2026-12-02-batch-current-binding/batch-qualified-recipe-
 experiments/results/h20-2026-12-02-batch-current-binding/batch-qualified-recipe-20261202/results/run-20261202-precise-current-2/summary.json -text
 experiments/results/h20-2026-12-02-batch-current-binding/local-source-hashes.json -text
 experiments/results/local-2026-11-30-graph63-semantic-recipe/shared-region-layout.json -text
+
+# Preserve the exact bytes of the December 3 recovery experiment sources.
+ember/launch_descriptor.py -text
+ember/offline_abi_program.py -text
+experiments/build_offline_abi_program.py -text
+experiments/collect_explicit_jit_evidence.py -text
+experiments/current_attention_resources.py -text
+experiments/current_cute_norm_descriptors.py -text
+experiments/current_norm_descriptors.py -text
+experiments/offline_abi_program.cpp -text
+experiments/overlays/compact-load/hooks.patch -text
+experiments/overlays/explicit-jit-abi/apply.py -text
+experiments/overlays/explicit-jit-abi/launch_sink.inc -text
+experiments/overlays/explicit-jit-abi/qknorm_describe.inc -text
+experiments/overlays/explicit-jit-abi/smoke_qknorm.py -text
+experiments/overlays/explicit-norm/build.py -text
+experiments/overlays/explicit-norm/descriptor.inc -text
+experiments/overlays/explicit-norm/export.inc -text
+experiments/run_attention_resource_batch.py -text
+experiments/run_compact_archive_load.py -text
+experiments/run_explicit_jit_abi.py -text
+experiments/run_explicit_jit_load_comparison.py -text
+experiments/run_explicit_jit_validation.py -text
+experiments/run_offline_abi_comparison.py -text
+experiments/stage_compact_archive.py -text

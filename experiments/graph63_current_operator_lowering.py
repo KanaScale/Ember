@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from collections import Counter
 import hashlib
 import json
+import os
 from pathlib import Path
 import time
 
@@ -50,6 +51,11 @@ class CurrentOperatorCapture:
         if (len(self.records) != self.expected_nodes
                 or len({r['node_id'] for r in self.records}) != self.expected_nodes):
             raise ValueError('current operator record coverage changed')
+        descriptor_state = getattr(self, 'descriptor_state', None)
+        if (descriptor_state is not None and
+                (getattr(self.model, '_ember_explicit_qknorm', None) is not descriptor_state
+                 or descriptor_state['scope'] != self.scope)):
+            raise ValueError('current QKNorm descriptor owner changed')
 
 
 @dataclass(frozen=True)
@@ -331,13 +337,26 @@ def lower_graph63_operators(model, *, recipe_path: Path,
             else:
                 interfaces.append(None)
         invocations = tuple(None for _ in calls)
+    use_qknorm_descriptors = os.environ.get('EMBER_QKNORM_EXPLICIT_ABI') == '1'
+    qknorm_indexes = {index for index, row in enumerate(selected_calls)
+                      if use_qknorm_descriptors and
+                      row['call']['operator'] == 'sglang.fused_inplace_qknorm.default'}
+    if any(len(selected_calls[index]['nodes']) != 1 for index in qknorm_indexes):
+        raise ValueError('explicit QKNorm requires one kernel node per call')
+    captured_nodes = [node for index, row in enumerate(selected_calls)
+                      if index not in qknorm_indexes for node in row['nodes']]
+    captured_call_index = [index for index, row in enumerate(selected_calls)
+                           if index not in qknorm_indexes for _ in row['nodes']]
     with runtime.allocation_region_suspended():
         graph = torch.cuda.CUDAGraph(keep_graph=True)
         stream = torch.cuda.Stream()
         torch.cuda.synchronize()
         started = time.monotonic()
         with torch.cuda.graph(graph, stream=stream):
-            for (row, call), operands, function, invocation in zip(calls, borrowed, interfaces, invocations):
+            for index, ((row, call), operands, function, invocation) in enumerate(
+                    zip(calls, borrowed, interfaces, invocations)):
+                if index in qknorm_indexes:
+                    continue
                 if function is not None:
                     args, kwargs = invocation if invocation is not None else call.invocation(operands)
                     function(*args, **kwargs)
@@ -347,20 +366,27 @@ def lower_graph63_operators(model, *, recipe_path: Path,
                     operands[1].copy_(operands[0])
         torch.cuda.synchronize()
     ordered = adapter.ordered_nodes(graph.raw_cuda_graph())
-    if len(ordered) != source_nodes:
+    if len(ordered) != len(captured_nodes):
         raise ValueError('current operator lowering emitted a different node count')
     current_binaries = {}
     records = []
     memset_records = []
-    call_index = [index for index, row in enumerate(selected_calls)
-                  for _ in row['nodes']]
-    for node_id, handle, index in zip(all_nodes, ordered, call_index):
+    for node_id, handle, index in zip(captured_nodes, ordered, captured_call_index):
         original = source_node[node_id]
         if original.kind == 1:
             memset_records.append(dict(node_id=node_id,
                                        **dict(adapter.kernel_record(int(handle)))))
             continue
-        record = dict(adapter.kernel_record(int(handle)))
+        if os.environ.get('EMBER_OFFLINE_ABI_DIRECT') == '1':
+            from ember.offline_abi_program import load_native
+            native = load_native(os.environ['EMBER_OFFLINE_ABI_PROGRAM'])
+            record = dict(native.metadata(int(handle)))
+            if os.environ.get('EMBER_OFFLINE_ABI_VERIFY') == '1':
+                # Oracle is active only in correctness runs, never timed runs.
+                oracle = dict(adapter.kernel_record(int(handle)))
+                record['arguments'], record['extra'] = oracle['arguments'], oracle['extra']
+        else:
+            record = dict(adapter.kernel_record(int(handle)))
         if (original.kind != 0
                 or tuple(record.get('geometry', ())) != original.launch
                 or tuple(record.get('function_attributes', ()))
@@ -386,11 +412,71 @@ def lower_graph63_operators(model, *, recipe_path: Path,
                       binary_hash=identity.foundry_crc64,
                       binary_sha256=identity.sha256, binary_bytes=binary)
         records.append(record)
+    descriptor_state = None
+    if qknorm_indexes:
+        from ember.launch_descriptor import StructuredLaunchDescriptor
+        from sglang.kernels.ops.layernorm.norm import _jit_qknorm_module
+        state = getattr(model, '_ember_explicit_qknorm', None)
+        if state is None or state['scope'] != scope:
+            state = dict(scope=scope, descriptions={}, functions={}, images={}, modules={})
+            model._ember_explicit_qknorm = state
+        descriptor_state = state
+        for index in sorted(qknorm_indexes):
+            row, call = calls[index]
+            operands = borrowed[index]
+            invocation = invocations[index]
+            args, kwargs = invocation if invocation is not None else call.invocation(operands)
+            if (len(args) not in (4, 5) or
+                    any(a is not b for a, b in zip(args[:4], operands))
+                    or set(kwargs) - {'head_dim', 'eps'}):
+                raise ValueError('QKNorm Framework invocation changed')
+            head_dim = int(kwargs.get('head_dim') or operands[0].shape[-1])
+            epsilon = float(args[4] if len(args) == 5 else kwargs.get('eps', 1e-6))
+            module = _jit_qknorm_module(head_dim, operands[0].dtype)
+            state['modules'][(head_dim, operands[0].dtype)] = module
+            addresses = {i: tensor.data_ptr() for i, tensor in enumerate(operands)}
+            key = (head_dim, str(operands[0].dtype),
+                   tuple((tuple(t.shape), tuple(t.stride()), t.data_ptr() % 16)
+                         for t in operands), epsilon)
+            if key not in state['descriptions']:
+                desc = StructuredLaunchDescriptor.from_backend(
+                    module.ember_describe_qknorm(*operands, epsilon))
+                state['descriptions'][key] = desc
+            desc = state['descriptions'][key]
+            if desc.function not in state['functions']:
+                metadata = dict(adapter.current_function_record(desc.function, True))
+                desc.check_abi(metadata['parameter_spans'])
+                module_key = (metadata['binary_handle'], metadata['library_kernel'])
+                if module_key not in state['images']:
+                    crc64, binary = ops.copy_current_binary_for_handle(*module_key)
+                    identity = identify_current_binary(binary, expected_foundry_crc64=crc64)
+                    state['images'][module_key] = (identity, binary)
+                identity, binary = state['images'][module_key]
+                metadata.update(binary_hash=identity.foundry_crc64,
+                                binary_sha256=identity.sha256, binary_bytes=binary)
+                state['functions'][desc.function] = metadata
+            metadata = state['functions'][desc.function]
+            node_id = row['nodes'][0]
+            original = source_node[node_id]
+            if (original.kind != 0 or desc.geometry != original.launch or
+                    tuple(metadata['function_attributes']) != original.function_attributes):
+                raise ValueError(f'explicit QKNorm differs from template at {node_id}')
+            record = dict(metadata, node_id=node_id, native_node_handle=0,
+                          call_index=index, operator=row['call']['operator'],
+                          operand_resources=tuple(view.resource for view in call.views),
+                          geometry=desc.geometry,
+                          arguments=[dict(offset=offset, size=size, bytes=raw)
+                                     for (offset, size), raw in zip(
+                                         metadata['parameter_spans'], desc.bind(addresses), strict=True)],
+                          extra=b'', producer='framework-explicit-qknorm-abi')
+            records.append(record)
+    records.sort(key=lambda record: record['node_id'])
     seconds = time.monotonic() - started
     result = CurrentOperatorCapture(scope, arena, graph, stream,
                                     tuple(borrowed), model, tuple(records), seconds,
                                     int(graph.raw_cuda_graph()), expected_nodes,
                                     tuple(memset_records))
+    result.descriptor_state = descriptor_state
     result.require_live()
     return result
 
@@ -399,9 +485,10 @@ def summary(capture: CurrentOperatorCapture) -> dict:
     capture.require_live()
     by_symbol = Counter(r['function_name'] for r in capture.records)
     abi = Counter((r['function_name'],
-                   tuple(arg['size'] for arg in r['arguments']),
-                   len(r['extra'])) for r in capture.records)
+                   tuple(arg['size'] for arg in r.get('arguments', ())),
+                   len(r.get('extra', b''))) for r in capture.records)
     return dict(nodes=len(capture.records),
+                native_parameter_nodes=sum('native_parameter_node' in r for r in capture.records),
                 seconds=capture.seconds,
                 unique_binaries=len({r['binary_sha256'] for r in capture.records}),
                 unique_symbols=len({(r['binary_sha256'], r['function_name'])

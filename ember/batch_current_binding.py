@@ -23,6 +23,8 @@ class CurrentCaptureBatch:
         return len(self.capture.records)
 
 
+
+
 def check_push_order(structure, ordered_ids):
     if not ordered_ids:
         return
@@ -101,7 +103,7 @@ class BatchCurrentSections:
 
 def produce_batch_current(*, structure, scope, batches, catalog, output,
                           allocator, events, topology_key, push=(), memsets=(),
-                          skip_repeated_checks=False):
+                          skip_repeated_checks=False, _compiled_disabled=False):
     """Push entries: (node_id, function_owner, gate, sequence, call_id)."""
     scope.validate()
     catalog.require_live(scope)
@@ -168,6 +170,23 @@ def produce_batch_current(*, structure, scope, batches, catalog, output,
             or set(memset_map) != {n.id for n in structure.nodes if n.kind == 1}
             or any(n.kind not in (0, 1, 3, 4) for n in structure.nodes)):
         raise ValueError('incomplete current batch node coverage')
+    import os
+    abi_directory = os.environ.get('EMBER_OFFLINE_ABI_PROGRAM')
+    if abi_directory and not _compiled_disabled:
+        from .offline_abi_program import produce_compiled
+        compiled = produce_compiled(directory=abi_directory, structure=structure, scope=scope,
+            kernels=kernels, owners=owners, event_map=event_map, memset_map=memset_map,
+            catalog=catalog, output=output, allocator=allocator, topology_key=topology_key,
+            retained_gates=retained_gates, skip_repeated_checks=skip_repeated_checks)
+        if os.environ.get('EMBER_OFFLINE_ABI_VERIFY') == '1':
+            reference = produce_batch_current(structure=structure, scope=scope,
+                batches=batches, catalog=catalog, output=output, allocator=allocator,
+                events=events, topology_key=topology_key, push=push, memsets=memsets,
+                skip_repeated_checks=skip_repeated_checks, _compiled_disabled=True)
+            if compiled.to_binary_for_cpu_test() != reference.to_binary_for_cpu_test():
+                raise ValueError('offline ABI current payload differs from qualified producer')
+            print(f'[Ember ABI] rank={scope.rank} graph={topology_key} current-byte-equivalent', flush=True)
+        return compiled
     strings, names, entries, indexes, params, extras = bytearray(), {}, bytearray(), bytearray(), bytearray(), bytearray()
     records = []
     for node in structure.nodes:
@@ -175,8 +194,14 @@ def produce_batch_current(*, structure, scope, batches, catalog, output,
         struct.pack_into('<IB', entry, 0, node.id, node.kind)
         if node.kind == 0:
             record, owner = kernels[node.id]
-            if (tuple(record['geometry']) != node.launch
-                    or tuple(record['function_attributes']) != node.function_attributes
+            current_launch = getattr(owner, 'current_launch', False) is True
+            geometry = tuple(record['geometry']) if current_launch else node.launch
+            attributes = tuple(record['function_attributes']) if current_launch else node.function_attributes
+            if (len(geometry) != 7 or any(type(v) is not int or not 0 < v < 2**32 for v in geometry[:6])
+                    or type(geometry[6]) is not int or not 0 <= geometry[6] < 2**32
+                    or len(attributes) != 6 or any(type(v) is not int or not -2**31 <= v < 2**31 for v in attributes)
+                    or tuple(record['geometry']) != geometry
+                    or tuple(record['function_attributes']) != attributes
                     or type(record['function_handle']) is not int or record['function_handle'] <= 0
                     or type(record['library_kernel']) is not bool):
                 raise ValueError('current batch function/launch mismatch')
@@ -193,9 +218,9 @@ def produce_batch_current(*, structure, scope, batches, catalog, output,
             if symbol not in names:
                 encoded = symbol.encode(); names[symbol] = (len(strings), len(encoded))
                 strings += encoded + b'\0'
-            struct.pack_into('<7I', entry, 8, *node.launch)
+            struct.pack_into('<7I', entry, 8, *geometry)
             struct.pack_into('<QII', entry, 36, identity.foundry_crc64, *names[symbol])
-            struct.pack_into('<6i', entry, 52, *node.function_attributes)
+            struct.pack_into('<6i', entry, 52, *attributes)
             entry[76:128] = node.node_attributes
             entry[144:147] = bytes(node.extension_attributes)
             arguments, extra = record['arguments'], record['extra']

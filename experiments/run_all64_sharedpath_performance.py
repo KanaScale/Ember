@@ -175,6 +175,16 @@ def run(args):
             if args.mode != 'current' or args.source_preparation != 'early':
                 raise ValueError('CPU source process requires early sources')
             env['EMBER_CURRENT_SOURCE_PROCESS'] = '1'
+        if args.norm_descriptor_module:
+            env['EMBER_NORM_DESCRIPTOR_MODULE'] = str(args.norm_descriptor_module)
+            env['FLASHINFER_USE_CUDA_NORM'] = '1'
+            result['sources']['norm_descriptor_module'] = sha(args.norm_descriptor_module)
+        if args.explicit_norm:
+            if args.mode != 'current' or not args.norm_descriptor_module or not args.batch_binding:
+                raise ValueError('explicit norm requires current batch binding and backend module')
+            env['EMBER_EXPLICIT_NORM'] = '1'
+        if args.qknorm_explicit_abi:
+            env['EMBER_QKNORM_EXPLICIT_ABI'] = '1'
         if args.profile_graph is not None:
             if args.mode != 'current':
                 raise ValueError('graph profiling requires current mode')
@@ -292,5 +302,8 @@ if __name__ == '__main__':
     parser.add_argument('--operand-loader-manifest', type=Path)
     parser.add_argument('--operand-prefetch', action='store_true')
     parser.add_argument('--source-process', action='store_true')
+    parser.add_argument('--qknorm-explicit-abi', action='store_true')
     parser.add_argument('--source-preparation', choices=('off', 'serial', 'overlap', 'early'), default='off')
+    parser.add_argument('--norm-descriptor-module', type=Path)
+    parser.add_argument('--explicit-norm', action='store_true')
     run(parser.parse_args())

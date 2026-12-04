@@ -87,5 +87,19 @@ class BatchBindingTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'cyclic'):
             check_push_order(replace(graph,edges=edges+(StructureEdge(9,7,0,0,0),)),(7,11,9))
 
+    def test_explicit_owner_allows_current_backend_launch_preserving_dag(self):
+        import struct
+        self.record['geometry']=(32,2,1,8,1,1,64)
+        self.record['function_attributes']=(64,-1,0,0,0,0)
+        with self.assertRaises(ValueError):self.produce()
+        self.capture.current_launch=True
+        made=self.produce()
+        self.assertEqual(struct.unpack_from('<7I',made.sections[1],8),self.record['geometry'])
+        self.assertEqual(struct.unpack_from('<6i',made.sections[1],52),self.record['function_attributes'])
+        self.assertEqual(made.sections[2],self.reference.sections[2])
+        self.record['geometry']=(0,2,1,8,1,1,64)
+        with self.assertRaises(ValueError):self.produce()
+
+
 
 if __name__=='__main__':unittest.main()

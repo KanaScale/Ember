@@ -149,3 +149,27 @@ opt-in `EMBER_CURRENT_CAPTURED_PUSH_FUNCTION=1` 让Framework每rank通过当前c
 合格配方字节先核对固定manifest的文件SHA，再解析几何/ABI与当前资源；不重复序列化每个call验证嵌套hash。非合格来源默认仍逐call核身份。结构摘要仅在每图禁止mutation阶段复用；细粒度view/extent/call验证缓存因无收益已撤回。动态资源边界和generation不由静态摘要缓存替代。
 
 上述组合已通过四rank全部64图逐图logits、切换与308请求；纯性能结果见[批量绑定实验](../experiments/2026-12-02-batch-current-binding.md)。适用范围仍为当前固定模型独占worker，异常整组退出；未验证任意并发module变更或热换权重。
+
+### 当前后端执行描述（2026-12-03，实验分支）
+
+`LaunchDescriptor`接收后端实际dispatch导出的当前函数身份、几何、标量ABI字节与资源槽角色。Framework只绑定当前资源地址，不能从旧archive填充标量或指针；当前ABI跨度由native查询核对。首个producer是隔离FlashInfer CUDA norm模块，正常执行与描述出口共用kernel选择和参数构造，owner持有模块、arena、模型权重及当前epsilon。
+
+新增实验性 `StructuredLaunchDescriptor` 支持完整结构参数中的显式指针字段：后端给出每个字段所在参数、字节偏移、资源角色和有符号地址偏移，Runtime只改写该字段，核对当前函数参数跨度并拒绝缺失/重叠槽。隔离SGLang JIT的QKNorm producer在原 `LaunchKernel` dispatch上切换为不执行的描述模式，使用源码 `offsetof(QKNormParams, ...)` 声明四槽；每rank各64图与受控服务已验收。此契约目前只覆盖QKNorm，默认关闭；PyTorch `mm`/`copy_` 及 attention 不具备这一同源出口，不能将当前结构泛称为全模型完整ABI。
+
+`produce_batch_current`的owner默认保留旧launch完全匹配要求；显式`current_launch=True`允许后端提供当前geometry/function attributes，Runtime核合法范围并写入当前native节点，原节点ID、依赖与节点属性保持不变。此标志是受信producer的契约，不意味着任意后端替换都语义等价；新producer必须验ABI、资源作用和全模型输出。流launch的PDL开关不能直接等同于captured图节点的扩展位，当前路径保留模板的PDL边。
+
+实验入口为`--norm-descriptor-module <so>`，显式选择CUDA norm；加`--explicit-norm --batch-binding`后使用直接描述符，默认不开启。源码、后端选择修正、验收与性能边界见[实验记录](../experiments/2026-12-03-explicit-norm-descriptors.md)。该接口尚未替代其余算子的局部capture，也不支持准备期内并发卸载模块或热换权重。
+
+CUDA norm切换候选未通过原CuTe参考的token验收。后续`EMBER_CUTE_NORM_DESCRIPTOR=1`保留原CuTe内核：从当前编译对象的host IR核compact ABI，使用实际backend配置对象生成launch；直接调用编译器`cuda_init`/`cuda_load_to_device`物化private library并按该library取得kernel，避免全局函数扫描。owner持有编译对象、library及当前模型资源，当前launch仍需与模板匹配。该CuTe v2已通过四rank全部64图、逐图logits、六边界及308请求；三组启动中位数47.024秒，原重建46.782秒，未取得新增净收益，保留opt-in。16项相关CPU检查包含library生命周期和资源换代拒绝；当前compact ABI、cluster=1及固定模型适配边界不变。
+
+## Attention 当前资源批次（2026-12-03）
+
+`experiments/current_attention_resources.py`的`prepare_attention_batch`由当前Framework held plan、activation arena和语义offset生成资源批次：common部分持有wrapper/module/plan及workspace/alibi快照；layer部分持有64层对象、KV storage和标量。不可变call共享资源批次，Runtime capture和最终native owner链继续强持有。准备期只在明确的不可变窗口复用校验；阶段外重新检查，scope/plan/module/layer/KV/workspace失配拒绝。固定Qwen3-32B BF16 TP4全64图及受控输出已验收；`EMBER_ATTENTION_RESOURCE_BATCH=1`启用，默认关闭。该协议减少重复资源读取，不提供FlashInfer完整launch ABI，也不消除局部capture。性能见[报告](../experiments/2026-12-03-attention-resource-batch.md)。
+
+## 离线ABI布局与当前节点直传（2026-12-03，opt-in）
+
+`ember/offline_abi_program.py`编译64图的固定节点/参数跨度，manifest绑定结构摘要、布局与native库SHA。`produce_batch_current`在显式`EMBER_OFFLINE_ABI_PROGRAM`下使用native绑定入口：消费每节点完整当前参数及函数身份，返回原v2 sections与带强owner的当前函数表；原通信、事件、allocator/output资源所有权保持不变。
+
+`EMBER_OFFLINE_ABI_DIRECT=1`允许operator provider用`native_parameter_node`替代Python逐参数bytes；需要该节点所属当前capture存活，准备窗口内禁止并发修改节点/卸载模块。Runtime读取当前`kernelParams`或`extra`，按当前函数参数跨度校验后复制完整参数，不解释opaque结构的内部资源字段。仅在当前batch binding与离线布局同时开启时使用；审计开关`EMBER_OFFLINE_ABI_VERIFY=1`额外产生Python参考并比对整图字节，不能用于净性能测量。
+
+固定Qwen3-32B TP4各64图及受控输出已通过。该入口覆盖全图参数消费，未提供全算子的离线语义生产；opaque后端仍局部capture。默认关闭，当前实验未证明稳定显著启动收益，见[报告](../experiments/2026-12-03-offline-abi-program.md)。

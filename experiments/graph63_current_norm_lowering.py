@@ -31,6 +31,7 @@ class CurrentNormCapture:
     records: tuple[dict, ...]
     seconds: float
     graph_handle: int
+    current_launch: bool = False
 
     @shared_owner_check
     def require_live(self, scope=None):
@@ -75,6 +76,17 @@ def lower_graph63_norms(model, *, source_path: Path, arena, adapter, ops,
             or not isinstance(structure, RepresentativeGraphStructure)
             or structure.source_sha256 != expected_graph_sha):
         raise ValueError('unqualified current norm semantic source')
+    import os
+    if os.environ.get('EMBER_CUTE_NORM_DESCRIPTOR') == '1':
+        from experiments.current_cute_norm_descriptors import lower_cute_norm_descriptors
+        return lower_cute_norm_descriptors(model, source, arena, adapter, ops, structure, 64-graph_index)
+    module_path = os.environ.get('EMBER_NORM_DESCRIPTOR_MODULE')
+    if module_path:
+        from experiments.current_norm_descriptors import install_backend
+        install_backend(module_path)
+    if os.environ.get('EMBER_EXPLICIT_NORM') == '1':
+        from experiments.current_norm_descriptors import lower_norm_descriptors
+        return lower_norm_descriptors(model, source, arena, adapter, ops, structure, 64-graph_index)
     by_node = {node.id: node for node in structure.nodes}
     borrowed, calls, snapshots = [], [], []
     for row in source['calls']:
@@ -123,7 +135,7 @@ def lower_graph63_norms(model, *, source_path: Path, arena, adapter, ops,
     for (family, node_id, *_), handle in zip(calls, ordered):
         record = dict(adapter.kernel_record(int(handle)))
         original = by_node[node_id]
-        if (tuple(record.get('geometry', ())) != original.launch
+        if not module_path and (tuple(record.get('geometry', ())) != original.launch
                 or tuple(record.get('function_attributes', ()))
                 != original.function_attributes):
             raise ValueError(f'current norm launch/attributes differ at node {node_id}')
@@ -141,7 +153,7 @@ def lower_graph63_norms(model, *, source_path: Path, arena, adapter, ops,
     result = CurrentNormCapture(arena.scope, arena, graph, stream, tuple(borrowed),
                                 model, tuple(snapshots), tuple(records),
                                 time.monotonic() - started,
-                                int(graph.raw_cuda_graph()))
+                                int(graph.raw_cuda_graph()), bool(module_path))
     result.require_live()
     return result
 
@@ -149,6 +161,8 @@ def lower_graph63_norms(model, *, source_path: Path, arena, adapter, ops,
 def summary(capture: CurrentNormCapture) -> dict:
     capture.require_live()
     return dict(nodes=len(capture.records), seconds=capture.seconds,
+                producer=getattr(capture, 'producer', 'local-capture'),
+                local_capture_calls=getattr(capture, 'local_capture_calls', 1),
                 rmsnorm=1, fused_rmsnorm=128,
                 binary_sha256=sorted({r['binary_sha256'] for r in capture.records}),
                 node_ids_sha256=hashlib.sha256(json.dumps(

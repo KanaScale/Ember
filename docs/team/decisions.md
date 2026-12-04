@@ -110,6 +110,41 @@
 - 验证 / 撤销：CPU字节等价、scope/覆盖/ABI/根SHA/阶段退出负例；四rank64图、逐图logits、切换与308请求。任何输出差异停下，不把CPU计时相加当并行启动收益。
 - 证据：[实验和全部候选结果](../experiments/2026-12-02-batch-current-binding.md)。
 
+## ADR-012：由当前编译器产物物化函数并提供 norm ABI
+
+- 日期 / 状态：2026-12-03；`codex/explicit-launch-descriptors`，原CuTe后端固定配置全64图及308请求通过。三组启动中位数候选47.024秒、原重建46.782秒，未取得额外启动收益；保留opt-in，按用户要求暂停。
+- 问题：逐图通过局部capture取函数和参数，重复创建tensor view、warmup并回读节点；全局函数表扫描又缺少明确模块owner。
+- 决定：Framework从当前CuTe编译对象的host IR核对compact ABI，按当前权重、activation、batch和epsilon生成参数；通过编译对象自身的`cuda_init`/`cuda_load_to_device`物化private CUDA library，再按该library获取kernel。Runtime继续消费带owner的当前记录；owner持有编译对象、library及Framework资源，随最终图存活。每rank跨64图复用两类norm函数准备，不需要norm局部capture或warmup执行。
+- 替代方案：切换到FlashInfer CUDA norm并导出同源launch描述虽然逐图与该后端eager一致，但77个受控请求的token与原CuTe参考不同，因此没有采用。旧局部capture仍是默认路径，候选由`EMBER_CUTE_NORM_DESCRIPTOR=1`启用。
+- 契约 / 代价：目前只识别compact tensor ABI与cluster=1；当前CuTe launch仍需匹配模板。资源/标量换代拒绝绑定，禁止准备期并发卸载模块；额外private library由显式owner持有并释放。不是任意模型或后端的通用导出协议。
+- 验证 / 撤销：四rank各64图、逐图logits误差0、六边界与308请求；CPU覆盖library存活/失败清理及权重、epsilon、arena变化。输出或ABI不符立即停止，不以更换参考或换后端掩盖差异。净收益使用同GPU组、同原CuTe内核的交错对照评估。
+- 证据：[norm执行描述与实验](../experiments/2026-12-03-explicit-norm-descriptors.md)。
+
 ## 新 ADR 的最小字段
 
 编号、日期、状态、问题、候选方案、决定及理由、契约影响、代价、验证/撤销条件、证据链接。未决方案标记“提议”，不得写成已实现。
+
+## ADR-013：可选压缩执行缓存与共享模板并存
+
+- 日期 / 状态：2026-12-03；固定Qwen3-32B BF16 TP4、H20 GPU0–3已实验验证；是否作为默认部署模式未决定。
+- 问题：已有完整archive的LOAD启动约35.8秒，而共享模板在线重建约46.5秒；逐图现场产出函数、参数与native图的成本无法由小型结构缓存抵消。用户允许SAVE准备提前执行，在线恢复时间优先。
+- 候选决定：保留共享模板作为可移植来源和无缓存回退；可另行提前物化rank专属完整图，按固定版本/模型/拓扑打包压缩。服务启动时CPU解包与模型初始化并行，Runtime在第一次读取archive前等完整发布及包身份回执，随后走原Foundry LOAD。此模式不声称在线模板重建已加速。
+- 代价：45.30MB压缩执行缓存比同codec共享模板assets 3.74MB大约12.11倍，解包后需约873MB磁盘。缓存随环境/模型变动重新物化；额外overlay readiness门只在显式启用时运行，异常或超时拒绝LOAD，不暗中退回未经验证的图。
+- 验证：同GPU同版本交错对照中，压缩包恢复35.739秒、直接LOAD35.816秒，差在波动内；在线模板重建46.515秒。三组模型输出与参考一致，四rank各64图及LOAD通信guard通过。不能把该结果归为纯模板收益；若要求在线共享模板本身追平LOAD，仍需Framework导出完整typed调用/资源程序并取消大部分逐图局部capture。
+- 证据：[压缩缓存实验](../experiments/2026-12-03-compact-archive-load.md)及[调用复用反例](../experiments/2026-12-03-current-call-reuse.md)。
+
+## ADR-014：JIT 显式结构 ABI 已验收，维持 opt-in
+
+- 日期 / 状态：2026-12-03；固定 Qwen3-32B BF16 TP4 的 QKNorm 切片已实现并验收，默认不启用；不继续按同一假设逐类扩张小 JIT 算子。
+- 问题：现行在线模板重建逐图局部 capture 取得算子函数/参数，完整 archive LOAD 约快11秒。仅有小规模 norm 显式 ABI 不足以改变启动关键路径。
+- 决定：在隔离 SGLang JIT 中增加同源描述模式，QKNorm 源码明确声明四个结构内资源槽和 K 偏移；Runtime 绑定当前 rank 地址、核对函数 ABI 后沿用批量 native 生产。保留为后端协议实例，不把它扩张为全算子契约或默认性能路径。
+- 证据与撤销：单调用参数与真实 capture 节点逐字节一致；最终owner版本四rank64图、六边界、308请求输出通过。两组早期开/关差异方向相反；最终统一runner候选46.131秒、LOAD35.639秒，仍慢10.492秒，未证实可重复净收益。ABI/owner/输出失配即拒绝，保留原路径。原始结果见[显式JIT ABI实验](../experiments/2026-12-03-explicit-jit-abi.md)。
+- 后续条件：先有大覆盖率 `mm`/`copy_` 后端直接导出完整函数/参数程序的可实现方案，并量化其编译成本与其余逐图lowering预算，再投入在线模板的全面改写；提前物化rank专属缓存属于另一部署模式。
+
+## ADR-015：暂停在线跨 rank 模板重建研究
+
+- 日期 / 状态：2026-12-04；用户决定暂时放弃，研究暂停。
+- 问题与证据：SAVE可提前准备，恢复应与已有完整归档LOAD比较。最新在线模板重建45.710秒，LOAD35.974秒，差9.736秒；稳态吞吐基本持平。布局预编译/native参数直传相对原重建只减少0.411秒且两轮不稳定。归档体积优势未转化为当前优先的实际模型收益，继续后端ABI适配成本较高。详见[离线ABI实验](../experiments/2026-12-03-offline-abi-program.md)及[LOAD恢复对照](../experiments/2026-12-03-load-vs-rebuild-recovery.md)。
+- 决定：暂停新增模板重建实现、调优和GPU实验，不继续以追平LOAD为由扩展完整离线ABI或消除局部capture。保留已有实现、默认关闭的开关和验证证据，不删除dirty成果、不切换默认执行路径。此前ADR中的后续实现建议不构成继续执行的授权。
+- 目标与契约：Ember继续面向Framework + Runtime co-design带来的实际恢复/执行收益；以完整归档LOAD作为恢复基线。已有通信恢复、资源owner、当前参数契约仍可独立复用，模板不是其他优化的前置条件。磁盘归档缩小不等于运行时CPU/GPU内存降低。
+- 恢复条件：用户明确重新开启该路径；若提出新方案，需有新的机制依据和可证伪收益预算，而不是重复现有打包/局部调优假设。当前未自动启动替代研究或新增GPU预约。

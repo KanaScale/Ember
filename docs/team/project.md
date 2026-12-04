@@ -8,6 +8,8 @@ Ember 的最终目标是通过 Framework + Runtime co-design，找回 Foundry �
 
 ## 真实实现布局
 
+2026-12-04用户决定暂停在线跨rank Graph Template重建研究：现有实现相对完整归档LOAD恢复更慢，未取得额外稳态收益；磁盘归档缩小不是当前关键目标。保留技术成果与证据，用户明确恢复前停止该路径新增开发和GPU实验。后续co-design选题回到具体兼容性损失与实际模型收益，详见[当前状态](status.md)及[ADR-015](decisions.md)。
+
 | 层次 | 当前入口 | 职责 / 限制 |
 | --- | --- | --- |
 | 单卡原型 | [Engine](../../ember/engine.py)、[Scheduler](../../ember/scheduler.py)、[KV cache](../../ember/kv_cache.py)、[Qwen3](../../ember/models/qwen3.py) | 请求执行、分页 KV、batching；不是原生 TP4 引擎 |

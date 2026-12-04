@@ -36,8 +36,14 @@ class CurrentAttentionCapture:
             raise ValueError('current attention capture graph changed')
         if len(self.records) != 128:
             raise ValueError('current attention/merge node coverage changed')
+        checked_batches = set()
         for packet in self.packets:
-            packet.require_live()
+            resources = getattr(packet, 'resources', None)
+            if resources is None:
+                packet.require_live()
+            elif id(resources) not in checked_batches:
+                resources.require_live()
+                checked_batches.add(id(resources))
 
 
 def attention_merge_pairs(recipe_bytes: bytes,
