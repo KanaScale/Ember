@@ -9,7 +9,6 @@ from __future__ import annotations
 import inspect
 import json
 import time
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
@@ -17,46 +16,19 @@ import torch
 
 from .kv_cache import PagedKVStore
 from .scheduler import StepPlan
+from .execution_plan import DecodeExecutionPlan, GraphEntry, pack_step_inputs
 from .persistence import foundry_runtime_identity, validate_ember_archive_runtime
 
 Mode = Literal["eager", "native", "save", "load"]
-
-
-@dataclass
-class GraphEntry:
-    batch: int
-    token_ids: torch.Tensor
-    positions: torch.Tensor
-    write_slots: torch.Tensor
-    context_slots: torch.Tensor
-    context_lengths: torch.Tensor
-    page_indptr: torch.Tensor | None = None
-    page_indices: torch.Tensor | None = None
-    last_page_len: torch.Tensor | None = None
-    float_workspace: torch.Tensor | None = None
-    decode_attention: object | None = None
-    graph: object | None = None
-    output: torch.Tensor | None = None
-
-    def pointers(self) -> dict[str, int]:
-        pointers = {
-            name: getattr(self, name).data_ptr()
-            for name in ("token_ids", "positions", "write_slots", "context_slots", "context_lengths")
-        }
-        for name in ("page_indptr", "page_indices", "last_page_len", "float_workspace"):
-            tensor = getattr(self, name)
-            if tensor is not None:
-                pointers[name] = tensor.data_ptr()
-        if self.decode_attention is not None:
-            pointers["int_workspace"] = self.decode_attention._int_workspace_buffer.data_ptr()
-        return pointers
 
 
 class GraphManager:
     def __init__(
         self, model: object, cache: PagedKVStore, *, max_batch: int,
         max_context: int, mode: Mode, archive: str | Path | None = None,
-        attention_backend: str = "torch", profile: bool = False,
+        attention_backend: str = "torch", profile: bool = False, input_staging: bool = False,
+        native_decode: bool = False,
+        init_plan=None, execution=None,
     ):
         if mode not in ("eager", "native", "save", "load"):
             raise ValueError(f"unknown graph mode: {mode}")
@@ -67,8 +39,13 @@ class GraphManager:
         self.model, self.cache, self.mode = model, cache, mode
         self.attention_backend = attention_backend
         self.profile = profile
-        self.plan_calls = 0
-        self.plan_seconds = 0.0
+        self.input_staging = input_staging
+        self.native_decode = native_decode
+        self.init_plan = init_plan
+        self.capture_calls = 0
+        self.execution = execution or DecodeExecutionPlan(
+            model, cache, max_context=max_context, attention_backend=attention_backend,
+            input_staging=input_staging, native_decode=native_decode, profile=profile)
         self.materialize_seconds: dict[str, float] = {}
         self.max_context = max_context
         self.archive = Path(archive) if archive is not None else None
@@ -85,80 +62,39 @@ class GraphManager:
             batch *= 2
         self.entries[batch] = self._allocate(batch)
 
-    def _allocate(self, batch: int, *, decode_bucket: bool = True) -> GraphEntry:
-        entry = GraphEntry(
-            batch=batch,
-            token_ids=torch.zeros(batch, device="cuda", dtype=torch.long),
-            positions=torch.zeros(batch, device="cuda", dtype=torch.long),
-            write_slots=torch.zeros(batch, device="cuda", dtype=torch.long),
-            context_slots=torch.zeros((batch, self.max_context), device="cuda", dtype=torch.long),
-            context_lengths=torch.ones(batch, device="cuda", dtype=torch.long),
-        )
-        if self.attention_backend == "flashinfer" and decode_bucket:
-            from flashinfer.decode import BatchDecodeWithPagedKVCacheWrapper
+    @property
+    def plan_calls(self):
+        return self.execution.plan_calls
 
-            max_pages = batch * ((self.max_context + self.cache.geometry.block_size - 1)
-                                 // self.cache.geometry.block_size)
-            entry.page_indptr = torch.zeros(batch + 1, device="cuda", dtype=torch.int32)
-            entry.page_indices = torch.zeros(max_pages, device="cuda", dtype=torch.int32)
-            entry.last_page_len = torch.ones(batch, device="cuda", dtype=torch.int32)
-            entry.float_workspace = torch.zeros(128 * 1024 * 1024, device="cuda", dtype=torch.uint8)
-            entry.decode_attention = BatchDecodeWithPagedKVCacheWrapper(
-                entry.float_workspace, kv_layout="NHD", use_cuda_graph=True,
-                paged_kv_indptr_buffer=entry.page_indptr,
-                paged_kv_indices_buffer=entry.page_indices,
-                paged_kv_last_page_len_buffer=entry.last_page_len,
-            )
-            self._plan_attention(entry, [0] + list(range(1, batch + 1)), [0] * batch, [1] * batch)
-        return entry
+    @property
+    def plan_seconds(self):
+        return self.execution.plan_seconds
 
-    def _plan_attention(self, entry: GraphEntry, indptr: list[int], indices: list[int], lengths: list[int]) -> None:
-        assert entry.decode_attention is not None
-        geometry = self.cache.geometry
-        config = self.model.config
-        started = time.perf_counter() if self.profile else 0.0
-        entry.decode_attention.plan(
-            torch.tensor(indptr, dtype=torch.int32),
-            torch.tensor(indices, dtype=torch.int32),
-            torch.tensor(lengths, dtype=torch.int32),
-            num_qo_heads=config.num_attention_heads,
-            num_kv_heads=geometry.kv_heads,
-            head_dim=geometry.head_dim,
-            page_size=geometry.block_size,
-            q_data_type=self.cache.key.dtype,
-            kv_data_type=self.cache.key.dtype,
-            disable_split_kv=True,
-            non_blocking=False,
-        )
-        if self.profile:
-            self.plan_calls += 1
-            self.plan_seconds += time.perf_counter() - started
+    def _allocate(self, *args, **kwargs):
+        return self.execution._allocate(*args, **kwargs)
 
-    def _forward(self, entry: GraphEntry, *, use_flashinfer: bool = True) -> torch.Tensor:
-        return self.model(
-            entry.token_ids, entry.positions, entry.write_slots,
-            entry.context_slots, entry.context_lengths, self.cache,
-            entry.decode_attention if use_flashinfer else None,
-        )
+    def _forward(self, *args, **kwargs):
+        return self.execution._forward(*args, **kwargs)
 
-    def _resource_pointers(self) -> dict[str, int]:
-        pointers = {f"weight:{name}": tensor.data_ptr() for name, tensor in self.model.named_parameters()}
-        pointers.update({f"buffer:{name}": tensor.data_ptr() for name, tensor in self.model.named_buffers()})
-        pointers["kv:key"] = self.cache.key.data_ptr()
-        pointers["kv:value"] = self.cache.value.data_ptr()
-        return pointers
+    def _resource_pointers(self):
+        return self.execution._resource_pointers()
 
-    def _warmup(self) -> None:
+    def _fill(self, *args, **kwargs):
+        return self.execution._fill(*args, **kwargs)
+
+    def _warmup(self, entries=None) -> None:
         # Allocate lazy cuBLAS/workspace state before capture in the same order on SAVE and LOAD.
         self.capture_stream.wait_stream(torch.cuda.current_stream())
         with torch.cuda.stream(self.capture_stream), torch.inference_mode():
-            for entry in self.entries.values():
+            for entry in self.entries.values() if entries is None else entries:
                 self._forward(entry)
         torch.cuda.synchronize()
 
-    def materialize(self, compatibility: dict) -> None:
+    def materialize(self, compatibility: dict, *, weight_pipeline=None) -> None:
         if self.mode == "eager":
             return
+        if getattr(self, 'init_plan', False):
+            return self._materialize_pipeline(compatibility, weight_pipeline)
         started = time.perf_counter()
         if self.mode in ("save", "load"):
             import foundry
@@ -167,6 +103,8 @@ class GraphManager:
             with torch.cuda.stream(self.capture_stream):
                 foundry.preallocate_cublas_workspaces()
             self.materialize_seconds["cublas_workspace"] = time.perf_counter() - stage_started
+        if self.mode == "load":
+            pending = self._start_restore_foundry(compatibility)
         stage_started = time.perf_counter()
         self._warmup()
         self.materialize_seconds["warmup"] = time.perf_counter() - stage_started
@@ -177,10 +115,60 @@ class GraphManager:
         elif self.mode == "save":
             self._capture_foundry(compatibility)
         else:
-            self._restore_foundry(compatibility)
+            self._finish_restore_foundry(pending)
         self.materialize_seconds["total_graph_materialize"] = time.perf_counter() - started
 
+    def _materialize_pipeline(self, compatibility, weights):
+        import foundry
+        from .restore_init import record_initialization, restore_initialization
+
+        started = time.perf_counter()
+        foundry.graph.default_capture_stream = self.capture_stream
+        self.init_plan.prepare()
+        self.materialize_seconds['cublas_workspace'] = time.perf_counter() - started
+        # Allocate pinned slots before this call; producer never submits CUDA work.
+        try:
+            if self.mode == 'save':
+                weights.start()
+                weights.consume()
+                stage = time.perf_counter()
+                self.restore_init_plan = record_initialization(self._warmup, self.init_plan.contract)
+                self.materialize_seconds['warmup'] = time.perf_counter() - stage
+                self.materialize_seconds['warmup_forward_calls'] = len(self.entries)
+            else:
+                stage = time.perf_counter()
+                record = validate_ember_archive_runtime(self.archive)
+                self.materialize_seconds['metadata_read'] = time.perf_counter() - stage
+                if record['compatibility'] != compatibility:
+                    raise ValueError('archive and current Ember configuration differ')
+                self.restore_init_plan = record['restore_init_plan']
+                restore_initialization(self.restore_init_plan, self.init_plan.contract)
+                self.materialize_seconds['init_plan_restore'] = time.perf_counter() - stage
+                self.materialize_seconds['warmup_forward_calls'] = 0
+            stage = time.perf_counter()
+            self.init_plan.reset()
+            self.materialize_seconds['runtime_state_reset'] = time.perf_counter() - stage
+            if self.mode == 'save':
+                self._capture_foundry(compatibility)
+            else:
+                # Final execs, not disposable prewarm graphs. Finish each graph
+                # as its own future becomes ready, in SAVE allocator order.
+                # Start CPU production at this window, so the bounded queue is
+                # not already full while metadata/reset work is still running.
+                weights.start()
+                pending = self._start_restore_foundry(compatibility, record=record)
+                self.materialize_seconds['restore_submit_monotonic'] = self._restore_started
+                self._finish_restore_foundry(pending)
+                self.materialize_seconds['restore_handover_monotonic'] = time.perf_counter()
+                # All execs can be materialized without reading any weight value.
+                weights.consume()
+        finally:
+            weights.close()
+        self.materialize_seconds['weight_pipeline'] = dict(weights.metrics)
+        self.materialize_seconds['total_graph_materialize'] = time.perf_counter() - started
+
     def _capture_native(self) -> None:
+        self.capture_calls += len(self.entries)
         with torch.inference_mode():
             for entry in self.entries.values():
                 graph = torch.cuda.CUDAGraph()
@@ -189,6 +177,7 @@ class GraphManager:
                 entry.graph = graph
 
     def _capture_foundry(self, compatibility: dict) -> None:
+        self.capture_calls += len(self.entries)
         import foundry
 
         assert self.archive is not None
@@ -210,7 +199,7 @@ class GraphManager:
         self.materialize_seconds["graph_archive_write"] = graph_write_seconds
         manifest_args = {}
         if "enable_templates" in inspect.signature(foundry.save_graph_manifest).parameters:
-            manifest_args["enable_templates"] = False
+            manifest_args["enable_templates"] = True
         stage_started = time.perf_counter()
         foundry.save_graph_manifest(str(self.archive), **manifest_args)
         self.materialize_seconds["manifest_write"] = time.perf_counter() - stage_started
@@ -226,18 +215,21 @@ class GraphManager:
             "buffers": {str(size): entry.pointers() for size, entry in self.entries.items()},
             "resources": self._resource_pointers(),
         }
+        if getattr(self, 'init_plan', False):
+            record['restore_init_plan'] = self.restore_init_plan
         stage_started = time.perf_counter()
         (self.archive / "ember.json").write_text(json.dumps(record, indent=2))
         self.materialize_seconds["metadata_write"] = time.perf_counter() - stage_started
         foundry.stop_allocation_region()
 
-    def _restore_foundry(self, compatibility: dict) -> None:
+    def _start_restore_foundry(self, compatibility: dict, *, record=None):
         import foundry
 
         assert self.archive is not None
         stage_started = time.perf_counter()
-        record = validate_ember_archive_runtime(self.archive)
-        self.materialize_seconds["metadata_read"] = time.perf_counter() - stage_started
+        if record is None:
+            record = validate_ember_archive_runtime(self.archive)
+            self.materialize_seconds["metadata_read"] = time.perf_counter() - stage_started
         if record["compatibility"] != compatibility:
             raise ValueError("archive and current Ember configuration differ")
         pointers = {str(size): entry.pointers() for size, entry in self.entries.items()}
@@ -249,6 +241,8 @@ class GraphManager:
         stage_started = time.perf_counter()
         current = foundry.get_current_alloc_offset()
         if final > current:
+            # Mapping does not advance the allocation cursor. Warmup consumes
+            # this span in its original order before finish replays SAVE events.
             # Foundry rc5 exposes preallocate_ranges; older integrations expose
             # preallocate_region for the contiguous remainder instead.
             preallocate_ranges = getattr(foundry.ops, "preallocate_ranges", None)
@@ -263,61 +257,45 @@ class GraphManager:
             str(self.archive / f"graph_{index}_decode_{entry.batch}.json")
             for index, entry in enumerate(self.entries.values())
         ]
-        stage_started = time.perf_counter()
+        self._restore_started = time.perf_counter()
         pending = foundry.CUDAGraph.start_graph_builds(paths)
+        self.materialize_seconds["graph_build_submit"] = time.perf_counter() - self._restore_started
+        return pending
+
+    def _finish_restore_foundry(self, pending) -> None:
+        import foundry
+
+        stage_started = time.perf_counter()
         for index, entry in enumerate(self.entries.values()):
             graph, output = foundry.CUDAGraph.finish_one_graph_load(pending, index)
             if not isinstance(output, torch.Tensor):
                 raise RuntimeError("restored graph has no logits output")
             entry.graph, entry.output = graph, output
-        self.materialize_seconds["graph_build"] = time.perf_counter() - stage_started
+            if getattr(self, 'init_plan', False):
+                self.materialize_seconds.setdefault('bucket_restored_seconds', {})[str(entry.batch)] = (
+                    time.perf_counter() - self._restore_started)
+        self.materialize_seconds["graph_finish_wait_and_handover"] = time.perf_counter() - stage_started
+        # Runtime build duration includes its synchronous parse and background
+        # work, but excludes the overlapping framework warmup. Do not sum these.
+        self.materialize_seconds["graph_build"] = pending.build_seconds
+        self.materialize_seconds["graph_restore_window"] = time.perf_counter() - self._restore_started
         foundry.stop_allocation_region()
 
-    def _fill(self, entry: GraphEntry, plan: StepPlan) -> None:
-        size = entry.batch
-        token_ids = [0] * size
-        positions = [0] * size
-        write_slots = [0] * size
-        lengths = [1] * size
-        contexts = [[0] * self.max_context for _ in range(size)]
-        for row, task in enumerate(plan.tasks):
-            token_ids[row] = task.token_id
-            positions[row] = task.position
-            write_slots[row] = task.write_slot
-            lengths[row] = task.context_length
-            contexts[row][:task.context_length] = task.context_slots
-        for tensor, values in (
-            (entry.token_ids, token_ids), (entry.positions, positions),
-            (entry.write_slots, write_slots), (entry.context_lengths, lengths),
-            (entry.context_slots, contexts),
-        ):
-            tensor.copy_(torch.tensor(values, device="cuda", dtype=torch.long))
-        if entry.decode_attention is not None:
-            indptr = [0]
-            indices = []
-            last_page_len = []
-            block_size = self.cache.geometry.block_size
-            for task in plan.tasks:
-                indices.extend(slot // block_size for slot in task.context_slots[::block_size])
-                indptr.append(len(indices))
-                last_page_len.append((task.context_length - 1) % block_size + 1)
-            for _ in range(size - len(plan.tasks)):
-                indices.append(0)
-                indptr.append(len(indices))
-                last_page_len.append(1)
-            self._plan_attention(entry, indptr, indices, last_page_len)
-
-    def execute(self, plan: StepPlan, *, use_graph: bool) -> dict[str, int]:
+    def execute(self, plan: StepPlan, *, use_graph: bool, sample: bool = True) -> dict[str, int]:
         if not plan.tasks:
             return {}
+        if plan.copies:
+            self.cache.copy_pages(plan.copies)
         started = time.perf_counter() if self.profile else 0.0
         plan_before = self.plan_seconds
         if use_graph and (self.mode != "eager" or self.attention_backend == "flashinfer"):
-            size = min(size for size in self.entries if size >= len(plan.tasks))
+            size = 1 << (len(plan.tasks) - 1).bit_length()
             entry = self.entries[size]
         else:
             entry = self._allocate(len(plan.tasks), decode_bucket=False)
-        self._fill(entry, plan)
+        # This API completes the GPU step before returning. Only diagnostics
+        # that enqueue forwards without sampling need a separate H2D event.
+        self._fill(entry, plan, track_copy=False)
         filled = time.perf_counter() if self.profile else 0.0
         with torch.inference_mode():
             if use_graph and entry.graph is not None:
@@ -328,9 +306,14 @@ class GraphManager:
                 output = self._forward(entry, use_flashinfer=use_graph)
                 batch_size = len(plan.tasks)
                 self.eager_batch_sizes[batch_size] = self.eager_batch_sizes.get(batch_size, 0) + 1
-            assert output is not None
             launched = time.perf_counter() if self.profile else 0.0
-            ids = output[:len(plan.tasks)].argmax(dim=-1).cpu().tolist()
+            if sample and any(task.sample for task in plan.tasks):
+                ids = output[:len(plan.tasks)].argmax(dim=-1).cpu().tolist()
+            else:
+                # Keep step completion before the next host attention plan,
+                # without redundant argmax/D2H on prefill or non-sampling ranks.
+                torch.cuda.current_stream().synchronize()
+                ids = None
         if self.profile:
             sampled = time.perf_counter()
             self.execute_records.append({
@@ -344,4 +327,4 @@ class GraphManager:
                 "sample_sync_seconds": sampled - launched,
                 "total_seconds": sampled - started,
             })
-        return {task.request_id: ids[row] for row, task in enumerate(plan.tasks) if task.sample}
+        return {task.request_id: ids[row] for row, task in enumerate(plan.tasks) if task.sample} if ids is not None else {}

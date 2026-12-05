@@ -1,0 +1,412 @@
+"""CPU coordinator with one independently bootstrapped process per GPU.
+
+Only the coordinator schedules tokens. Every worker consumes the same ordered
+StepPlan. Requests become visible only after a full-group readiness commit.
+"""
+from __future__ import annotations
+
+from concurrent.futures import Future
+from dataclasses import asdict
+import importlib.util
+from multiprocessing import Pipe
+from multiprocessing.connection import wait
+import os
+from pathlib import Path
+import queue
+import signal
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import uuid
+
+from .scheduler import Request, Scheduler, StepPlan
+from .tp_contract import TPConfig, commit_archive, model_identity, validate_archive
+from .generation import StopTokens
+from .model_adapter import validate_model_execution
+
+
+class TensorParallelEngine:
+    def __init__(self, config: TPConfig, *, tokenizer=None, log_dir=None, profile=False):
+        self.config = config
+        self.profile = profile
+        self._processes = []
+        self._connections = []
+        self._logs = []
+        self._failure = None
+        self._closing = False
+        self._lock = threading.Lock()
+        self._queue = queue.Queue()
+        self._futures = {}
+        self._sinks = {}
+        self._requests = {}
+        self._planned = {}
+        self._chunk_steps = 0
+        self.completed_metrics = []
+        self.state = "preparing"
+        self._temporary = tempfile.TemporaryDirectory(prefix="ember-tp-")
+        self.log_dir = Path(log_dir or tempfile.mkdtemp(prefix="ember-tp-logs-"))
+        self.log_dir.mkdir(parents=True, exist_ok=True)
+        started = time.perf_counter()
+        try:
+            visible = os.environ.get("CUDA_VISIBLE_DEVICES", "").split(",")
+            if len(visible) < config.world_size or any(not value for value in visible):
+                raise ValueError("set CUDA_VISIBLE_DEVICES explicitly to the allocated GPUs")
+            self.identity = {"configuration": config.compatibility(),
+                             "model": model_identity(config.model)}
+            validate_model_execution(config, self.identity['model'])
+            if config.mode == "load":
+                validate_archive(config.archive, self.identity)
+            elif config.mode == "save":
+                Path(config.archive).mkdir(parents=True, exist_ok=False)
+            if tokenizer is None:
+                from transformers import AutoTokenizer
+                tokenizer = AutoTokenizer.from_pretrained(config.model, local_files_only=True,
+                                                          trust_remote_code=False)
+            self.tokenizer = tokenizer
+            self.stop_tokens = StopTokens(config.model, tokenizer.eos_token_id)
+            self.scheduler = Scheduler(max_batch=config.max_batch, max_context=config.max_context,
+                                       block_size=config.block_size, num_blocks=config.num_blocks)
+            self._start_workers()
+            self.rank_startup = self._receive_all(config.timeout)
+            if any(reply.get("state") != "graphs_ready" for reply in self.rank_startup):
+                raise RuntimeError("rank did not finish graph preparation")
+            # Graphs may restore incrementally, but publish executable buckets
+            # only after weights, runtime state and prefill are ready on all ranks.
+            self.bucket_ready_ranks = {}
+            if config.uses_init_plan:
+                for reply in self.rank_startup:
+                    for bucket in reply['graph_materialize'].get('bucket_restored_seconds', {}):
+                        self.bucket_ready_ranks.setdefault(int(bucket), []).append(reply['rank'])
+            if config.mode == "save":
+                commit_archive(config.archive, self.identity, self.rank_startup)
+            self._send_all({"op": "commit_ready"})
+            if any(r.get("state") != "ready" for r in self._receive_all(config.timeout)):
+                raise RuntimeError("full-group readiness commit failed")
+            self.state = "ready"
+            self.startup_seconds = time.perf_counter() - started
+            self._thread = threading.Thread(target=self._work, name="ember-tp-scheduler", daemon=True)
+            self._thread.start()
+        except BaseException:
+            self.state = "failed"
+            self._stop_workers()
+            self._temporary.cleanup()
+            raise
+
+    def _start_workers(self):
+        if os.name != "posix":
+            raise RuntimeError("TP workers require Linux inherited control descriptors")
+        rendezvous = "file://" + (Path(self._temporary.name) / "rendezvous").as_posix()
+        env = os.environ.copy()
+        env.update(EMBER_TP_PARENT=str(os.getpid()), PYTHONUNBUFFERED="1")
+        env.setdefault("OMP_NUM_THREADS", "1")
+        if self.config.mode in ("save", "load"):
+            spec = importlib.util.find_spec("foundry")
+            if spec is None or spec.origin is None:
+                raise RuntimeError("Foundry is required for SAVE/LOAD")
+            hook = Path(spec.origin).parent / "libcuda_hook.so"
+            if not hook.is_file():
+                raise RuntimeError("Foundry driver hook missing")
+            env["LD_PRELOAD"] = str(hook) + (":" + env["LD_PRELOAD"] if env.get("LD_PRELOAD") else "")
+            env["FOUNDRY_MODE"] = self.config.mode
+        else:
+            if "foundry" in env.get("LD_PRELOAD", "").lower():
+                raise ValueError("native/eager coordinator must run without a Foundry preload")
+            env.pop("FOUNDRY_MODE", None)
+        for rank in range(self.config.world_size):
+            log = (self.log_dir / f"rank_{rank}.log").open("w", encoding="utf-8")
+            self._logs.append(log)
+            parent, child = Pipe(duplex=True)
+            try:
+                process = subprocess.Popen([sys.executable, "-m", "ember.tp_worker", "--rank", str(rank),
+                                            "--control-fd", str(child.fileno())],
+                                           env=env, stdout=log, stderr=subprocess.STDOUT,
+                                           start_new_session=True, pass_fds=(child.fileno(),))
+            except BaseException:
+                parent.close()
+                raise
+            finally:
+                child.close()
+            self._processes.append(process)
+            self._connections.append(parent)
+        # Private inherited descriptors identify the children; no TCP listener,
+        # authentication handshake or accept backlog participates in startup.
+        hellos = self._receive_all(self.config.timeout)
+        if any(hello.get("pid") != process.pid for hello, process in zip(hellos, self._processes)):
+            raise RuntimeError("invalid worker identity")
+        self._send_all({"config": asdict(self.config), "identity": self.identity, "rendezvous": rendezvous})
+
+    def _send_all(self, command):
+        for connection in self._connections:
+            connection.send(command)
+
+    def _receive_all(self, timeout):
+        deadline = time.monotonic() + timeout
+        responses = {}
+        pending = {connection: rank for rank, connection in enumerate(self._connections)}
+        while pending:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise TimeoutError(f"TP group timed out; logs: {self.log_dir}")
+            ready = wait(pending, timeout=min(remaining, 0.1))
+            for connection in ready:
+                rank = pending.pop(connection)
+                reply = connection.recv()
+                if reply.get("error"):
+                    raise RuntimeError(f"TP rank {rank} failed:\n{reply['error']}")
+                responses[rank] = reply
+            if not ready:
+                for rank in pending.values():
+                    if self._processes[rank].poll() is not None:
+                        raise RuntimeError(f"TP rank {rank} exited; see {self.log_dir / f'rank_{rank}.log'}")
+        return [responses[r] for r in range(len(self._connections))]
+
+    def _rpc(self, op, **kwargs):
+        # One coordinator thread, one outstanding RPC, private ordered pipes.
+        self._send_all({"op": op, **kwargs})
+        return self._receive_all(self.config.timeout)
+
+    def submit_many(self, prompts, max_new_tokens=32, *, stream_sinks=None):
+        items = []
+        if stream_sinks is None:
+            stream_sinks = [None] * len(prompts)
+        if len(prompts) != len(stream_sinks):
+            raise ValueError("stream sink count differs")
+        for prompt, sink in zip(prompts, stream_sinks):
+            if not isinstance(prompt, str) or not prompt:
+                raise ValueError("prompt must be a non-empty string")
+            tokens = tuple(self.tokenizer.encode(prompt, add_special_tokens=True))
+            request = Request(uuid.uuid4().hex, tokens, max_new_tokens,
+                              eos_token_id=self.stop_tokens.resolve(self.tokenizer.eos_token_id))
+            items.append((request, Future(), sink, time.perf_counter() if self.profile else 0.0))
+        with self._lock:
+            if self._closing or self._failure or self.state != "ready":
+                raise RuntimeError("TP engine is unavailable") from self._failure
+            self._queue.put(items)
+        return [item[1] for item in items]
+
+    def generate(self, prompt, max_new_tokens=32):
+        return self.submit_many([prompt], max_new_tokens)[0].result()
+
+    def generate_many(self, prompts, max_new_tokens=32):
+        return [future.result() for future in self.submit_many(prompts, max_new_tokens)]
+
+    def generate_stream(self, prompt, max_new_tokens=32):
+        sink = queue.SimpleQueue()
+        future = self.submit_many([prompt], max_new_tokens, stream_sinks=[sink])[0]
+        future.add_done_callback(lambda _: sink.put(None))
+        def events():
+            while (tokens := sink.get()) is not None:
+                yield list(tokens)
+            future.result()
+        return events()
+
+    def _admit(self, items):
+        if isinstance(items, dict):
+            future = items["future"]
+            if not future.set_running_or_notify_cancel():
+                return
+            if self.scheduler.has_work:
+                future.set_exception(RuntimeError("diagnostic requires an idle engine"))
+                return
+            try:
+                self.scheduler.prefix.clear()  # Diagnostics overwrite physical KV.
+                future.set_result(self._rpc(items.get("op", "validate"), **items.get("arguments", {})))
+            except BaseException as exc:
+                future.set_exception(exc)
+                raise
+            return
+        for request, future, sink, submitted in items:
+            if not future.set_running_or_notify_cancel():
+                continue
+            try:
+                self.scheduler.submit(request)
+                self._futures[request.request_id] = future
+                if self.profile:
+                    self._requests[request.request_id] = (submitted, [])
+                if sink is not None:
+                    self._sinks[request.request_id] = sink
+            except Exception as exc:
+                future.set_exception(exc)
+
+    def _work(self):
+        draining = False
+        try:
+            while True:
+                if not self.scheduler.has_work:
+                    if draining:
+                        break
+                    try:
+                        items = self._queue.get(timeout=0.1)
+                    except queue.Empty:
+                        if any(process.poll() is not None for process in self._processes):
+                            raise RuntimeError("TP worker exited while the engine was idle")
+                        continue
+                    if items is None:
+                        break
+                    self._admit(items)
+                while True:
+                    try:
+                        items = self._queue.get_nowait()
+                    except queue.Empty:
+                        break
+                    if items is None:
+                        draining = True
+                        break
+                    self._admit(items)
+                if not self.scheduler.has_work:
+                    continue
+                if self.config.prefill_chunk_size:
+                    iteration = self.scheduler.plan_iteration(
+                        token_budget=self.scheduler.max_batch + self.config.prefill_chunk_size,
+                        chunk_size=self.config.prefill_chunk_size)
+                    if iteration.decode.tasks:
+                        self._execute_step(StepPlan(iteration.decode.tasks, iteration.copies))
+                    if iteration.prefills:
+                        chunks = iteration.prefills
+                        copies = () if iteration.decode.tasks else iteration.copies
+                        replies = self._rpc("prefill_batch", chunks=chunks, copies=copies,
+                            block_tables=tuple(self.scheduler.get(c.request_id).blocks for c in chunks))
+                        self.scheduler.complete_copies(copies)
+                        for chunk in chunks:
+                            key = chunk.request_id
+                            request = self.scheduler.get(key)
+                            completed = self.scheduler.complete_chunk(chunk, replies[0]["samples"].get(key))
+                            self._chunk_steps += 1
+                            self._publish({key: request} if chunk.sample else {}, completed)
+                else:
+                    plan = self.scheduler.plan()
+                    self._execute_step(plan)
+            self.rank_final = self._rpc("stats")
+            self._send_all({"op": "close"})
+            self._receive_all(self.config.timeout)
+            self.state = "closed"
+        except BaseException as exc:
+            self._fail(exc)
+        finally:
+            self._stop_workers()
+
+    def _execute_step(self, plan):
+        replies = self._rpc("execute", plan=plan)
+        samples = replies[0]["samples"]
+        sampled = {task.request_id: self.scheduler.get(task.request_id)
+                   for task in plan.tasks if task.sample}
+        completed = self.scheduler.complete(plan, samples)
+        self._planned[len(plan.tasks)] = self._planned.get(len(plan.tasks), 0) + 1
+        self._publish(sampled, completed)
+
+    def _publish(self, sampled, completed):
+        now = time.perf_counter() if self.profile else 0.0
+        for key, request in sampled.items():
+            if self.profile:
+                self._requests[key][1].append(now)
+            if key in self._sinks:
+                self._sinks[key].put(tuple(request.generated))
+        for request in completed:
+            key = request.request_id
+            self._sinks.pop(key, None)
+            if self.profile:
+                submitted, times = self._requests.pop(key)
+                self.completed_metrics.append({"request_id": key, "ttft_seconds": times[0] - submitted,
+                                               "total_seconds": now - submitted,
+                                               "token_intervals_seconds": [b-a for a,b in zip(times,times[1:])]})
+            self._futures.pop(key).set_result({"request_id": key, "token_ids": request.generated,
+                "text": self.tokenizer.decode(request.generated, skip_special_tokens=True)})
+
+    def _fail(self, exc):
+        with self._lock:
+            self._failure = exc
+            self.state = "failed"
+            futures = list(self._futures.values())
+            self._futures.clear()
+            while True:
+                try:
+                    items = self._queue.get_nowait()
+                except queue.Empty:
+                    break
+                if items is not None:
+                    if isinstance(items, dict):
+                        futures.append(items["future"])
+                        continue
+                    for _, future, _, _ in items:
+                        futures.append(future)
+        # Future callbacks may submit/close; never invoke them under our lock.
+        for future in futures:
+            if not future.done():
+                future.set_exception(exc)
+
+    def _stop_workers(self):
+        for process in self._processes:
+            if process.poll() is None:
+                try:
+                    if os.name == "posix":
+                        os.killpg(process.pid, signal.SIGTERM)
+                    else:
+                        process.terminate()
+                except ProcessLookupError:
+                    pass
+        for process in self._processes:
+            try:
+                process.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                if os.name == "posix":
+                    os.killpg(process.pid, signal.SIGKILL)
+                else:
+                    process.kill()
+                process.wait(timeout=5)
+        for connection in self._connections:
+            connection.close()
+        for log in self._logs:
+            log.close()
+
+    def execution_stats(self):
+        return {"state": self.state, "world_size": self.config.world_size,
+                "chunk_prefill_steps": self._chunk_steps,
+                "kv_preemptions": self.scheduler.preemptions,
+                "prefix_hits": self.scheduler.prefix.hits,
+                "prefix_hit_tokens": self.scheduler.prefix.hit_tokens,
+                "cow_copies": self.scheduler.cow_copies,
+                "planned_batch_sizes": dict(self._planned), "rank_startup": self.rank_startup,
+                "bucket_ready_ranks": getattr(self, 'bucket_ready_ranks', {}),
+                "rank_final": getattr(self, "rank_final", [])}
+
+    def validate_graphs(self):
+        if self.config.mode == "eager":
+            raise ValueError("no graphs in eager mode")
+        return self._diagnostic("validate")
+
+    def teacher_logits(self, token_ids, *, prefill_chunk_size=0):
+        """Idle-only numerical diagnostic; does not accept or alter live requests."""
+        if not token_ids or len(token_ids) > self.config.max_context:
+            raise ValueError("invalid diagnostic context")
+        if prefill_chunk_size < 0 or prefill_chunk_size > self.config.prefill_chunk_size:
+            raise ValueError("diagnostic chunk exceeds configured prefill capacity")
+        return self._diagnostic("teacher", tokens=list(token_ids), chunk_size=prefill_chunk_size)
+
+    def _diagnostic(self, op, **arguments):
+        future = Future()
+        with self._lock:
+            if self._closing or self._failure or self.state != "ready":
+                raise RuntimeError("TP engine is unavailable")
+            self._queue.put({"future": future, "op": op, "arguments": arguments})
+        return future.result()
+
+    def profile_report(self):
+        return {"startup_seconds": self.startup_seconds, "requests": list(self.completed_metrics),
+                "execution": self.execution_stats()}
+
+    def close(self):
+        with self._lock:
+            if self._closing:
+                return
+            self._closing = True
+            self._queue.put(None)
+        self._thread.join(timeout=self.config.timeout + 10)
+        if self._thread.is_alive():
+            self._fail(TimeoutError("TP shutdown timed out"))
+            self._stop_workers()
+            self._thread.join(timeout=5)
+        self._temporary.cleanup()
+        if self._failure:
+            raise RuntimeError("TP group failed during execution or shutdown") from self._failure

@@ -54,6 +54,18 @@ class PagedChunkAttention:
         qo, kv, indices, last = chunk_page_metadata(
             past_slots, write_slots, blocks, page_size,
         )
+        self._plan_metadata((qo, kv, indices, last), page_size, num_qo_heads,
+                            num_kv_heads, head_dim, dtype, started)
+
+    def plan_batch(self, chunks, block_tables, *, page_size, num_qo_heads,
+                   num_kv_heads, head_dim, dtype):
+        started = time.perf_counter()
+        metadata = batch_page_metadata(chunks, block_tables, page_size)
+        self._plan_metadata(metadata, page_size, num_qo_heads, num_kv_heads, head_dim, dtype, started)
+
+    def _plan_metadata(self, metadata, page_size, num_qo_heads, num_kv_heads, head_dim, dtype, started):
+        torch = self.torch
+        qo, kv, indices, last = metadata
         metadata_done = time.perf_counter()
         qo_tensor = torch.tensor(qo, dtype=torch.int32)
         kv_tensor = torch.tensor(kv, dtype=torch.int32)
@@ -83,3 +95,42 @@ class PagedChunkAttention:
 
     def run(self, query: torch.Tensor, cache: tuple[torch.Tensor, torch.Tensor]) -> torch.Tensor:
         return self.wrapper.run(query, cache)
+
+
+def batch_page_metadata(chunks, block_tables, page_size):
+    qo, kv, indices, last = [0], [0], [], []
+    for chunk, blocks in zip(chunks, block_tables):
+        length = chunk.start + len(chunk.token_ids)
+        pages = (length + page_size - 1) // page_size
+        qo.append(qo[-1] + len(chunk.token_ids))
+        kv.append(kv[-1] + pages)
+        indices.extend(blocks[:pages])
+        last.append((length - 1) % page_size + 1)
+    return tuple(qo), tuple(kv), tuple(indices), tuple(last)
+
+
+class TorchBatchPrefill:
+    """Portable reference: batched projections/MLP, per-sequence SDPA."""
+    def __init__(self, chunks, device):
+        import torch
+        self.spans = []
+        start = 0
+        for chunk in chunks:
+            end = start + len(chunk.token_ids)
+            slots = torch.tensor(chunk.past_slots + chunk.write_slots, device=device, dtype=torch.long)
+            mask = torch.arange(len(slots), device=device)[None, :] <= torch.arange(
+                chunk.start, chunk.start + len(chunk.token_ids), device=device)[:, None]
+            self.spans.append((start, end, slots, mask))
+            start = end
+
+    def run(self, query, cache):
+        import torch
+        from torch.nn.functional import scaled_dot_product_attention
+        key, value = (tensor.flatten(0, 1) for tensor in cache)
+        outputs = []
+        for start, end, slots, mask in self.spans:
+            q = query[start:end].transpose(0, 1).unsqueeze(0)
+            k, v = (tensor.index_select(0, slots).transpose(0, 1).unsqueeze(0) for tensor in (key, value))
+            outputs.append(scaled_dot_product_attention(q, k, v, attn_mask=mask,
+                           enable_gqa=True).squeeze(0).transpose(0, 1))
+        return torch.cat(outputs)

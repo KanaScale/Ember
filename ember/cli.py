@@ -14,6 +14,9 @@ def _make_handler(engine):
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
             if self.path == "/health":
+                if getattr(engine, "state", "ready") != "ready" or getattr(engine, "_failure", None):
+                    self.send_error(503, "engine is unavailable")
+                    return
                 payload = {"status": "ready"}
             elif self.path == "/stats":
                 payload = engine.execution_stats()
@@ -102,7 +105,7 @@ def _serve(engine, host: str, port: int) -> None:
 
 
 def main(argv: list[str] | None = None) -> None:
-    parser = argparse.ArgumentParser(description="Ember single GPU Qwen3 prototype")
+    parser = argparse.ArgumentParser(description="Ember persistence-native Qwen3 engine")
     parser.add_argument("--model", required=True, help="local Qwen3 safetensors directory")
     parser.add_argument("--mode", choices=("eager", "native", "save", "load"), default="eager")
     parser.add_argument("--archive", help="Foundry graph archive for save/load")
@@ -121,22 +124,61 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--chunk-attention", choices=("torch", "flashinfer"), default="torch",
                         help="attention kernel for chunk prefill")
     parser.add_argument("--base-addr", type=lambda value: int(value, 0), default=0x400000000000)
-    parser.add_argument("--region-size", default="16GB")
+    parser.add_argument("--region-size", help="VMM address space (default: 16GB single GPU, 64GB TP)")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8000)
     parser.add_argument("--prompt", help="generate once and exit instead of serving HTTP")
     parser.add_argument("--max-new-tokens", type=int, default=32)
     parser.add_argument("--profile", action="store_true",
                         help="collect per-request internal timing for diagnostics")
+    parser.add_argument("--tp-size", type=int, choices=(1, 2, 4), default=1)
+    parser.add_argument("--decode-fastpath", action="store_true",
+                        help="experimental TP communication, vocab, residual and input optimizations")
+    parser.add_argument("--decode-fusion", action="store_true",
+                        help="native short-context decode kernels; requires --decode-fastpath")
+    parser.add_argument("--borrow-reduce-output", action="store_true",
+                        help="TP4 fastpath: consume row-reduction storage before its next reuse; new SAVE required")
+    parser.add_argument("--worker-timeout", type=float, default=300)
+    parser.add_argument("--worker-log-dir", help="persistent per-rank diagnostic logs")
     args = parser.parse_args(argv)
+    if args.decode_fastpath and args.tp_size == 1:
+        parser.error("--decode-fastpath requires --tp-size 2 or 4")
+    if args.decode_fusion and not args.decode_fastpath:
+        parser.error("--decode-fusion requires --decode-fastpath")
+    if args.borrow_reduce_output and (args.tp_size != 4 or not args.decode_fastpath):
+        parser.error("--borrow-reduce-output requires --tp-size 4 --decode-fastpath")
+    args.region_size = args.region_size or ("64GB" if args.tp_size > 1 else "16GB")
     if args.mode in ("save", "load") and not args.archive:
         parser.error("--archive is required in save/load mode")
-    if args.prefill_chunk_size is not None and args.prefill_chunk_size < 1:
-        parser.error("--prefill-chunk-size must be positive")
+    if args.prefill_chunk_size is not None and args.prefill_chunk_size < (0 if args.tp_size > 1 else 1):
+        parser.error("--prefill-chunk-size must be positive (TP permits 0 for token-wise)")
     if sum((args.graph_prefill, args.full_prefill, args.prefill_chunk_size is not None)) > 1:
         parser.error("choose one prefill strategy")
     if args.chunk_attention == "flashinfer" and args.prefill_chunk_size is None:
         parser.error("--chunk-attention flashinfer requires --prefill-chunk-size")
+    if args.tp_size > 1:
+        if args.full_prefill or args.graph_prefill or args.dtype != "bfloat16":
+            parser.error("TP uses BF16 with chunked prefill; use --prefill-chunk-size (0 for token-wise)")
+        from .tp_contract import TPConfig
+        from .tp_engine import TensorParallelEngine
+        engine = TensorParallelEngine(TPConfig(
+            model=args.model, world_size=args.tp_size, mode=args.mode, archive=args.archive,
+            max_batch=args.max_batch, max_context=args.max_context, block_size=args.block_size,
+            num_blocks=args.num_blocks, attention=args.attention, base_addr=args.base_addr,
+            region_size=args.region_size, timeout=args.worker_timeout,
+            prefill_chunk_size=128 if args.prefill_chunk_size is None else args.prefill_chunk_size,
+            decode_fastpath=args.decode_fastpath,
+            decode_fusion=args.decode_fusion,
+            borrow_reduce_output=args.borrow_reduce_output,
+        ), log_dir=args.worker_log_dir, profile=args.profile)
+        if args.prompt is not None:
+            try:
+                print(json.dumps(engine.generate(args.prompt, args.max_new_tokens), ensure_ascii=False))
+            finally:
+                engine.close()
+        else:
+            _serve(engine, args.host, args.port)
+        return
     ensure_foundry_hook(args.mode, "ember.cli")
     prepare_foundry(args.mode, args.archive, args.base_addr, args.region_size)
     from .engine import Engine

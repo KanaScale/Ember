@@ -1,0 +1,146 @@
+{
+  "archive": "native-engine-docs-2026-12-05.zip",
+  "sha256": "ec572892801799654d09ad6dd78607b61e453fd16b7868ffee69e1e6f3b87286",
+  "files": [
+    {
+      "path": "docs/experiments/2026-12-04-borrowed-allreduce.md",
+      "sha256": "aa3a776b50fa2ed211091dce1fc3474616681ab88a040928e781fc2f4ee97d19",
+      "bytes": 8152,
+      "kind": "retired",
+      "title": "消除 row AllReduce 输出拷贝"
+    },
+    {
+      "path": "docs/experiments/2026-12-04-decode-fastpath.md",
+      "sha256": "548eb3d7b42ce9e596df8127c58dc10f1b63fd0d0c9045a5a72341e0052133dd",
+      "bytes": 9095,
+      "kind": "retired",
+      "title": "原生TP decode多机制优化：候选实现与CPU验收"
+    },
+    {
+      "path": "docs/experiments/2026-12-04-engine-performance-comparison.md",
+      "sha256": "faba108ab8cbd57ee3dea57b2d03560a5187c89f480f33170e27bc19903691c5",
+      "bytes": 9068,
+      "kind": "retired",
+      "title": "Ember Engine 与 SGLang Engine 简单性能对照"
+    },
+    {
+      "path": "docs/experiments/2026-12-04-fastpath-gpu.md",
+      "sha256": "c516e9aa936de0102fa530979a681681fc0cb769395d00bd9581f0203cb2a1bb",
+      "bytes": 5475,
+      "kind": "retired",
+      "title": "Decode fastpath GPU单轮验收与对照"
+    },
+    {
+      "path": "docs/experiments/2026-12-04-hotpath-cleanup.md",
+      "sha256": "b5ceb61de4e5ebeb8d45928879fe6b42b7019210bc6540380adb3bc899dd19b3",
+      "bytes": 3114,
+      "kind": "retired",
+      "title": "每步执行冗余清理"
+    },
+    {
+      "path": "docs/experiments/2026-12-04-native-engine-cleanup.md",
+      "sha256": "f27c34f6d574c40cbeafd5a341d20292db98610c9dd51b7d754335d50acff288",
+      "bytes": 6701,
+      "kind": "retired",
+      "title": "原生引擎防御性开销清理"
+    },
+    {
+      "path": "docs/experiments/2026-12-04-native-throughput.md",
+      "sha256": "6ff85a93cdaf752dddeb418c90f9c2f35e1efc43c2d3e85ab3ec1594416c3584",
+      "bytes": 9340,
+      "kind": "retired",
+      "title": "原生TP吞吐优化组"
+    },
+    {
+      "path": "docs/experiments/2026-12-04-native-tp-engine.md",
+      "sha256": "427afa3ca9f8e45c1ef86f9e4557a7329937c450a7d4fc4666fba602aba27a8f",
+      "bytes": 13441,
+      "kind": "retired",
+      "title": "Ember 原生持久化多卡引擎"
+    },
+    {
+      "path": "docs/experiments/2026-12-04-pipeline-prewarm-ablation.md",
+      "sha256": "4881efd4ecb436f517296e521fc70aaad631017612ed3e0629d82e1661f1ebd7",
+      "bytes": 6931,
+      "kind": "retired",
+      "title": "InitPlan流水线恢复提前预热：单变量消融"
+    },
+    {
+      "path": "docs/experiments/2026-12-04-restore-attributes.md",
+      "sha256": "085883b94b67989aef9cc8e732434a8ab51f8fc7b66bf35f640705b5c3053b50",
+      "bytes": 7968,
+      "kind": "retired",
+      "title": "图恢复节点属性调用合并"
+    },
+    {
+      "path": "docs/experiments/2026-12-04-restore-pipeline.md",
+      "sha256": "dc2edc3867d11f121ccb711f2fa3db8f3177607eaa094664e4dd9afae1a18a75",
+      "bytes": 15500,
+      "kind": "retired",
+      "title": "原生恢复流水线实现"
+    },
+    {
+      "path": "docs/experiments/2026-12-04-restore-prepared.md",
+      "sha256": "42317f9ca1fb7104d2c275375dcc784f719b4ff4619e48c7a8eaed1e62ce3846",
+      "bytes": 9458,
+      "kind": "retired",
+      "title": "预热准备数据交接：Framework + Runtime 协同恢复"
+    },
+    {
+      "path": "docs/experiments/2026-12-04-restore-retained.md",
+      "sha256": "b512d3a839ee0922ce38802873e6018138cb5e30c7effe7544c4d41e063cf831",
+      "bytes": 9146,
+      "kind": "retired",
+      "title": "保留完整预热exec，资源就绪后绑定内存节点"
+    },
+    {
+      "path": "docs/experiments/2026-12-04-restore-source-graph.md",
+      "sha256": "b1c3c58999939705d9f8534419d879994d994b75ec035bc48c22101c3e39c41f",
+      "bytes": 8468,
+      "kind": "retired",
+      "title": "完整CUgraph预热复用，真实内存绑定后实例化"
+    },
+    {
+      "path": "docs/experiments/2026-12-04-restore-weight-overlap.md",
+      "sha256": "48a9bd12ba0934361ec32b97fc0b18f765480b00d5b9793b35f4925b941a728d",
+      "bytes": 15327,
+      "kind": "retired",
+      "title": "图恢复提前到权重填充之前"
+    },
+    {
+      "path": "README.md",
+      "sha256": "b8ac335c1ccc58f0f6eee9c23bab9aef524d5bddf2309abffc678ecba7d56ba1",
+      "bytes": 11302,
+      "kind": "snapshot",
+      "title": "Ember 原型"
+    },
+    {
+      "path": "docs/native-tp-engine.md",
+      "sha256": "44366f6b23cf32e093565793468356c7a825da4edc72f8e0a3e752091bf3cc1d",
+      "bytes": 12322,
+      "kind": "snapshot",
+      "title": "原生持久化张量并行引擎"
+    },
+    {
+      "path": "docs/team/status.md",
+      "sha256": "8ef30b2ea56fd72486c13a85ab1087f19326c843f95fbcde3300b45036f94b99",
+      "bytes": 121395,
+      "kind": "snapshot",
+      "title": "当前状态与接续点"
+    },
+    {
+      "path": "docs/team/interfaces.md",
+      "sha256": "c2b3e095021d92934eb1f1eb2b4772987c8b211868c4cc264e896d431bca94f5",
+      "bytes": 66592,
+      "kind": "snapshot",
+      "title": "模块契约与资源责任"
+    },
+    {
+      "path": "docs/team/project.md",
+      "sha256": "279158258ea8c67f3c4218e5c0082dda3aac1c762691d7c2f09ae76a3fefa8c0",
+      "bytes": 7980,
+      "kind": "snapshot",
+      "title": "项目定位与架构"
+    }
+  ]
+}

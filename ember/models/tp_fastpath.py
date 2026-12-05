@@ -1,0 +1,108 @@
+"""Packed TP execution: deferred residuals and vocabulary-parallel weights.
+
+The CPU path is the mathematical reference; CUDA BF16 uses FlashInfer add-norm.
+All objects and shapes are selected before graph materialization.
+"""
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+from .dense import Backbone, DenseForCausalLM
+
+
+def vocab_partition_width(vocab_size, world_size):
+    # 16-byte aligned BF16 partitions for both multicast and sum-gather.
+    return ((vocab_size + world_size * 8 - 1) // (world_size * 8)) * 8
+
+
+def add_norm(value, residual, norm, fused):
+    if residual.dtype == torch.float32 and value.dtype != torch.float32:
+        if fused:
+            from .residual_norm import add_rmsnorm_fp32_residual
+            add_rmsnorm_fp32_residual(value, residual, norm.weight, norm.eps)
+            return value, residual
+        residual = residual + value.float()
+        normalized = residual * torch.rsqrt(residual.square().mean(-1, keepdim=True) + norm.eps)
+        return (normalized * norm.weight.float()).to(value.dtype), residual
+    if fused:
+        from flashinfer.norm import fused_add_rmsnorm
+        fused_add_rmsnorm(value, residual, norm.weight, norm.eps)
+        return value, residual
+    residual = residual + value
+    return norm(residual), residual
+
+
+class ResidualBackbone(Backbone):
+    """Keep the MLP contribution separate until the next layer's input norm."""
+    def __init__(self, config):
+        super().__init__(config)
+        self.residual_in_fp32 = config.residual_in_fp32
+
+    def _run(self, token_ids, method, arguments):
+        value = self.embed_tokens(token_ids)
+        residual = None
+        for index, layer in enumerate(self.layers):
+            if residual is None:
+                residual = (value.float() if self.residual_in_fp32 and
+                            value.dtype in (torch.bfloat16, torch.float16) else value)
+                value = layer.input_layernorm(value)
+            else:
+                value, residual = add_norm(value, residual, layer.input_layernorm, self.fused)
+            value = getattr(layer.self_attn, method)(value, index, *arguments)
+            value, residual = add_norm(value, residual, layer.post_attention_layernorm, self.fused)
+            value = layer.mlp(value)
+        value, _ = add_norm(value, residual, self.norm, self.fused)
+        return value
+
+    def forward(self, token_ids, positions, write_slots, context_slots, context_lengths, cache,
+                decode_attention=None):
+        return self._run(token_ids, 'forward',
+                         (positions, write_slots, context_slots, context_lengths, cache, decode_attention))
+
+    def prefill(self, token_ids, slots, cache):
+        positions = torch.arange(len(token_ids), device=token_ids.device)
+        return self._run(token_ids, 'prefill', (positions, slots, cache))
+
+    def prefill_chunk(self, token_ids, slots, past_slots, cache, prefill_attention=None, positions=None):
+        start = past_slots.numel()
+        if positions is None:
+            positions = torch.arange(start, start + len(token_ids), device=token_ids.device)
+        return self._run(token_ids, 'prefill_chunk',
+                         (positions, slots, past_slots, cache, prefill_attention))
+
+
+class VocabEmbedding(nn.Embedding):
+    def forward(self, ids):
+        local = ids - self.start
+        valid = (local >= 0) & (local < self.num_embeddings)
+        output = F.embedding(local.clamp(0, self.num_embeddings - 1), self.weight)
+        output = output * valid.unsqueeze(-1)
+        return self.collective.all_reduce(output)
+
+
+class VocabHead(nn.Linear):
+    def forward(self, hidden):
+        local = F.linear(hidden, self.weight)
+        # Gather rows in rank order, then restore [..., vocab] layout.
+        gathered = self.collective.all_gather(local.reshape(-1, self.out_features))
+        full = gathered.movedim(0, -2).reshape(*hidden.shape[:-1], -1)
+        return full[..., :self.vocab_size].contiguous()
+
+
+class VocabParallelModel(DenseForCausalLM):
+    def __init__(self, config, collective, fused):
+        nn.Module.__init__(self)
+        self.config = config
+        self.model = ResidualBackbone(config)
+        self.model.fused = fused
+        width = vocab_partition_width(config.vocab_size, collective.world_size)
+        embedding = VocabEmbedding(width, config.hidden_size)
+        embedding.start = collective.rank * width
+        embedding.collective = collective
+        head = VocabHead(config.hidden_size, width, bias=False)
+        head.vocab_size = config.vocab_size
+        head.collective = collective
+        self.model.embed_tokens = embedding
+        self.lm_head = head
+        if config.tie_word_embeddings:
+            head.weight = embedding.weight

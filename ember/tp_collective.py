@@ -1,0 +1,156 @@
+"""A current-process symmetric-memory collective, prepared before graph work.
+
+Uses PyTorch's symmetric-memory APIs directly. Gloo only exchanges setup and
+readiness state; model reductions execute GPU kernels captured by Foundry.
+"""
+import torch
+import torch.distributed as dist
+import torch.distributed._symmetric_memory as symm
+
+
+class TPCollective:
+    def __init__(self, group, capacity, dtype=torch.bfloat16, *, fastpath=False, gather_capacity=0,
+                 push_reduce=False, borrow_reduce_output=False):
+        self.group = group
+        self.rank = dist.get_rank(group)
+        self.world_size = dist.get_world_size(group)
+        self.capacity = capacity
+        self.dtype = dtype
+        self.fastpath = fastpath
+        self.use_push = push_reduce
+        self.borrow_reduce_output = borrow_reduce_output
+        self.push = None
+        self.gather_capacity = gather_capacity
+        self.gather_buffer = self.gather_handle = None
+        self.buffer = None
+        self.handle = None
+        self.ready = False
+        self.stream = torch.cuda.Stream()
+
+    def prepare(self):
+        if self.buffer is not None:
+            raise RuntimeError("communication resources cannot be prepared twice")
+        self.buffer = symm.empty(self.capacity, dtype=self.dtype, device="cuda")
+        self.handle = symm.rendezvous(self.buffer, self.group.group_name)
+        self.buffer.zero_()
+        torch.cuda.synchronize()
+        dist.barrier(self.group)
+        self.algorithm = "multimem" if self.world_size == 4 else "two_shot"
+        if self.algorithm == "multimem" and not self.handle.multicast_ptr:
+            raise RuntimeError("TP4 requires multicast-capable NVLink symmetric memory")
+        self.ready = True
+        if self.gather_capacity:
+            self.gather_buffer = symm.empty(self.gather_capacity, dtype=self.dtype, device="cuda")
+            self.gather_handle = symm.rendezvous(self.gather_buffer, self.group.group_name)
+            self.gather_buffer.zero_()
+            torch.cuda.synchronize()
+            dist.barrier(self.group)
+        if self.use_push:
+            from .push_collective import PushReduction
+            self.push = PushReduction(self.group, self.rank, self.world_size)
+        # Initialize collective implementation outside capture on both SAVE and LOAD.
+        with torch.cuda.stream(self.stream):
+            self._reduce(self.buffer[:8])
+            if self.fastpath:
+                torch.ops.symm_mem.one_shot_all_reduce(self.buffer[:8], "sum", self.group.group_name)
+            if self.push is not None:
+                self.push.reduce(self.buffer[:8])
+            if self.gather_capacity:
+                self.all_gather(torch.zeros((1, 8), device='cuda', dtype=self.dtype))
+        torch.cuda.synchronize()
+        dist.barrier(self.group)
+
+    def _reduce(self, value):
+        if self.algorithm == "multimem":
+            torch.ops.symm_mem.multimem_all_reduce_(value, "sum", self.group.group_name)
+        else:
+            torch.ops.symm_mem.two_shot_all_reduce_(value, "sum", self.group.group_name)
+
+    def all_reduce(self, value):
+        # The worker owns the stream and sizes storage for the largest model bucket.
+        if self.push is not None and value.numel() * value.element_size() <= self.push.limit_bytes:
+            return self.push.reduce(value)
+        stage = self.buffer[:value.numel()]
+        if self.fastpath and value.numel() * value.element_size() <= 64 * 1024:
+            return torch.ops.symm_mem.one_shot_all_reduce_copy(
+                stage, value.reshape(-1), "sum", self.group.group_name).view(value.shape)
+        stage.copy_(value.reshape(-1))
+        return self._finish_reduce(stage, value.shape)
+
+    def _finish_reduce(self, stage, shape, *, borrow=False):
+        if self.push is not None and stage.numel() * stage.element_size() <= self.push.limit_bytes:
+            return self.push.reduce(stage).view(shape)
+        if self.fastpath and stage.numel() * stage.element_size() <= 64 * 1024:
+            return torch.ops.symm_mem.one_shot_all_reduce(stage, "sum", self.group.group_name).view(shape)
+        self._reduce(stage)
+        output = stage.view(shape)
+        return output if borrow else output.clone()
+
+    def linear_reduce(self, value, weight):
+        # GEMM produces the collective's input in its owned symmetric storage.
+        # Row outputs can borrow this storage until the next collective: add-norm
+        # consumes it into a separate residual, then QKV/gate-up consumes the
+        # normalized value before the next row GEMM overwrites the buffer.
+        # Embedding uses all_reduce(), retaining an independent long-lived residual.
+        rows = value.reshape(-1, value.shape[-1])
+        stage = self.buffer[:rows.shape[0] * weight.shape[0]].view(rows.shape[0], weight.shape[0])
+        torch.mm(rows, weight.t(), out=stage)
+        return self._finish_reduce(stage, (*value.shape[:-1], weight.shape[0]),
+                                   borrow=self.borrow_reduce_output)
+
+    def all_gather(self, value):
+        shape = (self.world_size, *value.shape)
+        output = self.gather_buffer[:self.world_size * value.numel()].view(shape)
+        if self.gather_handle.multicast_ptr:
+            torch.ops.symm_mem.multimem_all_gather_out(value, self.group.group_name,
+                                                     output.flatten(0, 1))
+        else:
+            # TP2 without multicast: disjoint rank slices form a sum-gather.
+            output.zero_()
+            output[self.rank].copy_(value)
+            torch.ops.symm_mem.two_shot_all_reduce_(output, "sum", self.group.group_name)
+        # Never publish external symmetric storage as a Foundry graph output.
+        return output.clone()
+
+    def pointers(self):
+        if not self.ready:
+            raise RuntimeError("collective not prepared")
+        result = {"tp:buffer": self.buffer.data_ptr(), "tp:multicast": self.handle.multicast_ptr}
+        if self.fastpath:
+            result.update({"tp:peer_table": self.handle.buffer_ptrs_dev,
+                           "tp:signal_table": self.handle.signal_pad_ptrs_dev})
+        if self.gather_buffer is not None:
+            result.update({"tp:gather": self.gather_buffer.data_ptr(),
+                           "tp:gather_multicast": self.gather_handle.multicast_ptr,
+                           "tp:gather_peer_table": self.gather_handle.buffer_ptrs_dev,
+                           "tp:gather_signal_table": self.gather_handle.signal_pad_ptrs_dev})
+        if self.push is not None:
+            result.update(self.push.pointers())
+        return result
+
+    def reset_for_restore(self):
+        """Same post-initialization state on SAVE and LOAD; no model collective."""
+        torch.cuda.synchronize()
+        dist.barrier(self.group)
+        with torch.cuda.stream(self.stream):
+            self.buffer.zero_()
+            if self.gather_buffer is not None:
+                self.gather_buffer.zero_()
+            if self.push is not None:
+                self.push.storage.zero_()
+                self.push.counter.zero_()
+        self.stream.synchronize()
+        # No rank can start a push while a peer is still clearing its signals.
+        dist.barrier(self.group)
+
+    def close(self):
+        # Graph owners must have been destroyed and all local work drained first.
+        torch.cuda.synchronize()
+        self.ready = False
+        if self.push is not None:
+            self.push.close()
+            self.push = None
+        self.handle = None
+        self.buffer = None
+        self.gather_handle = None
+        self.gather_buffer = None

@@ -35,8 +35,10 @@ class BlockAllocator:
     def __init__(self, blocks: int):
         if blocks < 2:
             raise ValueError("at least two blocks are required")
+        self.capacity = blocks - 1
         self._free = deque(range(1, blocks))
         self._owned: dict[str, tuple[int, ...]] = {}
+        self.references = [0] * blocks
 
     @property
     def free_count(self) -> int:
@@ -51,11 +53,50 @@ class BlockAllocator:
             return None
         blocks = tuple(self._free.popleft() for _ in range(count))
         self._owned[request_id] = blocks
+        for block in blocks:
+            self.retain(block)
         return blocks
+
+    def grow(self, request_id: str, count: int) -> tuple[int, ...] | None:
+        """Append pages atomically; existing slots and tensor addresses stay put."""
+        owned = self._owned[request_id]
+        extra = max(0, count - len(owned))
+        if extra > self.free_count:
+            return None
+        added = tuple(self._free.popleft() for _ in range(extra))
+        for block in added:
+            self.retain(block)
+        owned += added
+        self._owned[request_id] = owned
+        return owned
 
     def release(self, request_id: str) -> None:
         blocks = self._owned.pop(request_id)
-        self._free.extend(blocks)
+        for block in blocks:
+            self.drop(block)
+
+    def retain(self, block):
+        self.references[block] += 1
+
+    def drop(self, block):
+        self.references[block] -= 1
+        if self.references[block] == 0:
+            self._free.append(block)
+
+    def attach(self, request_id, blocks):
+        self._owned[request_id] = blocks
+        for block in blocks:
+            self.retain(block)
+
+    def copy_on_write(self, request_id, page):
+        blocks = list(self._owned[request_id])
+        source = blocks[page]
+        destination = self._free.popleft()
+        self.retain(destination)
+        # Source's request reference becomes a copy pin, dropped after GPU copy.
+        blocks[page] = destination
+        self._owned[request_id] = tuple(blocks)
+        return source, destination
 
     def blocks_for(self, request_id: str) -> tuple[int, ...]:
         return self._owned[request_id]
@@ -75,6 +116,13 @@ class PagedKVStore:
     def write(self, layer: int, slots: object, key: object, value: object) -> None:
         self.key[layer].index_copy_(0, slots, key)
         self.value[layer].index_copy_(0, slots, value)
+
+    def copy_pages(self, copies):
+        page_size = self.geometry.block_size
+        for copy in copies:
+            source, destination = copy.source * page_size, copy.destination * page_size
+            for tensor in (self.key, self.value):
+                tensor[:, destination:destination + copy.tokens].copy_(tensor[:, source:source + copy.tokens])
 
     def read(self, layer: int, slots: object) -> tuple[object, object]:
         # slots: [batch, fixed_context]. The fixed shape keeps graph topology stable.

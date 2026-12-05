@@ -17,6 +17,7 @@ class FoundryBootstrapTests(unittest.TestCase):
             return result
 
         foundry = SimpleNamespace(
+            CUDAGraph=SimpleNamespace(start_exec_pool_prewarm=lambda paths: record("exec_prewarm")),
             parse_size=lambda size: record(f"parse:{size}", 123),
             ops=SimpleNamespace(
                 set_skip_fatbin_processing=lambda enabled: record(f"skip:{enabled}"),
@@ -49,7 +50,7 @@ class FoundryBootstrapTests(unittest.TestCase):
         calls, stages = self._run_with_result("load", True)
         self.assertEqual(calls, [
             "skip:True", "load:/tmp/archive", "cuda_init",
-            "parse:16GB", "region:4096:123", "blas",
+            "parse:16GB", "region:4096:123", "blas", "exec_prewarm",
         ])
         self.assertIn("kernel_binary_load", stages)
 

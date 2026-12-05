@@ -76,6 +76,12 @@ class HttpStreamTest(unittest.TestCase):
         with self.post("/generate", {"prompt": "hello", "max_new_tokens": 2}) as response:
             self.assertEqual(json.load(response), {"text": "hello", "token_ids": [0, 1]})
 
+    def test_failed_worker_makes_health_unavailable(self) -> None:
+        self.engine.state = "failed"
+        with self.assertRaises(HTTPError) as raised:
+            urlopen(self.url + "/health", timeout=3)
+        self.assertEqual(raised.exception.code, 503)
+
     def test_profile_endpoint_returns_internal_timings(self) -> None:
         with urlopen(self.url + "/profile", timeout=3) as response:
             self.assertEqual(json.load(response)["requests"][0]["ttft_seconds"], 0.01)
