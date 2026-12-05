@@ -22,3 +22,6 @@ ember = "ember.cli:main"
 [tool.setuptools.packages.find]
 include = ["ember*"]
 
+[tool.setuptools.package-data]
+ember = ["kernels/*.cuh", "kernels/LICENSE.sglang"]
+

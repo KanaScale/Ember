@@ -32,7 +32,7 @@ class SchedulerTests(unittest.TestCase):
         self.assertFalse(first.tasks[0].sample)
         self.assertTrue(first.tasks[1].sample)
         self.assertEqual(first.tasks[0].write_slot, 2)
-        self.assertEqual(first.tasks[1].write_slot, 6)
+        self.assertEqual(first.tasks[1].write_slot, 4)
         done = scheduler.complete(first, {"b": 99})
         self.assertEqual([r.request_id for r in done], ["b"])
 
@@ -41,25 +41,24 @@ class SchedulerTests(unittest.TestCase):
         self.assertTrue(second.tasks[0].sample)
         scheduler.complete(second, {"a": 12})
         third = scheduler.plan()
-        self.assertEqual(third.tasks[0].context_slots, (2, 3, 4))
+        self.assertEqual(third.tasks[0].context_slots, (2, 3, 6))
         self.assertEqual(third.tasks[0].token_id, 12)
         done = scheduler.complete(third, {"a": 13})
         self.assertEqual(done[0].generated, [12, 13])
         self.assertFalse(scheduler.has_work)
+        scheduler.prefix.clear()
         self.assertEqual(scheduler.blocks.free_count, 4)
         with self.assertRaises(KeyError):
             scheduler.get("a")
 
-    def test_fifo_waiting_request_admitted_after_release(self):
+    def test_dynamic_admission_does_not_reserve_maximum_output(self):
         scheduler = Scheduler(max_batch=2, max_context=8, block_size=2, num_blocks=4)
         scheduler.submit(Request("a", (1, 2, 3, 4), 1))
         scheduler.submit(Request("b", (5, 6, 7, 8), 1))
         first = scheduler.plan()
-        self.assertEqual([task.request_id for task in first.tasks], ["a"])
-        for index in range(4):
-            plan = first if index == 0 else scheduler.plan()
-            scheduler.complete(plan, {"a": 9} if index == 3 else {})
-        self.assertEqual(scheduler.plan().tasks[0].request_id, "b")
+        self.assertEqual([task.request_id for task in first.tasks], ["a", "b"])
+        scheduler.prefix.clear()
+        self.assertEqual(scheduler.blocks.free_count, 1)
 
     def test_admission_bounds(self):
         scheduler = Scheduler(max_batch=1, max_context=3, block_size=2, num_blocks=2)
@@ -78,6 +77,7 @@ class SchedulerTests(unittest.TestCase):
         done = scheduler.complete(plan, {"a": 2})
         self.assertTrue(done[0].finished)
         self.assertEqual(done[0].generated, [2])
+        scheduler.prefix.clear()
         self.assertEqual(scheduler.blocks.free_count, 3)
 
     def test_full_prefill_crosses_blocks_then_continues_decode(self):
@@ -89,19 +89,22 @@ class SchedulerTests(unittest.TestCase):
         step = scheduler.plan()
         self.assertEqual(step.tasks[0].position, 3)
         self.assertEqual(step.tasks[0].token_id, 13)
-        self.assertEqual(step.tasks[0].context_slots, (2, 3, 4, 5))
+        self.assertEqual(step.tasks[0].context_slots, (2, 3, 6, 7))
         scheduler.complete(step, {"a": 14})
         done = scheduler.complete(scheduler.plan(), {"a": 15})
         self.assertEqual(done[0].generated, [13, 14, 15])
+        scheduler.prefix.clear()
         self.assertEqual(scheduler.blocks.free_count, 4)
 
     def test_full_prefill_can_finish_on_first_token(self):
         scheduler = Scheduler(max_batch=1, max_context=8, block_size=2, num_blocks=4)
         scheduler.submit(Request("a", (1, 2, 3), 4, eos_token_id=9))
         scheduler.plan()
+        scheduler.full_prefill_slots("a")
         done = scheduler.complete_full_prefill("a", 9)
         self.assertEqual(done[0].generated, [9])
         self.assertFalse(scheduler.has_work)
+        scheduler.prefix.clear()
         self.assertEqual(scheduler.blocks.free_count, 3)
 
     def test_chunk_prefill_crosses_pages_and_continues_decode(self):
@@ -128,9 +131,10 @@ class SchedulerTests(unittest.TestCase):
         scheduler.complete(decode, {"a": 21})
         done = scheduler.complete(scheduler.plan(), {"a": 22})
         self.assertEqual(done[0].generated, [20, 21, 22])
+        scheduler.prefix.clear()
         self.assertEqual(scheduler.blocks.free_count, 5)
 
-    def test_chunk_prefill_rejects_stale_plan_and_finishes_on_eos(self):
+    def test_chunk_prefill_requires_final_sample_and_finishes_on_eos(self):
         scheduler = Scheduler(max_batch=1, max_context=8, block_size=2, num_blocks=4)
         scheduler.submit(Request("a", (1, 2, 3), 4, eos_token_id=9))
         scheduler.plan()
@@ -140,14 +144,13 @@ class SchedulerTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             scheduler.complete_chunk(first, 5)
         scheduler.complete_chunk(first, None)
-        with self.assertRaises(RuntimeError):
-            scheduler.complete_chunk(first, None)
         final = scheduler.plan_chunk("a", 2)
         with self.assertRaises(ValueError):
             scheduler.complete_chunk(final, None)
         done = scheduler.complete_chunk(final, 9)
         self.assertEqual(done[0].generated, [9])
         self.assertFalse(scheduler.has_work)
+        scheduler.prefix.clear()
         self.assertEqual(scheduler.blocks.free_count, 3)
 
     def test_chunk_prefill_rotates_across_active_requests(self):

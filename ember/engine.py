@@ -19,6 +19,7 @@ from .graph_manager import GraphManager, Mode
 from .kv_cache import CacheGeometry, PagedKVStore
 from .models.qwen3 import Qwen3Config, load_qwen3
 from .scheduler import Request, Scheduler, StepPlan, next_chunk_request
+from .generation import StopTokens
 
 
 class Engine:
@@ -60,6 +61,7 @@ class Engine:
             str(self.model_dir), trust_remote_code=False, use_fast=True,
         )
         tokenizer_ready = time.perf_counter()
+        self.stop_tokens = StopTokens(self.model_dir, self.tokenizer.eos_token_id)
         model_dtype = torch.bfloat16 if dtype == "bfloat16" else torch.float16
         self.model = load_qwen3(self.model_dir, dtype=model_dtype)
         model_ready = time.perf_counter()
@@ -152,7 +154,7 @@ class Engine:
                 request_id=uuid.uuid4().hex,
                 prompt_tokens=tuple(tokens),
                 max_new_tokens=max_new_tokens,
-                eos_token_id=self.tokenizer.eos_token_id,
+                eos_token_id=self.stop_tokens.resolve(self.tokenizer.eos_token_id),
             )
             items.append((request, Future()))
         with self._queue_lock:
@@ -295,12 +297,19 @@ class Engine:
                 continue
             try:
                 plan = self.scheduler.plan()
+                if plan.copies:
+                    self.cache.copy_pages(plan.copies)
+                    torch.cuda.current_stream().synchronize()
+                    self.scheduler.complete_copies(plan.copies)
+                    plan = StepPlan(plan.tasks)
                 if not plan.tasks:
                     raise RuntimeError("scheduler has work but cannot admit any request")
                 if self.full_prefill:
-                    fresh = [task for task in plan.tasks if task.position == 0]
+                    fresh = [task for task in plan.tasks if task.position == 0 and not self.scheduler.get(task.request_id).generated]
                     if fresh:
                         for task in fresh:
+                            if not self.scheduler.is_active(task.request_id):
+                                continue
                             request = self.scheduler.get(task.request_id)
                             slots = self.scheduler.full_prefill_slots(task.request_id)
                             token_ids = torch.tensor(request.prompt_tokens, device="cuda", dtype=torch.long)
@@ -317,7 +326,7 @@ class Engine:
                 if self.prefill_chunk_size is not None:
                     prefill_tasks = [
                         task for task in plan.tasks
-                        if task.position < len(self.scheduler.get(task.request_id).prompt_tokens)
+                        if task.position < self.scheduler._prefill_end(self.scheduler.get(task.request_id))
                     ]
                     if prefill_tasks:
                         ids = [task.request_id for task in prefill_tasks]

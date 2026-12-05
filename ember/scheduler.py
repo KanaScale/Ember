@@ -11,6 +11,8 @@ from dataclasses import dataclass, field
 from math import ceil
 
 from .kv_cache import BlockAllocator
+from .prefix_cache import PrefixCache
+from .generation import token_tuple
 
 
 @dataclass
@@ -18,13 +20,15 @@ class Request:
     request_id: str
     prompt_tokens: tuple[int, ...]
     max_new_tokens: int
-    eos_token_id: int | None = None
+    eos_token_id: int | tuple[int, ...] | None = None
     generated: list[int] = field(default_factory=list)
     processed: int = 0
     blocks: tuple[int, ...] = ()
     finished: bool = False
+    eos_token_ids: tuple[int, ...] = field(init=False)
 
     def __post_init__(self) -> None:
+        self.eos_token_ids = token_tuple(self.eos_token_id)
         if not self.prompt_tokens:
             raise ValueError("prompt must contain at least one token")
         if self.max_new_tokens < 1:
@@ -48,8 +52,16 @@ class TokenTask:
 
 
 @dataclass(frozen=True)
+class PageCopy:
+    source: int
+    destination: int
+    tokens: int
+
+
+@dataclass(frozen=True)
 class StepPlan:
     tasks: tuple[TokenTask, ...]
+    copies: tuple[PageCopy, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -60,6 +72,17 @@ class ChunkPlan:
     write_slots: tuple[int, ...]
     past_slots: tuple[int, ...]
     sample: bool
+
+
+@dataclass(frozen=True)
+class IterationPlan:
+    decode: StepPlan
+    prefills: tuple[ChunkPlan, ...]
+    copies: tuple[PageCopy, ...] = ()
+
+    @property
+    def token_count(self):
+        return len(self.decode.tasks) + sum(len(c.token_ids) for c in self.prefills)
 
 
 def next_chunk_request(request_ids: list[str], last_request: str | None) -> str:
@@ -79,18 +102,21 @@ class Scheduler:
         self.max_context = max_context
         self.block_size = block_size
         self.blocks = BlockAllocator(num_blocks)
+        self.prefix = PrefixCache(self.blocks, block_size)
+        self._copies = []
+        self.cow_copies = 0
         self._pending: deque[Request] = deque()
         self._active: OrderedDict[str, Request] = OrderedDict()
         self._all: dict[str, Request] = {}
+        self._chunk_last = None
+        self.preemptions = 0
 
     def submit(self, request: Request) -> None:
         if request.request_id in self._all:
             raise ValueError(f"duplicate request id: {request.request_id}")
         if request.capacity_tokens > self.max_context:
             raise ValueError("request exceeds max_context")
-        if ceil(request.capacity_tokens / self.block_size) > self.blocks.free_count + sum(
-            len(r.blocks) for r in self._active.values()
-        ):
+        if ceil(request.capacity_tokens / self.block_size) > self.blocks.capacity:
             raise ValueError("request can never fit in the KV cache")
         self._all[request.request_id] = request
         self._pending.append(request)
@@ -106,10 +132,18 @@ class Scheduler:
         # Preserve FIFO order; a request waiting for blocks is not bypassed.
         while self._pending and len(self._active) < self.max_batch:
             request = self._pending[0]
-            count = ceil(request.capacity_tokens / self.block_size)
-            blocks = self.blocks.reserve(request.request_id, count)
-            if blocks is None:
-                break
+            history = request.prompt_tokens + tuple(request.generated)
+            matched, shared = self.prefix.match(history)
+            if shared:
+                self.blocks.attach(request.request_id, shared)
+                blocks = shared
+                request.processed = matched
+            else:
+                while not self.blocks.free_count and self.prefix.evict_one():
+                    pass
+                blocks = self.blocks.reserve(request.request_id, 1)
+                if blocks is None:
+                    break
             self._pending.popleft()
             request.blocks = blocks
             self._active[request.request_id] = request
@@ -118,49 +152,129 @@ class Scheduler:
         page, offset = divmod(position, self.block_size)
         return request.blocks[page] * self.block_size + offset
 
+    def is_active(self, request_id):
+        return request_id in self._active
+
+    def _publish_prefix(self, request):
+        history = request.prompt_tokens + tuple(request.generated)
+        self.prefix.publish(history[:request.processed], request.blocks)
+
+    def complete_copies(self, copies):
+        for copy in copies:
+            self.blocks.drop(copy.source)
+
+    def _take_copies(self):
+        copies, self._copies = tuple(self._copies), []
+        return copies
+
+    def _ensure(self, request, end, protected):
+        count = ceil(end / self.block_size)
+        page, offset = divmod(request.processed, self.block_size)
+        def needs_copy():
+            return offset and page < len(request.blocks) and self.blocks.references[request.blocks[page]] > 1
+        while max(0, count - len(request.blocks)) + bool(needs_copy()) > self.blocks.free_count:
+            if self.prefix.evict_one():
+                continue
+            victim = next((r for r in reversed(self._active.values())
+                           if r is not request and r.request_id not in protected), None)
+            if victim is None:
+                return False
+            # Recompute retains generated tokens; cached pages are evicted before
+            # active KV, so publishing a victim here would immediately evict it.
+            self.blocks.release(victim.request_id)
+            del self._active[victim.request_id]
+            victim.blocks, victim.processed = (), 0
+            self._pending.append(victim)
+            self.preemptions += 1
+        request.blocks = self.blocks.grow(request.request_id, count)
+        if needs_copy():
+            source, destination = self.blocks.copy_on_write(request.request_id, page)
+            request.blocks = self.blocks.blocks_for(request.request_id)
+            self._copies.append(PageCopy(source, destination, offset))
+            self.cow_copies += 1
+        return True
+
+    @staticmethod
+    def _prefill_end(request):
+        # A retracted request rebuilds committed history without sampling again.
+        return len(request.prompt_tokens) + max(0, len(request.generated) - 1)
+
+    def _task(self, request):
+        position = request.processed
+        prompt = request.prompt_tokens
+        token = prompt[position] if position < len(prompt) else request.generated[position - len(prompt)]
+        slots = tuple(self._slot(request, p) for p in range(position + 1))
+        return TokenTask(request.request_id, token, position, slots[-1], slots,
+                         position + 1, position == len(prompt) + len(request.generated) - 1)
+
     def plan(self) -> StepPlan:
         self._admit()
-        tasks = []
-        for request in self._active.values():
-            position = request.processed
-            if position < len(request.prompt_tokens):
-                token_id = request.prompt_tokens[position]
-                sample = position == len(request.prompt_tokens) - 1
-            else:
-                token_id = request.generated[-1]
-                sample = True
-            context_length = position + 1
-            slots = tuple(self._slot(request, p) for p in range(context_length))
-            tasks.append(
-                TokenTask(
-                    request_id=request.request_id,
-                    token_id=token_id,
-                    position=position,
-                    write_slot=slots[-1],
-                    context_slots=slots,
-                    context_length=context_length,
-                    sample=sample,
-                )
-            )
-        return StepPlan(tuple(tasks))
+        tasks, protected = [], set()
+        for request in list(self._active.values()):
+            if not self.is_active(request.request_id):
+                continue
+            if self._ensure(request, request.processed + 1, protected):
+                tasks.append(self._task(request))
+                protected.add(request.request_id)
+        return StepPlan(tuple(tasks), self._take_copies())
+
+    def plan_iteration(self, *, token_budget, chunk_size):
+        """Decode first, then fair chunks sharing one total token budget.
+
+        All allocations finish before dispatch. Selected pages cannot be evicted
+        until this iteration completes; every rank receives the same slot plan.
+        """
+        if token_budget < 1 or chunk_size < 1:
+            raise ValueError("iteration token budget and chunk size must be positive")
+        self._admit()
+        protected, tasks, chunks = set(), [], []
+        requests = list(self._active.values())
+        decode = [r for r in requests if r.processed >= self._prefill_end(r)]
+        prefills = [r for r in requests if r.processed < self._prefill_end(r)]
+        ids = [r.request_id for r in prefills]
+        if ids:
+            first = ids.index(next_chunk_request(ids, self._chunk_last))
+            prefills = prefills[first:] + prefills[:first]
+        for request in decode:
+            if not token_budget:
+                break
+            if self.is_active(request.request_id) and self._ensure(request, request.processed + 1, protected):
+                tasks.append(self._task(request))
+                protected.add(request.request_id)
+                token_budget -= 1
+        for request in prefills:
+            if not token_budget:
+                break
+            if not self.is_active(request.request_id):
+                continue
+            if not self._ensure(request, request.processed + 1, protected):
+                continue
+            # Do not evict other requests merely to fill a large prefill chunk.
+            available = (len(request.blocks) + self.blocks.free_count) * self.block_size - request.processed
+            chunk = self.plan_chunk(request.request_id, min(chunk_size, token_budget, available))
+            chunks.append(chunk)
+            protected.add(request.request_id)
+            self._chunk_last = request.request_id
+            token_budget -= len(chunk.token_ids)
+        return IterationPlan(StepPlan(tuple(tasks)), tuple(chunks), self._take_copies())
 
     def complete(self, plan: StepPlan, sampled_tokens: dict[str, int]) -> list[Request]:
-        expected = {task.request_id for task in plan.tasks if task.sample}
-        if set(sampled_tokens) != expected:
-            raise ValueError(f"sampled tokens mismatch: expected {expected}, got {set(sampled_tokens)}")
+        # The engine owns one outstanding plan; completion consumes that plan.
+        # Missing sampled tokens still fail at the required dictionary lookup.
+        self.complete_copies(plan.copies)
         completed: list[Request] = []
         for task in plan.tasks:
             request = self._active[task.request_id]
-            if request.processed != task.position:
-                raise RuntimeError("stale step plan")
             request.processed += 1
             if task.sample:
                 token = sampled_tokens[task.request_id]
                 request.generated.append(token)
                 request.finished = (
                     len(request.generated) >= request.max_new_tokens
-                    or token == request.eos_token_id
+                    or token in request.eos_token_ids
                 )
+            if request.processed == len(request.prompt_tokens) or request.finished:
+                self._publish_prefix(request)
             if request.finished:
                 self.blocks.release(request.request_id)
                 del self._active[request.request_id]
@@ -172,6 +286,8 @@ class Scheduler:
         request = self._active[request_id]
         if request.processed != 0:
             raise ValueError("full prefill requires an unprocessed request")
+        if not self._ensure(request, len(request.prompt_tokens), set()):
+            raise RuntimeError("full prompt cannot fit in KV storage")
         return tuple(self._slot(request, position) for position in range(len(request.prompt_tokens)))
 
     def plan_chunk(self, request_id: str, limit: int) -> ChunkPlan:
@@ -179,34 +295,36 @@ class Scheduler:
             raise ValueError("chunk limit must be positive")
         request = self._active[request_id]
         start = request.processed
-        if start >= len(request.prompt_tokens) or request.generated:
-            raise ValueError("request has no prompt tokens left")
-        end = min(start + limit, len(request.prompt_tokens))
+        target = self._prefill_end(request)
+        if start >= target:
+            raise ValueError("request has no prefill tokens left")
+        available = (len(request.blocks) + self.blocks.free_count) * self.block_size
+        end = min(start + limit, target, available)
+        if end <= start:
+            raise RuntimeError("plan must grant a KV page before chunking")
+        request.blocks = self.blocks.grow(request_id, ceil(end / self.block_size))
+        history = request.prompt_tokens + tuple(request.generated)
         return ChunkPlan(
             request_id=request_id,
             start=start,
-            token_ids=request.prompt_tokens[start:end],
+            token_ids=history[start:end],
             write_slots=tuple(self._slot(request, position) for position in range(start, end)),
             past_slots=tuple(self._slot(request, position) for position in range(start)),
-            sample=end == len(request.prompt_tokens),
+            sample=not request.generated and end == len(request.prompt_tokens),
         )
 
     def complete_chunk(self, chunk: ChunkPlan, sampled_token: int | None) -> list[Request]:
         request = self._active[chunk.request_id]
-        if request.processed != chunk.start:
-            raise RuntimeError("stale chunk plan")
-        if not chunk.token_ids or chunk.start + len(chunk.token_ids) > len(request.prompt_tokens):
-            raise ValueError("invalid chunk length")
-        if chunk.sample != (chunk.start + len(chunk.token_ids) == len(request.prompt_tokens)):
-            raise ValueError("chunk sampling boundary differs from prompt end")
         if chunk.sample != (sampled_token is not None):
             raise ValueError("sampled token required only for final chunk")
         request.processed += len(chunk.token_ids)
+        if chunk.sample or request.processed % self.block_size == 0:
+            self._publish_prefix(request)
         if sampled_token is None:
             return []
         request.generated.append(sampled_token)
         request.finished = (
-            request.max_new_tokens == 1 or sampled_token == request.eos_token_id
+            request.max_new_tokens == 1 or sampled_token in request.eos_token_ids
         )
         if request.finished:
             self.blocks.release(chunk.request_id)
@@ -220,9 +338,10 @@ class Scheduler:
         if request.processed != 0:
             raise ValueError("full prefill requires an unprocessed request")
         request.processed = len(request.prompt_tokens)
+        self._publish_prefix(request)
         request.generated.append(sampled_token)
         request.finished = (
-            request.max_new_tokens == 1 or sampled_token == request.eos_token_id
+            request.max_new_tokens == 1 or sampled_token in request.eos_token_ids
         )
         if request.finished:
             self.blocks.release(request_id)

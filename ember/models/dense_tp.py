@@ -1,0 +1,240 @@
+"""Dense model tensor parallelism with explicit row-reduction ownership.
+
+Attention Q/K/V and MLP gate/up are column sharded; output/down are row
+sharded. The experimental decode fast path also shards the vocabulary.
+No SGLang engine, model runner or global parallel state.
+"""
+from dataclasses import replace
+from pathlib import Path
+
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+from .dense import Attention, RMSNorm, DenseForCausalLM
+from .rope import rope_frequencies
+
+
+def local_config(config, world_size):
+    for name in ("num_attention_heads", "num_key_value_heads", "intermediate_size"):
+        if getattr(config, name) % world_size:
+            raise ValueError(f"{name} must be divisible by TP size (KV replication not supported)")
+    return replace(config, num_attention_heads=config.num_attention_heads // world_size,
+                   num_key_value_heads=config.num_key_value_heads // world_size,
+                   intermediate_size=config.intermediate_size // world_size)
+
+
+def shard_axis(name):
+    if any(f".{kind}." in name for kind in ("q_proj", "k_proj", "v_proj", "gate_proj", "up_proj")):
+        return 0
+    if name.endswith(("o_proj.weight", "down_proj.weight")):
+        return 1
+    return None
+
+
+def shard_bounds(name, shape, rank, world_size):
+    if not 0 <= rank < world_size:
+        raise ValueError("invalid rank")
+    axis = shard_axis(name)
+    if axis is None:
+        return tuple(slice(None) for _ in shape)
+    if shape[axis] % world_size:
+        raise ValueError(f"non-divisible checkpoint tensor: {name}")
+    width = shape[axis] // world_size
+    indices = [slice(None)] * len(shape)
+    indices[axis] = slice(rank * width, (rank + 1) * width)
+    return tuple(indices)
+
+
+class RowParallelLinear(nn.Linear):
+    def forward(self, value):
+        if self.direct_reduce:
+            return self.collective.linear_reduce(value, self.weight)
+        return self.collective.all_reduce(F.linear(value, self.weight, self.bias))
+
+
+class PackedAttention(Attention):
+    def __init__(self, config, fused):
+        super().__init__(config)
+        self.fused = fused
+        self.decode_fusion = False
+        self.rope_theta = config.rope_theta
+        self.scaled_rope = config.rope_scaling is not None
+        self.widths = (config.num_attention_heads * config.head_dim,
+                       config.num_key_value_heads * config.head_dim,
+                       config.num_key_value_heads * config.head_dim)
+        del self.q_proj, self.k_proj, self.v_proj
+        self.qkv_proj = nn.Linear(config.hidden_size, sum(self.widths), bias=config.attention_bias)
+
+    def _qkv(self, x):
+        return self.qkv_proj(x).split(self.widths, dim=-1)
+
+    def forward(self, x, layer, positions, write_slots, context_slots,
+                context_lengths, cache, decode_attention=None):
+        if self.decode_fusion:
+            from .decode_kernels import short_decode
+            output = short_decode(self.qkv_proj(x), self.q_norm.weight, self.k_norm.weight,
+                self.inv_freq, positions, write_slots, context_slots, context_lengths,
+                cache.key[layer], cache.value[layer], self.num_heads, self.num_kv_heads,
+                self.head_dim, self.q_norm.eps)
+            return self.o_proj(output)
+        return super().forward(x, layer, positions, write_slots, context_slots,
+                               context_lengths, cache, decode_attention)
+
+    def _rope(self, q, k, positions):
+        if self.fused and not self.scaled_rope:
+            from flashinfer.rope import apply_rope_pos_ids
+            return apply_rope_pos_ids(q, k, positions, interleave=False, rope_theta=self.rope_theta)
+        return super()._rope(q, k, positions)
+
+
+class PackedMLP(nn.Module):
+    def __init__(self, config, fused):
+        super().__init__()
+        self.gate_up_proj = nn.Linear(config.hidden_size, 2 * config.intermediate_size, bias=False)
+        self.down_proj = nn.Linear(config.intermediate_size, config.hidden_size, bias=False)
+        self.fused = fused
+
+    def forward(self, x):
+        gate_up = self.gate_up_proj(x)
+        if self.fused:
+            from flashinfer.activation import silu_and_mul
+            activated = silu_and_mul(gate_up)
+        else:
+            gate, up = gate_up.chunk(2, dim=-1)
+            activated = F.silu(gate) * up
+        return self.down_proj(activated)
+
+
+class FusedRMSNorm(RMSNorm):
+    def forward(self, x):
+        from flashinfer.norm import rmsnorm
+        return rmsnorm(x.reshape(-1, x.shape[-1]), self.weight, self.eps).reshape(x.shape)
+
+
+def packed_parameter(name, config):
+    """Map one HF tensor directly into its rank-local packed parameter slice."""
+    q = config.num_attention_heads * config.head_dim
+    kv = config.num_key_value_heads * config.head_dim
+    width = config.intermediate_size
+    for source, target, offset, size in (
+        ('q_proj', 'qkv_proj', 0, q), ('k_proj', 'qkv_proj', q, kv),
+        ('v_proj', 'qkv_proj', q + kv, kv), ('gate_proj', 'gate_up_proj', 0, width),
+        ('up_proj', 'gate_up_proj', width, width),
+    ):
+        if f'.{source}.' in name:
+            return name.replace(f'.{source}.', f'.{target}.'), slice(offset, offset + size)
+    return name, slice(None)
+
+
+def build_tp_model(config, collective, *, optimized=True, fused_kernels=False, decode_fastpath=False):
+    config = local_config(config, collective.world_size)
+    if decode_fastpath:
+        from .tp_fastpath import VocabParallelModel
+        model = VocabParallelModel(config, collective, fused_kernels)
+    else:
+        model = DenseForCausalLM(config)
+    for layer in model.model.layers:
+        if optimized:
+            layer.self_attn = PackedAttention(config, fused_kernels)
+            layer.mlp = PackedMLP(config, fused_kernels)
+        if fused_kernels:
+            layer.input_layernorm = FusedRMSNorm(config.hidden_size, config.rms_norm_eps)
+            layer.post_attention_layernorm = FusedRMSNorm(config.hidden_size, config.rms_norm_eps)
+            if config.qk_norm:
+                layer.self_attn.q_norm = FusedRMSNorm(config.head_dim, config.rms_norm_eps)
+                layer.self_attn.k_norm = FusedRMSNorm(config.head_dim, config.rms_norm_eps)
+        for owner, name in ((layer.self_attn, "o_proj"), (layer.mlp, "down_proj")):
+            original = getattr(owner, name)
+            parallel = RowParallelLinear(original.in_features, original.out_features, bias=False)
+            parallel.weight = original.weight
+            parallel.collective = collective
+            parallel.direct_reduce = decode_fastpath
+            setattr(owner, name, parallel)
+    if fused_kernels:
+        model.model.norm = FusedRMSNorm(config.hidden_size, config.rms_norm_eps)
+    return model
+
+
+def allocate_dense_tp(config, collective, *, device="cuda", dtype=torch.bfloat16, optimized=True,
+                      decode_fastpath=False):
+    """Materialize stable parameter/RoPE storage, without reading checkpoint data."""
+    with torch.device("meta"):
+        model = build_tp_model(config, collective, optimized=optimized,
+                               fused_kernels=optimized and str(device).startswith('cuda') and dtype == torch.bfloat16,
+                               decode_fastpath=decode_fastpath)
+    model = model.to(dtype=dtype).to_empty(device=device)
+    if config.tie_word_embeddings:
+        model.lm_head.weight = model.model.embed_tokens.weight
+    for layer in model.model.layers:
+        layer.self_attn.inv_freq = rope_frequencies(config, device=device)
+    return model.eval()
+
+
+def checkpoint_shards(directory, model, collective, *, optimized=True, decode_fastpath=False):
+    """Yield CPU checkpoint shards and destination descriptors; never submit CUDA work."""
+    from safetensors import safe_open
+
+    directory = Path(directory)
+    config = model.config
+    parameters = dict(model.named_parameters())
+    expected = set()
+    for name in parameters:
+        if '.qkv_proj.' in name:
+            expected.update(name.replace('.qkv_proj.', f'.{part}_proj.') for part in ('q', 'k', 'v'))
+        elif '.gate_up_proj.' in name:
+            expected.update(name.replace('.gate_up_proj.', f'.{part}_proj.') for part in ('gate', 'up'))
+        else:
+            expected.add(name)
+    loaded = set()
+    with torch.no_grad():
+        for path in sorted(directory.glob("*.safetensors")):
+            with safe_open(path, framework="pt", device="cpu") as source:
+                for key in source.keys():
+                    name = "model.embed_tokens.weight" if config.tie_word_embeddings and key == "lm_head.weight" else key
+                    if name not in expected:
+                        raise ValueError(f"unexpected checkpoint tensor: {name}")
+                    view = source.get_slice(key)
+                    vocab_shard = decode_fastpath and name in ('model.embed_tokens.weight', 'lm_head.weight')
+                    if vocab_shard:
+                        from .tp_fastpath import vocab_partition_width
+                        width = vocab_partition_width(config.vocab_size, collective.world_size)
+                        start = min(collective.rank * width, config.vocab_size)
+                        bounds = (slice(start, min(start + width, config.vocab_size)), slice(None))
+                    else:
+                        bounds = shard_bounds(name, view.get_shape(), collective.rank, collective.world_size)
+                    tensor = view[bounds]
+                    target, rows = packed_parameter(name, model.config) if optimized else (name, slice(None))
+                    shape = parameters[target].shape
+                    expected_rows = shape[0] if rows.stop is None else rows.stop - (rows.start or 0)
+                    expected_shape = (expected_rows, *shape[1:])
+                    if not vocab_shard and tuple(tensor.shape) != expected_shape:
+                        raise ValueError(f"TP shape mismatch for {name}")
+                    if vocab_shard and (tensor.shape[0] > expected_rows or tensor.shape[1:] != shape[1:]):
+                        raise ValueError(f"TP shape mismatch for {name}")
+                    yield target, rows, tensor, vocab_shard
+                    loaded.add(name)
+    if loaded != expected:
+        raise ValueError(f"missing checkpoint tensors: {sorted(expected - loaded)[:8]}")
+
+
+def fill_dense_tp_weights(directory, model, collective, *, optimized=True, decode_fastpath=False):
+    """Fill existing parameter storage; no forward is valid until this returns."""
+    parameters = dict(model.named_parameters())
+    with torch.no_grad():
+        for target, rows, tensor, vocab_shard in checkpoint_shards(
+                directory, model, collective, optimized=optimized, decode_fastpath=decode_fastpath):
+            destination = parameters[target][rows]
+            if vocab_shard:
+                destination.zero_()
+                destination = destination[:tensor.shape[0]]
+            destination.copy_(tensor)
+    return model.eval()
+
+
+def load_dense_tp(directory, config, collective, *, device="cuda", dtype=torch.bfloat16,
+                  optimized=True, decode_fastpath=False):
+    model = allocate_dense_tp(config, collective, device=device, dtype=dtype,
+                              optimized=optimized, decode_fastpath=decode_fastpath)
+    return fill_dense_tp_weights(directory, model, collective, optimized=optimized,
+                                  decode_fastpath=decode_fastpath)

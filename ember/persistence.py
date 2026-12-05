@@ -119,5 +119,13 @@ def prepare_foundry(mode: str, archive: str | None, base_addr: int, region_size:
     stage_started = time.perf_counter()
     torch._C._cuda_getCurrentBlasHandle()
     stages["cublas_handle"] = time.perf_counter() - stage_started
+    if mode == "load":
+        # Driver-only graph copies: no replay, torch allocation or VMM cursor
+        # movement. Hide exec-pool growth behind weight/resource preparation.
+        paths = sorted(Path(archive).glob("graph_*_decode_*.json"),
+                       key=lambda path: int(path.name.split("_")[1]))
+        stage_started = time.perf_counter()
+        foundry.CUDAGraph.start_exec_pool_prewarm([str(path) for path in paths])
+        stages["exec_pool_prewarm_submit"] = time.perf_counter() - stage_started
     stages["total_foundry_prepare"] = time.perf_counter() - started
     return stages

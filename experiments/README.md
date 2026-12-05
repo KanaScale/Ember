@@ -1,10 +1,12 @@
-# 单卡正确性实验
+# 实验脚本与历史复现
+
+当前原生 TP、恢复策略、精度和性能数据统一见[核心实验索引](../docs/experiments/README.md)。下文保留早期单卡/成熟框架集成的复现说明；日期、分支及“当前阶段”描述只适用于当时版本，不能视为当前实现状态。跨 rank 模板研究与进一步图恢复加速已暂停。
 
 TP2/TP4 通信实验另见[启动前源码检查](../docs/experiments/2026-11-29-h20-source-preflight.md)与[通信恢复契约](../docs/experiments/sglang-communication-resource-contract.md)。GPU 预约前可先用 CPU 核验实际包路径、commit 和已验收构建指纹，运行器也会在启动服务前自动检查。
 
 跨 rank Graph Template 当前处于[可行性评估与语义绑定设计](../docs/strategy/cross-rank-graph-template-feasibility.md)阶段。`evaluate_rank_template.py` 仅用 CPU 检查现有 rank 归档能否分解为公共描述和不透明绑定、逐项还原，并比较 gzip / 大窗口 zstd；它不是可运行的模板 LOAD，也不消除 capture。复现命令、收益边界和下一阶段验收见评估文档。
 
-`feature/cross-rank-graph-template` 分支另实现了[语义模板双 GPU 原型](../docs/experiments/2026-11-29-h20-rank-template-proof.md)：核心为 `ember.graph_template`，受控运行器为 `run_rank_template_proof.py`。它在两个新进程 generation 中使用公共模板、新分配和当次 IPC 映射，无 capture 构建本地 Graph；尚未接入 SGLang/Foundry 整模型。运行器需两张已分配 GPU，并在退出时释放传入的专用 claim；CPU 测试无需 CUDA。
+`feature/cross-rank-graph-template` 分支另实现了[语义模板双 GPU 原型](../docs/experiments/history.md#2026-11-29-h20-rank-template-proof)：核心为 `ember.graph_template`，受控运行器为 `run_rank_template_proof.py`。它在两个新进程 generation 中使用公共模板、新分配和当次 IPC 映射，无 capture 构建本地 Graph；尚未接入 SGLang/Foundry 整模型。运行器需两张已分配 GPU，并在退出时释放传入的专用 claim；CPU 测试无需 CUDA。
 
 ## vLLM 两阶段 SAVE 的准备与验收
 
@@ -29,7 +31,7 @@ python -m experiments.prepare_vllm_second_save \
 
 第二阶段 SAVE 可能更新 warmup state；原始种子哈希保存在准备记录中，不能将该记录当作最终 archive 内容认证。[真实种子的 CPU 准备记录](results/h20-2026-11-29-vllm-second-save-preparation/)只验收步骤准备，没有再次运行 GPU。
 
-正式归档的同图编译开关诊断已[完成](../docs/experiments/2026-11-29-h20-vllm-load-branch.md)。复核已保存数据可以在 CPU 上运行：
+正式归档的同图编译开关诊断已[完成](../docs/experiments/history.md#2026-11-29-h20-vllm-load-branch)。复核已保存数据可以在 CPU 上运行：
 
 ```bash
 python -m experiments.analyze_vllm_shared_load \
@@ -42,7 +44,7 @@ python -m experiments.analyze_vllm_shared_load \
 
 ## 计时实验原则
 
-在 h20 做延迟实验时，**计时逻辑和被测服务都运行在 h20**：服务内部阶段用 `/profile` 等服务端时间戳，HTTP/SSE 到达时间用 h20 本机客户端连接 `127.0.0.1` 记录。实验脚本先将每轮原始时间和结果写入文件，程序结束后再通过 SSH/SCP 读取或传回；文件传输不进入计时区间。Windows 客户端经 SSH 端口转发的实时 SSE 到达时间会受事件聚集影响，不用于 TTFT、TPOT 或跨框架性能排名。记录结果时同时写清计时位置、起止事件、预热、请求到达间隔和 GPU 分配。已有[转发链路定位](../docs/experiments/2026-11-28-h20-ember-http-streaming.md#服务内部计时与-sse-传输定位)说明了这个要求的依据。
+在 h20 做延迟实验时，**计时逻辑和被测服务都运行在 h20**：服务内部阶段用 `/profile` 等服务端时间戳，HTTP/SSE 到达时间用 h20 本机客户端连接 `127.0.0.1` 记录。实验脚本先将每轮原始时间和结果写入文件，程序结束后再通过 SSH/SCP 读取或传回；文件传输不进入计时区间。Windows 客户端经 SSH 端口转发的实时 SSE 到达时间会受事件聚集影响，不用于 TTFT、TPOT 或跨框架性能排名。记录结果时同时写清计时位置、起止事件、预热、请求到达间隔和 GPU 分配。已有[转发链路定位](../docs/experiments/history.md#2026-11-28-h20-ember-http-streaming)说明了这个要求的依据。
 
 `gpu_smoke.py` 在五个独立进程中运行 Hugging Face 参考、Ember eager、原生 CUDA Graph、Foundry SAVE、Foundry LOAD。每阶段保留 stdout、stderr、耗时和 token ID；最终结果写入 `summary.json`。LOAD 只在 SAVE 写出完整 archive 后运行。
 
@@ -84,11 +86,11 @@ python -m experiments.profile_suite --model /path/to/Qwen3-1.7B \
   --workload long --tokens 8 --graph-prefill
 ```
 
-将最后一个参数改为 `--full-prefill` 可测整段路径。[h20 记录](../docs/experiments/2026-11-27-h20-full-prefill.md)保存了跨页、性能和 LOAD→HTTP 的原始证据。对已保存的 archive，也可使用 `python -m experiments.http_load_suite --model /path/to/Qwen3-1.7B --archive /path/to/archive --output /path/to/new-output --full-prefill` 验证 LOAD 服务并自动关闭它；运行前仍须领取 GPU。
+将最后一个参数改为 `--full-prefill` 可测整段路径。[h20 记录](../docs/experiments/history.md#2026-11-27-h20-full-prefill)保存了跨页、性能和 LOAD→HTTP 的原始证据。对已保存的 archive，也可使用 `python -m experiments.http_load_suite --model /path/to/Qwen3-1.7B --archive /path/to/archive --output /path/to/new-output --full-prefill` 验证 LOAD 服务并自动关闭它；运行前仍须领取 GPU。
 
 新运行的 profile 摘要还会保存 `foundry_prepare`（LOAD 的 kernel binary 导入、CUDA 初始化、地址区预留）和 `graph_materialize`（warmup、capture/save/pack 或 metadata read、地址映射与 Graph build）的墙钟分段耗时。`startup` 中的 `model_load` 仍单独记录。分段数值并非相加后精确等于完整进程耗时；进程启动、hook 重启、Python 导入与请求执行仍在其他阶段。
 
-chunk 路径可用 `--prefill-chunk-size 16` 替换上述 prefill 开关；`batch_suite.py --boundary` 会检查与 HF 的 token 对照和 KV 回收，`profile_suite.py` 可测不同 chunk size 的 TTFT/TPOT。该路径按请求轮转 chunk，并在每个 chunk 后执行已有 decode 请求。[h20 的首轮 GPU 记录](../docs/experiments/2026-11-27-h20-chunk-prefill.md)已覆盖 batch、SAVE/LOAD、长 prompt HTTP 并发与单次 profile。复用 batch archive 做 HTTP 验收时，传入 `--prefill-chunk-size 16 --boundary-reference /path/to/batch-summary.json`；该模式检查四个长请求的参考 token、Graph replay 与至少八个 chunk step。
+chunk 路径可用 `--prefill-chunk-size 16` 替换上述 prefill 开关；`batch_suite.py --boundary` 会检查与 HF 的 token 对照和 KV 回收，`profile_suite.py` 可测不同 chunk size 的 TTFT/TPOT。该路径按请求轮转 chunk，并在每个 chunk 后执行已有 decode 请求。[h20 的首轮 GPU 记录](../docs/experiments/history.md#2026-11-27-h20-chunk-prefill)已覆盖 batch、SAVE/LOAD、长 prompt HTTP 并发与单次 profile。复用 batch archive 做 HTTP 验收时，传入 `--prefill-chunk-size 16 --boundary-reference /path/to/batch-summary.json`；该模式检查四个长请求的参考 token、Graph replay 与至少八个 chunk step。
 
 加 `--chunk-attention flashinfer` 可让 chunk attention 读取已有分页 KV；默认 PyTorch 路径保留为对照。`batch_suite.py --boundary --attention flashinfer --prefill-chunk-size 16 --chunk-attention flashinfer` 已在 h20 完成 eager、原生 Graph、Foundry SAVE/LOAD 的[输出验收](../docs/experiments/2026-11-28-h20-paged-prefill.md)。`mixed_prefill_suite.py` 可用同一开关做错峰配对，并保存测量组内的 FlashInfer plan 调用次数和时间。
 
@@ -96,21 +98,21 @@ chunk 路径可用 `--prefill-chunk-size 16` 替换上述 prefill 开关；`batc
 
 `mixed_prefill_profile.py --model /path/to/Qwen3-1.7B --prefill-chunk-size 16` 在同一进程预热后提交一个长 prompt 和一个短 prompt，记录两者 TTFT、完成时间及同一 worker 轮次中 chunk 与 decode 交错的次数。把最后一个开关改为 `--full-prefill` 可做整段路径对照；两条命令都需先领取 GPU，运行完释放。
 
-`mixed_prefill_suite.py --model /path/to/Qwen3-1.7B --output /path/to/new-output --pairs 3 --prefill-chunk-size 16` 则在独立进程中交替执行 full→chunk / chunk→full，保存每轮原始输出、配对差值和中位数。8-token 与 16-token 的[h20 结果](../docs/experiments/2026-11-27-h20-chunk-prefill.md#交替顺序的重复测量)均显示执行交错，但当前实现没有改善该同时到达负载的完整响应时间。
+`mixed_prefill_suite.py --model /path/to/Qwen3-1.7B --output /path/to/new-output --pairs 3 --prefill-chunk-size 16` 则在独立进程中交替执行 full→chunk / chunk→full，保存每轮原始输出、配对差值和中位数。8-token 与 16-token 的[h20 结果](../docs/experiments/history.md#2026-11-27-h20-chunk-prefill)均显示执行交错，但当前实现没有改善该同时到达负载的完整响应时间。
 
-错峰到达时可向 `mixed_prefill_suite.py` 加 `--stagger-ms 10`，让短请求在长请求提交后约 10 ms 到达；每轮保存实际提交间隔。[h20 三组配对结果](../docs/experiments/2026-11-28-h20-mixed-prefill-stagger.md)已保存。
+错峰到达时可向 `mixed_prefill_suite.py` 加 `--stagger-ms 10`，让短请求在长请求提交后约 10 ms 到达；每轮保存实际提交间隔。[h20 三组配对结果](../docs/experiments/history.md#2026-11-28-h20-mixed-prefill-stagger)已保存。
 
 定位执行成本时，直接运行 `mixed_prefill_profile.py` 并加 `--sync-profile`。它在预热后对每次 full/chunk prefill 和 decode 调用前后同步 GPU，输出 `timed_calls`。同步会改变请求延迟，只用这些数据拆分阶段成本，不能与正常运行的 TTFT 直接比较。
 
-已有 Foundry archive 的磁盘组成可在不使用 GPU 的机器上用 `python -m experiments.archive_inventory /path/to/archive --output /path/to/report.json` 统计。脚本列出每类文件字节数、Graph bucket 的序列化节点数及 topology group 数；[现有三组结果](../docs/experiments/2026-11-27-h20-archive-inventory.md)供后续同配置对照。
+已有 Foundry archive 的磁盘组成可在不使用 GPU 的机器上用 `python -m experiments.archive_inventory /path/to/archive --output /path/to/report.json` 统计。脚本列出每类文件字节数、Graph bucket 的序列化节点数及 topology group 数；[现有三组结果](../docs/experiments/history.md#2026-11-27-h20-archive-inventory)供后续同配置对照。
 
-借鉴成熟框架时，可用 `vllm_baseline_smoke.py` 核对同模型的离线贪心输出，用 `vllm_stream_profile.py` 通过 vLLM AsyncLLM 的流式更新记录 TTFT 与完成时间。两者要求已安装 vLLM，且运行前须领取 GPU。现有 [Foundry-vLLM fork 可行性记录](../docs/experiments/2026-11-27-h20-vllm-fork-smoke.md)固定了版本与负载；正式比较仍需干净版本和统一计时口径。
+借鉴成熟框架时，可用 `vllm_baseline_smoke.py` 核对同模型的离线贪心输出，用 `vllm_stream_profile.py` 通过 vLLM AsyncLLM 的流式更新记录 TTFT 与完成时间。两者要求已安装 vLLM，且运行前须领取 GPU。现有 [Foundry-vLLM fork 可行性记录](../docs/experiments/history.md#2026-11-27-h20-vllm-fork-smoke)固定了版本与负载；正式比较仍需干净版本和统一计时口径。
 
-h20 已准备[干净的 Foundry-vLLM fork worktree](../docs/experiments/2026-11-28-h20-vllm-clean-prep.md)。运行流式测量时把 `PYTHONPATH` 指向该目录，并可加 `--stagger-ms 10`；结果会保存实际模块路径和协程启动间隔。此路径尚未运行 GPU，不能作为上游 vLLM 性能结论。
+h20 已准备[干净的 Foundry-vLLM fork worktree](../docs/experiments/history.md#2026-11-28-h20-vllm-clean-prep)。运行流式测量时把 `PYTHONPATH` 指向该目录，并可加 `--stagger-ms 10`；结果会保存实际模块路径和协程启动间隔。此路径尚未运行 GPU，不能作为上游 vLLM 性能结论。
 
 `vllm_stream_suite.py --model /path/to/Qwen3-1.7B --output /path/to/new-output --runs 3 --stagger-ms 10 --expected-module-root /path/to/clean-worktree` 在独立进程中重复流式测量并统计中位数；需同时设置 `PYTHONPATH=/path/to/clean-worktree`。每轮输出与错误日志单独保存，来源不匹配会停止。
 
-统一 HTTP 客户端可用 `node experiments/sglang_http_stream_profile.mjs --api ember --url http://127.0.0.1:8000 --output /path/to/new-output --runs 3 --stagger-ms 10` 调用 Ember 的 `/generate_stream`。`--api sglang` 使用原生 `/generate`，`--api vllm` 还需传 `--model`，使用 `/v1/completions` 与 `return_token_ids`。客户端检查完整 8-token 输出；测量结果含逐 token SSE 到达时间。[Ember GPU 验收](../docs/experiments/2026-11-28-h20-ember-http-streaming.md)已覆盖 eager、原生 Graph 和 Foundry LOAD；性能归因仍需交替重复服务测量。
+统一 HTTP 客户端可用 `node experiments/sglang_http_stream_profile.mjs --api ember --url http://127.0.0.1:8000 --output /path/to/new-output --runs 3 --stagger-ms 10` 调用 Ember 的 `/generate_stream`。`--api sglang` 使用原生 `/generate`，`--api vllm` 还需传 `--model`，使用 `/v1/completions` 与 `return_token_ids`。客户端检查完整 8-token 输出；测量结果含逐 token SSE 到达时间。[Ember GPU 验收](../docs/experiments/history.md#2026-11-28-h20-ember-http-streaming)已覆盖 eager、原生 Graph 和 Foundry LOAD；性能归因仍需交替重复服务测量。
 
 若该 Node 客户端在 Windows 上经 SSH 端口转发访问 h20，它的时间结果只用于检查协议和输出，不能作为延迟对照；要比较延迟，必须在 h20 上执行计时客户端或读取服务端计时。
 
@@ -150,7 +152,7 @@ Custom AR 的实验原型必须使用单独复制的环境。`prepare_foundry_cu
 
 需要单独观察并发 8 的候选 token 概率时，可加 `--logprob-probe`。它在每臂吞吐测量后提交三组非流式、同机并发请求，记录完整 token、top-5 和所选 token 的 logprob；其结果不能混入吞吐数字，也不能直接代替流式请求的调度形状。
 
-在 h20 本机测 SSE 到达时间可用 `python -m experiments.ember_local_http_profile --url http://127.0.0.1:31885 --output /path/to/new-output --runs 3 --stagger-ms 10`。它仅用 Python 标准库，先热身一组，再测三组长短 prompt，校验完整 8-token 输出，保存逐 token 间隔与中位数。须先为服务领取 GPU；测量脚本本身只访问本机服务。[转发链路定位](../docs/experiments/2026-11-28-h20-ember-http-streaming.md#服务内部计时与-sse-传输定位)说明为何应把客户端放在服务器上。
+在 h20 本机测 SSE 到达时间可用 `python -m experiments.ember_local_http_profile --url http://127.0.0.1:31885 --output /path/to/new-output --runs 3 --stagger-ms 10`。它仅用 Python 标准库，先热身一组，再测三组长短 prompt，校验完整 8-token 输出，保存逐 token 间隔与中位数。须先为服务领取 GPU；测量脚本本身只访问本机服务。[转发链路定位](../docs/experiments/history.md#2026-11-28-h20-ember-http-streaming)说明为何应把客户端放在服务器上。
 
 ## 跨 rank 模板的真实模型桥接实验
 
