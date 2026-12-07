@@ -23,6 +23,7 @@ class RestoreOrderingTests(unittest.TestCase):
                 return 0.01
         output = torch.zeros(1)
         manager = object.__new__(GraphManager)
+        manager.prefill_graphs = None
         manager.mode, manager.archive = 'load', Path('/archive')
         manager.capture_stream = object()
         manager.materialize_seconds = {}

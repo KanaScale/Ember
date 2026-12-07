@@ -30,7 +30,8 @@ def chunk_page_metadata(
 class PagedChunkAttention:
     """Plan once per chunk and reuse the plan across all Qwen3 layers."""
 
-    def __init__(self, *, workspace_bytes: int = 128 * 1024 * 1024, workspace=None, step_resources=None):
+    def __init__(self, *, workspace_bytes: int = 128 * 1024 * 1024, workspace=None, step_resources=None,
+                 graph_options=None):
         import torch
         from flashinfer.prefill import BatchPrefillWithPagedKVCacheWrapper
 
@@ -41,7 +42,7 @@ class PagedChunkAttention:
         elif (workspace.dtype != torch.uint8 or not workspace.is_cuda
               or not workspace.is_contiguous() or workspace.numel() < workspace_bytes):
             raise ValueError('invalid externally bound prefill workspace')
-        self.wrapper = BatchPrefillWithPagedKVCacheWrapper(workspace, kv_layout="NHD")
+        self.wrapper = BatchPrefillWithPagedKVCacheWrapper(workspace, kv_layout="NHD", **(graph_options or {}))
         self.workspace = workspace
         self.plan_calls = 0
         self.plan_seconds = 0.0

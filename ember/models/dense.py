@@ -269,6 +269,7 @@ class Backbone(nn.Module):
 
 
 class DenseForCausalLM(nn.Module):
+    prefill_kv_only = False
     def __init__(self, config: DenseConfig):
         super().__init__()
         self.config = config
@@ -297,6 +298,9 @@ class DenseForCausalLM(nn.Module):
         return self._project(hidden[-1], greedy) if sample else None
 
     def prefill_batch(self, token_ids, positions, slots, cache, attention, sample_rows, *, greedy=False):
+        if self.prefill_kv_only and attention is not None and sample_rows.numel()==0:
+            return self.model.prefill_chunk(token_ids,slots,slots[:0],cache,attention,
+                                            positions=positions,kv_only=True)
         hidden = self.model.prefill_chunk(token_ids, slots, slots[:0], cache,
                                           attention, positions=positions)
         return self._project(hidden.index_select(0, sample_rows), greedy) if sample_rows.numel() else None

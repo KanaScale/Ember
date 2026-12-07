@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from .resource_manifest import StorageSpec
 from .resource_plan import compile_plan
 from .resource_schema import ResourceSpec, ResourceUse, OperationSpec
+from .scheduler import host_token
 
 CAPABILITY = 'serial-step-packet-v1'
 
@@ -115,18 +116,21 @@ class StepResources:
             self.event.record()
             self.in_flight = True
 
-    def fill_decode(self, batch, plan, *, dense_context, track_copy=True):
+    def prepare_decode(self, batch, plan, *, dense_context):
         view = self._begin('decode')
         view['lengths'][:] = 1
         contexts = view['contexts'].reshape(self.max_batch,self.max_context)
         for row,task in enumerate(plan.tasks):
-            view['tokens'][row],view['positions'][row],view['slots'][row] = task.token_id,task.position,task.write_slot
+            view['tokens'][row],view['positions'][row],view['slots'][row] = host_token(task.token_id),task.position,task.write_slot
             view['lengths'][row] = task.context_length
             if dense_context:
                 contexts[row,:task.context_length] = task.context_slots
+    def fill_decode(self, batch, plan, *, dense_context, track_copy=True, prepared=False):
+        if not prepared:
+            self.prepare_decode(batch,plan,dense_context=dense_context)
         self._upload('decode',track_copy=track_copy)
 
-    def prefill_inputs(self, chunks, *, sample, single=False):
+    def prepare_prefill(self, chunks, *, sample, single=False):
         view = self._begin('prefill')
         count,rows = 0,0
         for chunk in chunks:
@@ -140,10 +144,15 @@ class StepResources:
             count = end
         past = chunks[0].past_slots if single else ()
         view['past'][:len(past)] = past
+        return count,rows,len(past)
+
+    def prefill_inputs(self, chunks, *, sample, single=False, prepared=None):
+        count,rows,past = (self.prepare_prefill(chunks,sample=sample,single=single)
+                           if prepared is None else prepared)
         self._upload('prefill')
         tensors = self.device_views['prefill']
         return tuple(tensors[name].narrow(0,0,length) for name,length in
-                     (('tokens',count),('positions',count),('slots',count),('rows',rows),('past',len(past))))
+                     (('tokens',count),('positions',count),('slots',count),('rows',rows),('past',past)))
 
     def attention_metadata(self, **fields):
         # Every plan call uses non_blocking=False and consumes host metadata

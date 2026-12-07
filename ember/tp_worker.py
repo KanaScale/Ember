@@ -48,7 +48,7 @@ def run(connection, rank, config, identity, rendezvous):
     global_config = adapter.config
     bucket = 1 << (config.max_batch - 1).bit_length()
     dtype = getattr(torch, config.dtype)
-    capacity = max(bucket, config.max_batch + config.prefill_chunk_size)
+    capacity = max(bucket, config.prefill_capacity)
     collective = TPCollective(group, capacity * global_config.hidden_size, dtype,
         fastpath=config.decode_fastpath,
         push_reduce=config.decode_fusion,
@@ -57,8 +57,14 @@ def run(connection, rank, config, identity, rendezvous):
             and config.dtype == 'bfloat16' and not config.decode_fusion),
         gather_capacity=bucket * config.world_size * 4 if config.decode_fastpath else 0,
         gather_dtype=torch.float32 if config.decode_fastpath else dtype)
-    delayed_weights = config.uses_init_plan
+    delayed_weights = config.uses_init_plan or config.overlap_weight_loading
     model = adapter.create_model(collective, dtype, deferred=delayed_weights)
+    startup_weights = None
+    if config.overlap_weight_loading:
+        from .weight_pipeline import WeightPipeline
+        from .resource_runtime import workspace_scope
+        startup_weights = WeightPipeline(model, adapter.weight_shards(model, collective), scope=workspace_scope())
+        startup_weights.start()
     geometry = CacheGeometry(global_config.num_hidden_layers, config.num_blocks, config.block_size,
                              model.config.num_key_value_heads, global_config.head_dim)
     from .workspace_plan import tp_workspace_plan
@@ -124,15 +130,38 @@ def run(connection, rank, config, identity, rendezvous):
         from .weight_pipeline import WeightPipeline
         from .resource_runtime import workspace_scope
         weights = WeightPipeline(model, adapter.weight_shards(model, collective),scope=workspace_scope())
+    if startup_weights is not None:
+        startup_weights.consume()
+        stages['weight_data_ready'] = time.perf_counter() - started
+        stages['weight_pipeline'] = dict(startup_weights.metrics)
+    def create_prefill():
+        from .execution_plan import PrefillExecutionPlan
+        prefill_workspace = (execution.workspace('prefill.float')
+                             if config.prefill_chunk_size and config.attention == 'flashinfer' else None)
+        overlap = None
+        if config.prefill_decode_overlap:
+            from .prefill_overlap import PrefillOverlap
+            overlap = PrefillOverlap(model, collective, activation_arena, config, bucket, capacity)
+        prefill = PrefillExecutionPlan(model, cache, overlap.stream if overlap else collective.stream, config, rank,
+                                      workspace=overlap.workspace if overlap else prefill_workspace,
+                                      step_resources=overlap.step if overlap else step_resources,
+                                      collective=overlap.collective if overlap else collective)
+        if overlap is not None:
+            prefill.output_scope = overlap.execution_scope
+        return prefill,overlap,prefill_workspace
+
+    prefill = None
+    if config.prefill_graphs:
+        from .prefill_graphs import PrefillGraphs
+        prefill,overlap,prefill_workspace = create_prefill()
+        prefill.graphs = PrefillGraphs(prefill,overlap,config.mode)
+        graphs.prefill_graphs = prefill.graphs
+        execution.resource_providers += (prefill.graphs,)
     graphs.materialize(compatibility, weight_pipeline=weights)
     if config.uses_init_plan:
         stages['weight_data_ready'] = time.perf_counter() - started
-    from .execution_plan import PrefillExecutionPlan
-    prefill_workspace = (execution.workspace('prefill.float')
-                         if config.prefill_chunk_size and config.attention == 'flashinfer' else None)
-    prefill = PrefillExecutionPlan(model, cache, collective.stream, config, rank,
-                                  workspace=prefill_workspace,step_resources=step_resources,
-                                  collective=collective)
+    if prefill is None:
+        prefill,overlap,prefill_workspace = create_prefill()
 
     chunk_calls = 0
     prefill_batches = 0
@@ -152,6 +181,10 @@ def run(connection, rank, config, identity, rendezvous):
             with torch.cuda.stream(collective.stream), cache.virtual.diagnostic_blocks(range(next_page)):
                 prefill.batch(warm_chunks,warm_tables)
         collective.stream.synchronize()
+    preparation = None
+    if config.worker_prepare_overlap:
+        from .worker_preparation import WorkerPreparation
+        preparation = WorkerPreparation(prefill, graphs)
     stages["prefill_ready"] = time.perf_counter() - started
     torch.cuda.synchronize()
     dist.barrier(group)
@@ -182,9 +215,30 @@ def run(connection, rank, config, identity, rendezvous):
         os.sched_setaffinity(0,{host_cpu})
     dist.barrier(group)
     lifecycle.advance("ready")
+    from .worker_pipeline import WorkerPipeline
+    pipeline = WorkerPipeline(torch.cuda.Event())
+    # Create the event before serving; it is process-local, outside graphs.
+    pipeline.event.record(collective.stream)
+    pipeline.event.synchronize()
+    token_relay = None
+    if config.decode_fastpath:
+        from .token_relay import TokenRelay
+        token_relay = TokenRelay(config.max_batch, rank)
+    prefill_async_submissions = decode_async_submissions = 0
+    prefill_sample_submissions = 0
+    overlapped_iterations = joined_async_submissions = 0
     connection.send({"rank": rank, "state": lifecycle.state, "host_cpu":host_cpu})
+    def reply(payload):
+        connection.send({**payload, 'completed': completed})
     while True:
         command = connection.recv()
+        prepared_decode,prepared_prefill = (preparation.prepare(command,pipeline)
+            if preparation is not None else (None,None))
+        # Drain before VMM updates, attention.plan, shared input/workspace
+        # writes, diagnostics, or teardown. Only DMA-safe host input and an
+        # inactive prefill planning slot may be prepared before this boundary.
+        pipeline.drain()
+        completed = token_relay.collect() if token_relay is not None else {}
         if command["op"] == "close":
             torch.cuda.synchronize()
             dist.barrier(group)
@@ -192,14 +246,20 @@ def run(connection, rank, config, identity, rendezvous):
             # Diagnostics retain a local GraphEntry reference between commands.
             # Clearing the dictionary alone would leave its graph alive while
             # collective storage is released. Drop every graph owner explicitly.
+            graphs.close_prefill()
             prefill.attention = None
             prefill_workspace = None
+            if preparation is not None:
+                preparation.close()
+            prepared_decode = prepared_prefill = None
+            if overlap is not None:
+                overlap.close()
             graphs.close()
             cache.close()
             collective.close()
             dist.destroy_process_group()
             lifecycle.advance("closed")
-            connection.send({"state": lifecycle.state, "rank": rank})
+            reply({"state": lifecycle.state, "rank": rank})
             return
         if command.get('kv_residency') is not None:
             with torch.cuda.stream(collective.stream):
@@ -207,13 +267,24 @@ def run(connection, rank, config, identity, rendezvous):
         if command['op'] in ('kv_residency', 'kv_trim', 'kv_memory'):
             collective.stream.synchronize()
             free, total = torch.cuda.mem_get_info()
-            connection.send({'rank': rank, 'kv_residency': cache.virtual.report() if cache.virtual is not None else None,
+            reply({'rank': rank, 'kv_residency': cache.virtual.report() if cache.virtual is not None else None,
                              'device_used': total-free, 'memory': execution.memory_report()})
             continue
         if command["op"] == "execute":
+            ticket = command.get('ticket')
+            if ticket is not None:
+                reply({'queued': True})
             with torch.cuda.stream(collective.stream):
-                samples = graphs.execute(command["plan"], use_graph=config.mode != "eager", sample=rank == 0)
-            connection.send({"samples": samples})
+                samples = graphs.execute(command["plan"], use_graph=config.mode != "eager", sample=rank == 0,
+                    token_relay=token_relay if ticket is not None else None, ticket=ticket,
+                    prepared=prepared_decode)
+                if ticket is not None:
+                    pipeline.submit(collective.stream)
+                    decode_async_submissions += 1
+            if ticket is None:
+                reply({"samples": samples})
+        elif command['op'] == 'flush':
+            reply({})
         elif command["op"] == "prefill":
             logits = prefill(command["chunk"], command["blocks"])
             with torch.cuda.stream(collective.stream):
@@ -223,14 +294,39 @@ def run(connection, rank, config, identity, rendezvous):
                     collective.stream.synchronize()
                     token = None
             chunk_calls += 1
-            connection.send({"token": token})
+            reply({"token": token})
         elif command["op"] == "prefill_batch":
+            chunks = command["chunks"]
+            prefill_ticket = command.get('prefill_ticket')
+            deferred = prefill_ticket is not None or not any(c.sample for c in chunks)
+            joint = 'decode_plan' in command
+            if deferred:
+                # Accept this ordered command before launching its forward.
+                # The coordinator can prepare/send one successor while this
+                # worker submits kernels and the GPU executes them.
+                reply({"samples": {}, "queued": True})
             with torch.cuda.stream(collective.stream):
                 cache.copy_pages(command["copies"])
-            chunks = command["chunks"]
-            logits = prefill.batch(chunks, command["block_tables"])
+                if joint:
+                    overlap.arm()
+                    graphs.execute(command['decode_plan'], use_graph=config.mode != 'eager', sample=rank == 0,
+                                   token_relay=token_relay, ticket=command['ticket'],prepared=prepared_decode)
+                    decode_async_submissions += 1
+                    overlapped_iterations += 1
+            logits = prefill.batch(chunks, command["block_tables"],prepared=prepared_prefill)
             with torch.cuda.stream(collective.stream):
-                if logits is not None and rank == 0:
+                if prefill_ticket is not None:
+                    ids = logits if prefill.greedy_output else logits.argmax(dim=-1)
+                    token_relay.capture_rows(ids, tuple(c.request_id for c in chunks if c.sample),
+                        prefill_ticket, offset=len(command['decode_plan'].tasks) if joint else 0)
+                    prefill_sample_submissions += 1
+                if deferred or joint:
+                    pipeline.submit(collective.stream)
+                if deferred:
+                    prefill_async_submissions += 1
+                    joined_async_submissions += int(joint)
+                    samples = {}
+                elif logits is not None and rank == 0:
                     ids = (logits if prefill.greedy_output else logits.argmax(dim=-1)).cpu().tolist()
                     samples = dict(zip((c.request_id for c in chunks if c.sample), ids))
                 else:
@@ -239,21 +335,22 @@ def run(connection, rank, config, identity, rendezvous):
             chunk_calls += len(chunks)
             prefill_batches += 1
             prefill_tokens += sum(len(c.token_ids) for c in chunks)
-            connection.send({"samples": samples})
+            if not deferred:
+                reply({"samples": samples, "queued": joint})
         elif command["op"] == "prefill_numerics":
             from experiments.native_tp_prefill_numerics import check
             with torch.cuda.stream(collective.stream), cache.diagnostic_blocks(range(geometry.blocks)):
-                connection.send(check(model, cache, prefill, collective, command["tokens"],
+                reply(check(model, cache, prefill, collective, command["tokens"],
                                       graphs, command.get("forced"), command.get("dump")))
         elif command["op"] == "diagnose_decode":
             from experiments.decode_diagnosis import worker_diagnosis
             with torch.cuda.stream(collective.stream), cache.diagnostic_blocks(range(geometry.blocks)):
-                connection.send(worker_diagnosis(command, rank, graphs, cache, collective, prefill))
+                reply(worker_diagnosis(command, rank, graphs, cache, collective, prefill))
         elif command["op"] == "resource_audit":
             from experiments.native_tp_resource_check import audit_worker
-            connection.send(audit_worker(graphs, prefill, poison=command.get('poison', False)))
+            reply(audit_worker(graphs, prefill, poison=command.get('poison', False)))
         elif command["op"] == "stats":
-            connection.send({"rank": rank, "state": lifecycle.state,
+            reply({"rank": rank, "state": lifecycle.state,
                              "capture_calls": graphs.capture_calls,
                              "cuda_capture_calls": capture_observations["calls"],
                              "graph_replay_buckets": graphs.graph_replay_buckets,
@@ -261,6 +358,16 @@ def run(connection, rank, config, identity, rendezvous):
                              "chunk_prefill_calls": chunk_calls,
                              "prefill_batch_calls": prefill_batches,
                              "prefill_tokens": prefill_tokens,
+                             "overlapped_iterations": overlapped_iterations,
+                             "joined_async_submissions": joined_async_submissions,
+                             "prefill_graphs": prefill.graphs.report() if prefill.graphs is not None else None,
+                             "worker_preparation": dict(preparation.stats) if preparation is not None else None,
+                             "prefill_async_submissions": prefill_async_submissions,
+                             "prefill_sample_submissions": prefill_sample_submissions,
+                             "decode_async_submissions": decode_async_submissions,
+                             "command_completion_fences": pipeline.fences,
+                             "device_token_copies": token_relay.copied_tokens if token_relay is not None else 0,
+                             "device_token_copy_segments": token_relay.copy_segments if token_relay is not None else 0,
                              "allocated_bytes": torch.cuda.memory_allocated(),
                              "peak_allocated_bytes": torch.cuda.max_memory_allocated(),
                              "kv_residency": cache.virtual.report() if cache.virtual is not None else None,
@@ -293,7 +400,7 @@ def run(connection, rank, config, identity, rendezvous):
                                        actual.contiguous().view(torch.uint8).cpu().numpy().tobytes()).hexdigest()})
                 cache.zero()
                 torch.cuda.synchronize()
-            connection.send({"rank": rank, "graphs": checks})
+            reply({"rank": rank, "graphs": checks})
         elif command["op"] == "teacher":
             from .scheduler import StepPlan, TokenTask
             if len(command["tokens"]) + config.block_size > geometry.total_slots:
@@ -327,7 +434,7 @@ def run(connection, rank, config, identity, rendezvous):
                 logits = output[0].float().cpu().tolist()
                 cache.zero()
                 torch.cuda.synchronize()
-            connection.send({"rank": rank, "logits": logits})
+            reply({"rank": rank, "logits": logits})
         else:
             raise ValueError("unknown worker operation")
 

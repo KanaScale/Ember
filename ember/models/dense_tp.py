@@ -58,6 +58,7 @@ class PackedAttention(Attention):
         super().__init__(config)
         self.fused = fused
         self.decode_fusion = False
+        self.prefill_qkv_prepare = None
         self.rope_theta = config.rope_theta
         self.scaled_rope = config.rope_scaling is not None
         self.widths = (config.num_attention_heads * config.head_dim,
@@ -86,6 +87,22 @@ class PackedAttention(Attention):
             from flashinfer.rope import apply_rope_pos_ids
             return apply_rope_pos_ids(q, k, positions, interleave=False, rope_theta=self.rope_theta)
         return super()._rope(q, k, positions)
+
+    def prefill_chunk(self, x, layer, positions, slots, past_slots, cache, prefill_attention=None):
+        if self.prefill_qkv_prepare is None or prefill_attention is None:
+            return super().prefill_chunk(x,layer,positions,slots,past_slots,cache,prefill_attention)
+        q = self.prefill_qkv_prepare(self.qkv_proj(x),self.q_norm.weight,self.k_norm.weight,
+            positions,slots,cache.key[layer],cache.value[layer],self.num_heads,self.num_kv_heads,
+            self.head_dim,self.q_norm.eps,self.rope_theta)
+        output = self._paged_attention(prefill_attention,q,cache.paged(layer))
+        return self.o_proj(output.reshape(x.shape[0],-1))
+
+    def prefill_kv(self, x, layer, positions, slots, past_slots, cache, prefill_attention):
+        # The final layer has no consumers after KV writes when no row samples.
+        # Keep the packed GEMM shape so K/V retain the established arithmetic.
+        self.prefill_qkv_prepare(self.qkv_proj(x),self.q_norm.weight,self.k_norm.weight,
+            positions,slots,cache.key[layer],cache.value[layer],self.num_heads,self.num_kv_heads,
+            self.head_dim,self.q_norm.eps,self.rope_theta,kv_only=True)
 
 
 class PackedMLP(nn.Module):

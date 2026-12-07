@@ -553,3 +553,141 @@
 - 2026-12-07补齐同配置LOAD各一次：实际NVML少224 MiB/卡，吞吐+1.74%，启动少0.099s；新SAVE和两LOAD完整输出、28图及同执行量通过，生产源码未改。
 
 默认关闭；单轮性能趋势不等同稳定提速，总耗时差的一部分来自RPC之外。配置、原始证据与边界见[LOAD对照](../experiments/2026-12-07-weight-layout-load.md)。
+
+## ADR-063：非采样prefill与后继CPU调度流水化
+
+- 日期/状态：2026-12-07；按用户授权在现有累计实现上接入，当时默认关闭，后续由ADR-064改为默认启用。
+- 决定：有序Pipe在非采样prefill接收时返回队列回执，coordinator提前推进逻辑进度和后继调度；worker前向末尾记录event，下一命令在VMM/attention/共享存储操作前drain。采样结果真实完成后才发布，最终采样轮仍即时排出KV释放。
+- 合同：单个当前执行命令与一个后继计划，GPU计算仍串行；沿用原共享资源及图地址，主机开关不进入归档身份，Runtime v4不变。关闭/诊断/错误仍走原整组协议。
+- 验证：76 CPU，新SAVE及同版本开关两LOAD各一次；Qwen3-32B TP4/C64吞吐+7.40%，显存不变，完整输出与执行量一致，LOAD零capture；首版延后空闲KV释放的问题已修正并重验。
+
+该轮仅实现非采样prefill的主机/GPU流水，decode设备token直连随后由ADR-064接入；单轮趋势及完整证据见[实验记录](../experiments/2026-12-07-schedule-overlap.md)。资源schema与图恢复方向继续暂停。
+
+## ADR-064：默认流水与跨prefill保留的decode设备token引用
+
+- 日期/状态：2026-12-07；用户要求移除prefill开关、默认启用，并在同配置验证decode增量收益，已完成。
+- 决定：fastpath greedy decode以两组设备token槽连接相邻图输入，CPU用`DeviceToken(slot,ticket)`提前调度；结果收集不废弃设备引用，直到槽位代次覆盖。未决请求不被抢占重算，CPU实际输出与EOS在真实完成后发布；已知上限不额外提交，提前EOS的已接收后继结果丢弃。
+- 执行/恢复：worker event保护VMM、后端计划、输入与输出复用，空闲和关闭排空。relay为进程本地执行资源，在Ready前分配、不进图归档；Runtime v4与归档身份不变，不增加产品开关。
+- 验证：95 CPU、新SAVE及两组各一次LOAD、完整输出/28图/零capture、EOS与缓存复用通过。同Qwen3-32B TP4/C64，在默认prefill流水上吞吐+1.45%，显存及执行量相同；首版设备引用未跨prefill保留的结果单独冻结。
+
+固定配置单轮趋势，GPU计算仍串行；当前范围及证据见[decode流水记录](../experiments/2026-12-07-decode-relay.md)。
+
+## ADR-065：prefill行投影两块计算/通信流水，验证后默认关闭
+
+- 日期/状态：2026-12-07；用户要求实现此前五项中的第2项，首版实现与实验完成，未取得净收益。
+- 决定：行数≥128时按两块在原计算流GEMM、专用通信流multimem归约；原TP buffer分区，块完成event和末尾join维持共享存储及signal顺序。原BLAS/attention同流，decode计算及设备token流水保留。方案进入现有合同，开启需新SAVE，不修改Runtime二进制。
+- 验证：98 CPU、TP4分块偏移、新SAVE/两LOAD完整输出/28图/零capture、EOS/复用通过；同源码开关各一次LOAD，Qwen3-32B TP4/C64吞吐77.106→72.374（−6.14%）、显存不变。局部时间线确有重叠，但单项调用也变慢。
+- 结论：保留`prefill_tp_pipeline`默认关闭的实验实现，停止本轮调参；原默认prefill主机流水及decode直连保持开启。
+
+固定配置单轮结果，不推论其他粒度/原生提交方案；证据及边界见[实验记录](../experiments/2026-12-07-tp-row-pipeline.md)。
+
+2026-12-07后续决定：用户要求撤回ADR-065无收益实现。生产代码、配置/CLI及活动测试已移除，冻结源码和实验记录保留；两项此前默认流水不受影响。
+
+## ADR-066：SAVE 预备 prefill MLP 段，LOAD 统一恢复
+
+- 日期/状态：2026-12-07；按用户要求实现第3项首版，已通过GPU正确性，暂无明确收益。
+- 决定：把每层128/192行的MLP算子序列作为段图，和decode共用GraphManager、Foundry归档、共享图池及资源租约。LOAD直接交接图，请求期消费原tp:buffer；只对MLP独立行padding，动态attention/KV仍在原路径，128行以下eager。
+- 验证：108 CPU、新SAVE/两LOAD完整输出、原28个decode图、零LOAD capture、EOS/复用通过；每rank恢复128段图并重放41920次。同Qwen3-32B TP4/C64开关各一次LOAD，77.037→76.809 token/s（−0.30%），启动多0.392s，每卡多14 MiB。
+- 结论：保留`prefill_segments`默认关闭的实验入口；原默认prefill主机流水及decode直连继续开启，前轮GEMM/TP两块实现已撤回。
+
+单轮无明确收益，覆盖范围和额外padding工作量见[记录](../experiments/2026-12-07-prefill-segments.md)。
+
+2026-12-07后续决定：按用户要求撤回ADR-066的MLP段图生产实现、配置/CLI与活动测试，冻结源码和实验记录保留；90份生产源码回到此前合格基线。
+
+## ADR-067：不同请求的 prefill/decode 独立提交与统一完成
+
+- 日期/状态：2026-12-07；撤回MLP段图后按用户要求继续其他候选，已实现并取得单轮正向趋势。
+- 决定：原decode图与独立prefill stream/通信/activation/step存储并行提交，ready event位于COW/VMM更新之后、decode之前；末尾join汇入原worker完成协议。同迭代合并一次RPC，沿用设备token ticket与延迟EOS处理。原资源plan复用，开启需新SAVE，无新Runtime分支。
+- 验证：99 CPU、新SAVE/两LOAD完整输出/28图/零capture、EOS/复用通过；Qwen3-32B TP4/C64各一次，75.582→78.449 token/s（+3.79%），每卡多174 MiB。保留`prefill_decode_overlap`默认关闭的显式入口，作为下一项实验累计基线。
+
+单轮及收益归因边界见[记录](../experiments/2026-12-07-prefill-decode-overlap.md)，未把全部收益归于GPU kernel重叠。
+
+## ADR-068：通用 non-fused 加载复用有界权重流水
+
+- 日期/状态：2026-12-07；在ADR-067上继续尝试第5项，已实现并取得单轮启动正向趋势。
+- 决定：沿用现有WeightPipeline与资源合同，分配最终参数存储后启动CPU生产者，双64 MiB host槽与主线程H2D重叠；全部权重完成后才进入原图物化，Ready前释放staging。原fused InitPlan不变，不修改图恢复算法。
+- 验证：103 CPU、新SAVE/两LOAD完整输出/28图/零capture、EOS/复用通过。两组均开启prefill/decode并发，仅切换加载；启动19.278→18.834s（−2.31%），吞吐/显存持平。保留`overlap_weight_loading`默认关闭的显式入口，需要新SAVE。
+
+单轮启动差额尚未证明稳定，未覆盖按层首次推理流水；证据见[记录](../experiments/2026-12-07-weight-load-overlap.md)。
+
+## ADR-069：完整非采样 prefill 持久化与双槽规划
+
+- 日期/状态：2026-12-07；按用户要求保留worker准备流水、继续下一项优化，已实现并取得单轮正向趋势。
+- 决定：MLP段图失败后，尝试把常见非采样prefill的整个模型执行变为一次重放；128×1、192×2各两规划槽，固定FA3元数据地址，每轮只更新内容。沿用GraphManager与原归档/资源合同；私有prefill图池保持既有decode并发，图销毁先于资源释放。
+- 取舍：首版64+64形状因auto选择FA2而被准备检查拒绝，排除该形状并保留原执行；采样及其他形状同样保持eager，不改chunk或GEMM行数。所有此前累计能力继续开启。
+- 验证：118 CPU，新SAVE及两LOAD完整输出、28个decode图、零LOAD capture、EOS/复用通过；同Qwen3-32B TP4/C64各一次LOAD，78.075→81.500 token/s（+4.39%），整批少1.103s，每卡多78 MiB、启动多0.311s。保留`prefill_graphs`默认关闭，需新SAVE。
+
+适用说明：单轮正向趋势，整段重放与固定元数据的贡献尚未拆分；未恢复图恢复加速或资源schema研究。证据及边界见[记录](../experiments/2026-12-07-prefill-graphs.md)。
+
+
+## ADR-070：整段 prefill 图累计覆盖 FA2 页尾
+
+- 日期/状态：2026-12-07；用户接受整段图收益及显存成本，继续累计优化，已实现并取得单轮小幅正向趋势。
+- 决定：CPU回放确认剩余eager以80×5短查询为主；原整段图加入16×1、32×2、64×4、80×5双槽FA2图，不改变chunk、调度或GEMM行数，复用既有SAVE/LOAD、独立prefill资源与准备流水。
+- 验证：119 CPU、新SAVE及两LOAD完整输出/28个decode图/零capture/EOS和复用通过；同配置吞吐81.268→82.334 token/s（+1.31%），整批少0.326s，每卡多118 MiB。新增122次重放，保留`prefill_tail_graphs`默认关闭，需要新SAVE。
+
+适用说明：固定配置单轮；FA2图模式包含tile/merge布局变化，不把全部收益归因CPU提交消除。证据及下一步边界见[记录](../experiments/2026-12-07-prefill-tail-graphs.md)。
+
+
+## ADR-071：优先缩短持久化 prefill 图内部的准备路径
+
+- 日期/状态：2026-12-07；用户要求参考失败反思选择最高优先级并实施，已实现并取得单轮正向趋势。
+- 依据：GEMM分块与MLP段图无净收益，准备流水/整段图有效，页尾图累计覆盖93.59%的prefill token；本轮转向单GPU相邻算子融合，保留已合格的GEMM和通信协议。
+- 决定：paged prefill的Q/K整理、归一化、RoPE及KV写从7个kernel合为1个，保留BF16 norm边界，适配VMM token stride；准备时绑定，沿用原图池、资源合同及SAVE/LOAD，decode与参考路径保持。
+- 验证：131 CPU、局部GPU默认BF16容差、新SAVE及两LOAD完整token/28个decode图/零capture/EOS和复用通过；同配置吞吐82.386→85.102 token/s（+3.30%），整批少0.793s，每卡少16 MiB，启动持平。保留`prefill_qkv_fusion`默认关闭，需要新SAVE。
+
+适用说明：固定配置单轮；Q/K中间值有少量舍入差异，未宣称逐位等价；局部event时间包含主机间隙，不代替模型指标。证据见[记录](../experiments/2026-12-07-prefill-qkv-fusion.md)。
+
+
+## ADR-072：根据采样语义裁剪 prefill 末层无消费者计算
+
+- 日期/状态：2026-12-07；用户要求在QKV准备融合上继续优化，已实现并取得单轮小幅吞吐趋势。
+- 决定：非采样prefill只需保留各层KV，末层写完KV后提前结束。保留packed GEMM形状及K/V算术，融合准备仅启动K/V head；混合采样仍完整执行。由Framework选择边界，原SAVE捕获裁剪图、LOAD恢复，沿用同一资源与完成协议。
+- 验证：133 CPU、局部GPU backing逐位、新SAVE及两LOAD完整token/28个decode图/零capture/EOS通过。同配置吞吐85.150→86.046 token/s（+1.05%），整批少0.251s，每卡少2 MiB，但启动多0.471s；保留`prefill_kv_only`默认关闭，需要新SAVE。
+
+适用说明：固定配置单轮，启动回退未归因；局部GPU KV与全模型token检查是不同证据，不宣称全模型GPU KV逐位验证。记录见[实验](../experiments/2026-12-07-prefill-kv-only.md)。
+
+
+## ADR-073：按decode就绪状态联合选择合批预算与持久化执行形状
+
+- 日期/状态：2026-12-07；用户授权实现并各一次LOAD比较吞吐及decode等待，已验证并保留。
+- 决定：没有ready decode时将prefill预算扩至4个完整chunk，有decode恢复原预算；不引入凑批等待。较大图与容量由Framework统一声明，SAVE准备、LOAD绑定，复用现有流水及完成协议。
+- 验证：144 CPU、新SAVE及两LOAD完整输出/28图/零capture/EOS通过。吞吐85.827→98.344 token/s（+14.58%）、整批少3.037s，每卡多110 MiB、启动多0.642s。token间隔平均+0.317ms、P95 +8.023ms，P99/最大值下降；保留`coalesce_prefill`默认关闭，开启需新SAVE。
+
+适用说明：固定配置单轮，token发布间隔包含执行与调度，并非纯GPU排队；P95有代价，收益不能全归因kernel重叠。证据见[记录](../experiments/2026-12-07-prefill-coalescing.md)。
+
+
+## ADR-074：把首 token 采样纳入原有设备 relay 与调度流水
+
+- 日期/状态：2026-12-07；用户要求保留合批并继续优化，已实现、验证并保留。
+- 决定：采样prefill采用提前回执和设备future，联合decode/prefill样本共用ticket不同槽行；复用原完成/EOS/资源边界，不新增图或归档合同。
+- 验证：148 CPU及两LOAD完整输出/28图/零capture/EOS通过，批次与图执行量相同。吞吐98.143→101.035 token/s（+2.95%），显存不变、启动多0.446s；token间隔平均44.072→35.193ms、P95 87.983→51.155ms。保留`prefill_token_relay`默认关闭，原归档可复用。
+
+适用说明：单配置单轮，P50间隔略升；间隔改善包含发布时机变化，不能等同GPU排队缩短。证据见[记录](../experiments/2026-12-07-prefill-token-relay.md)。
+
+
+## ADR-075：不保留本次连续 prefill 深度两批队列
+
+- 日期/状态：2026-12-07；用户授权减少逐批主机等待，完成实现与两组单次LOAD，已撤回无收益增量。
+- 结果：152 CPU及两LOAD正确性通过，吞吐100.965→99.662 token/s（−1.29%）、显存不变，decode P95 51.446→58.164ms。96次排队被启用，222次遇到KV映射边界，主机同步仍472次。
+- 决定：保留合批和首token流水合格主线，冻结本次队列源码/测试/证据；继续此方向前需定位映射与槽位复用的实际关键路径，不直接扩大队列深度。
+
+适用说明：固定配置单轮，无收益针对本次双槽与映射边界；同步计数不等于耗时，不能据此否定其他GPU流水设计。见[实验](../experiments/2026-12-07-prefill-queue.md)。
+
+
+## ADR-076：不保留改变chunk切分的接纳期KV预分配
+
+- 日期/状态：2026-12-07；用户要求继续探索流水，完成请求接纳预备及两组单次LOAD，已撤回。
+- 结果：160 CPU及两LOAD正确性通过，吞吐101.098→93.134 token/s（−7.88%）、decode P95 51.089→590.754ms；KV更新244→4次，但代表rank主机累计只少0.073s，未命中图的prefill批次53→85。
+- 决定：保留合批/首token流水主线，冻结本次候选及测试；资源准备前移须联合检验调度形状和图覆盖，不以映射次数改善替代模型收益。
+
+适用说明：固定配置单轮，多项执行形态同时变化，尚未单独分离回退贡献；不否定保持执行形状的资源预备。见[实验](../experiments/2026-12-07-kv-admission-preparation.md)。
+
+
+## ADR-077：不保留本次补齐采样 prefill 图
+
+- 日期/状态：2026-12-07；已实现、新SAVE及各一次LOAD验证，撤回无收益增量。
+- 结果：152 CPU及GPU正确性通过；两采样图每rank命中36次，旧图/调度保持。吞吐101.420→100.800 token/s（−0.61%），decode平均/P95/P99略升，每卡多6 MiB。
+- 决定：保留首token流水主线及冻结实验；继续前先分离padding计算与剩余提交关键路径，不以图命中增加替代模型吞吐收益。
+
+适用说明：固定配置单轮；尚未分离padding与已有流水隐藏提交开销的贡献。见[实验](../experiments/2026-12-07-sampling-prefill-graphs.md)。

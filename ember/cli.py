@@ -149,6 +149,18 @@ def main(argv: list[str] | None = None) -> None:
                         help='pack immutable TP weights into schema-planned storage; requires new SAVE')
     parser.add_argument('--shared-blas-workspace',action='store_true',
                         help='TP4 operator resources: share GEMM/attention scratch; offline native build and new SAVE required')
+    parser.add_argument('--prefill-decode-overlap', action='store_true',
+                        help='TP4 operator resources: execute prefill concurrently with decode using private scratch')
+    parser.add_argument('--overlap-weight-loading', action='store_true',
+                        help='TP4 non-fused SAVE/LOAD: overlap CPU weight packing and H2D')
+    parser.add_argument('--prefill-graphs', action='store_true', help='Replay persisted non-sampling prefill graphs')
+    parser.add_argument('--prefill-tail-graphs', action='store_true', help='Include short FA2 page tails in persisted prefill graphs')
+    parser.add_argument('--prefill-qkv-fusion', action='store_true', help='Fuse QK norm, RoPE and KV writes before prefill attention')
+    parser.add_argument('--prefill-kv-only', action='store_true', help='Stop non-sampling prefill after the last layer KV write')
+    parser.add_argument('--prefill-token-relay', action='store_true', help='Pipeline first-token sampling through the device relay; runtime-only')
+    parser.add_argument('--coalesce-prefill', action='store_true', help='Combine up to four request chunks when no decode is ready; requires prefill graphs and new SAVE')
+    parser.add_argument('--worker-prepare-overlap', action='store_true',
+                        help='TP4 operator resources: prepare next inputs and prefill planning ahead')
     parser.add_argument("--worker-timeout", type=float, default=300)
     parser.add_argument("--worker-log-dir", help="persistent per-rank diagnostic logs")
     parser.add_argument('--no-worker-cpu-affinity',action='store_true',
@@ -158,6 +170,14 @@ def main(argv: list[str] | None = None) -> None:
         parser.error('--weight-packing requires --tp-size 2 or 4')
     if args.shared_blas_workspace and (not args.operator_resources or args.tp_size!=4):
         parser.error('--shared-blas-workspace requires TP4 --operator-resources')
+    if args.prefill_decode_overlap and (not args.operator_resources or args.tp_size != 4):
+        parser.error('--prefill-decode-overlap requires TP4 --operator-resources')
+    if args.overlap_weight_loading and (args.tp_size != 4 or not args.decode_fastpath or args.decode_fusion
+                                       or args.mode not in ('save','load')):
+        parser.error('--overlap-weight-loading requires TP4 non-fused --decode-fastpath and SAVE/LOAD')
+    if args.worker_prepare_overlap and (args.tp_size != 4 or not args.operator_resources
+                                       or args.mode not in ('save','load')):
+        parser.error('--worker-prepare-overlap requires TP4 --operator-resources and SAVE/LOAD')
     if args.elastic_kv and (args.tp_size == 1 or not args.decode_fastpath or args.decode_fusion or args.attention != 'flashinfer'):
         parser.error('--elastic-kv requires TP non-fused FlashInfer fastpath')
     if args.auto_kv_capacity and args.tp_size == 1:
@@ -201,6 +221,15 @@ def main(argv: list[str] | None = None) -> None:
             borrow_reduce_output=args.borrow_reduce_output,
             operator_resources=args.operator_resources,
             shared_blas_workspace=args.shared_blas_workspace,
+            prefill_decode_overlap=args.prefill_decode_overlap,
+            overlap_weight_loading=args.overlap_weight_loading,
+            worker_prepare_overlap=args.worker_prepare_overlap,
+            prefill_graphs=args.prefill_graphs,
+            prefill_tail_graphs=args.prefill_tail_graphs,
+            prefill_qkv_fusion=args.prefill_qkv_fusion,
+            prefill_kv_only=args.prefill_kv_only,
+            coalesce_prefill=args.coalesce_prefill,
+            prefill_token_relay=args.prefill_token_relay,
             weight_packing=args.weight_packing,
             worker_cpu_affinity=not args.no_worker_cpu_affinity,
         ), log_dir=args.worker_log_dir, profile=args.profile)

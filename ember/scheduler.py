@@ -15,16 +15,28 @@ from .prefix_cache import PrefixCache
 from .generation import token_tuple
 
 
+@dataclass(frozen=True)
+class DeviceToken:
+    """A token produced by the preceding ordered decode, in a worker relay slot."""
+    slot: int
+    ticket: int = -1
+
+
+def host_token(token):
+    return 0 if isinstance(token, DeviceToken) else token
+
+
 @dataclass
 class Request:
     request_id: str
     prompt_tokens: tuple[int, ...]
     max_new_tokens: int
     eos_token_id: int | tuple[int, ...] | None = None
-    generated: list[int] = field(default_factory=list)
+    generated: list[int | DeviceToken] = field(default_factory=list)
     processed: int = 0
     blocks: tuple[int, ...] = ()
     finished: bool = False
+    device_token: DeviceToken | None = field(default=None, repr=False)
     eos_token_ids: tuple[int, ...] = field(init=False)
 
     def __post_init__(self) -> None:
@@ -39,11 +51,15 @@ class Request:
         # The final emitted token never needs to enter the KV cache.
         return len(self.prompt_tokens) + self.max_new_tokens - 1
 
+    @property
+    def token_pending(self):
+        return bool(self.generated) and isinstance(self.generated[-1], DeviceToken)
+
 
 @dataclass(frozen=True)
 class TokenTask:
     request_id: str
-    token_id: int
+    token_id: int | DeviceToken
     position: int
     write_slot: int
     context_slots: tuple[int, ...]
@@ -112,6 +128,7 @@ class Scheduler:
         self._prefix_generation = 0
         self.preemptions = 0
         self.admission_deferrals = 0
+        self._relay_ticket = -1
 
     def configure_budget(self, tracker, max_groups):
         self.blocks.configure_residency(tracker,max_groups)
@@ -192,7 +209,8 @@ class Scheduler:
         self.prefix.publish(history[:request.processed], request.blocks)
 
     def _refresh_prefill_prefixes(self):
-        # Publications happen only after the previous GPU iteration completed.
+        # Publications follow completed work or group-confirmed queue receipts.
+        # The overlap worker fences prior writes before any subsequent KV access.
         # Decode never rematches, and an unchanged tree needs no new lookup.
         if self._prefix_generation == self.prefix.generation:
             return
@@ -223,7 +241,7 @@ class Scheduler:
             if self._evict_prefix():
                 continue
             victim = next((r for r in reversed(self._active.values())
-                           if r is not request and r.request_id not in protected), None)
+                           if r is not request and r.request_id not in protected and not r.token_pending), None)
             if victim is None:
                 return False
             # Recompute retains generated tokens; cached pages are evicted before
@@ -250,6 +268,11 @@ class Scheduler:
         position = request.processed
         prompt = request.prompt_tokens
         token = prompt[position] if position < len(prompt) else request.generated[position - len(prompt)]
+        # CPU result collection (including an intervening prefill) does not
+        # invalidate the GPU value. Only a later write to its ring bank does.
+        if (request.device_token is not None and position == len(prompt) + len(request.generated) - 1
+                and request.device_token.ticket >= self._relay_ticket - 1):
+            token = request.device_token
         slots = tuple(self._slot(request, p) for p in range(position + 1))
         return TokenTask(request.request_id, token, position, slots[-1], slots,
                          position + 1, position == len(prompt) + len(request.generated) - 1)
@@ -258,14 +281,14 @@ class Scheduler:
         self._admit()
         tasks, protected = [], set()
         for request in list(self._active.values()):
-            if not self.is_active(request.request_id):
+            if not self.is_active(request.request_id) or len(request.generated) >= request.max_new_tokens:
                 continue
             if self._ensure(request, request.processed + 1, protected):
                 tasks.append(self._task(request))
                 protected.add(request.request_id)
         return StepPlan(tuple(tasks), self._take_copies())
 
-    def plan_iteration(self, *, token_budget, chunk_size):
+    def plan_iteration(self, *, token_budget, chunk_size, coalesce_tokens=0):
         """Decode first, then fair chunks sharing one total token budget.
 
         All allocations finish before dispatch. Selected pages cannot be evicted
@@ -278,8 +301,13 @@ class Scheduler:
         protected, tasks, chunks = set(), [], []
         producing = set()
         requests = list(self._active.values())
-        decode = [r for r in requests if r.processed >= self._prefill_end(r)]
+        decode = [r for r in requests if r.processed >= self._prefill_end(r)
+                  and len(r.generated) < r.max_new_tokens]
         prefills = [r for r in requests if r.processed < self._prefill_end(r)]
+        # Only combine work already admitted. Never wait for more requests or
+        # extend the iteration budget while a decode (including a relay) is ready.
+        if not decode:
+            token_budget = max(token_budget, coalesce_tokens)
         ids = [r.request_id for r in prefills]
         if ids:
             first = ids.index(next_chunk_request(ids, self._chunk_last))
@@ -323,6 +351,54 @@ class Scheduler:
             self._chunk_last = request.request_id
             token_budget -= len(chunk.token_ids)
         return IterationPlan(StepPlan(tuple(tasks)), tuple(chunks), self._take_copies())
+
+    def submit_decode(self, plan: StepPlan, ticket: int, *, offset=0) -> StepPlan:
+        """Advance scheduled positions; output values remain unpublished futures.
+
+        A just-resolved EOS can retire a row in the already-accepted successor.
+        Such a row still executes under the worker fence, but has no new result.
+        """
+        self.complete_copies(plan.copies)
+        self._relay_ticket = ticket
+        pending = []
+        for row, task in enumerate(plan.tasks):
+            request = self._active.get(task.request_id)
+            if request is None:
+                continue
+            request.processed = task.position + 1
+            token = DeviceToken((ticket % 2) * self.max_batch + offset + row, ticket)
+            request.device_token = token
+            request.generated.append(token)
+            pending.append(task)
+        return StepPlan(tuple(pending))
+
+    def submit_prefill(self, chunks, ticket, *, offset=0):
+        # The first sample has the same completion index as a token-wise final
+        # prompt step. Reuse the existing EOS/length/retirement protocol.
+        plan = StepPlan(tuple(TokenTask(c.request_id, c.token_ids[-1],
+            c.start+len(c.token_ids)-1, c.write_slots[-1], (), c.start+len(c.token_ids), True)
+            for c in chunks if c.sample))
+        return self.submit_decode(plan, ticket, offset=offset)
+
+    def resolve_decode(self, plan: StepPlan, sampled_tokens):
+        sampled, completed = {}, []
+        for task in plan.tasks:
+            request = self._active[task.request_id]
+            index = task.position - len(request.prompt_tokens) + 1
+            token = sampled_tokens[task.request_id]
+            request.generated[index] = token
+            request.finished = index + 1 == request.max_new_tokens or token in request.eos_token_ids
+            sampled[task.request_id] = request
+            if request.processed == len(request.prompt_tokens) or request.finished:
+                # Only this completed step's context is valid for publication.
+                history = request.prompt_tokens + tuple(request.generated)
+                self.prefix.publish(history[:task.position+1], request.blocks)
+            if request.finished:
+                self.blocks.release(request.request_id)
+                del self._active[request.request_id]
+                del self._all[request.request_id]
+                completed.append(request)
+        return sampled, completed
 
     def complete(self, plan: StepPlan, sampled_tokens: dict[str, int]) -> list[Request]:
         # The engine owns one outstanding plan; completion consumes that plan.

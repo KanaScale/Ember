@@ -37,7 +37,7 @@ class ResidualBackbone(Backbone):
         super().__init__(config)
         self.residual_in_fp32 = config.residual_in_fp32
 
-    def _run(self, token_ids, method, arguments):
+    def _run(self, token_ids, method, arguments, *, kv_only=False):
         value = self.embed_tokens(token_ids)
         residual = None
         for index, layer in enumerate(self.layers):
@@ -47,6 +47,9 @@ class ResidualBackbone(Backbone):
                 value = layer.input_layernorm(value)
             else:
                 value, residual = add_norm(value, residual, layer.input_layernorm, self.fused)
+            if kv_only and index==len(self.layers)-1:
+                layer.self_attn.prefill_kv(value,index,*arguments)
+                return None
             value = getattr(layer.self_attn, method)(value, index, *arguments)
             value, residual = add_norm(value, residual, layer.post_attention_layernorm, self.fused)
             value = layer.mlp(value)
@@ -62,12 +65,13 @@ class ResidualBackbone(Backbone):
         positions = torch.arange(len(token_ids), device=token_ids.device)
         return self._run(token_ids, 'prefill', (positions, slots, cache))
 
-    def prefill_chunk(self, token_ids, slots, past_slots, cache, prefill_attention=None, positions=None):
+    def prefill_chunk(self, token_ids, slots, past_slots, cache, prefill_attention=None, positions=None,
+                      *, kv_only=False):
         start = past_slots.numel()
         if positions is None:
             positions = torch.arange(start, start + len(token_ids), device=token_ids.device)
         return self._run(token_ids, 'prefill_chunk',
-                         (positions, slots, past_slots, cache, prefill_attention))
+                         (positions, slots, past_slots, cache, prefill_attention),kv_only=kv_only)
 
 
 class VocabEmbedding(nn.Embedding):

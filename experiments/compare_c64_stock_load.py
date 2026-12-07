@@ -16,12 +16,26 @@ def memory():
 
 
 def main():
+    import faulthandler
+    import signal
+    faulthandler.register(signal.SIGUSR1)
     parser = argparse.ArgumentParser()
     parser.add_argument('--engine', choices=('ember', 'sglang'), required=True)
     parser.add_argument('--mode', choices=('save', 'load'), required=True)
     parser.add_argument('--out', type=Path, required=True)
     parser.add_argument('--archive', type=Path, required=True)
     parser.add_argument('--fixture', type=Path, required=True)
+    parser.add_argument('--verify-relay', action='store_true', help='post-measurement EOS and reuse checks')
+    parser.add_argument('--prefill-decode-overlap', action='store_true')
+    parser.add_argument('--overlap-weight-loading', action='store_true')
+    parser.add_argument('--prefill-graphs', action='store_true')
+    parser.add_argument('--prefill-tail-graphs', action='store_true')
+    parser.add_argument('--prefill-qkv-fusion', action='store_true')
+    parser.add_argument('--prefill-kv-only', action='store_true')
+    parser.add_argument('--prefill-token-relay', action='store_true')
+    parser.add_argument('--coalesce-prefill', action='store_true')
+    parser.add_argument('--request-timing', action='store_true')
+    parser.add_argument('--worker-prepare-overlap', action='store_true')
     args = parser.parse_args()
     args.out.mkdir(parents=True)
     result, engine = {'passed': False, 'engine': args.engine, 'mode': args.mode}, None
@@ -41,8 +55,14 @@ def main():
                 max_batch=64, max_context=4096, block_size=16, num_blocks=4097,
                 auto_kv_capacity=True, decode_fastpath=True, elastic_kv=True,
                 device_memory_budget_mib=24576, operator_resources=True,
-                shared_blas_workspace=True, weight_packing=True)
-            engine = TensorParallelEngine(config, log_dir=args.out/'workers')
+                shared_blas_workspace=True, weight_packing=True,
+                prefill_decode_overlap=args.prefill_decode_overlap,
+                overlap_weight_loading=args.overlap_weight_loading,
+                worker_prepare_overlap=args.worker_prepare_overlap,prefill_graphs=args.prefill_graphs,
+                prefill_tail_graphs=args.prefill_tail_graphs,prefill_qkv_fusion=args.prefill_qkv_fusion,
+                prefill_kv_only=args.prefill_kv_only,coalesce_prefill=args.coalesce_prefill,
+                prefill_token_relay=args.prefill_token_relay)
+            engine = TensorParallelEngine(config, log_dir=args.out/'workers',profile=args.request_timing)
         else:
             engine = Engine(model_path=model, tp_size=4, dtype='bfloat16', page_size=16,
                 context_length=4096, max_running_requests=64, max_total_tokens=262144,
@@ -96,6 +116,7 @@ def main():
         if args.engine == 'ember':
             assert all(r['kv_residency']['mapped_groups'] == [0] for r in result['after_warmup_clear'])
             before = engine.execution_stats()
+            if args.request_timing:engine.completed_metrics.clear()
         result['idle_memory_mib'] = memory()
         started = time.monotonic()
         responses = generate(prompts)
@@ -105,14 +126,35 @@ def main():
         result['tokens'] = [r[field] for r in responses]
         result['responses'] = responses
         result['after_memory_mib'] = memory()
+        if args.engine=='ember' and args.request_timing:
+            result['request_metrics'] = list(engine.completed_metrics)
+            assert len(result['request_metrics'])==64
+            assert all(len(r['token_intervals_seconds'])==31 for r in result['request_metrics'])
         assert result['tokens'] == fixture['cold']['tokens']
         assert len(responses) == 64 and all(len(r[field]) == 32 for r in responses)
         if args.engine == 'ember':
             result['execution'] = {k: engine.execution_stats()[k]-before[k] for k in
                 ('prefix_hit_tokens', 'kv_preemptions', 'admission_deferrals')}
+            after = engine.execution_stats()['planned_batch_sizes']
+            result['decode_batch_counts'] = {k: after.get(k,0)-before['planned_batch_sizes'].get(k,0)
+                                             for k in after}
             result['after_kv'] = engine.kv_memory()
             result['graph_checks'] = engine.validate_graphs()
             assert all(len(r['graphs']) == 7 for r in result['graph_checks'])
+            result['rank_benchmark'] = engine._diagnostic('stats')
+            if args.verify_relay:
+                clear()
+                stop = fixture['cold']['tokens'][0][2]
+                engine.tokenizer.eos_token_id = stop
+                expected = fixture['cold']['tokens'][0][:fixture['cold']['tokens'][0].index(stop)+1]
+                eos = engine.generate_many([prompts[0]]*4, 8)
+                assert [r['token_ids'] for r in eos] == [expected]*4
+                clear()
+                engine.tokenizer.eos_token_id = None
+                reused = engine.generate_many(prompts[:2], 4)
+                assert [r['token_ids'] for r in reused] == [r[:4] for r in fixture['cold']['tokens'][:2]]
+                result['relay_checks'] = {'eos_tokens': [r['token_ids'] for r in eos],
+                                          'reuse_tokens': [r['token_ids'] for r in reused], 'passed': True}
         else:
             assert all(r['meta_info']['prompt_tokens'] == 2048 for r in responses)
             log = (args.out.parent/(args.out.name+'.log')).read_text()
@@ -130,6 +172,8 @@ def main():
         try:
             if engine is not None:
                 engine.close() if args.engine == 'ember' else engine.shutdown()
+                if args.engine == 'ember':
+                    result['rank_final'] = engine.rank_final
         finally:
             (args.out/'summary.json').write_text(json.dumps(result, indent=2, default=str))
 

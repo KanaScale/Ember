@@ -26,6 +26,7 @@ class ResourceIntegrationTests(unittest.TestCase):
             events.append('destroy')
         graph.reset.side_effect=reset
         manager=object.__new__(GraphManager)
+        manager.prefill_graphs = None
         manager.entries={1:SimpleNamespace(graph=graph)}
         manager.execution=SimpleNamespace(workspace_resources=bound,close_resources=bound.close,
             unpin_graph_resources=lambda bucket: bound.unpin_graph(str(bucket)))
@@ -39,6 +40,7 @@ class ResourceIntegrationTests(unittest.TestCase):
         graph=Mock()
         graph.reset.side_effect=RuntimeError('driver error')
         manager=object.__new__(GraphManager)
+        manager.prefill_graphs = None
         manager.entries={1:SimpleNamespace(graph=graph)}
         manager.execution=SimpleNamespace(workspace_resources=Mock(),close_resources=Mock(), unpin_graph_resources=Mock())
         with self.assertRaises(RuntimeError):

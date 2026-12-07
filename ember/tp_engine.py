@@ -44,6 +44,8 @@ class TensorParallelEngine:
         self._planned = {}
         self._chunk_steps = 0
         self._kv_residency = None
+        self._pending_decode = None
+        self._decode_ticket = 0
         self.memory_budget = None
         self.completed_metrics = []
         self.state = "preparing"
@@ -189,13 +191,19 @@ class TensorParallelEngine:
         return [responses[r] for r in range(len(self._connections))]
 
     def _rpc(self, op, **kwargs):
-        # One coordinator thread, one outstanding RPC, private ordered pipes.
+        # One outstanding RPC. An accepted prefill may still submit/run kernels;
+        # each worker fences it before acting on the next ordered command.
         if self._kv_residency is not None and 'kv_residency' not in kwargs:
             delta = self._kv_residency.take()
             if delta is not None:
                 kwargs['kv_residency'] = delta
         self._send_all({"op": op, **kwargs})
-        return self._receive_all(self.config.timeout)
+        replies = self._receive_all(self.config.timeout)
+        if self._pending_decode is not None:
+            pending, self._pending_decode = self._pending_decode, None
+            sampled, completed = self.scheduler.resolve_decode(pending, replies[0]['completed'])
+            self._publish(sampled, completed)
+        return replies
 
     def submit_many(self, prompts, max_new_tokens=32, *, stream_sinks=None):
         items = []
@@ -271,6 +279,8 @@ class TensorParallelEngine:
         draining = False
         try:
             while True:
+                if not self.scheduler.has_work and self._pending_decode is not None:
+                    self._rpc('flush')
                 if not self.scheduler.has_work:
                     if draining:
                         break
@@ -294,28 +304,66 @@ class TensorParallelEngine:
                     self._admit(items)
                 if not self.scheduler.has_work:
                     continue
+                deferred_work = False
+                executed = False
                 if self.config.prefill_chunk_size:
                     iteration = self.scheduler.plan_iteration(
                         token_budget=self.scheduler.max_batch + self.config.prefill_chunk_size,
-                        chunk_size=self.config.prefill_chunk_size)
-                    if iteration.decode.tasks:
-                        self._execute_step(StepPlan(iteration.decode.tasks, iteration.copies))
+                        chunk_size=self.config.prefill_chunk_size,
+                        coalesce_tokens=self.config.prefill_capacity if self.config.coalesce_prefill else 0)
+                    joint = (self.config.prefill_decode_overlap and iteration.decode.tasks and iteration.prefills
+                             and all(t.sample for t in iteration.decode.tasks))
+                    if iteration.decode.tasks and not joint:
+                        deferred_work = self._execute_step(StepPlan(iteration.decode.tasks, iteration.copies))
+                        executed = True
                     if iteration.prefills:
                         chunks = iteration.prefills
-                        copies = () if iteration.decode.tasks else iteration.copies
+                        copies = iteration.copies if joint or not iteration.decode.tasks else ()
+                        arguments = {}
+                        sample_relay = self.config.prefill_token_relay and any(c.sample for c in chunks)
+                        if joint or sample_relay:
+                            ticket = self._decode_ticket
+                            self._decode_ticket += 1
+                        if joint:
+                            arguments = {'decode_plan': iteration.decode, 'ticket': ticket}
+                        if sample_relay:
+                            arguments['prefill_ticket'] = ticket
                         replies = self._rpc("prefill_batch", chunks=chunks, copies=copies,
-                            block_tables=tuple(self.scheduler.get(c.request_id).blocks for c in chunks))
+                            block_tables=tuple(self.scheduler.get(c.request_id).blocks for c in chunks), **arguments)
+                        if joint:
+                            self._pending_decode = self.scheduler.submit_decode(iteration.decode, ticket)
+                            size = len(iteration.decode.tasks)
+                            self._planned[size] = self._planned.get(size, 0) + 1
+                        deferred_work = replies[0].get('queued', False)
+                        executed = True
+                        # For non-sampling prefill, the receipt may only promise
+                        # ordered execution. Logical progress/prefixes can feed
+                        # the next plan: physical reuse and reads are fenced by
+                        # every worker before that plan executes. No user result
+                        # is published until a sampling command really completes.
                         self.scheduler.complete_copies(copies)
                         for chunk in chunks:
+                            if sample_relay and chunk.sample:
+                                self._chunk_steps += 1
+                                continue
                             key = chunk.request_id
                             request = self.scheduler.get(key)
                             completed = self.scheduler.complete_chunk(chunk, replies[0]["samples"].get(key))
                             self._chunk_steps += 1
                             self._publish({key: request} if chunk.sample else {}, completed)
+                        if sample_relay:
+                            pending = self.scheduler.submit_prefill(chunks, ticket,
+                                offset=len(iteration.decode.tasks) if joint else 0)
+                            self._pending_decode = StepPlan(
+                                (self._pending_decode.tasks if joint else ()) + pending.tasks)
                 else:
                     plan = self.scheduler.plan()
-                    self._execute_step(plan)
-                if self._kv_residency is not None:
+                    if plan.tasks:
+                        deferred_work = self._execute_step(plan)
+                        executed = True
+                if not executed and self._pending_decode is not None:
+                    self._rpc('flush')
+                if self._kv_residency is not None and not deferred_work:
                     delta = self._kv_residency.take()
                     if delta is not None:
                         self._rpc('kv_residency', kv_residency=delta)
@@ -329,6 +377,13 @@ class TensorParallelEngine:
             self._stop_workers()
 
     def _execute_step(self, plan):
+        if self.config.decode_fastpath and all(t.sample for t in plan.tasks):
+            ticket = self._decode_ticket
+            self._decode_ticket += 1
+            self._rpc('execute', plan=plan, ticket=ticket)
+            self._pending_decode = self.scheduler.submit_decode(plan, ticket)
+            self._planned[len(plan.tasks)] = self._planned.get(len(plan.tasks), 0) + 1
+            return True
         replies = self._rpc("execute", plan=plan)
         samples = replies[0]["samples"]
         sampled = {task.request_id: self.scheduler.get(task.request_id)
@@ -336,6 +391,7 @@ class TensorParallelEngine:
         completed = self.scheduler.complete(plan, samples)
         self._planned[len(plan.tasks)] = self._planned.get(len(plan.tasks), 0) + 1
         self._publish(sampled, completed)
+        return False
 
     def trim_kv_cache(self, target_mib=None):
         """At idle, evict cached prefixes and return unused physical KV backing."""

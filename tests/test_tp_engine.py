@@ -19,6 +19,8 @@ class CoordinatorFailureTests(unittest.TestCase):
     def setUp(self):
         self.engine = object.__new__(TensorParallelEngine)
         self.engine._kv_residency = None
+        self.engine._pending_decode = None
+        self.engine._decode_ticket = 0
         self.pairs = [Pipe() for _ in range(2)]
         self.engine._connections = [p[0] for p in self.pairs]
         self.engine._processes = [SimpleNamespace(poll=lambda: None) for _ in range(2)]
@@ -104,7 +106,8 @@ class CoordinatorFailureTests(unittest.TestCase):
 
     def _check_drain(self, profile, chunk_size=0):
         engine = self.engine
-        engine.config = SimpleNamespace(timeout=1, prefill_chunk_size=chunk_size)
+        engine.config = SimpleNamespace(timeout=1, prefill_chunk_size=chunk_size, decode_fastpath=False,
+                                        prefill_decode_overlap=False,coalesce_prefill=False,prefill_token_relay=False)
         engine._chunk_steps = 0
         engine._chunk_last_request = None
         engine.profile = profile

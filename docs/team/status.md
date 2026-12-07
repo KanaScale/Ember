@@ -1,10 +1,52 @@
 # 当前状态与接续点
 
+最新尝试：[采样prefill持久化图](../experiments/2026-12-07-sampling-prefill-graphs.md)。在首token流水上新增双请求采样图，每rank命中36次，旧图覆盖与调度保持；各一次LOAD吞吐101.420→100.800 token/s（−0.61%），decode平均/P95/P99间隔略升，每卡多6 MiB。152 CPU、新SAVE及两LOAD正确性通过，已撤回无收益增量；94份生产源码恢复首token流水合格版本，候选和证据保留。
+
 维护日期：2026-12-07，北京时间。本页只描述当前实现与接续边界；完整数据、版本和计时定义见[核心实验索引](../experiments/README.md)。
+
+2026-12-07按用户要求将本轮流水优化及实验记录整理纳入`main`：工作区原已位于`main`，无需额外分支合并。保留非采样prefill默认流水、decode设备token直连，以及显式入口的独立prefill/decode并发、权重加载流水、worker准备流水、prefill图/尾图、QKV准备融合、末层裁剪、跨请求合批和首token流水。94份生产源码与GPU合格包`prefill-relay-20261207/candidate-v3.tar.gz`逐文件一致；无收益候选不进入生产，实验驱动与精简结论保留。当前默认值不变，私有报告、模型、归档及原始实验数据继续留本地。
+
+服务器存储维护（2026-12-07）：按用户授权，将12份早期实验的相同kernel镜像改为硬链接，原路径和内容保留，释放16.30 GiB；清理75,250个有对应源码的`__pycache__/*.pyc`，释放1.42 GiB。`experiments`实际占用109.34→91.62 GiB，合计减少17.72 GiB，其余565,802个文件路径/元数据核对一致。记录在本地`experiments/results/storage-cleanup-20261207/`及服务器`/home/kanascale/storage-cleanup-20261207/`；历史硬链接归档保持只读使用，后续SAVE使用新目录。
+
+随后已迁移至管理员新建的`/data/nvme2/kanascale`：`models`、`Ember/experiments/runs`、`Ember/experiments/results`和`.cache`保持相同相对布局，四个原路径改为符号链接；`~/data`也指向该目录。全部文件checksum/元数据核对通过后才移除系统盘原副本，12份镜像仍共用一个inode；当前91份生产源码、3个Runtime/BLAS二进制哈希及模型18个分片检查通过，原Python环境CPU导入通过。系统盘可用空间实测310.19→471.74 GiB（增加161.55 GiB），nvme2新增占用184.08 GiB。迁移记录在本地`experiments/results/storage-migration-20261207/`及服务器`/home/kanascale/storage-migration-20261207/`。源码与环境仍留`/home/kanascale`；后续同步须保留上述目录链接，模型、缓存和实验新产物继续落在data盘。
 
 ## 当前决定
 
-2026-12-07按用户要求将累计资源优化整理纳入本地`main`：开始时工作区已在`main`，原native TP分支已合并，本次收录其后的schema、弹性/紧凑KV、前缀、算子资源、BLAS/权重布局、测试与精简实验记录。88份生产Python源码与已通过GPU及五轮LOAD对照的`weight-layout-20261206/source-v2.tar.gz`一致；功能默认值保持原样。私有报告和原始实验数据仍留本地，未推送远端。
+2026-12-07用户暂停资源管理schema方向，保留现有实现与证据；图恢复加速和跨rank模板研究也继续暂停。随后用户授权CPU/GPU流水，要求移除prefill开关并默认启用，再累计实现decode设备token直连。两项均已完成，最新结果如下；已提交基线为`70450d2`，累计改动尚未提交。
+
+最新尝试：[请求接纳时准备KV](../experiments/2026-12-07-kv-admission-preparation.md)。在已批准预算内一次分配无共享前缀请求的KV页，保留原围栏；同配置各一次LOAD吞吐101.098→93.134 token/s（−7.88%）、整批多1.732s，decode平均间隔35.162→80.749ms、P95 51.089→590.754ms。KV更新244→4次，代表rank主机累计只少0.073s；页分配改变chunk切分，未命中图的prefill批次53→85，页尾图不再命中。160 CPU、两LOAD完整输出/28图/零capture/EOS通过，峰值KV和请求后显存相同。已撤回五份生产增量，保留冻结候选/测试/证据；94份源码仍为首token流水合格版本。GPU4–7清空、无新claim、reserve保留。后续优先保持执行形状的准备或采样prefill持久化图，不继续只按映射次数/队列深度调参；计时与归因边界见报告末段。
+
+此前尝试：[连续prefill深度两批队列](../experiments/2026-12-07-prefill-queue.md)。在合批及首token流水上尝试将等待后移，同配置各一次LOAD吞吐100.965→99.662 token/s（−1.29%），整批多0.265s、显存不变，decode间隔平均35.121→36.722ms、P95 51.446→58.164ms。152 CPU、两LOAD完整输出/28图/零capture/EOS通过，执行量一致；实际排队96批，222次被KV映射挡住，主机同步仍472次。无收益，已撤回本次四份生产增量和入口，保留候选/证据；当前94份生产源码仍与首token流水合格包一致。GPU4–7清空、无新claim、reserve保留。暂不继续加深队列；若继续此方向，先定位KV映射和规划槽/DMA复用的实际关键路径。单轮与归因边界见报告末段。
+
+最新累计：[采样prefill首token直连与流水](../experiments/2026-12-07-prefill-token-relay.md)。在跨请求合批上，将采样prefill接入现有token relay和一步前瞻，联合命令两类样本共用ticket不同槽行。同一源码/归档各一次LOAD，98.143→101.035 token/s（+2.95%），整批少0.597s、显存同24555 MiB/卡、启动多0.446s。token发布间隔平均44.072→35.193ms、P95 87.983→51.155ms，平均TTFT少0.292s，P50间隔略升。148 CPU、两LOAD完整输出/28图/零capture/EOS与复用通过；批次/图重放/工作量相同。保留`--prefill-token-relay`默认关闭，运行时策略可直接复用原归档。94份生产源码冻结于`prefill-relay-20261207/candidate-v3.tar.gz`，累计未提交；GPU4–7清空、无新claim、reserve保留。下一方向是明确槽位/VMM依赖后减少连续prefill主机等待，尚未实现。计时与单轮边界见报告末段。
+
+此前累计：[跨请求合批与流水联合调度](../experiments/2026-12-07-prefill-coalescing.md)。无ready decode时token预算192→512，有decode保持192及原流水；SAVE新增较大双槽prefill图。沿用Qwen3-32B TP4/C64各一次LOAD，85.827→98.344 token/s（+14.58%），整批少3.037s，每卡多110 MiB、启动多0.642s。token发布间隔平均43.446→43.763ms，P95 79.962→87.985ms（+10.03%），P99/最大值下降；平均TTFT少3.024s。144 CPU、新SAVE/两LOAD完整输出、28图、零capture、EOS/复用通过。保留`--coalesce-prefill`默认关闭、需新SAVE；当前94份生产源码冻结于`prefill-coalescing-20261207/candidate-v2.tar.gz`，本地累计未提交。GPU4–7清空、无新claim、reserve保留。下一步优先定位P95等待对应阶段；本轮测量与归因边界见报告末段。
+
+此前探索：[图内诊断与prefill后端选择](../experiments/2026-12-07-prefill-backend-selection.md)。Nsight正式请求区间中，代表卡GEMM占kernel累计时间约77%；cuBLASLt候选与权重顺序探针无收益。固定FA2各一次LOAD吞吐85.924→85.545（−0.44%），已撤回；随后按上下文≥1536选择192×2的额外FA2双槽图，85.869→86.258（+0.45%），整批少0.108s、每卡多26MiB、启动多0.118s。133/134 CPU、两次新SAVE及四LOAD完整输出/28图/零capture/EOS/复用通过，长上下文图实际重放147次。自适应仅保留候选与证据，不纳入主线；94份生产源码及相关测试已恢复末层裁剪合格基线。全部产物留data盘，GPU4–7清空、无新claim、18:00–20:00 reserve保留。跨请求合批随后已实现，见上方最新结果。
+
+此前探索：[RoPE查表与单warp布局](../experiments/2026-12-07-prefill-rope-warp.md)。RoPE各一次LOAD吞吐85.813→85.923（+0.13%），已撤回。单warp随后在18:00–20:00有效预约下完成新SAVE及两LOAD：86.051→86.298 token/s（+0.29%），整批少0.068s、显存同24445 MiB/卡、启动19.361→18.817s；133 CPU、完整输出/28图/零capture/EOS/复用通过。局部graph replay 5.020→4.004 µs未转化为明确模型收益，不纳入主线；94份生产源码仍与下述末层裁剪合格包LF规范化一致。两候选源码及证据保留，单warp模型结果位于`experiments/results/prefill-warp-20261207/model-evidence/`；无新claim、GPU任务清空、reserve保留。下一步优先定位当前图内主要耗时或提交间隙，不继续仅凭局部准备kernel计时调参。
+
+此前工作：累计[非采样prefill末层裁剪](../experiments/2026-12-07-prefill-kv-only.md)：在QKV准备融合上，整批不采样时于末层KV写入后结束，省去无消费者的attention/输出投影/MLP及最终norm；原GEMM形状与前序层保持。同配置各一次LOAD，85.150→86.046 token/s（+1.05%），整批少0.251s，每卡少2 MiB，启动多0.471s。133 CPU、局部GPU KV逐位、新SAVE及两LOAD完整输出/零capture/EOS通过；保留`--prefill-kv-only`默认关闭，需新SAVE。94份源码冻结，GPU清空、reserve保留。 验证口径与单轮边界见报告末段。
+
+此前工作：累计[prefill QKV准备融合](../experiments/2026-12-07-prefill-qkv-fusion.md)：根据分块/段图失败与图覆盖证据，优先缩短图内串行路径，将Q/K整理、norm、RoPE和KV写从每层7个kernel合为1个。同配置各一次LOAD，82.386→85.102 token/s（+3.30%），整批少0.793s，每卡少16 MiB，启动持平。131 CPU、局部数值、新SAVE及两LOAD完整输出/零capture/EOS通过；保留`--prefill-qkv-fusion`默认关闭，需新SAVE。94份生产源码冻结，GPU清空、reserve保留。 数值与单轮边界见报告末段。
+
+此前工作：累计[页尾prefill图](../experiments/2026-12-07-prefill-tail-graphs.md)：在整段FA3图上增加四种短查询FA2形状、共8个双槽图，沿用原执行与持久化路径。同配置各一次LOAD，81.268→82.334 token/s（+1.31%），整批少0.326s，每卡多118 MiB；119 CPU、新SAVE及两LOAD完整输出/零capture/EOS与复用通过。保留`--prefill-tail-graphs`默认关闭，需新SAVE；93份源码冻结，GPU作业清空，reserve保留。 单轮归因边界见报告末段。
+
+此前工作：在用户要求保留的worker准备流水上累计[整段prefill持久化图](../experiments/2026-12-07-prefill-graphs.md)：128×1、192×2非采样prefill各两槽，共4图/rank，沿用原GraphManager/SAVE/LOAD及独立prefill资源。原全部优化开启，同Qwen3-32B TP4/C64各一次LOAD，78.075→81.500 token/s（+4.39%），整批少1.103s，每卡多78 MiB，启动18.118→18.429s。118 CPU、新SAVE及两LOAD完整输出/28个decode图/零capture/EOS与复用通过；每rank重放605次，覆盖115200个prefill token。保留`--prefill-graphs`默认关闭，需新SAVE；93份生产源码冻结`prefill-graphs-20261207/candidate-v2.tar.gz`，尚未提交。首版FA2资格拒绝及空归档目录启动失败另存。GPU4–7任务清空，使用已有预约、无新claim，reserve保留；单轮及归因边界见报告末段。
+
+此前工作：完成[worker准备流水](../experiments/2026-12-07-worker-preparation.md)：下一步host包及独立prefill规划前移到GPU围栏之前，原执行/VMM完成边界保持。累计prefill/decode并发、权重加载流水，同Qwen3-32B TP4/C64各一次有效LOAD，78.013→78.880 token/s（+1.11%），整批少0.288s、每卡多2 MiB；启动18.638→18.144s。107 CPU、完整输出/28图/零capture/EOS与复用通过，保留显式入口默认关闭。92份生产源码冻结于`worker-prepare-overlap-20261207/candidate-final.tar.gz`，尚未提交；新SAVE归档提交后复用，首次JIT预热中止与诊断另存，未计入吞吐。三个claim已释放，GPU4–7及编译进程清空，reserve保留；单轮归因边界见报告末段。
+
+此前工作：已按用户要求撤回MLP段图，回退时90份生产源码与此前合格基线一致；GEMM/TP分块也已撤回。继续完成第4项[独立prefill/decode并发](../experiments/2026-12-07-prefill-decode-overlap.md)：各一次LOAD，75.582→78.449 token/s（+3.79%），整批少0.990s，每卡多174 MiB；99 CPU及GPU正确性通过。随后在其上完成第5项[权重CPU/H2D流水](../experiments/2026-12-07-weight-load-overlap.md)：各一次LOAD启动19.278→18.834s（少0.445s，2.31%），吞吐78.382→78.396（持平），显存同24265 MiB/卡；103 CPU及GPU正确性通过。两项显式入口默认关闭，实验累计开启；当前91份生产源码对应`weight-load-overlap-20261207/candidate.tar.gz`，尚未提交。两轮均新SAVE/两LOAD完整输出、28图、零capture、EOS/缓存复用通过；GPU4–7已清空，两轮claim释放、reserve保留。五项首轮候选均已尝试，本轮停止扩测，单轮归因边界见各报告末段。
+
+此前[SAVE预备prefill MLP执行段](../experiments/2026-12-07-prefill-segments.md)：同配置各一次LOAD吞吐77.037→76.809 token/s（−0.30%），启动多0.392s，每卡多14 MiB；108 CPU、完整输出/零capture/EOS通过。用户要求撤回实现，`prefill-segments-20261207`冻结源码和实验材料保留。
+
+此前[GEMM/TP分块流水](../experiments/2026-12-07-tp-row-pipeline.md)：Qwen3-32B TP4/C64、同源码开关各一次LOAD，77.106→72.374 token/s（−6.14%），整批多1.737s，显存同24091 MiB/卡；98 CPU、新SAVE/两LOAD完整输出、零capture及EOS通过。已按用户要求撤回实现；`gemm-tp-pipeline-20261207`冻结源码和实验材料保留。
+
+此前[decode设备token直连](../experiments/2026-12-07-decode-relay.md)：greedy fastpath默认采用两槽token relay与CPU一步前瞻，设备引用穿过prefill保留至槽位代次失效；无新增开关。沿用Qwen3-32B TP4/C64、64×2048→32及原累计优化，最终两个冻结版本各一次LOAD，prefill基线76.223→累计77.328 token/s（+1.45%），整批少0.384s，NVML同24091 MiB/卡；启动19.520→18.863s。正式1984 decode token/125 RPC及batch分布相同；含预热1950个设备token直连、886个围栏全部排空。95 CPU、新SAVE/两LOAD完整输出/28图/零capture、EOS及缓存复用通过。该轮90份生产源码冻结于`candidate-v2`；首版+1.91%及设备引用覆盖不足的原因另存。
+
+此前[非采样prefill流水调度](../experiments/2026-12-07-schedule-overlap.md)：worker接收后提前回执，CPU准备后继计划；真实完成event封住下一次VMM、attention及共享存储访问。修正版保留采样结束后的即时KV释放。Qwen3-32B BF16/TP4/C64、64×2048→32、原累计优化全开，同版本开关各一次LOAD，吞吐70.904→76.150 token/s（+7.40%），整批少1.990s，NVML均24091 MiB/卡，启动19.559→19.501s。76 CPU、新SAVE及两LOAD完整输出/28图/零capture通过，执行量、前缀及接纳统计一致。该轮89份生产源码冻结于`source-v2`；随后已按用户要求移除`overlap_schedule`开关、默认启用。
+
+2026-12-07按用户要求将累计资源优化整理纳入本地`main`：开始时工作区已在`main`，原native TP分支已合并，本次收录其后的schema、弹性/紧凑KV、前缀、算子资源、BLAS/权重布局、测试与精简实验记录。88份生产Python源码与已通过GPU及五轮LOAD对照的`weight-layout-20261206/source-v2.tar.gz`一致；功能默认值保持原样。私有报告和原始实验数据仍留本地；代码提交`70450d2`已按用户要求推送至`origin/main`。
 
 2026-12-07按用户要求完成[当前Ember与原始SG的C64五轮LOAD](../experiments/2026-12-07-current-stock-c64-mean.md)：同Qwen3-32B BF16/TP4、64×2048→32、262144逻辑KV token；Ember累计开启最新算子/BLAS/权重布局，SG保持原始隔离版本。Ember/SG平均吞吐70.000±0.586 / 32.076±0.421 token/s（+118.23%），启动19.512±0.202 / 31.550±0.480s（短38.15%），请求后每卡少12.51–13.22 GiB，五轮显存读数一致。10次LOAD完整输入输出、恢复和原始版本前后哈希通过，两边前缀命中0；生产源码未改。GPU4–7清空、claim释放，未取消reserve；逻辑/物理容量区别及负载范围见报告末段。
 
@@ -64,7 +106,7 @@
 
 用户要求在已有优化上累积扩展，不建立独立优化分支。2026-12-06已在预约GPU4–7完成累计arena的Qwen3-32B TP4新SAVE/LOAD对照：正确性通过，但显存+18 MiB/卡、吞吐仅+0.282%、启动慢0.288s，没有新增收益；`activation_arena`保留默认False。原workspace/自动KV优化保留；权重host缓冲回收和其他fused组合仍只具CPU资格。见[本轮结果](../experiments/2026-12-06-cumulative-schema-gpu.md)。
 
-图恢复加速和在线跨 rank 模板重建继续暂停；此前 `codex/native-tp-engine` 已整理合并到本地 `main`（本轮基线 `c3b2d94`）。用户随后授权按[统一资源生命周期方案](../strategy/unified-resource-lifecycle-plan.md)实施，并明确本轮使用已预约 GPU0–3。该阶段累计改动已于2026-12-07整理提交到本地main，未推送；不以本次资源规划恢复图启动加速研究。
+图恢复加速和在线跨 rank 模板重建继续暂停；此前 `codex/native-tp-engine` 已整理合并到本地 `main`（本轮基线 `c3b2d94`）。用户随后授权按[统一资源生命周期方案](../strategy/unified-resource-lifecycle-plan.md)实施，并明确本轮使用已预约 GPU0–3。该阶段累计改动已于2026-12-07提交并推送至main（`70450d2`）；不以本次资源规划恢复图启动加速研究。
 
 恢复主线固定为：合格后端 InitPlan → CPU 权重流水线与提前 module/exec 预热 → 按 SAVE 分配顺序逐图交接 → 权重、prefill、通信及所有 rank 就绪后 Ready。prepared/retained/source-graph 等实验分支已退役，不恢复旧开关。
 
@@ -132,6 +174,8 @@
 这些实验分别对应各自冻结源码，不能将所有历史最优数字拼成当前版本性能。执行资源合同扩展验证了 TinyLlama TP4；最新自动 KV 优化验证了 Qwen3-32B TP4 非 fused FlashInfer 路径。
 
 ## 后续边界
+
+资源管理schema与图恢复研究均暂停。默认prefill流水及decode设备直连已完成并保留；随后GEMM/TP两块流水通过正确性但无收益，已按用户要求撤回；SAVE预备prefill MLP段也已按用户要求撤回；剩余候选正在试验。最新证据以上方记录为准；以下资源方向未完成候选保留为历史记录，不作为当前待办。
 
 长上下文KV连续slab、在途prefill复用、物理组紧凑分配及当轮前缀生产者去重已累计保留。最新紧凑分配让同缓存内容的组内闲置容量1248→32 MiB/卡，继续沿用固定VA、引用与图租约；下一步选择需能减少剩余实际资源开销，避免仅扩大资源声明。当前正式负载为连续保留16组前缀，与此前单批跨框架实验分别记录。
 

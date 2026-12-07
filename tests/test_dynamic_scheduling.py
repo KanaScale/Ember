@@ -7,7 +7,7 @@ from ember.init_contract import InitContract, InitResource
 
 
 class DynamicSchedulingTests(unittest.TestCase):
-    def run_workload(self, seed, chunk_size):
+    def run_workload(self, seed, chunk_size, coalesce_tokens=0):
         rng = random.Random(seed)
         scheduler = Scheduler(max_batch=4, max_context=24, block_size=2, num_blocks=13)
         requests = [Request(str(i), tuple(rng.randrange(1, 90) for _ in range(rng.randrange(1, 10))),
@@ -29,9 +29,9 @@ class DynamicSchedulingTests(unittest.TestCase):
             if not scheduler.has_work:
                 break
             if chunk_size:
-                iteration = scheduler.plan_iteration(token_budget=7, chunk_size=chunk_size)
+                iteration = scheduler.plan_iteration(token_budget=7, chunk_size=chunk_size,coalesce_tokens=coalesce_tokens)
                 self.assertGreater(iteration.token_count, 0)
-                self.assertLessEqual(iteration.token_count, 7)
+                self.assertLessEqual(iteration.token_count,7 if iteration.decode.tasks else max(7,coalesce_tokens))
                 step, chunks = iteration.decode, iteration.prefills
                 copies = iteration.copies
             else:
@@ -74,10 +74,14 @@ class DynamicSchedulingTests(unittest.TestCase):
                     total += self.run_workload(seed, chunk)
         self.assertGreater(total, 0)
 
+    def test_coalesced_prefill_preserves_tokens_under_page_pressure(self):
+        for seed in range(3):
+            self.run_workload(seed,3,coalesce_tokens=12)
+
     def test_multiple_short_prompts_share_one_token_budget(self):
         scheduler = Scheduler(max_batch=4, max_context=12, block_size=4, num_blocks=8)
         for i in range(4):
-            scheduler.submit(Request(str(i), (1, 2), 4))
+            scheduler.submit(Request(str(i), (i*2+1, i*2+2), 4))
         iteration = scheduler.plan_iteration(token_budget=5, chunk_size=4)
         self.assertEqual([len(c.token_ids) for c in iteration.prefills], [2, 2, 1])
         self.assertEqual(iteration.token_count, 5)

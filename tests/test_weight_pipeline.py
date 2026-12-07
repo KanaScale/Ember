@@ -12,9 +12,19 @@ from safetensors.torch import save_file
 from ember.models.qwen3 import Qwen3Config, Qwen3ForCausalLM
 from ember.models.qwen3_tp import allocate_qwen3_tp, checkpoint_shards, load_qwen3_tp
 from ember.weight_pipeline import WeightPipeline
+from ember.tp_contract import TPConfig
 
 
 class WeightPipelineTests(unittest.TestCase):
+    def test_non_fused_pipeline_is_explicit_and_preserves_disabled_archive(self):
+        from dataclasses import replace
+        base=TPConfig('model',world_size=4,decode_fastpath=True,mode='save',archive='/a')
+        self.assertNotIn('overlap_weight_loading',base.compatibility())
+        enabled=replace(base,overlap_weight_loading=True)
+        self.assertEqual(enabled.compatibility(),replace(enabled,mode='load').compatibility())
+        for values in ({'world_size':2},{'decode_fastpath':False},{'decode_fusion':True},{'mode':'native'}):
+            with self.assertRaises(ValueError):replace(enabled,**values)
+
     def test_packed_tied_padded_rank_shards_match_sequential_loader(self):
         for tied in (False, True):
             with self.subTest(tied=tied), tempfile.TemporaryDirectory() as temp:

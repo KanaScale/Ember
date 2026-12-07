@@ -17,6 +17,19 @@ class DenseTPAdapter:
         if c.decode_fusion:
             for layer in model.model.layers:
                 layer.self_attn.decode_fusion = True
+        if c.prefill_qkv_fusion:
+            from .models.prefill_prepare import prepare_prefill
+            if model.config.head_dim!=128 or model.config.rope_scaling is not None:
+                raise ValueError('prefill_qkv_fusion requires head_dim 128 and unscaled RoPE')
+            for layer in model.model.layers:
+                layer.self_attn.prefill_qkv_prepare = prepare_prefill
+            model.prefill_prepare_contract = {'version':1,'phase':'paged-prefill',
+                'operations':['qk-rmsnorm','rope','kv-write'],'norm_boundary':'bfloat16',
+                'kv_layout':'tensor-strides','query_owner':'graph-pool-or-eager',
+                'head_dim':128,'rope_theta':model.config.rope_theta}
+        if c.prefill_kv_only:
+            model.prefill_kv_only = True
+            model.prefill_prepare_contract['non_sampling_exit'] = 'last-layer-kv-write'
         return model
 
     def weight_shards(self, model, collective):
@@ -41,6 +54,8 @@ MODEL_ADAPTERS = {'qwen3': Qwen3TPAdapter, 'llama': LlamaTPAdapter}
 
 def validate_model_execution(config, identity):
     adapter = MODEL_ADAPTERS[identity['model_type']]
+    if config.prefill_qkv_fusion and identity['model_type']!='qwen3':
+        raise ValueError('prefill_qkv_fusion currently requires Qwen3 Q/K normalization')
     if config.decode_fusion and not adapter.supports_decode_fusion:
         raise ValueError('decode_fusion currently requires Qwen3 Q/K normalization; '
                          'use the paged attention path for Llama')

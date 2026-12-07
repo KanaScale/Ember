@@ -54,6 +54,7 @@ class GraphManager:
         self.max_context = max_context
         self.archive = Path(archive) if archive is not None else None
         self.entries: dict[int, GraphEntry] = {}
+        self.prefill_graphs = None
         self.graph_replay_buckets: dict[int, int] = {}
         self.eager_batch_sizes: dict[int, int] = {}
         self.execute_records: list[dict] = []
@@ -100,6 +101,8 @@ class GraphManager:
             for entry in self.entries.values() if entries is None else entries:
                 self._forward(entry)
         torch.cuda.synchronize()
+        if entries is None and self.prefill_graphs is not None:
+            self.prefill_graphs.warmup()
 
     def materialize(self, compatibility: dict, *, weight_pipeline=None) -> None:
         self.execution.bind_execution_resources(self.entries)
@@ -111,6 +114,8 @@ class GraphManager:
         for bucket, entry in self.entries.items():
             if entry.graph is not None:
                 self.execution.pin_graph_resources(bucket)
+        if self.prefill_graphs is not None:
+            self.prefill_graphs.pin(self.execution.resources)
 
     def _materialize(self, compatibility: dict, *, weight_pipeline=None) -> None:
         if getattr(self, 'init_plan', False):
@@ -140,6 +145,7 @@ class GraphManager:
 
     def close(self):
         """Caller drains GPU/peer work first; destroy graphs before leases."""
+        self.close_prefill()
         for bucket, entry in self.entries.items():
             if entry.graph is not None:
                 entry.graph.reset()
@@ -147,6 +153,10 @@ class GraphManager:
                 self.execution.unpin_graph_resources(bucket)
         self.entries.clear()
         self.execution.close_resources()
+
+    def close_prefill(self):
+        if self.prefill_graphs is not None:
+            self.prefill_graphs.close(self.execution.resources)
 
     def _materialize_pipeline(self, compatibility, weights):
         import foundry
@@ -227,6 +237,29 @@ class GraphManager:
                 entry.graph = graph
                 entry.output = self.graph_memory.borrow_output(output, graph)
                 del output
+        if self.prefill_graphs is not None:
+            extra=self.prefill_graphs
+            p=extra.prefill
+            self.capture_calls+=len(extra.entries)
+            try:
+                foundry.graph.default_capture_stream=p.stream
+                with torch.cuda.stream(p.stream),torch.inference_mode(),p.output_scope():
+                    with p.cache.diagnostic_blocks(range(extra.capture_blocks)):
+                        for entry in extra.entries:
+                            extra.plan(entry,entry.chunks,entry.tables)
+                            inputs=extra.forward(entry)
+                            stage_started=time.perf_counter()
+                            graph=foundry.CUDAGraph()
+                            with foundry.graph(graph,pool=extra.pool):
+                                output=extra.model_forward(entry,inputs)
+                            capture_seconds+=time.perf_counter()-stage_started
+                            stage_started=time.perf_counter()
+                            graph.save(str(self.archive/(entry.name+'.json')),output)
+                            graph_write_seconds+=time.perf_counter()-stage_started
+                            entry.graph=graph
+            finally:
+                foundry.graph.default_capture_stream=self.capture_stream
+            torch.cuda.synchronize()
         self.materialize_seconds["foundry_capture"] = capture_seconds
         self.materialize_seconds["graph_archive_write"] = graph_write_seconds
         manifest_args = {}
@@ -295,6 +328,8 @@ class GraphManager:
             str(self.archive / f"graph_{index}_decode_{entry.batch}.json")
             for index, entry in enumerate(self.entries.values())
         ]
+        if self.prefill_graphs is not None:
+            paths += [str(self.archive/(e.name+'.json')) for e in self.prefill_graphs.entries]
         self._restore_started = time.perf_counter()
         pending = foundry.CUDAGraph.start_graph_builds(paths)
         self.materialize_seconds["graph_build_submit"] = time.perf_counter() - self._restore_started
@@ -312,6 +347,9 @@ class GraphManager:
             if getattr(self, 'init_plan', False):
                 self.materialize_seconds.setdefault('bucket_restored_seconds', {})[str(entry.batch)] = (
                     time.perf_counter() - self._restore_started)
+        if self.prefill_graphs is not None:
+            for index,entry in enumerate(self.prefill_graphs.entries,len(self.entries)):
+                entry.graph,_=foundry.CUDAGraph.finish_one_graph_load(pending,index)
         self.materialize_seconds["graph_finish_wait_and_handover"] = time.perf_counter() - stage_started
         # Runtime build duration includes its synchronous parse and background
         # work, but excludes the overlapping framework warmup. Do not sum these.
@@ -319,7 +357,12 @@ class GraphManager:
         self.materialize_seconds["graph_restore_window"] = time.perf_counter() - self._restore_started
         foundry.stop_allocation_region()
 
-    def execute(self, plan: StepPlan, *, use_graph: bool, sample: bool = True) -> dict[str, int]:
+    def prepare(self, plan):
+        entry = self.entries[1 << (len(plan.tasks)-1).bit_length()]
+        return self.execution.prepare(entry,plan)
+
+    def execute(self, plan: StepPlan, *, use_graph: bool, sample: bool = True,
+                token_relay=None, ticket=None, prepared=None) -> dict[str, int]:
         if not plan.tasks:
             return {}
         if plan.copies:
@@ -331,9 +374,11 @@ class GraphManager:
             entry = self.entries[size]
         else:
             entry = self._allocate(len(plan.tasks), decode_bucket=False)
-        # This API completes the GPU step before returning. Only diagnostics
-        # that enqueue forwards without sampling need a separate H2D event.
-        self._fill(entry, plan, track_copy=False)
+        # The worker drains before input reuse. A relay leaves completion to
+        # that boundary; synchronous callers retain their existing semantics.
+        self._fill(entry, plan, track_copy=False, prepared=prepared)
+        if token_relay is not None:
+            token_relay.resolve_inputs(entry, plan)
         filled = time.perf_counter() if self.profile else 0.0
         with torch.inference_mode():
             if use_graph and entry.graph is not None:
@@ -345,7 +390,10 @@ class GraphManager:
                 batch_size = len(plan.tasks)
                 self.eager_batch_sizes[batch_size] = self.eager_batch_sizes.get(batch_size, 0) + 1
             launched = time.perf_counter() if self.profile else 0.0
-            if sample and any(task.sample for task in plan.tasks):
+            if token_relay is not None:
+                token_relay.capture(output, plan, ticket)
+                ids = None
+            elif sample and any(task.sample for task in plan.tasks):
                 selected = output[:len(plan.tasks)]
                 ids = (selected if self.execution.greedy_output else selected.argmax(dim=-1)).cpu().tolist()
             else:

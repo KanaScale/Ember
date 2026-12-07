@@ -6,7 +6,7 @@ It does not import Foundry, read archives, or control capture/restore lifetimes.
 from dataclasses import dataclass
 import time
 import torch
-from .scheduler import StepPlan
+from .scheduler import StepPlan, host_token
 
 def pack_step_inputs(array, batch, max_context, plan, *, dense_context):
     """Fill persistent host storage, resetting inactive rows on bucket reuse."""
@@ -14,7 +14,7 @@ def pack_step_inputs(array, batch, max_context, plan, *, dense_context):
     array[:count] = 0
     array[3 * batch:4 * batch] = 1
     for row, task in enumerate(plan.tasks):
-        array[row] = task.token_id
+        array[row] = host_token(task.token_id)
         array[batch + row] = task.position
         array[2 * batch + row] = task.write_slot
         array[3 * batch + row] = task.context_length
@@ -141,6 +141,9 @@ class DecodeExecutionPlan:
         if self.greedy_output:
             resources.contract('model_output', self.model.output_contract())
         prepared_norm = getattr(self.model, 'prepared_norm', None)
+        prefill_prepare = getattr(self.model, 'prefill_prepare_contract', None)
+        if prefill_prepare is not None:
+            resources.contract('prefill_qkv_prepare',prefill_prepare)
         if prepared_norm is not None:
             resources.contract('norm_dispatch', prepared_norm.contract)
         for name, tensor in self.model.named_parameters(remove_duplicate=False):
@@ -257,15 +260,17 @@ class DecodeExecutionPlan:
             self._plan_attention(entry, [0] + list(range(1, batch + 1)), [0] * batch, [1] * batch)
         return entry
 
-    def _plan_attention(self, entry: GraphEntry, indptr: list[int], indices: list[int], lengths: list[int]) -> None:
+    def _plan_attention(self, entry: GraphEntry, indptr: list[int], indices: list[int], lengths: list[int],
+                        *, metadata=None) -> None:
         assert entry.decode_attention is not None
         geometry = self.cache.geometry
         config = self.model.config
         started = time.perf_counter() if self.profile else 0.0
-        if self.step_resources is not None:
-            metadata = self.step_resources.attention_metadata(kv=indptr, indices=indices, last=lengths)
-        else:
-            metadata = tuple(torch.tensor(values,dtype=torch.int32) for values in (indptr,indices,lengths))
+        if metadata is None:
+            if self.step_resources is not None:
+                metadata = self.step_resources.attention_metadata(kv=indptr, indices=indices, last=lengths)
+            else:
+                metadata = tuple(torch.tensor(values,dtype=torch.int32) for values in (indptr,indices,lengths))
         entry.decode_attention.plan(
             *metadata,
             num_qo_heads=config.num_attention_heads,
@@ -293,11 +298,22 @@ class DecodeExecutionPlan:
     def _resource_pointers(self) -> dict[str, int]:
         return self.resources.addresses()
 
-    def _fill(self, entry: GraphEntry, plan: StepPlan, *, track_copy: bool = True) -> None:
+    def prepare(self, entry, plan):
+        self.step_resources.prepare_decode(entry.batch,plan,dense_context=entry.decode_attention is None)
+        if entry.decode_attention is None:
+            return ()
+        indptr,indices,last = self._attention_metadata(entry,plan)
+        return self.step_resources.attention_metadata(kv=indptr,indices=indices,last=last)
+
+    def _fill(self, entry: GraphEntry, plan: StepPlan, *, track_copy: bool = True, prepared=None) -> None:
         if self.step_resources is not None:
             self.step_resources.fill_decode(entry.batch,plan,dense_context=entry.decode_attention is None,
-                                             track_copy=track_copy)
-            self._fill_attention(entry,plan)
+                                             track_copy=track_copy or prepared is not None,
+                                             prepared=prepared is not None)
+            if prepared is not None and entry.decode_attention is not None:
+                self._plan_attention(entry,(),(),(),metadata=prepared)
+            elif prepared is None:
+                self._fill_attention(entry,plan)
             return
         if entry.input_host is not None:
             # Diagnostics can enqueue several steps without a sampling sync.
@@ -319,7 +335,7 @@ class DecodeExecutionPlan:
         lengths = [1] * size
         contexts = [[0] * self.max_context for _ in range(size)]
         for row, task in enumerate(plan.tasks):
-            token_ids[row] = task.token_id
+            token_ids[row] = host_token(task.token_id)
             positions[row] = task.position
             write_slots[row] = task.write_slot
             lengths[row] = task.context_length
@@ -334,19 +350,20 @@ class DecodeExecutionPlan:
 
     def _fill_attention(self, entry, plan):
         if entry.decode_attention is not None:
-            indptr = [0]
-            indices = []
-            last_page_len = []
-            block_size = self.cache.geometry.block_size
-            for task in plan.tasks:
-                indices.extend(slot // block_size for slot in task.context_slots[::block_size])
-                indptr.append(len(indices))
-                last_page_len.append((task.context_length - 1) % block_size + 1)
-            for _ in range(entry.batch - len(plan.tasks)):
-                indices.append(0)
-                indptr.append(len(indices))
-                last_page_len.append(1)
-            self._plan_attention(entry, indptr, indices, last_page_len)
+            self._plan_attention(entry,*self._attention_metadata(entry,plan))
+
+    def _attention_metadata(self, entry, plan):
+        indptr,indices,last_page_len = [0],[],[]
+        block_size = self.cache.geometry.block_size
+        for task in plan.tasks:
+            indices.extend(slot // block_size for slot in task.context_slots[::block_size])
+            indptr.append(len(indices))
+            last_page_len.append((task.context_length - 1) % block_size + 1)
+        for _ in range(entry.batch - len(plan.tasks)):
+            indices.append(0)
+            indptr.append(len(indices))
+            last_page_len.append(1)
+        return indptr,indices,last_page_len
 
 
 
@@ -363,6 +380,7 @@ class PrefillExecutionPlan:
         self.config, self.rank = config, rank
         self.greedy_output = getattr(model, 'greedy_output', False)
         self.attention = None
+        self.graphs = None
         self.step_resources = step_resources
         self.output_scope = collective.prefill_scope if collective is not None else nullcontext
         if config.prefill_chunk_size and config.attention == "flashinfer":
@@ -393,10 +411,13 @@ class PrefillExecutionPlan:
                 prefill_attention=self.attention, greedy=self.greedy_output and not logits_required)
 
 
-    def batch(self, chunks, block_tables, *, logits_required=False):
+    def batch(self, chunks, block_tables, *, logits_required=False, prepared=None):
         config, model = self.config, self.model
         with torch.cuda.stream(self.stream), torch.inference_mode(), self.output_scope():
-            if self.attention is not None:
+            if prepared is not None:
+                attention,packet,ready = prepared
+                self.stream.wait_event(ready)
+            elif self.attention is not None:
                 self.attention.plan_batch(chunks, block_tables, page_size=config.block_size,
                     num_qo_heads=model.config.num_attention_heads,
                     num_kv_heads=model.config.num_key_value_heads,
@@ -407,7 +428,11 @@ class PrefillExecutionPlan:
                 attention = TorchBatchPrefill(chunks, self.cache.key.device)
             if self.step_resources is not None:
                 tokens,positions,slots,rows,_ = self.step_resources.prefill_inputs(chunks,
-                    sample=config.decode_fastpath or self.rank == 0 or logits_required)
+                    sample=config.decode_fastpath or self.rank == 0 or logits_required,
+                    prepared=packet if prepared is not None else None)
+                if self.graphs is not None and hasattr(attention,'graph_entry'):
+                    self.graphs.replay(attention)
+                    return None
                 return model.prefill_batch(tokens,positions,slots,self.cache,attention,rows,
                                           greedy=self.greedy_output and not logits_required)
             tokens, positions, slots, rows = [], [], [], []

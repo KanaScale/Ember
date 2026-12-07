@@ -10,6 +10,7 @@ class GraphTimingTests(unittest.TestCase):
     def test_native_materialize_reports_warmup_and_capture(self):
         events = []
         manager = GraphManager.__new__(GraphManager)
+        manager.prefill_graphs = None
         manager.mode = "native"
         manager.materialize_seconds = {}
         manager.entries = {}

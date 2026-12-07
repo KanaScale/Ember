@@ -63,8 +63,8 @@ class KVVirtualMemory:
 
     def update(self, delta):
         cuda, size = self.cuda, self.plan.chunk_bytes
-        # Previous worker command completed GPU work before replying. Copy pins
-        # and prefix references are included by the coordinator's tracker.
+        # The worker drains any submitted command before entering this boundary.
+        # Copy pins and prefix references are included by the coordinator tracker.
         for group in delta['release']:
             for address in self.addresses(group):checked(cuda.cuMemUnmap(address, size))
             self.mapped.remove(group)

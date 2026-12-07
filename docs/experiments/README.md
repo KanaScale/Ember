@@ -4,6 +4,42 @@
 
 ## 核心数据
 
+最新尝试：[采样prefill持久化图](2026-12-07-sampling-prefill-graphs.md)。在首token流水上新增双请求采样图，每rank命中36次，旧图覆盖与调度保持；各一次LOAD吞吐101.420→100.800 token/s（−0.61%），decode平均/P95/P99间隔略升，每卡多6 MiB。152 CPU、新SAVE及两LOAD正确性通过，已撤回无收益增量；94份生产源码恢复首token流水合格版本，候选和证据保留。
+
+最新尝试：[请求接纳时准备KV](2026-12-07-kv-admission-preparation.md)。各一次LOAD吞吐101.098→93.134 token/s（−7.88%），decode P95 51.089→590.754ms，显存相同。160 CPU及两LOAD正确性通过；KV更新244→4，但未命中图的prefill批次53→85。已撤回，候选和证据保留。
+
+最新尝试：[连续prefill深度两批队列](2026-12-07-prefill-queue.md)。各一次LOAD吞吐100.965→99.662 token/s（−1.29%）、显存相同；decode平均间隔+1.601ms、P95 +6.718ms。152 CPU及两LOAD正确性通过；96次排队、222次KV边界阻挡、同步仍472次。已撤回实现，保留首token流水基线与实验记录。
+
+最新累计：[采样prefill首token直连与流水](2026-12-07-prefill-token-relay.md)。在合批基线上各一次LOAD吞吐98.143→101.035 token/s（+2.95%），整批少0.597s、显存不变、启动多0.446s；token间隔平均44.072→35.193ms、P95 87.983→51.155ms，P50略升。148 CPU及两LOAD正确性通过，保留实现、复用原归档。
+
+最新累计：[跨请求合批与流水联合调度](2026-12-07-prefill-coalescing.md)。各一次LOAD吞吐85.827→98.344 token/s（+14.58%），整批少3.037s、每卡多110 MiB、启动多0.642s；token间隔平均+0.317ms，P95 +8.023ms，P99/最大值下降。144 CPU、新SAVE及两LOAD正确性通过，保留实现。
+
+最新探索：[图内诊断与prefill后端选择](2026-12-07-prefill-backend-selection.md)。GEMM局部算法/布局无收益；固定FA2模型−0.44%，自适应上下文图+0.45%、每卡多26MiB、启动多0.118s。两次新SAVE及四LOAD正确性通过，两候选不纳入主线，冻结源码与证据保留。
+
+最新探索：[RoPE查表与单warp布局](2026-12-07-prefill-rope-warp.md)。同配置各一次LOAD，RoPE仅+0.13%；单warp局部图快20.24%，完整模型86.051→86.298 token/s（+0.29%），显存不变。133 CPU、新SAVE及两LOAD完整输出/零capture/EOS通过；两候选均未显示明确模型吞吐收益，生产保持末层裁剪合格基线，实验记录保留。
+
+累计[非采样prefill末层裁剪](2026-12-07-prefill-kv-only.md)：在QKV准备融合上，整批不采样时于末层KV写入后结束，省去无消费者的attention/输出投影/MLP及最终norm；原GEMM形状与前序层保持。同配置各一次LOAD，85.150→86.046 token/s（+1.05%），整批少0.251s，每卡少2 MiB，启动多0.471s。133 CPU、局部GPU KV逐位、新SAVE及两LOAD完整输出/零capture/EOS通过；保留`--prefill-kv-only`默认关闭，需新SAVE。94份源码冻结，GPU清空、reserve保留。
+
+累计[prefill QKV准备融合](2026-12-07-prefill-qkv-fusion.md)：根据分块/段图失败与图覆盖证据，优先缩短图内串行路径，将Q/K整理、norm、RoPE和KV写从每层7个kernel合为1个。同配置各一次LOAD，82.386→85.102 token/s（+3.30%），整批少0.793s，每卡少16 MiB，启动持平。131 CPU、局部数值、新SAVE及两LOAD完整输出/零capture/EOS通过；保留`--prefill-qkv-fusion`默认关闭，需新SAVE。94份生产源码冻结，GPU清空、reserve保留。
+
+累计[页尾prefill图](2026-12-07-prefill-tail-graphs.md)：在整段FA3图上增加四种短查询FA2形状、共8个双槽图，沿用原执行与持久化路径。同配置各一次LOAD，81.268→82.334 token/s（+1.31%），整批少0.326s，每卡多118 MiB；119 CPU、新SAVE及两LOAD完整输出/零capture/EOS与复用通过。保留`--prefill-tail-graphs`默认关闭，需新SAVE；93份源码冻结，GPU作业清空，reserve保留。
+
+最新执行优化：[整段prefill持久化图](2026-12-07-prefill-graphs.md)。保留worker准备流水与全部累计能力，各一次LOAD，78.075→81.500 token/s（+4.39%），整批少1.103s，每卡多78 MiB、启动多0.311s。4图/rank、605次重放；118 CPU、新SAVE及两LOAD完整输出/零capture/EOS通过。保留显式入口默认关闭，需要新SAVE。
+
+最新执行优化：[worker准备流水](2026-12-07-worker-preparation.md)。在已有prefill/decode并发与权重流水上，下一步host包及prefill规划提前准备；各一次有效LOAD，78.013→78.880 token/s（+1.11%），整批少0.288s，每卡多2 MiB。107 CPU、完整输出/28图/零capture/EOS通过；保留显式入口默认关闭，JIT预热诊断单独记录。
+
+最新启动优化：[非fused权重加载流水](2026-12-07-weight-load-overlap.md)。在prefill/decode并发上累计CPU双缓冲/H2D流水，各一次LOAD，启动19.278→18.834s（少0.445s，2.31%），吞吐78.382→78.396（持平）、显存同24265 MiB/卡。103 CPU、新SAVE/两LOAD输出/28图/零capture及EOS/复用通过；保留显式入口，默认关闭。
+
+最新执行优化：[独立prefill/decode并发](2026-12-07-prefill-decode-overlap.md)。撤回MLP段图，保留前两项默认流水；Qwen3-32B TP4/C64各一次LOAD，75.582→78.449 token/s（+3.79%），整批少0.990s、每卡多174 MiB。99 CPU、新SAVE/两LOAD输出/28图/零capture、EOS/复用通过；保留显式入口，后续实验累计开启。
+
+最新实验：[SAVE预备prefill MLP执行段](2026-12-07-prefill-segments.md)。先撤回前轮无收益的GEMM/TP分块流水；新增128个MLP段图与原decode共用SAVE/LOAD。Qwen3-32B TP4/C64同源码开关各一次LOAD，吞吐77.037→76.809 token/s（−0.30%，暂无明确收益），启动18.969→19.362s，显存每卡增加14 MiB。108 CPU、新SAVE/两LOAD完整输出/零capture及EOS/复用通过；每rank41920次段重放。随后按用户要求撤回MLP段图实现并保留实验材料，已有两项流水继续开启。
+
+最新实验：[GEMM/TP分块流水](2026-12-07-tp-row-pipeline.md)。在已有CPU/GPU流水与decode直连上，prefill行投影两块GEMM与通信重叠；同Qwen3-32B TP4/C64、同源码开关各一次LOAD，吞吐77.106→72.374 token/s（−6.14%），整批多1.737s，显存同24091 MiB/卡。98 CPU、GPU分块、新SAVE/两LOAD完整输出/零capture、EOS/复用通过；局部时间线确认重叠，但局部及模型均无收益。随后按用户要求撤回实现，保留冻结源码与证据。
+
+最新累计执行优化：[decode设备token直连](2026-12-07-decode-relay.md)。prefill流水已移除开关并默认开启，greedy fastpath累计设备token relay与CPU一步前瞻。Qwen3-32B TP4/C64两个冻结版本各一次LOAD，吞吐76.223→77.328 token/s（+1.45%），整批少0.384s，显存同24091 MiB/卡；输出、执行量和batch分布相同。95 CPU、新SAVE/两LOAD、EOS及缓存复用通过；正式1920个后续decode输入使用设备值，无新增开关。
+
+此前执行优化：[CPU/GPU流水调度](2026-12-07-schedule-overlap.md)。沿用Qwen3-32B TP4/C64及全部累计优化，仅切换非采样prefill异步回执，各一次LOAD：吞吐70.904→76.150 token/s（+7.40%），整批少1.990s，显存同24091 MiB/卡，启动19.559→19.501s。76 CPU、新SAVE/两LOAD及完整输出通过，执行量不变；随后用户要求移除开关、默认开启。首版与完成边界修正均保留。
+
 最新跨框架均值：[当前Ember与原始SG，C64五轮LOAD](2026-12-07-current-stock-c64-mean.md)。Qwen3-32B TP4，Ember/SG吞吐70.000±0.586 / 32.076±0.421 token/s（+118.23%），启动19.512±0.202 / 31.550±0.480s（短38.15%），请求后每卡少12.51–13.22 GiB。每轮输入输出精确一致，原SG/Foundry隔离核验通过；相同逻辑KV容量，物理分配策略及历史C4口径区别见报告末段。
 
 最新对照：[紧凑权重布局LOAD](2026-12-07-weight-layout-load.md)。Qwen3-32B TP4/C64仅切换weight_packing，各一次LOAD：请求后每卡少224 MiB（四卡896 MiB），吞吐68.601→69.794 token/s（+1.74%），启动20.402→20.303s。新SAVE与两LOAD输出、工作量及KV一致；生产源码未改，入口默认关闭。

@@ -1,5 +1,35 @@
 # 项目定位与架构
 
+最新尝试：[采样prefill持久化图](../experiments/2026-12-07-sampling-prefill-graphs.md)。在首token流水上新增双请求采样图，每rank命中36次，旧图覆盖与调度保持；各一次LOAD吞吐101.420→100.800 token/s（−0.61%），decode平均/P95/P99间隔略升，每卡多6 MiB。152 CPU、新SAVE及两LOAD正确性通过，已撤回无收益增量；94份生产源码恢复首token流水合格版本，候选和证据保留。
+
+最新尝试[请求接纳时准备KV](../experiments/2026-12-07-kv-admission-preparation.md)：减少执行中的映射增量，但提前逻辑页分配改变chunk切分，损失已有图覆盖；单轮吞吐−7.88%、decode尾部回退，已撤回。保持首token流水合格版本；后续资源前移必须与执行形状联合验证。
+
+最新尝试[连续prefill深度两批队列](../experiments/2026-12-07-prefill-queue.md)：只对稳定KV映射下的非采样图prefill后移完成等待。正确性通过，但单轮吞吐−1.29%、decode尾部延迟上升；已撤回，当前仍为合批与首token流水累计版本。
+
+累计[采样prefill首token直连与流水](../experiments/2026-12-07-prefill-token-relay.md)：采样prefill提前回执，首token进入原设备relay，CPU继续下一步调度；同批decode/prefill样本共用ticket不同槽行，沿用原完成/EOS/资源边界。同配置各一次LOAD吞吐再+2.95%、显存不变、平均与P95 token间隔下降；148 CPU及两LOAD正确性通过。保留`--prefill-token-relay`默认关闭，运行时策略、原归档可复用。
+
+累计[跨请求合批与流水联合调度](../experiments/2026-12-07-prefill-coalescing.md)：无ready decode时放大prefill token预算，有decode恢复原预算与优先级；较大执行图和资源容量在SAVE准备、LOAD恢复，沿用已有CPU/GPU流水及完成边界。同配置各一次LOAD吞吐+14.58%，每卡多110 MiB、启动多0.642s；token间隔平均基本持平、P95多8.023ms、P99/最大值下降。144 CPU及新SAVE/两LOAD验证通过，保留`--coalesce-prefill`默认关闭，需要新SAVE。
+
+累计[非采样prefill末层裁剪](../experiments/2026-12-07-prefill-kv-only.md)：在QKV准备融合上，整批不采样时于末层KV写入后结束，省去无消费者的attention/输出投影/MLP及最终norm；原GEMM形状与前序层保持。同配置各一次LOAD，85.150→86.046 token/s（+1.05%），整批少0.251s，每卡少2 MiB，启动多0.471s。133 CPU、局部GPU KV逐位、新SAVE及两LOAD完整输出/零capture/EOS通过；保留`--prefill-kv-only`默认关闭，需新SAVE。94份源码冻结，GPU清空、reserve保留。
+
+累计[prefill QKV准备融合](../experiments/2026-12-07-prefill-qkv-fusion.md)：根据分块/段图失败与图覆盖证据，优先缩短图内串行路径，将Q/K整理、norm、RoPE和KV写从每层7个kernel合为1个。同配置各一次LOAD，82.386→85.102 token/s（+3.30%），整批少0.793s，每卡少16 MiB，启动持平。131 CPU、局部数值、新SAVE及两LOAD完整输出/零capture/EOS通过；保留`--prefill-qkv-fusion`默认关闭，需新SAVE。94份生产源码冻结，GPU清空、reserve保留。
+
+累计[页尾prefill图](../experiments/2026-12-07-prefill-tail-graphs.md)：在整段FA3图上增加四种短查询FA2形状、共8个双槽图，沿用原执行与持久化路径。同配置各一次LOAD，81.268→82.334 token/s（+1.31%），整批少0.326s，每卡多118 MiB；119 CPU、新SAVE及两LOAD完整输出/零capture/EOS与复用通过。保留`--prefill-tail-graphs`默认关闭，需新SAVE；93份源码冻结，GPU作业清空，reserve保留。
+
+最新累计[整段prefill持久化图](../experiments/2026-12-07-prefill-graphs.md)：原GraphManager统一保存/恢复4个非采样prefill图，双规划槽复用worker准备流水、独立图池保持prefill/decode并发。同配置单轮LOAD吞吐+4.39%、每卡多78 MiB、启动多0.311s；118 CPU及GPU正确性通过，显式入口默认关闭，需新SAVE。
+
+最新累计[worker准备流水](../experiments/2026-12-07-worker-preparation.md)：host输入与独立prefill规划槽提前准备，原decode图、VMM及模型执行完成边界保持；在已有并发/权重流水上，单轮LOAD吞吐+1.11%、每卡多2 MiB，107 CPU及GPU正确性通过。显式入口默认关闭。
+
+最新累计[权重CPU/H2D流水](../experiments/2026-12-07-weight-load-overlap.md)：复用原WeightPipeline到non-fused TP4，全部权重就绪后进入原GraphManager；保持prefill/decode并发开启，各一次LOAD启动少0.445s（2.31%）、吞吐/显存持平，103 CPU及GPU正确性通过。显式入口默认关闭，未恢复图恢复算法研究。
+
+最新[独立prefill/decode并发](../experiments/2026-12-07-prefill-decode-overlap.md)：撤回无收益MLP段图后，使用私有prefill执行资源与原decode图合并提交、event汇合；同配置单轮吞吐+3.79%、每卡多174 MiB，99 CPU及GPU正确性通过。保留`--prefill-decode-overlap`显式入口，已有默认主机流水与token直连保持启用。
+
+最新[SAVE预备prefill MLP执行段](../experiments/2026-12-07-prefill-segments.md)：先撤回GEMM/TP两块流水，再把MLP算子序列在SAVE捕获为128个段图，LOAD直接恢复。固定C64单轮吞吐−0.30%、启动多0.392s、每卡多14 MiB；108 CPU、新SAVE/两LOAD输出/零capture通过。随后按用户要求撤回MLP段图实现，冻结源码及证据保留；已有两项流水继续开启。
+
+2026-12-07随后实现[GEMM/TP分块流水](../experiments/2026-12-07-tp-row-pipeline.md)：prefill行投影两块计算/通信重叠，正确性与恢复通过，但同配置LOAD单轮吞吐−6.14%，显存不变。随后按用户要求撤回实现并保留实验材料；原prefill主机流水和decode直连继续启用。
+
+2026-12-07用户暂停资源管理schema方向，保留全部现有成果；随后授权Framework/Runtime执行流水研究。[prefill流水](../experiments/2026-12-07-schedule-overlap.md)取得单轮+7.40%后已按用户要求移除开关、默认启用；最新累计[decode设备token直连](../experiments/2026-12-07-decode-relay.md)，同Qwen3-32B TP4/C64在prefill基线上单轮LOAD再+1.45%、显存不变，95 CPU、新SAVE/两LOAD及EOS验证通过。greedy fastpath自动使用decode直连；图恢复加速与跨rank模板研究继续暂停。
+
 用户于 2026-12-05 暂停进一步图恢复加速，随后授权实现统一资源生命周期合同与 attention workspace 规划；这不恢复跨 rank 模板或启动加速研究。入口见[当前状态](status.md)与[核心实验索引](../experiments/README.md)。
 
 ## 目标和衡量标准

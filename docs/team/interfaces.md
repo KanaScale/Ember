@@ -58,9 +58,17 @@ GraphManager 在物化前绑定合同；图建立后同时 pin workspace 与全�
 
 2026-12-06资格更新：累计激活/step合同已通过Qwen3-32B TP4非fused新SAVE/LOAD与数值验收，但无新增收益，入口保持默认False；权重host路径及其他组合仍待GPU验收。见[实测](../experiments/2026-12-06-cumulative-schema-gpu.md)。
 
-coordinator 通过有序私有 Pipe 提交同一计划，每次一个 RPC 在途。worker 持有权重、KV、图、通信资源和 owned stream；任一 rank 异常整组失败，不静默重建或重试旧 communicator。
+coordinator 通过有序私有 Pipe 提交同一计划，每次一个 RPC 在途。无采样的 `prefill_batch` 默认在各 worker 接收后返回 `queued` 回执，coordinator 可推进逻辑进度、前缀引用并准备一个后继命令，同时 worker 提交前向、GPU执行。`WorkerPipeline` 在前向末尾记录 owned-stream event；worker 接收下一条命令后，先 drain，再变更 VMM、attention plan、共享输入/workspace或关闭资源。显式开启`worker_prepare_overlap`时，仅DMA安全的host包及轮换槽prefill规划允许前移至drain之前（见下方）。COW引用的逻辑释放不允许越过该物理完成边界；最终结果完成后仍排出KV释放。任一 rank 异常整组失败，不发布未完成请求结果。
+
+按用户要求已移除 `TPConfig.overlap_schedule` / `--overlap-schedule`，prefill流水成为默认行为。fastpath的greedy decode也默认接入一步前瞻：`Scheduler.submit_decode`将尚未回传的结果表示为`DeviceToken(slot,ticket)`，CPU规划后继step；worker回执携带上次已完成结果，`resolve_decode`补齐CPU token、判断EOS/上限并发布结果。有未决token的请求不被抢占重算；达到已知生成上限不再规划后继，提前EOS至多丢弃一轮已接收后继的结果。空计划、空闲、诊断和关闭均排空未决工作。
+
+`TokenRelay`在Ready前分配两组`max_batch`大小的int64设备槽及rank0 pinned输出。执行流先把greedy结果写入本轮槽、异步D2H并记录完成event；后继在固定图输入填充后，以合并连续段的D2D复制替换设备token引用，再replay。CPU收集结果及穿插prefill不使设备引用失效，直到其两槽轮转代次过期；过期后使用已收集的CPU值。relay地址不进入图、不持久化，原图归档身份与Runtime v4不变。stats分别记录prefill/decode异步接收、总完成围栏及设备token复制计数；当前资格见[decode流水记录](../experiments/2026-12-07-decode-relay.md)。
 
 当前 symmetric buffer、multicast、peer/signal 表在图前建立并纳入资源核对。push kernel 只嵌入 device 表地址，LOAD 绑定本进程 peer 内容，不使用旧 IPC handle。图、参数/输出 owner 保活至 drain/reset，图销毁先于通信资源释放。
+
+GEMM/TP两块流水的`prefill_tp_pipeline`配置、CLI与生产实现已按用户要求撤回；历史合同与实验入口仅保留在[冻结记录](../experiments/2026-12-07-tp-row-pipeline.md)。
+
+`prefill_segments`配置、CLI及MLP段图实现已按用户要求撤回；冻结合同与原始实验见[历史记录](../experiments/2026-12-07-prefill-segments.md)。
 
 `decode_fastpath` 选择词表分片、残差、通信及 pinned input；`decode_fusion` 要求 BF16、fastpath、context≤256，并通过模型组合检查。`borrow_reduce_output` 限 TP4 fastpath，借用 row 输出只能存活到下一次 collective，必须由残差执行及时消费。它们是执行布局配置，不是恢复策略。
 
@@ -108,9 +116,11 @@ chunk调度通过`PrefixCache.generation`感知新发布节点，在上一轮GPU
 
 `Scheduler.plan_iteration` 返回不可变 `IterationPlan(decode,prefills,copies)`。分配完成后提交；副本在首批执行前复制一次，不捕获进图。decode 优先，prefill 轮转共享 `max_batch + prefill_chunk_size` 预算；单 chunk 不超过 chunk size。先逐出缓存，再回收未入选请求；选中请求受保护到迭代结束。
 
-`PrefillExecutionPlan.batch` 展平 token、RoPE position、write slot 和最终采样行；FlashInfer query/KV indptr 隔离请求，一次 forward 完成投影/attention/MLP/通信。Torch 参考仅 attention 逐请求 SDPA。每迭代一个 `prefill_batch` RPC，通信容量为 `max(bucket, max_batch + prefill_chunk_size)`。
+`PrefillExecutionPlan.batch` 展平 token、RoPE position、write slot 和最终采样行；FlashInfer query/KV indptr 隔离请求，一次 forward 完成投影/attention/MLP/通信。Torch 参考仅 attention 逐请求 SDPA。每迭代一个 `prefill_batch` RPC，通信容量为 `max(bucket, config.prefill_capacity)`，关闭跨请求合批时等于原 `max(bucket, max_batch + prefill_chunk_size)`。
 
-当前只有一个未完成迭代，不提供跨迭代异步复用或同forward的prefill/decode混合；后续实验已按用户要求撤回。跨 batch 或冷/热前缀可以因 BF16 形状与舍入分叉，需独立数值审计；同配置 SAVE/LOAD 逐位一致不放宽。[多请求验证](../experiments/2026-12-05-prefix-batched-prefill.md)与[TinyLlama 修正](../experiments/2026-12-05-bf16-residual.md)分别记录其版本资格。
+默认流水调度覆盖无采样prefill与fastpath greedy decode。`TPConfig.prefill_decode_overlap` / `--prefill-decode-overlap`显式开启不同请求的独立prefill/decode提交：要求TP4、operator resources、chunked prefill；私有prefill stream、通信signal/buffer、activation及StepResources在Ready前绑定，复用原资源plan，原decode图地址保持不变。COW/VMM更新先于ready event，decode与prefill均完成后原worker围栏才允许下一次修改。同迭代一次RPC，decode ticket沿用原延迟回收，采样prefill正常返回实际结果；开启需新SAVE，默认关闭。[单轮LOAD](../experiments/2026-12-07-prefill-decode-overlap.md)吞吐+3.79%、每卡多174 MiB。
+
+同forward的prefill/decode混合未接入。CPU中的设备token引用只承诺队列依赖，实际读取与释放仍受worker完成event约束。跨 batch 或冷/热前缀可以因 BF16 形状与舍入分叉，需独立数值审计；同配置 SAVE/LOAD 逐位一致不放宽。[多请求验证](../experiments/2026-12-05-prefix-batched-prefill.md)与[TinyLlama 修正](../experiments/2026-12-05-bf16-residual.md)分别记录其版本资格。
 
 
 ## 紧凑权重布局
@@ -118,3 +128,44 @@ chunk调度通过`PrefixCache.generation`感知新发布节点，在上一轮GPU
 `TPConfig.weight_packing` / `--weight-packing` 在meta模型阶段用 `WeightLayout` 声明唯一 `weights.storage` 和256-byte对齐参数视图；不同参数不重叠，tied权重复用原别名关系。原checkpoint loader直接写最终视图。`weight_layout`版本1持久化shape/dtype/offset及plan，进入execution digest；图销毁后解除根存储租约，计账按真实storage去重。开启要求新SAVE，关闭时配置身份不增加字段；执行热路径不查询schema。
 
 默认关闭；CPU及Qwen3-32B TP4/C64新SAVE/两LOAD通过，单轮实际少224 MiB/卡、吞吐+1.74%。配置资格与单轮边界见[对照](../experiments/2026-12-07-weight-layout-load.md)。
+
+`TPConfig.overlap_weight_loading` / `--overlap-weight-loading`在non-fused TP4 fastpath SAVE/LOAD中复用`WeightPipeline`：先分配最终模型存储，CPU线程填充两个64 MiB pinned host槽，主线程继续资源准备并消费分片；DMA event完成才复用槽。全部权重就绪、staging释放后进入原GraphManager物化；不改变权重地址或允许提前推理。开启进入原归档身份、需新SAVE，默认关闭；原fused InitPlan保持原样。[103 CPU与GPU验证](../experiments/2026-12-07-weight-load-overlap.md)通过，单轮LOAD启动少0.445s，吞吐/显存持平。
+
+## Worker 准备流水（2026-12-07）
+
+`TPConfig.worker_prepare_overlap` / `--worker-prepare-overlap`默认关闭，要求TP4/operator_resources/chunked SAVE/LOAD并进入归档身份。`StepResources.prepare_decode/prepare_prefill`只改host包，复用前等H2D event；设备上传仍在drain后，提前准备的decode强制追踪DMA。`WorkerPreparation`在独立stream轮换prefill attention整数/元数据状态，执行stream等待ready event；经安装后端hash及H20资格检查后共享原浮点scratch。decode图attention计划、VMM/COW、模型执行和结果完成边界不提前；这些执行态不持久化CUDA handle，Ready前重建。单轮GPU资格与限制见[实验记录](../experiments/2026-12-07-worker-preparation.md)。
+
+## 整段 prefill 图（2026-12-07）
+
+`TPConfig.prefill_graphs` / `--prefill-graphs`要求已有worker准备流水、prefill/decode独立并发及chunk≥max(128,max_batch)，默认关闭，进入原归档身份。`PrefillGraphs`为单请求chunk行、双请求chunk+max_batch行的非采样批次各建立两个固定FA3 wrapper；规划布局、设备元数据、私有通信与activation地址纳入原ExecutionResources。开启时提前创建prefill资源，再由GraphManager统一warmup/capture或build/handover；LOAD不capture，其他形状和采样保持原eager路径。
+
+`WorkerPreparation`选择对应形状的下一槽，提前更新计划；`PrefillExecutionPlan.batch`等待ready并上传原输入包，再重放整图。prefill单独图池，decode保留原池；两者共享权重和受调度保护的KV，但不共用临时执行区。资源关闭前先销毁prefill图、解除原资源及私有arena/step图租约。短query自动FA2形状不纳入本轮图路径；实测资格与边界见[记录](../experiments/2026-12-07-prefill-graphs.md)。
+
+
+## 页尾 prefill 图（2026-12-07）
+
+`TPConfig.prefill_tail_graphs` / `--prefill-tail-graphs`默认关闭，要求`prefill_graphs`和page≤64，开启进入归档身份、需新SAVE。在原`PrefillGraphs`添加page×1/2/4/5形状（受batch和输入容量限制），各双槽；准备检查原auto后端与固定计划布局，选择时排除跨FA2/FA3边界和采样输入。原资源合同记录新增形状及计划，原GraphManager统一恢复，输入不补齐。四种page16形状已通过所选模型的完整输出验证，结果及边界见[记录](../experiments/2026-12-07-prefill-tail-graphs.md)。
+
+
+## Prefill QKV 准备融合（2026-12-07）
+
+`TPConfig.prefill_qkv_fusion` / `--prefill-qkv-fusion`默认关闭，要求非decode_fusion的BF16 operator_resources；模型绑定限制Qwen3、head_dim128及未缩放RoPE。`PackedAttention.prefill_chunk`在paged attention入口使用预绑定函数，直接读取packed QKV、生成独立query并按真实token stride写K/V；norm→RoPE保留BF16边界。无paged attention与decode保持原实现。配置及`prefill_qkv_prepare`合同进入原归档身份，需要新SAVE，原GraphManager/资源生命周期不分叉。所选模型验证、少量中间舍入差异及范围见[记录](../experiments/2026-12-07-prefill-qkv-fusion.md)。
+
+
+## 非采样 prefill 末层裁剪（2026-12-07）
+
+`TPConfig.prefill_kv_only` / `--prefill-kv-only`默认关闭，要求`prefill_qkv_fusion`及新SAVE。`prefill_batch`仅在采样行为空且有attention时启用末层提前结束；`ResidualBackbone`在末层input norm后执行原packed QKV GEMM和KV-only准备，不再执行末层attention/输出投影/MLP及最终norm。原准备kernel保持K/V公式与token stride，仅不启动Q head。混合采样、decode及单chunk诊断保持完整执行；退出边界加入原prefill准备合同，SAVE/LOAD路径保持。验证及启动回退见[记录](../experiments/2026-12-07-prefill-kv-only.md)。
+
+
+## 跨请求合批与流水联合调度（2026-12-07）
+
+`TPConfig.coalesce_prefill` / `--coalesce-prefill`默认关闭，要求`prefill_graphs`及其准备/并发依赖，开启进入归档身份、需新SAVE。`prefill_capacity=max(max_batch+chunk,min(4,max_batch)*chunk)`统一输入、activation与通信容量；原PrefillGraphs增加2/3/4个完整chunk形状双槽，按seed页表扩展capture诊断映射。LOAD恢复原归档资源，运行不capture。
+
+`Scheduler.plan_iteration(coalesce_tokens=...)`只在不存在ready decode（包括DeviceToken）时扩大总token预算；每请求chunk大小、公平轮转与原prefix/COW/保护逻辑保持，不等待新请求凑批。有decode恢复原`max_batch+chunk`预算，保持decode优先、独立prefill/decode联合提交及原完成event。graph报告新增按形状重放计数。吞吐与等待资格见[实验](../experiments/2026-12-07-prefill-coalescing.md)。
+
+
+## 采样 prefill 首 token 直连（2026-12-07）
+
+`TPConfig.prefill_token_relay` / `--prefill-token-relay`默认关闭，要求greedy fastpath和chunked prefill；运行时策略不进入归档身份，无新增图或设备buffer。Worker对含采样prefill提前回执，`TokenRelay.capture_rows`把输出写入原双槽，联合命令按decode行数偏移追加prefill样本。总样本数受原max_batch限制。
+
+`Scheduler.submit_prefill`把最终prompt位置登记为待完成采样，复用`submit_decode/resolve_decode`及DeviceToken代次管理；联合命令合并同一待完成计划。下一decode可直接消费首token设备值，EOS和最大长度在真实完成时处理，已接收的EOS后继不发布结果。worker完成event、VMM/COW、槽位复用和关闭协议保持原样。含预热的`prefill_sample_submissions`统计新增采样异步批次。验证与计时边界见[实验](../experiments/2026-12-07-prefill-token-relay.md)。

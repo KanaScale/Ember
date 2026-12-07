@@ -23,6 +23,15 @@ class TPConfig:
     operator_resources: bool = False  # Extend the same arena to caller-owned norm/attention outputs.
     weight_packing: bool = False  # Schema-planned contiguous immutable parameter storage.
     shared_blas_workspace: bool = False  # Same-capacity GEMM/attention scratch on the worker stream.
+    prefill_decode_overlap: bool = False  # Concurrent prefill with private execution storage.
+    overlap_weight_loading: bool = False  # CPU packing and H2D overlap on the non-fused loader.
+    worker_prepare_overlap: bool = False  # Prepare host inputs and an inactive prefill plan ahead.
+    prefill_tail_graphs: bool = False  # Extend whole-prefill graphs to short FA2 page tails.
+    prefill_qkv_fusion: bool = False  # One launch before paged prefill attention.
+    prefill_kv_only: bool = False  # Non-sampling batches stop after the final KV write.
+    prefill_graphs: bool = False  # Whole non-sampling prefill, persisted with decode.
+    coalesce_prefill: bool = False  # Up to four request chunks when no decode is ready.
+    prefill_token_relay: bool = False  # Runtime-only first-token futures, using the decode relay.
     attention: str = "flashinfer"
     dtype: str = "bfloat16"
     base_addr: int = 0x400000000000
@@ -57,6 +66,28 @@ class TPConfig:
             raise ValueError('operator_resources requires BF16 non-fused FlashInfer fastpath')
         if self.shared_blas_workspace and (not self.operator_resources or self.world_size!=4):
             raise ValueError('shared_blas_workspace requires TP4 operator_resources')
+        if self.prefill_decode_overlap and (not self.operator_resources or self.world_size != 4 or
+                                           self.prefill_chunk_size < 1):
+            raise ValueError('prefill_decode_overlap requires TP4 operator_resources and chunked prefill')
+        if self.overlap_weight_loading and (self.world_size != 4 or not self.decode_fastpath or
+                                            self.decode_fusion or self.mode not in ('save', 'load')):
+            raise ValueError('overlap_weight_loading requires non-fused TP4 fastpath SAVE/LOAD')
+        if self.worker_prepare_overlap and (self.world_size != 4 or not self.operator_resources or
+                self.prefill_chunk_size < 1 or self.mode not in ('save','load')):
+            raise ValueError('worker_prepare_overlap requires TP4 operator_resources and chunked SAVE/LOAD')
+        if self.prefill_graphs and (not self.worker_prepare_overlap or not self.prefill_decode_overlap or
+                self.prefill_chunk_size < 128 or self.max_batch > self.prefill_chunk_size):
+            raise ValueError('prefill_graphs requires worker preparation, prefill overlap and chunk >= max(128,max_batch)')
+        if self.prefill_tail_graphs and (not self.prefill_graphs or self.block_size>64):
+            raise ValueError('prefill_tail_graphs requires prefill_graphs and page size <=64')
+        if self.prefill_qkv_fusion and (not self.operator_resources or self.decode_fusion):
+            raise ValueError('prefill_qkv_fusion requires non-fused-decode operator_resources')
+        if self.prefill_kv_only and not self.prefill_qkv_fusion:
+            raise ValueError('prefill_kv_only requires prefill_qkv_fusion')
+        if self.coalesce_prefill and not self.prefill_graphs:
+            raise ValueError('coalesce_prefill requires persistent prefill graphs and preparation overlap')
+        if self.prefill_token_relay and (not self.decode_fastpath or self.prefill_chunk_size < 1):
+            raise ValueError('prefill_token_relay requires greedy fastpath and chunked prefill')
         if self.elastic_kv and (self.attention != 'flashinfer' or not self.decode_fastpath or self.decode_fusion):
             raise ValueError('elastic_kv requires non-fused FlashInfer fastpath')
         if self.device_memory_budget_mib < 0 or (self.device_memory_budget_mib and not self.elastic_kv):
@@ -69,12 +100,26 @@ class TPConfig:
             raise ValueError("FP32 diagnostic execution requires torch attention")
 
     @property
+    def prefill_capacity(self):
+        capacity = self.max_batch + self.prefill_chunk_size
+        return max(capacity, min(4,self.max_batch)*self.prefill_chunk_size) if self.coalesce_prefill else capacity
+
+    @property
     def uses_init_plan(self):
         from .execution_backend import initialization_contract
         return initialization_contract(self) is not None
 
     def compatibility(self):
         result = asdict(self)
+        result.pop('prefill_token_relay')  # No captured address, execution shape or saved resource changes.
+        if not self.coalesce_prefill:
+            result.pop('coalesce_prefill')
+        if not self.prefill_tail_graphs:
+            result.pop('prefill_tail_graphs')
+        if not self.prefill_qkv_fusion:
+            result.pop('prefill_qkv_fusion')
+        if not self.prefill_kv_only:
+            result.pop('prefill_kv_only')
         result["execution_layout"] = "batched-prefill-v1"
         result["model_execution"] = "dense-decoder-v2-fp32-llama-residual"
         if self.decode_fastpath:
@@ -102,6 +147,14 @@ class TPConfig:
             result.pop('weight_packing')
         if not self.shared_blas_workspace:
             result.pop('shared_blas_workspace')
+        if not self.prefill_decode_overlap:
+            result.pop('prefill_decode_overlap')
+        if not self.overlap_weight_loading:
+            result.pop('overlap_weight_loading')
+        if not self.worker_prepare_overlap:
+            result.pop('worker_prepare_overlap')
+        if not self.prefill_graphs:
+            result.pop('prefill_graphs')
         if self.uses_init_plan:
             result['restore_protocol'] = 'backend-init-plan-v3-batch-prefill'
         return result
