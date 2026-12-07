@@ -1,0 +1,35 @@
+"""Prepare packed-weight graphs and validate the full benchmark output before LOAD."""
+import json
+from pathlib import Path
+import sys
+from ember.tp_contract import TPConfig
+from ember.tp_engine import TensorParallelEngine
+
+root = Path(sys.argv[1]); root.mkdir()
+runs = root.parent.parent
+engine = None
+result = {'passed': False}
+try:
+    config = TPConfig('/home/kanascale/models/Qwen3-32B', world_size=4, mode='save',
+        archive=str(root/'archive'), max_batch=64, max_context=4096,
+        block_size=16, num_blocks=4097, auto_kv_capacity=True, decode_fastpath=True,
+        elastic_kv=True, device_memory_budget_mib=24576, operator_resources=True,
+        shared_blas_workspace=True, weight_packing=True)
+    engine = TensorParallelEngine(config, log_dir=root/'workers')
+    result['rank_startup'] = engine.rank_startup
+    assert engine.memory_budget['kv_group_limit'] >= 240
+    engine.scheduler.configure_budget(engine._kv_residency, 240)
+    fixture = json.loads((runs/'graph-memory-20261206/candidate/candidate/ember-load/summary.json').read_text())
+    prompts = [engine.tokenizer.decode(x) for x in fixture['input_ids']]
+    assert [engine.tokenizer.encode(p) for p in prompts] == fixture['input_ids']
+    engine.tokenizer.eos_token_id = None
+    result['tokens'] = [r['token_ids'] for r in engine.generate_many(prompts, 32)]
+    assert result['tokens'] == fixture['cold']['tokens']
+    result['graph_checks'] = engine.validate_graphs()
+    assert all(len(r['graphs']) == 7 for r in result['graph_checks'])
+    result['passed'] = True
+finally:
+    try:
+        if engine is not None: engine.close()
+    finally:
+        (root/'summary.json').write_text(json.dumps(result, indent=2))

@@ -2,12 +2,14 @@
 from contextlib import nullcontext
 from pathlib import Path
 from types import SimpleNamespace
+import json
 import sys
 import unittest
 from unittest.mock import Mock, patch
 
 import torch
 from ember.graph_manager import GraphManager
+from ember.workspace_plan import attention_workspace_plan
 
 
 class RestoreOrderingTests(unittest.TestCase):
@@ -24,11 +26,17 @@ class RestoreOrderingTests(unittest.TestCase):
         manager.mode, manager.archive = 'load', Path('/archive')
         manager.capture_stream = object()
         manager.materialize_seconds = {}
+        plan = attention_workspace_plan((1,2,4), prefill=True, strategy='all-shared')
+        manager.execution = SimpleNamespace(workspace_plan=plan,
+            pin_graph_resources=Mock(), bind_execution_resources=Mock(),
+            resources=SimpleNamespace(digest='resources', description=lambda: {'version': 1}))
         manager.entries = {n: SimpleNamespace(batch=n, pointers=lambda: {"input": 42})
                            for n in (1, 2, 4)}
         manager._resource_pointers = lambda: {"weight": 17}
-        record = {"compatibility": {}, "buffers": {str(n): {"input": 42} for n in (1, 2, 4)},
-                  "resources": {"weight": 17}, "final_alloc_offset": 1000}
+        record = {"compatibility": {'resource_plan': plan.digest, 'execution_resources': 'resources'}, "buffers": {str(n): {"input": 42} for n in (1, 2, 4)},
+                  "resources": {"weight": 17}, "final_alloc_offset": 1000,
+                  'execution_resources': {'version': 1},
+                  'resource_plan': json.loads(json.dumps(plan.description()))}
 
         def mapping(ranges, end):
             current = 100

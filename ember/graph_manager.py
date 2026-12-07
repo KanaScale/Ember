@@ -46,6 +46,10 @@ class GraphManager:
         self.execution = execution or DecodeExecutionPlan(
             model, cache, max_context=max_context, attention_backend=attention_backend,
             input_staging=input_staging, native_decode=native_decode, profile=profile)
+        if mode in ('save', 'load'):
+            from .graph_memory import GraphMemory
+            self.graph_memory = GraphMemory(mode)
+            self.execution.resource_providers += (self.graph_memory,)
         self.materialize_seconds: dict[str, float] = {}
         self.max_context = max_context
         self.archive = Path(archive) if archive is not None else None
@@ -53,6 +57,13 @@ class GraphManager:
         self.graph_replay_buckets: dict[int, int] = {}
         self.eager_batch_sizes: dict[int, int] = {}
         self.execute_records: list[dict] = []
+        buckets = []
+        batch = 1
+        while batch < max_batch:
+            buckets.append(batch)
+            batch *= 2
+        buckets.append(batch)
+        self.execution.prepare_resources(buckets)
         if mode == "eager" and attention_backend == "torch":
             return
         self.capture_stream = torch.cuda.Stream()
@@ -91,8 +102,17 @@ class GraphManager:
         torch.cuda.synchronize()
 
     def materialize(self, compatibility: dict, *, weight_pipeline=None) -> None:
+        self.execution.bind_execution_resources(self.entries)
+        compatibility = {**compatibility, 'resource_plan': self.execution.workspace_plan.digest,
+                         'execution_resources': self.execution.resources.digest}
         if self.mode == "eager":
             return
+        self._materialize(compatibility, weight_pipeline=weight_pipeline)
+        for bucket, entry in self.entries.items():
+            if entry.graph is not None:
+                self.execution.pin_graph_resources(bucket)
+
+    def _materialize(self, compatibility: dict, *, weight_pipeline=None) -> None:
         if getattr(self, 'init_plan', False):
             return self._materialize_pipeline(compatibility, weight_pipeline)
         started = time.perf_counter()
@@ -117,6 +137,16 @@ class GraphManager:
         else:
             self._finish_restore_foundry(pending)
         self.materialize_seconds["total_graph_materialize"] = time.perf_counter() - started
+
+    def close(self):
+        """Caller drains GPU/peer work first; destroy graphs before leases."""
+        for bucket, entry in self.entries.items():
+            if entry.graph is not None:
+                entry.graph.reset()
+                entry.graph = None
+                self.execution.unpin_graph_resources(bucket)
+        self.entries.clear()
+        self.execution.close_resources()
 
     def _materialize_pipeline(self, compatibility, weights):
         import foundry
@@ -188,13 +218,15 @@ class GraphManager:
             for index, entry in enumerate(self.entries.values()):
                 stage_started = time.perf_counter()
                 graph = foundry.CUDAGraph()
-                with foundry.graph(graph):
+                with foundry.graph(graph, pool=self.graph_memory.pool):
                     output = self._forward(entry)
                 capture_seconds += time.perf_counter() - stage_started
                 stage_started = time.perf_counter()
                 graph.save(str(self.archive / f"graph_{index}_decode_{entry.batch}.json"), output)
                 graph_write_seconds += time.perf_counter() - stage_started
-                entry.graph, entry.output = graph, output
+                entry.graph = graph
+                entry.output = self.graph_memory.borrow_output(output, graph)
+                del output
         self.materialize_seconds["foundry_capture"] = capture_seconds
         self.materialize_seconds["graph_archive_write"] = graph_write_seconds
         manifest_args = {}
@@ -214,6 +246,8 @@ class GraphManager:
             "final_alloc_offset": foundry.get_current_alloc_offset(),
             "buffers": {str(size): entry.pointers() for size, entry in self.entries.items()},
             "resources": self._resource_pointers(),
+            "resource_plan": self.execution.workspace_plan.description(),
+            "execution_resources": self.execution.resources.description(),
         }
         if getattr(self, 'init_plan', False):
             record['restore_init_plan'] = self.restore_init_plan
@@ -232,6 +266,10 @@ class GraphManager:
             self.materialize_seconds["metadata_read"] = time.perf_counter() - stage_started
         if record["compatibility"] != compatibility:
             raise ValueError("archive and current Ember configuration differ")
+        if record.get('resource_plan') != self.execution.workspace_plan.description():
+            raise ValueError('archive resource plan differs; create a new SAVE')
+        if record.get('execution_resources') != self.execution.resources.description():
+            raise ValueError('archive execution resource contract differs; create a new SAVE')
         pointers = {str(size): entry.pointers() for size, entry in self.entries.items()}
         if pointers != record["buffers"]:
             raise RuntimeError("static input addresses differ from SAVE")
@@ -308,7 +346,8 @@ class GraphManager:
                 self.eager_batch_sizes[batch_size] = self.eager_batch_sizes.get(batch_size, 0) + 1
             launched = time.perf_counter() if self.profile else 0.0
             if sample and any(task.sample for task in plan.tasks):
-                ids = output[:len(plan.tasks)].argmax(dim=-1).cpu().tolist()
+                selected = output[:len(plan.tasks)]
+                ids = (selected if self.execution.greedy_output else selected.argmax(dim=-1)).cpu().tolist()
             else:
                 # Keep step completion before the next host attention plan,
                 # without redundant argmax/D2H on prefill or non-sampling ranks.

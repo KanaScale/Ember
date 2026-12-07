@@ -109,7 +109,29 @@ class Scheduler:
         self._active: OrderedDict[str, Request] = OrderedDict()
         self._all: dict[str, Request] = {}
         self._chunk_last = None
+        self._prefix_generation = 0
         self.preemptions = 0
+        self.admission_deferrals = 0
+
+    def configure_budget(self, tracker, max_groups):
+        self.blocks.configure_residency(tracker,max_groups)
+        self.prefix.enable_group_reclamation()
+
+    def _admission_fits(self, request, matched, shared):
+        required = ceil(request.capacity_tokens/self.block_size)
+        completed = list(shared[:matched//self.block_size])
+        for active in self._active.values():
+            required += ceil(active.capacity_tokens/self.block_size)
+            completed.extend(active.blocks[:active.processed//self.block_size])
+        required -= len(completed)-len(set(completed))
+        # One transient source page can overlap its COW destination before completion.
+        required += bool(self._active)
+        return required <= self.blocks.physical_capacity
+
+    def _evict_prefix(self):
+        if self.prefix.groups is not None and self.prefix.evict_physical_group():
+            return True
+        return self.prefix.evict_one()
 
     def submit(self, request: Request) -> None:
         if request.request_id in self._all:
@@ -118,6 +140,8 @@ class Scheduler:
             raise ValueError("request exceeds max_context")
         if ceil(request.capacity_tokens / self.block_size) > self.blocks.capacity:
             raise ValueError("request can never fit in the KV cache")
+        if self.blocks.physical_capacity is not None and ceil(request.capacity_tokens/self.block_size) > self.blocks.physical_capacity:
+            raise ValueError('request exceeds physical KV budget')
         self._all[request.request_id] = request
         self._pending.append(request)
 
@@ -133,13 +157,21 @@ class Scheduler:
         while self._pending and len(self._active) < self.max_batch:
             request = self._pending[0]
             history = request.prompt_tokens + tuple(request.generated)
-            matched, shared = self.prefix.match(history)
+            budgeted = self.blocks.physical_capacity is not None
+            matched, shared = self.prefix.match(history,record=not budgeted)
+            if budgeted:
+                if not self._admission_fits(request,matched,shared):
+                    self.admission_deferrals += 1
+                    break
+                if matched:
+                    self.prefix.hits += 1
+                    self.prefix.hit_tokens += matched
             if shared:
                 self.blocks.attach(request.request_id, shared)
                 blocks = shared
                 request.processed = matched
             else:
-                while not self.blocks.free_count and self.prefix.evict_one():
+                while not self.blocks.free_count and self._evict_prefix():
                     pass
                 blocks = self.blocks.reserve(request.request_id, 1)
                 if blocks is None:
@@ -159,6 +191,21 @@ class Scheduler:
         history = request.prompt_tokens + tuple(request.generated)
         self.prefix.publish(history[:request.processed], request.blocks)
 
+    def _refresh_prefill_prefixes(self):
+        # Publications happen only after the previous GPU iteration completed.
+        # Decode never rematches, and an unchanged tree needs no new lookup.
+        if self._prefix_generation == self.prefix.generation:
+            return
+        self._prefix_generation = self.prefix.generation
+        for request in self._active.values():
+            if request.processed >= self._prefill_end(request):
+                continue
+            history = request.prompt_tokens + tuple(request.generated)
+            matched, shared = self.prefix.match(history, after=request.processed)
+            if matched > request.processed:
+                self.blocks.replace(request.request_id, shared)
+                request.blocks, request.processed = shared, matched
+
     def complete_copies(self, copies):
         for copy in copies:
             self.blocks.drop(copy.source)
@@ -173,7 +220,7 @@ class Scheduler:
         def needs_copy():
             return offset and page < len(request.blocks) and self.blocks.references[request.blocks[page]] > 1
         while max(0, count - len(request.blocks)) + bool(needs_copy()) > self.blocks.free_count:
-            if self.prefix.evict_one():
+            if self._evict_prefix():
                 continue
             victim = next((r for r in reversed(self._active.values())
                            if r is not request and r.request_id not in protected), None)
@@ -227,7 +274,9 @@ class Scheduler:
         if token_budget < 1 or chunk_size < 1:
             raise ValueError("iteration token budget and chunk size must be positive")
         self._admit()
+        self._refresh_prefill_prefixes()
         protected, tasks, chunks = set(), [], []
+        producing = set()
         requests = list(self._active.values())
         decode = [r for r in requests if r.processed >= self._prefill_end(r)]
         prefills = [r for r in requests if r.processed < self._prefill_end(r)]
@@ -247,12 +296,29 @@ class Scheduler:
                 break
             if not self.is_active(request.request_id):
                 continue
+            # Completed pages identify the causal context. The pending window
+            # includes the current page's prefix, before any private COW copy.
+            # Final prompt tokens still run independently to produce logits.
+            key = None
+            if not request.generated and request.processed < len(request.prompt_tokens) - 1:
+                page = request.processed // self.block_size
+                key = (request.processed, request.blocks[:page],
+                       request.prompt_tokens[page * self.block_size:
+                                             request.processed + chunk_size])
+                if key in producing:
+                    continue
             if not self._ensure(request, request.processed + 1, protected):
                 continue
             # Do not evict other requests merely to fill a large prefill chunk.
             available = (len(request.blocks) + self.blocks.free_count) * self.block_size - request.processed
             chunk = self.plan_chunk(request.request_id, min(chunk_size, token_budget, available))
             chunks.append(chunk)
+            # Only promise content that complete_chunk will actually publish.
+            # The selected producer is protected until the serial worker ends;
+            # next iteration consumes it through the existing prefix refresh.
+            if key is not None and (chunk.sample or
+                    (chunk.start + len(chunk.token_ids)) % self.block_size == 0):
+                producing.add(key)
             protected.add(request.request_id)
             self._chunk_last = request.request_id
             token_budget -= len(chunk.token_ids)

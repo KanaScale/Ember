@@ -312,3 +312,244 @@
 - 文档：保留 10 份本阶段核心报告；15 份中间记录及 5 份整理前快照进入有 SHA256 清单的文档 ZIP。当前状态/契约描述实际实现，暂停的绑定契约另存，ADR 与失败结论不删除。
 - 证据：最新 TinyLlama 旧基线 API 启动 15.804526s、423.71 token/s，对照上一轮 Ember 11.756603s、571.47 token/s；非同期 A/B，不与 HTTP 启动混比。完整恢复窗口与 native build 分开记录，不引用历史最佳值充当当前保证。
 - 边界：私有报告、原始本地/服务器证据留原位，不发布；合并不等于获得未测模型/负载资格，不自动继续已暂停研究。
+
+## ADR-036：以资源使用合同规划 attention scratch
+
+- 日期/状态：2026-12-05；用户授权实现统一资源生命周期方案，首个 attention workspace 切片已实现、通过真实模型 native/SAVE/LOAD 和性能/容量消融。
+- 决定：分离无地址 `ResourceSpec/ResourceUse/OperationSpec`、CPU `ResourcePlan` 和当前 scope `BoundResourceSet`。复用既有 StorageSpec/ResourceCatalog，保守检查 alias、内容版本、依赖和重叠，保留强 owner、graph pin 与完成凭据；不把 descriptor 当作 CUDA 就绪证明。
+- 执行：现有 worker 的串行完成域允许经后端审计的 float scratch 共槽，int metadata 不共享。opaque scratch 不声称写满所有字节，不导出内容版本。原生热路径不逐 token 查询注册表，初始化/恢复时序不改；权重、KV、通信未全面迁移。
+- 资格：仅受控 TinyLlama TP4 形状、SM/Torch 与实际五份 FlashInfer 源码哈希匹配时自动共享，其余独占；无新 CLI 策略开关。完整 plan 与 digest 写入归档，增加 resource_schema 身份，必须新 SAVE、LOAD 不回退 capture。
+- 证据：同 KV 五轮交错 A/B/C 中 schema 接入开销低于 0.31%，共享后每 rank 节省 896 MiB，吞吐基本不变；容量实验仅改变 KV blocks40→257，C16 冷吞吐提升60.80%、重算21→0，但不是整卡 OOM，也不是自动 KV 扩容。新代码单独补 native/SAVE/LOAD；首轮 JSON tuple/list 不一致导致 LOAD 误拒绝，已修复、保留失败并补 CPU 回归。见[完整报告](../experiments/2026-12-05-resource-schema.md)。
+
+## ADR-037：统一绑定四类执行资源，保留实际分配与执行时序
+
+- 日期/状态：2026-12-05；用户要求扩大 schema 应用，已实现并通过 TinyLlama TP4 单配置 SAVE/LOAD。
+- 决定：权重/buffer、KV、通信 storage/handle、图输入/staging/int workspace 通过 `ExecutionResources` 进入既有 planner/runtime；真实 storage 归并别名，保留 shape/stride/offset 和内存位置，CPU staging 每进程重绑。
+- 生命周期：图建立只依赖地址；权重消费与全组同步后发布内容/通信就绪。图引用同时保留 storage 和 rendezvous owner，图销毁后才归还租约；热路径不查询注册表。
+- 持久化：完整合同和 digest 进入归档；身份升级 `execution-resources-v2`，新 SAVE。分配、恢复初始化及 KV 页算法继续由原模块执行。
+- 证据：CPU 42 项通过，每 rank 239 个命名资源/203 个 storage；单次基线 LOAD、候选 SAVE/LOAD 的 logits/token 逐位相同、LOAD 零 capture、显存不变。范围和限制统一见[轻量记录末段](../experiments/2026-12-05-execution-resources.md)。
+
+## ADR-038：用 schema 释放的预算自动配置 KV 容量
+
+- 日期/状态：2026-12-05；用户要求推进实际优化，Qwen3-32B TP4 单配置实现、正确性与收益验证完成。
+- 决定：新增 `KVCapacityPlan`，从同一 workspace schema 的独占/共享物理槽位差额取得预算，用 KV storage 声明计算页成本；`auto_kv_capacity` 将预算转为 blocks，最多覆盖配置的并发/上下文页需求，保留用户最低容量。直接重叠持久 KV 与 scratch 的地址不进入本轮方案。
+- 持久化：worker 在 KV 分配前规划，将同一 workspace plan 交给执行层；coordinator 核各 rank 计划后配置 scheduler。完整预算与实际 geometry 纳入归档，地址在 capture 前固定，热路径不做预算计算。
+- 证据：共槽节省896 MiB/rank，其中217 MiB自动转为KV，40→257 blocks；C16重算21→0、单次吞吐679.79→1131.12 token/s，allocated净减679 MiB/rank。CPU65项、两组SAVE/LOAD及BF16分叉定点审计通过；详见[记录末段的适用范围](../experiments/2026-12-05-auto-kv-capacity.md)。
+
+## ADR-039：在统一资源主线上叠加模型激活生命周期
+
+- 日期/状态：2026-12-05；用户要求无GPU期间继续建设，并明确累积优化。已实现，64项CPU通过，GPU待验。
+- 决定：planner用生产/消费偏序规划transient复用；dense TP QKV、gate/up、SiLU通过out张量绑定固定arena，复用原graph lease、地址核对和归档合同。现有workspace/自动KV/fastpath保留，不另建优化分支。
+- 度量：同时提供静态规划与按真实storage去重的资源账目。激活的独占声明总量不是旧分配器实际峰值，不产生可直接投入KV的预算信用。显式开启待验能力，后续同版本对照只切换arena。
+- 证据与限制：[实现、CPU验证及GPU计划](../experiments/2026-12-05-activation-arena.md)；没有GPU收益结论，不恢复图启动加速。
+
+## ADR-040：累计纳入每步输入、CPU页表与启动期host槽位
+
+- 日期/状态：2026-12-05；用户要求继续实现、CPU验证，GPU后续统一测。累计76项CPU通过。
+- 决定：同一arena入口增加固定step包，共享decode/prefill host/device槽位，以跨phase H2D event和原worker stream兑现生命周期；CPU页表固定容量，后端int计划状态独占。原图地址/租约/归档合同沿用，不增加独立优化分支。
+- 启动期：权重host双缓冲接入schema；原拷贝/producer结束后主动释放引用，保存无地址合同与live bytes。该资源不归入模型图或KV预算。
+- 证据与限制：[实现与CPU验证](../experiments/2026-12-05-step-resources.md)；固定整包上传存在字节数成本，待统一GPU测量；无新增GPU性能结论。
+
+## ADR-041：累计arena正确性通过，无收益则不默认化
+
+- 日期/状态：2026-12-06；Qwen3-32B BF16 TP4，GPU4–7，同版本两组各新SAVE/LOAD一次。
+- 证据：图/eager、污染、跨组teacher/chunk logits与生成一致，LOAD零capture；每卡显存+18 MiB，allocated+6.997 MiB，吞吐+0.282%，进程启动慢0.288s。
+- 决定：保留原workspace/自动KV收益及新合同实现，累计arena继续默认False。显式arena几乎成为额外常驻存储；未来选题优先证明能减少现有分配池实际占用，静态独占声明总量不作为可回收预算。停止本轮测量，不反复挑选单次性能。
+- 范围：[完整结果](../experiments/2026-12-06-cumulative-schema-gpu.md)；未给fused/borrowed组合或权重host回收赋予GPU资格。
+
+## ADR-042：以实际需求定容持久attention计划资源
+
+- 日期/状态：2026-12-06；在原workspace/自动KV/fastpath基础上实现，78 CPU及Qwen3 TP4单次新SAVE/LOAD通过。
+- 决定：合格后端和Qwen3签名下，初始化查询decode整数工作区需求并绑定精确storage；各bucket仍独占持久计划状态，沿用统一资源合同与图租约，无逐token查询、无新增开关。
+- 证据：七份8 MiB→七份4591 B，allocated少55.969 MiB/rank、实际显存少60 MiB/rank；KV仍257页，所有固定logits与完整输出一致，LOAD零capture。作为合格形状默认行为保留。
+- 范围与时间指标解释统一见[实验末段](../experiments/2026-12-06-compact-attention-workspace.md)；本轮确认显存收益。
+
+## ADR-043：扩大资源生命周期优化，以模型净收益决定保留
+
+- 日期/状态：2026-12-06；两条更大范围路径完成实现与GPU实验，均停止生产接入。
+- 探索：通信、残差与归一化跨资源融合；attention整数规划固定为bucket状态，动态页表并入已有输入包。均沿用原schema、图租约与SAVE/LOAD，原workspace/自动KV/定容/fastpath保留。
+- 结果：融合v2吞吐−6.36%；固定规划吞吐−0.63%、NVML不变；对应模型正确性通过。后续融合内核与one-shot检查没有明确收益。
+- 决定：撤回本轮生产改动，不增加默认分支或实验开关；78份生产Python与此前定容快照逐文件一致，冻结原型、失败与收益数据保留。当前KV仅257 MiB/卡，更大显存选题转向长上下文物理KV提交/回收。
+
+范围与证据：[融合实验](../experiments/2026-12-06-reduce-norm.md)、[固定规划实验](../experiments/2026-12-06-invariant-decode-plan.md)；新方向尚未实现，不把减少kernel/plan次数当作模型收益，不恢复图启动加速研究。
+
+## ADR-044：图租约固定VA，KV引用决定物理驻留
+
+- 日期/状态：2026-12-06；已实现，117 CPU与Qwen3-32B TP4/context4096新SAVE/LOAD通过。
+- 决定：在既有KV、workspace、自动容量和持久化主线上增加`KVResidencyPlan`及CUDA VMM provider。图保留固定VA/owner，动态页组按请求、prefix及COW源pin引用提交/回收；跨迭代沿用原worker完成边界，逐token不扫描资源表。
+- 账目：KV逻辑容量、虚拟跨度、物理resident bytes分别记录，不能把Torch allocated下降全部当真实物理回收。原workspace回收预算计算保持不变，新增Qwen3 context4096的相同后端资格供两组共同使用。
+- 证据：C4/2048→32单次LOAD，请求后每卡少3972 MiB，trim后少4740 MiB，吞吐62.572→59.917 token/s。固定4096-token logits、完整生成、回收后再生成逐位一致，LOAD零capture。
+- 取舍：显存收益明确，存在4.24%单次吞吐代价，因此保留显式`elastic_kv`选项，默认关闭；不改Foundry二进制，不另建执行分支。
+
+范围与证据见[物理KV实验末段](../experiments/2026-12-06-elastic-kv.md)；粒度、碎片及映射成本尚可优化，当前结果不外推其他配置。
+
+## ADR-045：连续物理slab摊薄KV映射成本
+
+- 日期/状态：2026-12-06；在ADR-044上累积实现并保留，117 CPU及Qwen3-32B TP4新SAVE/LOAD通过。
+- 决定：物理布局改为`[token,K/V,layer,head,dim]`，保持原逻辑Tensor接口；schema版本2声明目标32 MiB连续slab，按CUDA粒度和完整页对齐，每slab一次映射。保留原引用、prefix/COW、完成域、零初始化与图租约协议，不增加选项或执行分支。
+- 证据：同768 MiB提交30.297→2.191 ms、回收22.396→1.688 ms。旧弹性→新弹性吞吐59.910→62.067 token/s（+3.60%）；同期常驻62.195。请求后/trim后每卡再少576/224 MiB，全模型受控输出一致，LOAD零capture。
+
+范围、归档更新要求与单次测量边界见[映射成本实验末段](../experiments/2026-12-06-kv-mapping-cost.md)；保持显式`elastic_kv`，不以微观驱动提速替代模型净收益。
+
+## ADR-046：在途prefill接入新发布的前缀KV
+
+- 日期/状态：2026-12-06；已保留，120 CPU及Qwen3-32B TP4新SAVE/LOAD通过。
+- 决定：chunk调度在prefix发布新节点后重新匹配未完成prefill的请求；仅前移进度，至少执行最后一个token。页替换先retain再drop，继续使用原prefix/COW、VMM驻留与worker完成协议；不新增执行分支或配置开关。
+- 证据：同C4长相同prompt，实际prefill8192→3075 token，RPC45→17；吞吐62.239→122.094 token/s，请求后每卡再少192 MiB。CPU调度时间持平，完整输出与旧版及上一轮原SG一致，LOAD零capture。
+
+范围与阶段计时说明见[修复实验末段](../experiments/2026-12-06-prefix-refresh.md)；尚未验证其他负载的GPU性能，跨框架数值引用上一轮，不作为同期重测结果。
+
+## ADR-047：schema物理粒度驱动KV空闲页分配
+
+- 日期/状态：2026-12-06；累计在ADR-044/045/046主线上保留，123 CPU与Qwen3-32B TP4新SAVE/LOAD通过。
+- 决定：elastic路径按schema的blocks_per_group绑定位图空闲页池，先填活组空位，再开新组；保留固定VA、prefix/COW引用、worker完成域及原归档路径。合同版本3记录分配策略，无新用户开关。
+- 证据：连续16波C4保留同2080缓存页，物理组104→66、NVML每卡少1216 MiB，四卡共少4.75 GiB；前缀命中、COW及输出均相同，无驱逐/重算。单次吞吐118.734→122.383 token/s，启动慢0.235s。
+
+范围与证据见[紧凑分配实验末段](../experiments/2026-12-06-kv-packing.md)；+3.07%仅本次趋势，不外推其他负载；不移动已存活页，不恢复图启动优化，合同变化要求新SAVE。
+
+## ADR-048：当轮前缀计算单生产者，完成后复用原KV
+
+- 日期/状态：2026-12-06；在ADR-046/047等累计优化上保留，85 CPU及Qwen3-32B TP4/C4单轮新旧SAVE/LOAD通过。
+- 决定：当轮按已完成页身份、处理位置与待算输入窗口识别同一内容，只允许一个选中生产者；消费者在下一迭代使用已有prefix刷新，最后token独立计算logits。只登记会发布内容的chunk，沿用原protected、COW pin、物理映射及worker完成域，无新配置或归档分支。
+- 证据：prefill3075→2051 token，吞吐128.226→142.653 token/s（+11.25%）；prefill RPC少99.899ms，整批少100.952ms，decode基本不变、显存不变。跨版本输出一致，LOAD零capture。
+
+范围与计时边界见[单轮实验末段](../experiments/2026-12-06-prefix-dedup.md)；只在当前已验证窗口去重，不外推任意公共前缀或其他负载的公平性与GPU收益。
+
+## ADR-049：共同物理预算约束接纳，前缀回收对齐真实slab
+
+- 日期/状态：2026-12-06；在ADR-044至048主线上累计实现，105 CPU及Qwen3-32B TP4/C64新旧SAVE/LOAD、跨版本完整输出通过。
+- 决定：用schema区分固定VA容量、workspace节省和可用物理预算；准备后按最紧rank非KV占用绑定共同slab上限，分配器限制存活组数，调度按最大页需求及已完成共享页控制接纳。预算配置默认0，不新增执行引擎或恢复分支。
+- 回收：缓存索引关联物理组、引用与访问年龄；组内未发布请求页、COW pin和组外后代都参与判定。只把实际能够释放整组的候选计为物理收益；目标回收保留其余prefix，无参数trim保持原清空语义。
+- 归属：吞吐对照分别记录实际prefill与抢占；按组回收从同一缓存快照与LRU比较内容损失及CPU开销，避免把扩大KV预算的收益全部归给回收策略。
+- 结果：LOAD冷批/再次访问吞吐+10.10%/+59.69%，抢占104/24→0/0，实际KV5024→7680 MiB/卡；目标回收释放6656 MiB/卡。组策略SAVE快照少逐出311节点、LOAD快照多23节点且CPU更慢，记录为已验证能力，不计稳定收益。
+
+实测与适用范围见[预算与回收报告末段](../experiments/2026-12-06-memory-budget.md)；新配置需新SAVE，预算按准备时的非KV实占换算，当前结论不外推通用显存硬上限或任意负载收益。
+
+## ADR-050：单次回收索引与跨组依赖范围
+
+状态更新：2026-12-06按用户指定撤回，恢复ADR-049冻结实现；以下为历史决策与实验数据。
+
+- 日期/状态：2026-12-06；累计在ADR-049上保留，111 CPU及Qwen3-32B TP4/C64新SAVE/LOAD、回收后完整输出通过。
+- 决定：回收事务一次建立组引用、出边及候选堆，只更新受影响组；先去掉被更长兄弟边覆盖的终止叶，再按token损失/年龄选择组。无法直接释放时处理该组的跨组后代范围，避免逐叶LRU把大量前缀同时截短。索引事务结束即丢弃，不把动态pin校验放入每token常规路径。
+- 边界：沿用请求/COW引用、未发布活页及group0约束，确定性序号仅属CPU缓存元数据；分配压力按实际所需页数批量回收，原预算、VMM、图地址与归档合同不变。
+- 证据：当前缓存纯CPU旧组策略660.2→新35.5 ms；同1 GiB KV较LRU命中4896→9168 token，两种历史状态也更多。GPU实际prefill少3.39%，但LOAD吞吐低5.22%，调度重放decode RPC117→146；将回收收益和吞吐回退分别记录。
+
+适用范围见[实验末段](../experiments/2026-12-06-prefix-reclaim.md)；策略是启发式，不保证任意请求分布下最优，当前不宣称吞吐收益，也不以追加重复测量消除不利结果。
+
+## ADR-051：当轮小批decode复用prefill前向
+
+状态更新：2026-12-06按用户指定撤回，恢复ADR-049冻结实现；以下为历史决策与实验数据。
+
+- 日期/状态：2026-12-06；累计在ADR-050上保留，115 CPU、Qwen3-32B TP4/C64新旧SAVE/LOAD和完整输出通过。
+- 决定：保留原调度与前缀回收；预算模式下，同轮存在prefill且decode不超过配置max_batch的四分之一，将其编码为单token chunk走原batched prefill。较大decode批与纯decode轮继续使用持久图，不等待未来请求凑批。
+- 合同：原token容量、KV页表、复制pin和serial-worker完成域不变；一次前向后按原顺序完成decode与prefill。无模型kernel、持久化身份或用户开关变更；混入的decode单独计数。
+- 验证：对照保持同240物理组与新回收策略；检查9168命中token、121904逻辑prefill token、完整输出、RPC次数及服务器端TTFT/TPOT。
+- 结果：独立decode RPC146→73，prefill RPC647不变，命中及逻辑计算量不变；LOAD吞吐66.639→67.766（+1.69%）、SAVE−0.57%，KV峰值不变、NVML最多+2 MiB/卡。保留调用合并能力，记录为小幅趋势，未宣称稳定模型收益。
+
+结果与资格见[混合执行报告末段](../experiments/2026-12-06-mixed-decode.md)；固定阈值及混合形状不外推其他模型/配置。
+
+
+## ADR-052：恢复用户指定的预算接纳合格版本
+
+- 日期/状态：2026-12-06；用户要求回退并优先确保吞吐不下降。已恢复ADR-049对应的`memory-budget-20261206/source-v3.tar.gz`，81份生产源码及全部190份快照文件逐字节一致。
+- 决定：保留物理预算接纳、首版按组回收、在途去重及更早累积优化；撤回ADR-050/051生产接入。历史源码、原始实验与退役测试保留，不建立长期并行实现。
+- 验证：服务器105 CPU通过；同一原合格归档、Runtime、Qwen3-32B TP4/C64配置，原冻结源与回退源各一次LOAD核验输出、资源及吞吐。
+
+最新结果与计时边界见[回退记录](../experiments/2026-12-06-budget-rollback.md)；源码身份保证恢复原执行逻辑，单轮时间仍受运行波动影响。
+
+## ADR-053：KV内容生产合同消除动态提交清零
+
+- 日期/状态：2026-12-06；在ADR-052指定基线上累计实现并保留，86 CPU、新SAVE/LOAD及Qwen3-32B TP4/C64完整输出通过。
+- 决定：schema版本4声明有效KV由模型写入或COW复制生产，读取受页表和末页有效长度约束。动态物理组不再整组清零，常驻group0继续零初始化；弹性KV恢复内容为`discard`，诊断显式清零保留。
+- 验证：新SAVE污染245个非padding组为NaN后仍与原输出一致；LOAD累计清零7840→32 MiB/卡，冷批吞吐63.537→63.775 token/s，物理KV7680 MiB/卡、预算240组、调度执行量及实际显存不变。再次访问没有新增commit，计时变化不归因本改动。
+- 范围：只改三份生产文件，不改变已恢复的调度/回收策略，不修改Runtime分配器；新合同使用新SAVE归档。
+
+实测与适用范围见[初始化精简报告末段](../experiments/2026-12-06-kv-initialization.md)；本轮确认删除多余工作与未观察到吞吐回退，不将单轮趋势当作稳定提速，不把显存账目差额当作可直接回收量。
+
+## ADR-054：共享串行图临时池，以吞吐门槛筛选显存优化
+
+- 日期/状态：2026-12-06；在ADR-053上保留图池共享，90 CPU、新SAVE/LOAD、28图logits及完整生成通过。
+- 决定：schema声明跨bucket串行完成域和logits至下一次执行前的内容生命周期；SAVE共用capture pool，归档后以保留graph owner的视图借用输出，释放原allocator Tensor占用。LOAD恢复原地址，所有图释放租约后关闭owner。
+- 结果：同Qwen3-32B TP4/C64、240物理KV组，实际显存两次均少114 MiB/卡；图池版首次及复核吞吐均高于本轮基线，prefill量、命中、抢占和输出相同。
+- 撤回：后续浮点工作区定容再省118 MiB/卡、数值通过，但两次对照均降低冷批吞吐，复核为−3.43%。恢复图池单项冻结源码`graph-memory-20261206/source-v1.tar.gz`，原型与数据保留，停止该定容路径。
+
+证据与适用范围见[共享图内存报告末段](../experiments/2026-12-06-graph-memory.md)；不将中间高吞吐值作为稳定收益，也不以新增显存收益掩盖吞吐回退。
+
+## ADR-055：prefill借用图池未获足够物理收益，撤回
+
+- 日期/状态：2026-12-06；在ADR-054上实现三版并完成模型验证，全部撤回，82份生产源码恢复为ADR-054冻结版。
+- 实现：schema声明串行临时内容；prefill借用整段inactive图存储，LOAD恢复地址，持久计划在池外分配。另试warmup共池及连续虚拟段合并。
+- 证据：最终每卡借用64 MiB、无额外segment分配，但原常规池物理占用基本保留，NVML仅少2 MiB；冷批63.512→62.928、再次访问201.200→195.113 token/s。60 CPU、新SAVE/LOAD、28图logits与完整输出通过。
+- 决定：保留退役原型和证据，不增加默认执行路径。重新启动此方向前，先证明可释放的物理backing及其所有权；不将借用量、allocator账目或准备期低值代替请求期显存收益。
+
+证据与计时边界见[实验末段](../experiments/2026-12-06-prefill-graph-memory.md)；单轮性能变化的底层原因未隔离，按用户吞吐优先要求撤回，原图恢复加速研究继续暂停。
+
+## ADR-056：词表并行greedy结果合同，单次LOAD记录
+
+- 日期/状态：2026-12-06；用户要求接入已有的词表并行greedy优化，仅做一次简单运行，不设性能对照组。累计在ADR-054保留主线上实现。
+- 决定：各rank沿用局部词表GEMM，先求局部最大值，再通过原TP通信汇集FP32候选，按rank顺序选择全局token ID。schema持久化输出、有效词表、并列规则与完成域；诊断完整logits走独立CPU/Gloo汇集，生成使用4 KiB候选buffer。
+- 验证：56 CPU；新SAVE/LOAD各28图输出等于完整logits argmax；Qwen3-32B TP4/C64、2048→32的全部输出匹配既有正确性样本，LOAD零capture。
+- 单次LOAD：吞吐60.753 token/s、请求后24353 MiB/卡、进程启动18.775s。保留接入，收益状态为未作对照；fastpath归档身份更新为`dense-decoder-v3-vocab-greedy`。
+
+- 后续统一预热/诊断顺序，两组LOAD各一次：吞吐65.680→63.107 token/s（−3.92%），prefill26.473→27.546s、decode1.894→1.956s，NVML少98 MiB/卡。生产实现保持原样；输出与执行序列相同，82.1%新增耗时来自无词表投影的prefill。见[分段对照](../experiments/2026-12-06-vocab-greedy-matched.md)。
+
+来源与边界见[单次实验末段](../experiments/2026-12-06-vocab-greedy.md)及[统一口径对照末段](../experiments/2026-12-06-vocab-greedy-matched.md)；单轮仍不能判定稳定回退，当前不宣称提速或无吞吐回退，算法采用词表并行top1，schema提供合同及持久化接入。
+
+## ADR-057：融合greedy候选归约，保留输出合同与小通信buffer
+
+- 日期/状态：2026-12-06；在ADR-056上累计修复并保留。B1输出路径原候选27.07µs慢于完整logits17.47µs，反向阶段诊断显示主干差异不稳定。
+- 决定：局部max、ID生成和候选写出融合一个kernel，汇集后的全局选择融合一个kernel；保留4 KiB对称buffer、CPU参考、原图输出租约与完整logits诊断。GPU边界语义保持一致。
+- 合同：`model_output`版本2、`cuda_reduction=fused-candidate-and-select-v1`，fastpath身份`dense-decoder-v4-fused-vocab-greedy`，已完成新SAVE。
+- 验证：25 CPU、GPU边界、TP4输出微基准、新SAVE及三个LOAD各28图和完整输出通过。B1融合输出12.06µs；模型吞吐完整logits/原greedy/融合版66.394/65.767/67.015 token/s，融合版少100 MiB/卡。
+
+证据与边界见[融合修复记录末段](../experiments/2026-12-06-greedy-fused.md)；单轮模型趋势不等同稳定收益，也不把全部整批差异归因于融合。LOAD启动本轮相对完整logits多0.388s，启动优化仍暂停。
+
+## ADR-058：物理核放置与 norm 后端预绑定
+
+- 日期/状态：2026-12-06；在ADR-057上累计保留。诊断发现rank之间SMT争用，norm每次prefill重复选择后端257次。
+- 决定：按调用方cpuset和GPU NUMA选择不同物理核，Ready前绑定执行线程；norm后端、PDL和设备能力在准备时绑定，热路径直接调用原kernel。GPU资源和原Runtime路径保持一致。
+- 合同：`norm_dispatch`版本1持久化后端选择及源码hash，纳入execution digest；fastpath身份`dense-decoder-v5-prepared-norm`，新SAVE通过。CPU放置是运行时属性，排除出GPU归档身份，提供`--no-worker-cpu-affinity`。
+- 验证：42 CPU通过、1跳过；GPU norm逐位一致，新SAVE及三LOAD各28图与完整输出通过。三组LOAD各一次，基线/仅绑核/累计版65.617/64.968/66.750 token/s，累计+1.73%、prefill少0.689s、显存不变；同192 token形状P99从65.67降至36.72ms。
+
+证据与边界见[主机长尾记录末段](../experiments/2026-12-06-prefill-host.md)；绑核在正式组没有独立吞吐收益，不能独占CPU或消除所有外部干扰。累计版80 token长尾补充诊断未复现，仍需区分趋势与稳定收益；decode与启动本轮较基线增加，原图启动加速研究继续暂停。
+
+## ADR-059：prefill行投影输出借用，保留decode策略
+
+- 日期/状态：2026-12-06；在ADR-058上累计实现并保留，仅3份生产文件增量。
+- 决定：prefill作用域临时启用原通信输出借用；独立embedding残差保活，行结果在下次collective前由norm与后续投影消费。退出恢复原decode策略，无新增同步。
+- 合同：`prefill_row_output`版本1记录storage/范围、内容生命周期、消费者及完成域，进入原execution digest；新SAVE通过，fastpath模型身份不变。
+- 结果：Qwen3-32B TP4/C64两组LOAD各一次，吞吐69.373→69.643 token/s（+0.39%），prefill少64.4ms，NVML均24351 MiB/卡。32 CPU、TP4错位覆盖检查、新SAVE与两LOAD各28图及完整输出通过。
+
+证据与边界见[免复制记录末段](../experiments/2026-12-06-prefill-borrow.md)；本轮没有实际显存节省，微小吞吐趋势不等于稳定收益或通用无回退。候选仍出现prefill长尾，未宣称尾延迟改善；图启动加速研究继续暂停。
+
+## ADR-060：核心算子的公开调用方资源交由 schema 管理
+
+- 日期/状态：2026-12-06；用户暂停ADR-059进一步调优并保留，第一阶段在原主线上累计实现。
+- 决定：扩展原arena和生命周期规划，绑定投影/SiLU/norm/paged attention公开out，关联原workspace和StepResources元数据；原计算后端及算法保留。准备时规划与绑定，热路径仅取视图并调用。
+- 合同：`operator_resources`版本1、arena版本2进入原execution digest和图租约；入口`--operator-resources`，开启需新SAVE，关闭时保持原归档配置身份。
+- 验证：58 CPU及元数据补充后21项复验通过；Qwen3-32B TP4/C64新SAVE/LOAD各28图、NaN污染、地址稳定及完整输出通过，LOAD零capture。385逻辑输出在每rank复用3槽、7.125 MiB。
+
+- 后续同配置LOAD开关各一次，实际少4 MiB/卡，吞吐+0.36%、启动少0.194s；输出与执行量相同，生产未改、默认状态保留。见[对照记录](../experiments/2026-12-06-operator-resource-load.md)。
+
+本阶段默认关闭，7.125 MiB为规划容量而非实际显存收益；单轮小幅趋势不证明稳定提速或通用无回退。RoPE输出、后端私有存储和局部logits保留原所有者，GPU资格限所测配置；详见[实现与证据](../experiments/2026-12-06-operator-resources.md)。
+
+## ADR-061：保持计算容量的cuBLAS/attention工作区共享
+
+- 日期/状态：2026-12-06；在ADR-060基础上累计实现，显式入口默认关闭。
+- 审计：初始化默认stream与执行stream各持有独占32 MiB cuBLAS段，Ready和请求后保留；执行stream与128 MiB attention scratch串行使用。
+- 决定：在原schema共槽，在首次GEMM前通过离线原生绑定库接管执行stream缓存，保留原32/128 MiB容量、算法与Foundry v4。统一合同、图租约和新SAVE/LOAD，热路径不新增操作；初始化默认stream不变。
+- 验证：47 CPU及修正关闭协议后12项复验，GPU覆盖/解绑、新SAVE与两LOAD通过。Qwen3-32B TP4/C64各一次LOAD，实际少32 MiB/卡，吞吐−0.09%、启动少0.484s，完整输出、工作量及KV一致。
+
+单轮吞吐尚未取得严格无回退结论，保留默认关闭，不重测挑优；证据、关闭阶段失败修正及后端范围见[实验记录](../experiments/2026-12-06-blas-workspace.md)。
+
+
+## ADR-062：schema规划不可变权重的紧凑物理布局
+
+- 日期/状态：2026-12-06；在ADR-061与既有主线上累计实现，显式入口默认关闭。
+- 依据：Qwen3-32B TP4大矩阵逐个分配有约226 MiB/rank取整空间；常驻权重采用不同非重叠视图，共用连续根分配。
+- 决定：meta阶段规划和绑定，原loader直接填入；保留权重精度、形状、tied别名及原计算。统一合同、计账和图租约，需新SAVE，热路径无新增操作。
+- 验证：44 CPU及补充后3项复验通过；单GPU rank0两组各一次加载，实际权重分配段少226 MiB、总reserved净少224 MiB，参数容量及每参数抽样一致。完整LOAD单轮任务已准备。
+
+- 2026-12-07补齐同配置LOAD各一次：实际NVML少224 MiB/卡，吞吐+1.74%，启动少0.099s；新SAVE和两LOAD完整输出、28图及同执行量通过，生产源码未改。
+
+默认关闭；单轮性能趋势不等同稳定提速，总耗时差的一部分来自RPC之外。配置、原始证据与边界见[LOAD对照](../experiments/2026-12-07-weight-layout-load.md)。

@@ -1,0 +1,37 @@
+import unittest
+from unittest.mock import patch
+from ember.workspace_plan import (production_workspace_plan, QWEN_LONG_SIGNATURE,
+                                  prefill_float_bound_bytes)
+from ember.kv_cache import CacheGeometry, kv_resource_specs
+from ember.capacity_plan import plan_kv_capacity
+
+
+class FloatWorkspaceBoundTests(unittest.TestCase):
+    def test_bound_covers_every_audited_split_grid_and_tile(self):
+        bound = prefill_float_bound_bytes(78, 128)
+        for ctas in range(1, 79):  # 2*SM / two KV heads.
+            for tile in (16, 64, 128):
+                rows = (ctas * tile + 7) // 8
+                self.assertLessEqual(16 * rows * 129 * 4 + 32, bound)
+        self.assertLess(bound, 128 * 1024**2)
+
+    def test_sizing_savings_accumulate_with_sharing_and_auto_kv(self):
+        with patch('ember.workspace_plan.qualified_backend_files', return_value=True):
+            plan = production_workspace_plan((1,2,4,8,16,32,64), prefill=True,
+                signature=QWEN_LONG_SIGNATURE, sm_count=78)
+        capacity = plan_kv_capacity(plan, kv_resource_specs(CacheGeometry(64,4097,16,2,128),'bfloat16'),
+            base_blocks=4097,max_batch=64,max_context=4096,block_size=16,automatic=True)
+        self.assertEqual(plan.storage_bytes + capacity.reclaimed_bytes, 1024 * 1024**2)
+        self.assertGreater(capacity.blocks, 4993)
+        self.assertEqual(capacity.blocks * 1024**2 + plan.storage_bytes,
+                         4097 * 1024**2 + 1024 * 1024**2)
+
+    def test_unqualified_backend_keeps_original_demands(self):
+        with patch('ember.workspace_plan.qualified_backend_files', return_value=False):
+            plan = production_workspace_plan((1,2,4,8,16,32,64), prefill=True,
+                signature=QWEN_LONG_SIGNATURE, sm_count=78)
+        self.assertEqual(plan.storage_bytes, 1024 * 1024**2)
+        self.assertIsNone(plan.unoptimized_storage_bytes)
+
+
+if __name__ == '__main__': unittest.main()

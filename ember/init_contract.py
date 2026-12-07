@@ -27,6 +27,18 @@ class InitContract:
         return {"backend": self.backend, "revision": self.revision,
                 "resources": [{**asdict(r), "requires": list(r.requires)} for r in self.resources]}
 
+    def resource_schema(self):
+        """Describe the existing ordered protocol, without reordering driver events."""
+        from .resource_schema import ResourceSpec, OperationSpec, Requirement
+        specs = tuple(ResourceSpec(r.name, self.backend, kind='external_handle',
+                      address='none', restore_storage='rebind', restore_content='external')
+                      for r in self.resources)
+        operations = tuple(OperationSpec(f'init:{r.name}',
+            after=(f'init:{self.resources[i - 1].name}',) if i else (),
+            requires=tuple(Requirement(name, 'backend') for name in r.requires))
+            for i, r in enumerate(self.resources))
+        return specs, operations
+
 
 @dataclass
 class BoundInitPlan:

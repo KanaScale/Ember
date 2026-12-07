@@ -1,0 +1,104 @@
+"""Borrow graph scratch segments for serial eager forwards.
+
+Torch's caching allocator manages tensor lifetimes inside the borrowed segments.
+The segment callbacks run only when that pool grows or releases a segment.
+"""
+import ctypes
+
+
+def scratch_segments(snapshot, pool):
+    """Only whole, inactive graph-pool segments can be lent to another allocator."""
+    return sorted((int(s['address']), int(s['total_size'])) for s in snapshot
+                  if tuple(s['segment_pool_id']) == tuple(pool)
+                  and all(b['state'] == 'inactive' for b in s['blocks']))
+
+
+class SegmentLoans:
+    def __init__(self, segments):
+        self.free = []
+        for address, size in sorted((int(a), int(n)) for a, n in segments):
+            if self.free and sum(self.free[-1]) == address:
+                start, length = self.free.pop()
+                self.free.append((start, length + size))
+            else:
+                self.free.append((address, size))
+        self.borrowed = {}
+
+    def acquire(self, size):
+        candidates = [(length, address, i) for i, (address, length) in enumerate(self.free)
+                      if length >= size]
+        if not candidates:
+            return None
+        length, address, index = min(candidates)
+        self.free.pop(index)
+        if length > size:
+            self.free.append((address + size, length - size))
+        self.borrowed[address] = size
+        return address
+
+    def release(self, address):
+        size = self.borrowed.pop(address, None)
+        if size is None:
+            return False
+        spans = sorted([*self.free, (address, size)])
+        self.free = []
+        for start, length in spans:
+            if self.free and sum(self.free[-1]) == start:
+                previous, count = self.free.pop()
+                self.free.append((previous, count + length))
+            else:
+                self.free.append((start, length))
+        return True
+
+
+class TransientMemory:
+    def __init__(self, segments, owners):
+        import torch
+        self.owners = tuple(owners)
+        self.loans = SegmentLoans(segments)
+        self.borrowable_bytes = sum(size for _, size in segments)
+        self.external_bytes = 0
+        self.driver = ctypes.CDLL('libcuda.so.1')
+        self.driver.cuMemAlloc_v2.argtypes = [ctypes.POINTER(ctypes.c_uint64), ctypes.c_size_t]
+        self.driver.cuMemAlloc_v2.restype = ctypes.c_int
+        self.driver.cuMemFree_v2.argtypes = [ctypes.c_uint64]
+        self.driver.cuMemFree_v2.restype = ctypes.c_int
+        alloc_type = ctypes.CFUNCTYPE(ctypes.c_void_p, ctypes.c_size_t, ctypes.c_int, ctypes.c_void_p)
+        free_type = ctypes.CFUNCTYPE(None, ctypes.c_void_p, ctypes.c_size_t, ctypes.c_int, ctypes.c_void_p)
+        # Keep callbacks alive until the caching pool has returned every segment.
+        self.allocate_callback = alloc_type(self._allocate)
+        self.free_callback = free_type(self._free)
+        allocator = torch._C._cuda_customAllocator(
+            ctypes.cast(self.allocate_callback, ctypes.c_void_p).value,
+            ctypes.cast(self.free_callback, ctypes.c_void_p).value)
+        self.pool = torch.cuda.MemPool(allocator)
+        self.device = torch.cuda.current_device()
+
+    def _allocate(self, size, device, stream):
+        pointer = self.loans.acquire(size)
+        if pointer is not None:
+            return pointer
+        pointer = ctypes.c_uint64()
+        if self.driver.cuMemAlloc_v2(ctypes.byref(pointer), size):
+            return None
+        self.external_bytes += size
+        return pointer.value
+
+    def _free(self, pointer, size, device, stream):
+        if not self.loans.release(pointer):
+            self.driver.cuMemFree_v2(pointer)
+            self.external_bytes -= size
+
+    def use(self):
+        import torch
+        return torch.cuda.use_mem_pool(self.pool, self.device)
+
+    def report(self):
+        return {'borrowable_bytes': self.borrowable_bytes,
+                'borrowed_bytes': sum(self.loans.borrowed.values()),
+                'additional_bytes': self.external_bytes}
+
+    def close(self):
+        # Caller has drained work and discarded all eager outputs first.
+        self.pool = None
+        self.owners = ()

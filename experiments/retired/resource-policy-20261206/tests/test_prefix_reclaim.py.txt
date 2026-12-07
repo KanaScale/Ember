@@ -1,0 +1,82 @@
+import copy
+import unittest
+
+from ember.kv_cache import BlockAllocator
+from ember.kv_residency import KVResidencyTracker
+from ember.prefix_cache import PrefixCache, _GroupReclaimer
+
+
+class PrefixReclaimTests(unittest.TestCase):
+    def cache(self):
+        a=BlockAllocator(33);a.configure_residency(KVResidencyTracker(4),8)
+        c=PrefixCache(a,4);c.enable_group_reclamation()
+        a.reserve('seed',12)
+        return c,a
+
+    def assert_refs(self,c):
+        refs=[0]*len(c.allocator.references)
+        for nodes in c.groups.values():
+            for n in nodes:refs[n.block]+=1
+        self.assertEqual(refs,c.allocator.references)
+        self.assertEqual(sum(bool(x) for x in refs),sum(c.allocator.residency.counts.values()))
+
+    def test_cross_group_cycle_reclaims_a_dependency_closure(self):
+        c,a=self.cache()
+        c.publish((1,2,3,4,5,6,7,8),(4,8))
+        c.publish((11,12,13,14,15,16,17,18),(9,5))
+        a.release('seed')
+        self.assertFalse(c.evict_physical_group())
+        c.reclaim_to_groups(2)
+        self.assertEqual(a._free.live_groups,2)
+        self.assertGreater(c.reclaimed_groups,0)
+        self.assert_refs(c)
+        self.assertEqual(sum(c.match(x,record=False)[0] for x in
+            ((1,2,3,4,5,6,7,8,0),(11,12,13,14,15,16,17,18,0))),4)
+
+    def test_shadowed_terminal_edge_releases_page_without_losing_matches(self):
+        c,a=self.cache()
+        c.publish((1,2),(4,));c.publish((1,2,3,4),(8,))
+        a.release('seed')
+        probes=((1,2,9),(1,2,3,4,9),(1,9))
+        expected=[c.match(x,record=False)[0] for x in probes]
+        c.reclaim_for_allocation(a.free_count+1)
+        self.assertEqual(a.references[4],0)
+        self.assertEqual([c.match(x,record=False)[0] for x in probes],expected)
+        self.assert_refs(c)
+
+    def test_closure_does_not_cross_a_live_copy_pin(self):
+        c,a=self.cache()
+        c.publish((1,2,3,4,5,6,7,8),(4,8))
+        c.publish((11,12,13,14,15,16,17,18),(9,5))
+        a.retain(8);a.retain(5);a.release('seed')
+        reclaimer=_GroupReclaimer(c)
+        self.assertFalse(reclaimer.evict_group())
+        self.assertFalse(reclaimer.evict_closure())
+        self.assertEqual(c.evictions,0)
+        a.drop(8);a.drop(5)
+        c.reclaim_to_groups(1);self.assertEqual(a._free.live_groups,1)
+        self.assert_refs(c)
+
+    def test_one_page_shared_by_several_nodes_stays_counted(self):
+        c,a=self.cache()
+        c.publish((1,2),(4,));c.publish((1,2,3),(4,))
+        a.release('seed');c.reclaim_to_groups(1)
+        self.assertEqual(a.references[4],0)
+        self.assert_refs(c)
+
+    def test_satisfied_target_preserves_cache(self):
+        c,a=self.cache();c.publish((1,2,3,4),(4,));a.release('seed')
+        c.reclaim_to_groups(2)
+        self.assertEqual(c.evictions,0)
+        self.assert_refs(c)
+
+    def test_reclaim_order_is_independent_of_set_iteration(self):
+        c,a=self.cache()
+        c.publish(tuple(range(16)),(1,4,8,12))
+        c.publish(tuple(range(20,32)),(2,9,5));a.release('seed')
+        other=copy.deepcopy(c)
+        other.groups={g:set(reversed(sorted(nodes,key=lambda n:n.sequence)))
+                      for g,nodes in other.groups.items()}
+        for cache in (c,other):cache.reclaim_to_groups(2);self.assert_refs(cache)
+        self.assertEqual(c.allocator.references,other.allocator.references)
+        self.assertEqual([n.tokens for n in c.leaves],[n.tokens for n in other.leaves])

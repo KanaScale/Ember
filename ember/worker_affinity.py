@@ -1,0 +1,52 @@
+"""Preparation-time CPU plan: one physical core per serial TP worker."""
+import os
+from pathlib import Path
+import subprocess
+
+
+def select_worker_cpus(rank_nodes, topology):
+    """Topology entries are (logical CPU, NUMA node, socket, physical core)."""
+    cores = {}
+    for cpu,node,socket,core in sorted(topology):
+        cores.setdefault((socket,core),(cpu,node))
+    if len(cores)<len(rank_nodes):
+        return (None,)*len(rank_nodes)
+    selected = [None]*len(rank_nodes)
+    available = dict(cores)
+    for node in sorted(set(rank_nodes)):
+        ranks = [i for i,n in enumerate(rank_nodes) if n==node]
+        choices = sorted((cpu,key) for key,(cpu,n) in available.items() if n==node)
+        if len(choices)<len(ranks):
+            choices = sorted((cpu,key) for key,(cpu,n) in available.items())
+        for i,rank in enumerate(ranks):
+            cpu,key = choices[i*len(choices)//len(ranks)]
+            selected[rank] = cpu
+            del available[key]
+    return tuple(selected)
+
+
+def plan_worker_cpus(visible):
+    """Respect the caller's cpuset; GPU-local cores are preferred, not reserved."""
+    root = Path('/sys/devices/system/cpu')
+    topology = []
+    for cpu in sorted(os.sched_getaffinity(0)):
+        directory = root/f'cpu{cpu}'
+        nodes = sorted(directory.glob('node[0-9]*'))
+        node = int(nodes[0].name[4:]) if nodes else -1
+        topology.append((cpu,node,int((directory/'topology/physical_package_id').read_text()),
+                         int((directory/'topology/core_id').read_text())))
+    rows = subprocess.check_output(['nvidia-smi','--id='+','.join(visible),
+        '--query-gpu=index,uuid,pci.bus_id','--format=csv,noheader'],text=True).splitlines()
+    nodes = {}
+    for row in rows:
+        index,uuid,bus = (x.strip() for x in row.split(','))
+        domain,rest = bus.split(':',1)
+        pci = f'{int(domain,16):04x}:{rest.lower()}'
+        node = int((Path('/sys/bus/pci/devices')/pci/'numa_node').read_text())
+        nodes[index] = nodes[uuid] = node
+    rank_nodes = [nodes[g] for g in visible]
+    cpus = select_worker_cpus(rank_nodes,topology)
+    return {'version':1,'policy':'distinct-physical-core-prefer-gpu-numa',
+            'rank_cpus':list(cpus),'gpu_numa_nodes':rank_nodes,
+            'binding_phase':'commit-ready','lifetime':'worker-execution-thread',
+            'bound':all(cpu is not None for cpu in cpus)}

@@ -61,25 +61,168 @@ class GraphEntry:
 
 class DecodeExecutionPlan:
     def __init__(self, model, cache, *, max_context, attention_backend="torch",
-                 input_staging=False, native_decode=False, profile=False, resource_providers=()):
+                 input_staging=False, native_decode=False, profile=False, resource_providers=(),
+                 workspace_prefill=False, workspace_config=None, workspace_plan=None, activation_arena=None,
+                 step_resources=None):
         self.model, self.cache = model, cache
+        self.greedy_output = getattr(model, 'greedy_output', False)
         self.max_context, self.attention_backend = max_context, attention_backend
         self.input_staging, self.native_decode = input_staging, native_decode
         self.profile = profile
         self.resource_providers = tuple(resource_providers)
+        self.workspace_prefill = workspace_prefill
+        self.workspace_config = workspace_config
+        self.workspace_resources = None
+        self.workspace_plan = workspace_plan
+        self.resources = None
+        self.weight_layout = getattr(model, 'weight_layout', None)
+        self.activation_arena = activation_arena
+        self.step_resources = step_resources
+        self.blas_workspace = None
+        self.compact_decode_workspace = False
         self.plan_calls = 0
         self.plan_seconds = 0.0
 
+    def prepare_resources(self, buckets):
+        from .workspace_plan import production_workspace_plan, compact_decode_int_qualified
+        from .resource_runtime import BoundResourceSet, TensorSlotProvider, workspace_scope
+        decode = buckets if self.attention_backend == 'flashinfer' and not self.native_decode else ()
+        signature = None
+        config = self.workspace_config
+        if decode and config is not None:
+            signature = (config.world_size, config.max_batch, self.max_context, config.block_size,
+                config.prefill_chunk_size, self.model.config.num_attention_heads,
+                self.cache.geometry.kv_heads, self.cache.geometry.head_dim, str(self.cache.key.dtype),
+                self.input_staging, torch.cuda.get_device_capability(), torch.__version__)
+        self.compact_decode_workspace = compact_decode_int_qualified(decode, signature)
+        if self.workspace_plan is None:
+            self.workspace_plan = production_workspace_plan(decode,
+                prefill=self.workspace_prefill and self.attention_backend == 'flashinfer', signature=signature)
+        if self.workspace_plan.resources:
+            self.workspace_resources = BoundResourceSet(self.workspace_plan, workspace_scope(), TensorSlotProvider())
+
+    def workspace(self, name):
+        if self.workspace_resources is None:
+            raise RuntimeError('workspace plan has not been prepared')
+        tensor, offset = self.workspace_resources.bind(name)
+        spec = next(r.storage for r in self.workspace_plan.resources if r.id == name)
+        return tensor[offset:offset + spec.nbytes]
+
+    def pin_graph_resources(self, bucket):
+        self.resources.pin_graph(bucket)
+        if self.weight_layout is not None:
+            self.weight_layout.pin_graph(bucket)
+        if self.activation_arena is not None:
+            self.activation_arena.pin_graph(bucket)
+        if self.step_resources is not None:
+            self.step_resources.pin_graph(bucket)
+        name = f'decode.{bucket}.float'
+        if self.workspace_resources is not None and name in self.workspace_resources.addresses():
+            names = (name,'blas.float') if self.blas_workspace is not None else (name,)
+            self.workspace_resources.pin_graph(str(bucket), names)
+
+    def unpin_graph_resources(self, bucket):
+        self.resources.unpin_graph(bucket)
+        if self.weight_layout is not None:
+            self.weight_layout.unpin_graph(bucket)
+        if self.activation_arena is not None:
+            self.activation_arena.unpin_graph(bucket)
+        if self.step_resources is not None:
+            self.step_resources.unpin_graph(bucket)
+        if self.workspace_resources is not None and self.workspace_resources.graph_is_pinned(str(bucket)):
+            self.workspace_resources.unpin_graph(str(bucket))
+
+    def bind_execution_resources(self, entries):
+        from .execution_resources import ExecutionResources
+        from .resource_runtime import workspace_scope
+        resources = ExecutionResources(workspace_scope())
+        if self.weight_layout is not None:
+            resources.contract('weight_layout', self.weight_layout.description())
+        if self.greedy_output:
+            resources.contract('model_output', self.model.output_contract())
+        prepared_norm = getattr(self.model, 'prepared_norm', None)
+        if prepared_norm is not None:
+            resources.contract('norm_dispatch', prepared_norm.contract)
+        for name, tensor in self.model.named_parameters(remove_duplicate=False):
+            resources.tensor(f'weight:{name}', tensor, owner='model', content='reload')
+        for name, tensor in self.model.named_buffers(remove_duplicate=False):
+            resources.tensor(f'buffer:{name}', tensor, owner='model', content='external')
+        for name in ('key', 'value'):
+            resources.tensor(f'kv:{name}', getattr(self.cache, name), owner='kv-cache',
+                             content='discard' if self.cache.virtual is not None else 'zero')
+        self.cache.register_resources(resources)
+        for provider in self.resource_providers:
+            provider.register_resources(resources)
+        if self.activation_arena is not None:
+            self.activation_arena.register_resources(resources)
+        if self.step_resources is not None:
+            self.step_resources.register_resources(resources)
+        for bucket, entry in entries.items():
+            for name in ('token_ids', 'positions', 'write_slots', 'context_slots', 'context_lengths',
+                         'input_host', 'input_device', 'page_indptr', 'page_indices', 'last_page_len'):
+                tensor = getattr(entry, name)
+                if tensor is not None:
+                    resources.tensor(f'decode.{bucket}.{name}', tensor, owner='decode-input', bucket=bucket)
+            if entry.decode_attention is not None:
+                resources.tensor(f'decode.{bucket}.int_workspace',
+                    entry.decode_attention._int_workspace_buffer, owner='attention', bucket=bucket)
+        if self.activation_arena is not None and self.activation_arena.operator_resources:
+            contract = resources.contracts['operator_resources']
+            contract['workspace_plan_digest'] = self.workspace_plan.digest
+            contract['workspace_bindings'] = {
+                r.id:{'argument':'workspace' if r.id=='blas.float' else 'float_workspace_buffer',
+                      'owner':'workspace-plan'}
+                for r in self.workspace_plan.resources}
+            contract['decode_metadata_bindings'] = {
+                f'decode.{bucket}.{name}':argument for bucket in entries
+                for name,argument in (('page_indptr','paged_kv_indptr_buffer'),
+                    ('page_indices','paged_kv_indices_buffer'),('last_page_len','paged_kv_last_page_len_buffer'))
+                if entries[bucket].decode_attention is not None}
+            if self.step_resources is not None:
+                contract['prefill_metadata_bindings'] = {
+                    argument:{'resource':'step.metadata.host','field':field}
+                    for field,argument in (('qo','qo_indptr'),('kv','paged_kv_indptr'),
+                        ('indices','paged_kv_indices'),('last','paged_kv_last_page_len'))}
+        resources.seal()
+        self.resources = resources
+
+    def close_resources(self):
+        if self.resources is not None:
+            self.resources.close()
+        if self.weight_layout is not None:
+            self.weight_layout.close()
+        if self.blas_workspace is not None:
+            self.blas_workspace.close()
+        if self.workspace_resources is not None:
+            self.workspace_resources.close()
+        if self.activation_arena is not None:
+            self.activation_arena.close()
+        if self.step_resources is not None:
+            self.step_resources.close()
+
+    def memory_report(self):
+        # An initialization/diagnostic snapshot, never part of graph replay.
+        report = self.resources.memory_report()
+        workspace = self.workspace_plan.storage_bytes
+        device = sum(group['storage_bytes'] for group in report['groups'] if group['memory'] == 'device')
+        return {'execution': report, 'attention_workspace_planned_bytes': workspace,
+                'declared_device_bytes': device + workspace,
+                'torch_allocated_bytes': torch.cuda.memory_allocated(),
+                'torch_reserved_bytes': torch.cuda.memory_reserved()}
+
     def _allocate(self, batch: int, *, decode_bucket: bool = True) -> GraphEntry:
-        entry = GraphEntry(
-            batch=batch,
-            token_ids=torch.zeros(batch, device="cuda", dtype=torch.long),
-            positions=torch.zeros(batch, device="cuda", dtype=torch.long),
-            write_slots=torch.zeros(batch, device="cuda", dtype=torch.long),
-            context_slots=torch.zeros((batch, self.max_context), device="cuda", dtype=torch.long),
-            context_lengths=torch.ones(batch, device="cuda", dtype=torch.long),
-        )
-        if self.input_staging:
+        if self.step_resources is not None:
+            entry = GraphEntry(batch=batch, **self.step_resources.decode_views(batch))
+        else:
+            entry = GraphEntry(
+                batch=batch,
+                token_ids=torch.zeros(batch, device="cuda", dtype=torch.long),
+                positions=torch.zeros(batch, device="cuda", dtype=torch.long),
+                write_slots=torch.zeros(batch, device="cuda", dtype=torch.long),
+                context_slots=torch.zeros((batch, self.max_context), device="cuda", dtype=torch.long),
+                context_lengths=torch.ones(batch, device="cuda", dtype=torch.long),
+            )
+        if self.input_staging and self.step_resources is None:
             entry.input_host = torch.empty(batch * (4 + self.max_context), dtype=torch.long, pin_memory=True)
             entry.input_array = entry.input_host.numpy()
             entry.input_device = torch.zeros_like(entry.input_host, device='cuda')
@@ -98,13 +241,19 @@ class DecodeExecutionPlan:
             entry.page_indptr = torch.zeros(batch + 1, device="cuda", dtype=torch.int32)
             entry.page_indices = torch.zeros(max_pages, device="cuda", dtype=torch.int32)
             entry.last_page_len = torch.ones(batch, device="cuda", dtype=torch.int32)
-            entry.float_workspace = torch.zeros(128 * 1024 * 1024, device="cuda", dtype=torch.uint8)
+            entry.float_workspace = self.workspace(f'decode.{batch}.float')
             entry.decode_attention = BatchDecodeWithPagedKVCacheWrapper(
                 entry.float_workspace, kv_layout="NHD", use_cuda_graph=True,
                 paged_kv_indptr_buffer=entry.page_indptr,
                 paged_kv_indices_buffer=entry.page_indices,
                 paged_kv_last_page_len_buffer=entry.last_page_len,
             )
+            if self.compact_decode_workspace:
+                from .workspace_plan import bind_decode_int_workspace
+                geometry = self.cache.geometry
+                bind_decode_int_workspace(entry.decode_attention, batch=batch, max_context=self.max_context,
+                    num_qo_heads=self.model.config.num_attention_heads, num_kv_heads=geometry.kv_heads,
+                    head_dim=geometry.head_dim, page_size=geometry.block_size, dtype=self.cache.key.dtype)
             self._plan_attention(entry, [0] + list(range(1, batch + 1)), [0] * batch, [1] * batch)
         return entry
 
@@ -113,10 +262,12 @@ class DecodeExecutionPlan:
         geometry = self.cache.geometry
         config = self.model.config
         started = time.perf_counter() if self.profile else 0.0
+        if self.step_resources is not None:
+            metadata = self.step_resources.attention_metadata(kv=indptr, indices=indices, last=lengths)
+        else:
+            metadata = tuple(torch.tensor(values,dtype=torch.int32) for values in (indptr,indices,lengths))
         entry.decode_attention.plan(
-            torch.tensor(indptr, dtype=torch.int32),
-            torch.tensor(indices, dtype=torch.int32),
-            torch.tensor(lengths, dtype=torch.int32),
+            *metadata,
             num_qo_heads=config.num_attention_heads,
             num_kv_heads=geometry.kv_heads,
             head_dim=geometry.head_dim,
@@ -130,23 +281,24 @@ class DecodeExecutionPlan:
             self.plan_calls += 1
             self.plan_seconds += time.perf_counter() - started
 
-    def _forward(self, entry: GraphEntry, *, use_flashinfer: bool = True) -> torch.Tensor:
+    def _forward(self, entry: GraphEntry, *, use_flashinfer: bool = True,
+                 logits_required: bool = False) -> torch.Tensor:
         return self.model(
             entry.token_ids, entry.positions, entry.write_slots,
             entry.context_slots, entry.context_lengths, self.cache,
             entry.decode_attention if use_flashinfer else None,
+            greedy=self.greedy_output and not logits_required,
         )
 
     def _resource_pointers(self) -> dict[str, int]:
-        pointers = {f"weight:{name}": tensor.data_ptr() for name, tensor in self.model.named_parameters()}
-        pointers.update({f"buffer:{name}": tensor.data_ptr() for name, tensor in self.model.named_buffers()})
-        pointers["kv:key"] = self.cache.key.data_ptr()
-        pointers["kv:value"] = self.cache.value.data_ptr()
-        for provider in self.resource_providers:
-            pointers.update(provider())
-        return pointers
+        return self.resources.addresses()
 
     def _fill(self, entry: GraphEntry, plan: StepPlan, *, track_copy: bool = True) -> None:
+        if self.step_resources is not None:
+            self.step_resources.fill_decode(entry.batch,plan,dense_context=entry.decode_attention is None,
+                                             track_copy=track_copy)
+            self._fill_attention(entry,plan)
+            return
         if entry.input_host is not None:
             # Diagnostics can enqueue several steps without a sampling sync.
             # Wait only for the previous H2D before mutating its pinned source.
@@ -204,34 +356,46 @@ class PrefillExecutionPlan:
     Create only after graph storage is frozen: its workspace is not part of the
     decode archive. A recovered history chunk never samples committed tokens.
     """
-    def __init__(self, model, cache, stream, config, rank):
+    def __init__(self, model, cache, stream, config, rank, *, workspace=None, step_resources=None,
+                 collective=None):
+        from contextlib import nullcontext
         self.model, self.cache, self.stream = model, cache, stream
         self.config, self.rank = config, rank
+        self.greedy_output = getattr(model, 'greedy_output', False)
         self.attention = None
+        self.step_resources = step_resources
+        self.output_scope = collective.prefill_scope if collective is not None else nullcontext
         if config.prefill_chunk_size and config.attention == "flashinfer":
             from .prefill_attention import PagedChunkAttention
-            self.attention = PagedChunkAttention()
+            self.attention = PagedChunkAttention(workspace=workspace,step_resources=step_resources)
 
     def __call__(self, chunk, blocks, *, logits_required=False):
         config, model = self.config, self.model
-        with torch.cuda.stream(self.stream), torch.inference_mode():
+        with torch.cuda.stream(self.stream), torch.inference_mode(), self.output_scope():
             if self.attention is not None:
                 self.attention.plan(past_slots=chunk.past_slots, write_slots=chunk.write_slots,
                     blocks=blocks, page_size=config.block_size,
                     num_qo_heads=model.config.num_attention_heads,
                     num_kv_heads=model.config.num_key_value_heads,
                     head_dim=model.config.head_dim, dtype=self.cache.key.dtype)
+            sample = chunk.sample and (config.decode_fastpath or self.rank == 0 or logits_required)
+            if self.step_resources is not None:
+                tokens,positions,slots,rows,past = self.step_resources.prefill_inputs(
+                    (chunk,),sample=sample,single=True)
+                return model.prefill_chunk(tokens,slots,past,self.cache,sample=sample,
+                    prefill_attention=self.attention,positions=positions,
+                    greedy=self.greedy_output and not logits_required)
             return model.prefill_chunk(
                 torch.tensor(chunk.token_ids, device="cuda", dtype=torch.long),
                 torch.tensor(chunk.write_slots, device="cuda", dtype=torch.long),
                 torch.tensor(chunk.past_slots, device="cuda", dtype=torch.long), self.cache,
-                sample=chunk.sample and (config.decode_fastpath or self.rank == 0 or logits_required),
-                prefill_attention=self.attention)
+                sample=sample,
+                prefill_attention=self.attention, greedy=self.greedy_output and not logits_required)
 
 
     def batch(self, chunks, block_tables, *, logits_required=False):
         config, model = self.config, self.model
-        with torch.cuda.stream(self.stream), torch.inference_mode():
+        with torch.cuda.stream(self.stream), torch.inference_mode(), self.output_scope():
             if self.attention is not None:
                 self.attention.plan_batch(chunks, block_tables, page_size=config.block_size,
                     num_qo_heads=model.config.num_attention_heads,
@@ -241,6 +405,11 @@ class PrefillExecutionPlan:
             else:
                 from .prefill_attention import TorchBatchPrefill
                 attention = TorchBatchPrefill(chunks, self.cache.key.device)
+            if self.step_resources is not None:
+                tokens,positions,slots,rows,_ = self.step_resources.prefill_inputs(chunks,
+                    sample=config.decode_fastpath or self.rank == 0 or logits_required)
+                return model.prefill_batch(tokens,positions,slots,self.cache,attention,rows,
+                                          greedy=self.greedy_output and not logits_required)
             tokens, positions, slots, rows = [], [], [], []
             for chunk in chunks:
                 tokens.extend(chunk.token_ids)
@@ -250,4 +419,5 @@ class PrefillExecutionPlan:
                     rows.append(len(tokens) - 1)
             tensors = [torch.tensor(values, device=self.cache.key.device, dtype=torch.long)
                        for values in (tokens, positions, slots, rows)]
-            return model.prefill_batch(*tensors[:3], self.cache, attention, tensors[3])
+            return model.prefill_batch(*tensors[:3], self.cache, attention, tensors[3],
+                                      greedy=self.greedy_output and not logits_required)

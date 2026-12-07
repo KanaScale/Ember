@@ -11,7 +11,7 @@ class DenseTPAdapter:
     def create_model(self, collective, dtype, *, deferred):
         from .models.dense_tp import allocate_dense_tp, load_dense_tp
         c = self.options
-        kwargs = dict(dtype=dtype, optimized=c.optimized, decode_fastpath=c.decode_fastpath)
+        kwargs = dict(dtype=dtype, optimized=c.optimized, decode_fastpath=c.decode_fastpath, weight_packing=c.weight_packing)
         model = (allocate_dense_tp(self.config, collective, **kwargs) if deferred else
                  load_dense_tp(c.model, self.config, collective, **kwargs))
         if c.decode_fusion:

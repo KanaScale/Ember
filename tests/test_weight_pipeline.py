@@ -42,6 +42,10 @@ class WeightPipelineTests(unittest.TestCase):
                         torch.testing.assert_close(value, reference.state_dict()[name], atol=0, rtol=0)
                     self.assertGreater(pipe.metrics['chunks'], len(pointers))
                     self.assertEqual(pipe.metrics['host_staging_bytes'], 1024)
+                    self.assertEqual(pipe.metrics['host_staging_live_bytes'], 0)
+                    self.assertFalse(pipe.slots)
+                    self.assertFalse(pipe.resources.provider.tensors)
+                    self.assertEqual(len(pipe.metrics['resource_contract']['slots']),2)
 
     def test_cancellation_unblocks_full_staging_queue(self):
         model = torch.nn.Linear(4, 12, bias=False)
@@ -52,6 +56,8 @@ class WeightPipelineTests(unittest.TestCase):
         pipe = WeightPipeline(model, shards(), chunk_bytes=16).start()
         pipe.close()
         self.assertFalse(pipe.thread.is_alive())
+        self.assertFalse(pipe.slots)
+        self.assertFalse(pipe.resources.provider.tensors)
 
     def test_reader_failure_is_propagated_without_replacing_storage(self):
         model = torch.nn.Linear(4, 12, bias=False)
@@ -64,6 +70,8 @@ class WeightPipelineTests(unittest.TestCase):
             pipe.consume()
         self.assertFalse(pipe.thread.is_alive())
         self.assertEqual(pointer, model.weight.data_ptr())
+        self.assertFalse(pipe.slots)
+        self.assertFalse(pipe.resources.provider.tensors)
 
 
 if __name__ == '__main__':

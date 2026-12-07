@@ -43,6 +43,8 @@ class TensorParallelEngine:
         self._requests = {}
         self._planned = {}
         self._chunk_steps = 0
+        self._kv_residency = None
+        self.memory_budget = None
         self.completed_metrics = []
         self.state = "preparing"
         self._temporary = tempfile.TemporaryDirectory(prefix="ember-tp-")
@@ -53,6 +55,10 @@ class TensorParallelEngine:
             visible = os.environ.get("CUDA_VISIBLE_DEVICES", "").split(",")
             if len(visible) < config.world_size or any(not value for value in visible):
                 raise ValueError("set CUDA_VISIBLE_DEVICES explicitly to the allocated GPUs")
+            self.worker_cpu_plan = {'rank_cpus':[None]*config.world_size,'bound':False}
+            if config.worker_cpu_affinity:
+                from .worker_affinity import plan_worker_cpus
+                self.worker_cpu_plan = plan_worker_cpus(visible[:config.world_size])
             self.identity = {"configuration": config.compatibility(),
                              "model": model_identity(config.model)}
             validate_model_execution(config, self.identity['model'])
@@ -66,12 +72,28 @@ class TensorParallelEngine:
                                                           trust_remote_code=False)
             self.tokenizer = tokenizer
             self.stop_tokens = StopTokens(config.model, tokenizer.eos_token_id)
-            self.scheduler = Scheduler(max_batch=config.max_batch, max_context=config.max_context,
-                                       block_size=config.block_size, num_blocks=config.num_blocks)
             self._start_workers()
             self.rank_startup = self._receive_all(config.timeout)
             if any(reply.get("state") != "graphs_ready" for reply in self.rank_startup):
                 raise RuntimeError("rank did not finish graph preparation")
+            from .capacity_plan import agreed_kv_capacity
+            self.num_blocks = agreed_kv_capacity(self.rank_startup)
+            self.scheduler = Scheduler(max_batch=config.max_batch, max_context=config.max_context,
+                                       block_size=config.block_size, num_blocks=self.num_blocks)
+            if config.elastic_kv:
+                from .kv_residency import KVResidencyTracker
+                plans = [r['kv_residency'] for r in self.rank_startup]
+                if any(p != plans[0] for p in plans[1:]):
+                    raise ValueError('rank KV residency plans differ')
+                self._kv_residency = KVResidencyTracker(plans[0]['blocks_per_group'])
+                if config.device_memory_budget_mib:
+                    from .capacity_plan import physical_kv_budget
+                    self.memory_budget = physical_kv_budget(plans,
+                        [r['budget_snapshot'] for r in self.rank_startup],
+                        config.device_memory_budget_mib*1024**2)
+                    self.scheduler.configure_budget(self._kv_residency,self.memory_budget['kv_group_limit'])
+                else:
+                    self.scheduler.blocks.configure_residency(self._kv_residency)
             # Graphs may restore incrementally, but publish executable buckets
             # only after weights, runtime state and prefill are ready on all ranks.
             self.bucket_ready_ranks = {}
@@ -81,9 +103,13 @@ class TensorParallelEngine:
                         self.bucket_ready_ranks.setdefault(int(bucket), []).append(reply['rank'])
             if config.mode == "save":
                 commit_archive(config.archive, self.identity, self.rank_startup)
-            self._send_all({"op": "commit_ready"})
-            if any(r.get("state") != "ready" for r in self._receive_all(config.timeout)):
+            for connection,cpu in zip(self._connections,self.worker_cpu_plan['rank_cpus']):
+                connection.send({"op":"commit_ready","host_cpu":cpu})
+            ready = self._receive_all(config.timeout)
+            if any(r.get("state") != "ready" for r in ready):
                 raise RuntimeError("full-group readiness commit failed")
+            for record,reply in zip(self.rank_startup,ready):
+                record['host_cpu'] = reply['host_cpu']
             self.state = "ready"
             self.startup_seconds = time.perf_counter() - started
             self._thread = threading.Thread(target=self._work, name="ember-tp-scheduler", daemon=True)
@@ -164,6 +190,10 @@ class TensorParallelEngine:
 
     def _rpc(self, op, **kwargs):
         # One coordinator thread, one outstanding RPC, private ordered pipes.
+        if self._kv_residency is not None and 'kv_residency' not in kwargs:
+            delta = self._kv_residency.take()
+            if delta is not None:
+                kwargs['kv_residency'] = delta
         self._send_all({"op": op, **kwargs})
         return self._receive_all(self.config.timeout)
 
@@ -211,7 +241,14 @@ class TensorParallelEngine:
                 future.set_exception(RuntimeError("diagnostic requires an idle engine"))
                 return
             try:
-                self.scheduler.prefix.clear()  # Diagnostics overwrite physical KV.
+                if items.get('op') == 'kv_reclaim':
+                    target = items['arguments']['target_mib']*1024**2
+                    group_bytes = self.rank_startup[0]['kv_residency']['group_bytes']
+                    self.scheduler.prefix.reclaim_to_groups(target//group_bytes)
+                    future.set_result(self._rpc('kv_memory'))
+                    return
+                if items.get('op') != 'kv_memory':
+                    self.scheduler.prefix.clear()  # Diagnostics overwrite physical KV.
                 future.set_result(self._rpc(items.get("op", "validate"), **items.get("arguments", {})))
             except BaseException as exc:
                 future.set_exception(exc)
@@ -278,6 +315,10 @@ class TensorParallelEngine:
                 else:
                     plan = self.scheduler.plan()
                     self._execute_step(plan)
+                if self._kv_residency is not None:
+                    delta = self._kv_residency.take()
+                    if delta is not None:
+                        self._rpc('kv_residency', kv_residency=delta)
             self.rank_final = self._rpc("stats")
             self._send_all({"op": "close"})
             self._receive_all(self.config.timeout)
@@ -295,6 +336,18 @@ class TensorParallelEngine:
         completed = self.scheduler.complete(plan, samples)
         self._planned[len(plan.tasks)] = self._planned.get(len(plan.tasks), 0) + 1
         self._publish(sampled, completed)
+
+    def trim_kv_cache(self, target_mib=None):
+        """At idle, evict cached prefixes and return unused physical KV backing."""
+        if target_mib is not None:
+            if self.memory_budget is None or target_mib < 0:
+                raise ValueError('targeted KV reclamation requires a memory budget and nonnegative target')
+            return self._diagnostic('kv_reclaim',target_mib=target_mib)
+        return self._diagnostic('kv_trim')
+
+    def kv_memory(self):
+        """At idle, inspect virtual capacity and committed backing, keeping prefixes."""
+        return self._diagnostic('kv_memory')
 
     def _publish(self, sampled, completed):
         now = time.perf_counter() if self.profile else 0.0
@@ -367,6 +420,9 @@ class TensorParallelEngine:
                 "prefix_hits": self.scheduler.prefix.hits,
                 "prefix_hit_tokens": self.scheduler.prefix.hit_tokens,
                 "cow_copies": self.scheduler.cow_copies,
+                "admission_deferrals": self.scheduler.admission_deferrals,
+                "reclaimed_kv_groups": self.scheduler.prefix.reclaimed_groups,
+                "memory_budget": self.memory_budget,
                 "planned_batch_sizes": dict(self._planned), "rank_startup": self.rank_startup,
                 "bucket_ready_ranks": getattr(self, 'bucket_ready_ranks', {}),
                 "rank_final": getattr(self, "rank_final", [])}

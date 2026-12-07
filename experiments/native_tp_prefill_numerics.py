@@ -1,5 +1,8 @@
 """Worker-side full-logit/KV batch versus serial teacher-forced comparison."""
 def check(model, cache, prefill, collective, token_lists, graphs, forced=None, dump=None):
+    if isinstance(forced, dict):
+        return workload_check(model, cache, prefill, collective, token_lists, graphs,
+            forced['targets'], dump, capture_step=forced['capture_step'])
     if forced is not None:
         return workload_check(model, cache, prefill, collective, token_lists, graphs, forced, dump)
     import torch
@@ -57,24 +60,25 @@ def check(model, cache, prefill, collective, token_lists, graphs, forced=None, d
     return {'kv':kv, 'logits': records}
 
 
-def workload_check(model, cache, prefill, collective, token_lists, graphs, targets, dump):
+def workload_check(model, cache, prefill, collective, token_lists, graphs, targets, dump, *, capture_step=None):
     import torch
     from ember.scheduler import Scheduler, Request, StepPlan
     config = prefill.config
     reports = {}
     def execute(batched):
         scheduler = Scheduler(max_batch=config.max_batch, max_context=config.max_context,
-                              block_size=config.block_size, num_blocks=config.num_blocks)
+                              block_size=config.block_size, num_blocks=cache.geometry.blocks)
         for i, tokens in enumerate(token_lists):
             scheduler.submit(Request(str(i), tuple(tokens), len(targets[i])))
         cache.key.zero_()
         cache.value.zero_()
-        outputs = [[None]*len(token_lists) for _ in targets[0]] if collective.rank == 0 else None
+        steps = len(targets[0]) if capture_step is None else 1
+        outputs = [[None]*len(token_lists) for _ in range(steps)] if collective.rank == 0 else None
         def record(request_id, logits):
             i = int(request_id)
             step = len(scheduler.get(request_id).generated)
-            if outputs is not None:
-                outputs[step][i] = logits.float().cpu()
+            if outputs is not None and (capture_step is None or step == capture_step):
+                outputs[step if capture_step is None else 0][i] = logits.float().cpu()
             return targets[i][step]
         while scheduler.has_work:
             plan = scheduler.plan_iteration(token_budget=config.max_batch+config.prefill_chunk_size,
@@ -85,8 +89,12 @@ def workload_check(model, cache, prefill, collective, token_lists, graphs, targe
             if plan.decode.tasks:
                 entry = graphs.entries[1 << (len(plan.decode.tasks)-1).bit_length()]
                 graphs._fill(entry, plan.decode)
-                entry.graph.replay()
-                samples = {task.request_id:record(task.request_id,entry.output[row])
+                if graphs.execution.greedy_output:
+                    output = graphs._forward(entry, logits_required=True)
+                else:
+                    entry.graph.replay()
+                    output = entry.output
+                samples = {task.request_id:record(task.request_id,output[row])
                            for row,task in enumerate(plan.decode.tasks) if task.sample}
                 collective.stream.synchronize()
                 scheduler.complete(plan.decode,samples)
@@ -106,12 +114,13 @@ def workload_check(model, cache, prefill, collective, token_lists, graphs, targe
                         collective.stream.synchronize()
                         scheduler.complete_chunk(c,token)
         scheduler.prefix.clear()
-        assert scheduler.blocks.free_count == config.num_blocks - 1
+        assert scheduler.blocks.free_count == cache.geometry.blocks - 1
         reports['batch' if batched else 'serial'] = dict(preemptions=scheduler.preemptions,
             cow_copies=scheduler.cow_copies,prefix_hits=scheduler.prefix.hits)
         return torch.stack([torch.stack(step) for step in outputs]) if outputs is not None else None
     with torch.cuda.stream(collective.stream), torch.inference_mode():
-        reference,actual = execute(False),execute(True)
+        reference = execute(False) if capture_step is None else None
+        actual = execute(True)
         cache.key.zero_()
         cache.value.zero_()
         collective.stream.synchronize()
@@ -119,6 +128,9 @@ def workload_check(model, cache, prefill, collective, token_lists, graphs, targe
         return {}
     if dump:
         torch.save({'serial':reference,'batch':actual},dump)
+    if capture_step is not None:
+        scores, ids = actual[0].topk(2, dim=-1)
+        return {'scheduling': reports, 'top2_ids': ids.tolist(), 'top2_scores': scores.tolist()}
     difference = actual-reference
     return {'scheduling':reports,'nrmse':float(difference.square().mean().sqrt()/reference.square().mean().sqrt()),
             'max_abs':float(difference.abs().max()),

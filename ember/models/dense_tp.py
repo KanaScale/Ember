@@ -108,8 +108,7 @@ class PackedMLP(nn.Module):
 
 class FusedRMSNorm(RMSNorm):
     def forward(self, x):
-        from flashinfer.norm import rmsnorm
-        return rmsnorm(x.reshape(-1, x.shape[-1]), self.weight, self.eps).reshape(x.shape)
+        return self.prepared.rmsnorm(x.reshape(-1, x.shape[-1]), self.weight, self.eps).reshape(x.shape)
 
 
 def packed_parameter(name, config):
@@ -157,13 +156,32 @@ def build_tp_model(config, collective, *, optimized=True, fused_kernels=False, d
 
 
 def allocate_dense_tp(config, collective, *, device="cuda", dtype=torch.bfloat16, optimized=True,
-                      decode_fastpath=False):
+                      decode_fastpath=False, weight_packing=False):
     """Materialize stable parameter/RoPE storage, without reading checkpoint data."""
     with torch.device("meta"):
         model = build_tp_model(config, collective, optimized=optimized,
                                fused_kernels=optimized and str(device).startswith('cuda') and dtype == torch.bfloat16,
                                decode_fastpath=decode_fastpath)
-    model = model.to(dtype=dtype).to_empty(device=device)
+    model = model.to(dtype=dtype)
+    if weight_packing:
+        from ..weight_layout import WeightLayout
+        from ..resource_runtime import workspace_scope
+        if config.tie_word_embeddings:
+            model.lm_head.weight = model.model.embed_tokens.weight
+        model.weight_layout = WeightLayout(model, workspace_scope(), device)
+        # Only buffers remain meta. Parameter views already own their final storage.
+        for module in model.modules():
+            for name, buffer in module._buffers.items():
+                if buffer is not None:
+                    module._buffers[name] = torch.empty_like(buffer, device=device)
+    else:
+        model = model.to_empty(device=device)
+    if optimized and str(device).startswith('cuda') and dtype == torch.bfloat16:
+        from .prepared_norm import PreparedNorm
+        model.prepared_norm = PreparedNorm(device)
+        for module in model.modules():
+            if isinstance(module, FusedRMSNorm):
+                module.prepared = model.prepared_norm
     if config.tie_word_embeddings:
         model.lm_head.weight = model.model.embed_tokens.weight
     for layer in model.model.layers:
@@ -233,8 +251,8 @@ def fill_dense_tp_weights(directory, model, collective, *, optimized=True, decod
 
 
 def load_dense_tp(directory, config, collective, *, device="cuda", dtype=torch.bfloat16,
-                  optimized=True, decode_fastpath=False):
+                  optimized=True, decode_fastpath=False, weight_packing=False):
     model = allocate_dense_tp(config, collective, device=device, dtype=dtype,
-                              optimized=optimized, decode_fastpath=decode_fastpath)
+                              optimized=optimized, decode_fastpath=decode_fastpath, weight_packing=weight_packing)
     return fill_dense_tp_weights(directory, model, collective, optimized=optimized,
                                   decode_fastpath=decode_fastpath)

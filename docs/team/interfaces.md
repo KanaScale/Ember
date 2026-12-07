@@ -14,6 +14,12 @@ Llama default/llama3 RoPE 在物化时建立固定 FP32 频率，前向不替换
 
 ## 执行计划与初始化合同
 
+词表fastpath的`model_output`合同由`greedy_output.output_contract`定义并纳入`ExecutionResources` digest：生成结果为int64 token ID，候选为FP32 `[score,id,0,0]`，rank-major汇集与局部首索引最大值保持最小全局ID的并列规则，padding不参与。合同版本2记录`cuda_reduction=fused-candidate-and-select-v1`：GPU局部归约/候选生成、全局选择分别一个kernel，CPU沿用Torch参考，NaN优先并取最低全局ID。C64/TP4对称候选buffer为4096 B。`DecodeExecutionPlan`与正常`PrefillExecutionPlan`使用该结果，`logits_required=True`保留完整logits；后者通过显式CPU/Gloo诊断汇集，不占用词表大小的常驻对称buffer。`GraphManager`直接消费token ID，图输出租约沿用原合同。该输出行为在当前`dense-decoder-v5-prepared-norm`中保留，使用新SAVE；输出验证见[融合修复](../experiments/2026-12-06-greedy-fused.md)。
+
+CUDA BF16优化模型在分配阶段建立共享`PreparedNorm`：固定现有norm后端、PDL和设备能力，所有norm消费已绑定调用。`norm_dispatch`合同版本1记录后端、PDL、capability、安装norm源码SHA256、2D输入及worker生命周期，进入原ExecutionResources digest；执行中不重新选择后端。对应fastpath身份`dense-decoder-v5-prepared-norm`，需新SAVE，GPU资格见[主机优化实验](../experiments/2026-12-06-prefill-host.md)。
+
+`TPConfig.worker_cpu_affinity=True`在启动阶段按调用方cpuset和GPU NUMA规划互异物理核；`commit_ready`携带各rank的`host_cpu`，worker只绑定当前执行线程后完成全组Ready。`rank_startup.host_cpu`记录实际选择；物理核不足时保留继承mask。该选项是当前主机放置，不进入GPU归档兼容身份；`--no-worker-cpu-affinity`保留继承mask，准备及图物化阶段仍沿用原放置。
+
 `DecodeExecutionPlan` 拥有静态输入、attention workspace、填充及 forward；`PrefillExecutionPlan` 在 decode 图地址固定后建立 eager workspace。`GraphManager` 统一 capture/SAVE/LOAD/replay 与输出所有权，通过 execution resource providers 获取通信地址，不派生模型专属生命周期。
 
 `InitContract` / `InitResource` 声明版本、有序依赖及资源恢复策略；`BoundInitPlan` 绑定当前 `prepare/reset` 回调和强 owner。`record_initialization` 保存 version=2、完整合同和真实 driver events；`restore_initialization` 先核合同再恢复分配。opaque 库内部状态不由该合同自动序列化。
@@ -22,7 +28,35 @@ Llama default/llama3 RoPE 在物化时建立固定 FP32 频率，前向不替换
 
 `restore_init.configure_runtime()` 固定合格 Runtime 策略，不接受 prepared/retained/source_graph 等旧实验选择。[活动补丁](../../runtime/native_restore/README.md)不包含这些失败或收益不稳定的分支。
 
+## 统一资源合同与 workspace 规划
+
+合格Qwen3非fused形状（context64及4096固定签名）通过`compact_decode_int_qualified`沿用后端文件hash与固定签名。`bind_decode_int_workspace`在首次plan/capture前按最大context查询并绑定独占整数工作区；各bucket计划内容不共享。尺寸通过已有ExecutionResources storage/view合同进入归档digest及图租约，LOAD重新创建同尺寸后匹配；float workspace与自动KV预算保持原合同，逐token不增加查询。GPU资格与数据见[定容记录](../experiments/2026-12-06-compact-attention-workspace.md)。
+
+`resource_schema` 的 `ResourceSpec` 区分逻辑身份、owner、storage、地址策略、恢复策略和复用能力；`ResourceUse` 声明字节范围、访问模式和内容版本；`OperationSpec` 声明依赖与 address/content/backend/group 就绪要求。描述必须在 JSON 往返后保持相等，不持久化 tensor、event 或当前进程 handle。
+
+`compile_plan` 是准备阶段的 CPU 分析：检查 alias 范围、依赖、内容产生/覆盖及无序冲突。只有后端明确授予 capability、完整范围、相同 owner/串行完成域且没有持久内容消费者的 scratch 才可共槽。`scratch` 不承诺覆盖所有字节，也不产生可供后续读取的内容版本；`discard_write` 则需要显式版本。串行域是调用方必须兑现的执行合同，不是由名称推导出的 CUDA 同步。
+
+`BoundResourceSet` 以 rank/group/generation/device/context 绑定当前 owner，按首次使用通过现有 `ResourceCatalog` 物化槽位；校验跨槽实际重叠、强 owner、图地址 pin 和带 epoch 的完成凭据。地址已绑定不等于内容/后端/组就绪；这些状态由真实 provider 发布。当前热路径仍用保留 tensor 与已有 worker 同步，不逐 token 遍历注册表。关闭顺序为 drain、释放 prefill wrapper、销毁图/unpin、释放 slot、释放通信。
+
+`DecodeExecutionPlan.prepare_resources` 在 bucket 分配前规划 float workspace，prefill 在图物化后绑定。`bind_execution_resources(entries)` 借用已分配的权重、模型 buffer、KV、通信、图输入/staging 与 int workspace，构建 `ExecutionResources`：按真实 storage 归并别名，描述 dtype/shape/stride/offset 和 device/host_pinned/host；分配与初始化仍由原模块执行。通信 provider 使用 `register_resources(resources)` 注册 storage 与当前进程 rendezvous owner。
+
+GraphManager 在物化前绑定合同；图建立后同时 pin workspace 与全局/当前 bucket 的执行资源，`graph.reset()` 成功后才 unpin。外部 handle 与 storage 都参与图租约。权重消费、prefill 和全组同步完成后，worker 调用 `publish_ready()` 发布并核对 content/group 要求；地址就绪允许先于权重内容就绪，不改变延迟加载时序。CPU staging 地址不参与跨进程固定地址核对。`InitContract.resource_schema()` 继续导出后端初始化依赖。
+
+`workspace_plan.production_workspace_plan` 根据受控执行形状、SM/Torch 与五份实际 FlashInfer 后端源码哈希选择已验收共享策略；其他配置使用独占槽位。每 rank `ember.json` 保存 workspace plan 和完整 `execution_resources` 合同，兼容身份包含两者 digest；TP 配置为 `resource_schema=execution-resources-v2`。必须新 SAVE，缺失或不匹配时拒绝 LOAD。范围与实测见[workspace 验收](../experiments/2026-12-05-resource-schema.md)和[执行资源扩展](../experiments/2026-12-05-execution-resources.md)。
+
 ## 图、通信与 rank 所有权
+
+`GraphMemory`作为执行资源provider声明共享capture pool、`serial-worker`完成域及`until-next-worker-execution`输出内容生命周期。Foundry SAVE各bucket使用同一pool；归档输出后以CUDA array view借用地址，视图保留graph owner并释放原allocator Tensor，使后续capture可复用空间。LOAD沿用原地址/allocator事件恢复，采样在接受下一次执行前完成；所有bucket图的资源租约释放后再关闭owner。合同进入`ExecutionResources` digest，需新SAVE。当前验收见[共享图池](../experiments/2026-12-06-graph-memory.md)。
+
+`ResourceSpec.reuse='transient'` 与 `compile_plan(..., share_transients=True)` 支持执行内内容生命周期规划：单个全覆盖 discard_write 生产者及显式版本消费者，经依赖偏序证明不重叠后 best-fit 共槽；provider capability 与 owner/dtype/初始化策略一致。原 scratch 共槽合同保持不变。
+
+`TPConfig.activation_arena` 将 dense TP QKV、gate/up、SiLU 输出接入同一执行路径，在 capture 前建立固定 storage，GEMM/SiLU 使用 out。`ActivationArena` 的完整计划由 `ExecutionResources.contract` 纳入归档 digest，与原执行资源同时 pin/unpin；关闭时恢复模块并释放资源。它叠加在现有 workspace/自动KV/fastpath 上，不建立另一套引擎。`rank_startup.resource_memory` 提供按 owner/内存位置去重的 storage 账目；静态激活槽位差额不计入自动KV可用预算。CPU已验，GPU状态见[建设记录](../experiments/2026-12-05-activation-arena.md)。
+
+该入口最新累积启用 `StepResources`：decode/prefill共享固定int64 host/device包，CPU int32 attention元数据单独物化；所有bucket保留同一字段基址。host改写先等前次H2D event，device读写依靠原worker stream顺序；attention `plan(non_blocking=False)` 保持同步消费边界，后端int workspace仍独占。完整布局进入execution contract，需要新SAVE。`DenseForCausalLM.prefill_chunk(..., positions=None)` 可消费staging提供的位置张量，默认语义不变。
+
+`WeightPipeline` 的两个host槽位由同一schema/binder声明与持有，合同及live bytes写入已有metrics；close先排空DMA并结束producer，再清ready队列、关闭shard迭代器和释放槽位。它属于启动期，CPU地址不持久化、不被模型图pin。当前累计CPU/GPU状态见[step资源记录](../experiments/2026-12-05-step-resources.md)。
+
+2026-12-06资格更新：累计激活/step合同已通过Qwen3-32B TP4非fused新SAVE/LOAD与数值验收，但无新增收益，入口保持默认False；权重host路径及其他组合仍待GPU验收。见[实测](../experiments/2026-12-06-cumulative-schema-gpu.md)。
 
 coordinator 通过有序私有 Pipe 提交同一计划，每次一个 RPC 在途。worker 持有权重、KV、图、通信资源和 owned stream；任一 rank 异常整组失败，不静默重建或重试旧 communicator。
 
@@ -30,13 +64,45 @@ coordinator 通过有序私有 Pipe 提交同一计划，每次一个 RPC 在途
 
 `decode_fastpath` 选择词表分片、残差、通信及 pinned input；`decode_fusion` 要求 BF16、fastpath、context≤256，并通过模型组合检查。`borrow_reduce_output` 限 TP4 fastpath，借用 row 输出只能存活到下一次 collective，必须由残差执行及时消费。它们是执行布局配置，不是恢复策略。
 
+TP4 BF16非decode_fusion的fastpath在`PrefillExecutionPlan`两入口自动使用`collective.prefill_scope`：行投影结果直接借用`tp:buffer`，embedding输出仍独立；作用域退出恢复原`borrow_reduce_output`值，decode图策略保持原样。`prefill_row_output`合同版本1纳入原ExecutionResources digest，声明prefill阶段、有效行范围、残差/norm及后续投影消费、下次collective前失效和serial-worker-stream完成域。合同新增要求新SAVE；fastpath模型身份仍为`dense-decoder-v5-prepared-norm`，验收见[免复制记录](../experiments/2026-12-06-prefill-borrow.md)。
+
 每 rank `rank_N/` 完成后原子发布 `complete.json`。格式 `ember-tp-v2`；执行布局 `batched-prefill-v1`；模型执行 `dense-decoder-v2-fp32-llama-residual`；具有 InitPlan 的后端使用 `restore_protocol=backend-init-plan-v3-batch-prefill`。身份或布局改变须新 SAVE，LOAD 禁止 capture 回退。完整 checkpoint 内容校验在服务外，配置/地址与实际 Runtime 身份核验仍在加载边界。
+
+## 算子调用方资源
+
+`TPConfig.operator_resources` / `--operator-resources` 扩展原 `ActivationArena`，同时使用原 `StepResources`。`dense_operator_plan` 声明公开输出的生产者、消费者和串行存活区间；`ArenaLinear`、`ArenaMLP`、`ArenaNorm`、`ArenaAttention` 将既有算子的 `out` 绑定到规划地址。QKV 的 V 存活到 KV 写入，Q/K norm 到 RoPE，attention 到行投影，gate/up 到 SiLU、SiLU 到 down。输入形状只改变视图有效范围，参数及原算子后端保留。
+
+`activation_arena` 合同版本2与 `operator_resources` 版本1记录输出参数、形状、dtype、完成域、workspace plan digest及decode/prefill元数据映射。沿用原资源绑定、图租约和execution digest；开启需新SAVE，关闭时该配置字段从兼容身份中省略，原归档继续按原合同恢复。当前入口为BF16非decode_fusion FlashInfer fastpath，默认关闭；验证与覆盖边界见[专项记录末段](../experiments/2026-12-06-operator-resources.md)。
+
+`TPConfig.shared_blas_workspace` / `--shared-blas-workspace` 要求TP4 `operator_resources`和合格128 MiB attention共槽布局。`compute_workspace_plan`在原计划添加32 MiB `blas.float`、统一完成域及256字节对齐；容量预算仍沿用原attention计划。`BlasWorkspace`在worker stream首次GEMM前通过离线构建库绑定原Torch/cuBLAS工作区缓存，后续GEMM使用原分派。`blas_workspace`合同版本1持久化Torch身份和库SHA256，进入execution digest；新SAVE、LOAD零capture。图reset可先清除缓存，关闭阶段只删除仍由本binding持有的条目，然后释放原workspace owner；同槽地址由原图租约保活。构建入口与验证范围见[绑定说明](../../runtime/compute_workspace/README.md)和[实验末段](../experiments/2026-12-06-blas-workspace.md)。
 
 ## 动态 KV、prefix 与调度
 
-`BlockAllocator.grow` 原子追加页，已分配 slot 不变；物理 KV tensor 地址/尺寸固定，block0 保留 padding。入场只分配所需页，压力下回收未入选请求并重算历史，已提交 token 不再次采样或推送。
+`TPConfig.elastic_kv` / `--elastic-kv` 在原非fused FlashInfer fastpath中使用固定VA的物理按需映射。`KVResidencyPlan`版本4声明`token-kv-layer-head-dim`连续布局、CUDA粒度、常驻group0及serial-worker完成域；目标32 MiB的slab按完整逻辑页和CUDA粒度对齐。`KVVirtualMemory`通过CUDA Driver绑定保留外部VA，每slab一个映射，原`[layer,token,head,dim]`接口由stride表达；映射改变不重建graph。Foundry通过已有`note_reserved_allocation`登记外部地址，完整布局与owner进入原ExecutionResources、图租约和SAVE/LOAD合同。
+
+`KVResidencyPlan.description`增加`allocation_policy=pack-live-physical-groups-v1`并进入原归档digest。coordinator在全部rank确认几何后、请求入场前调用`BlockAllocator.configure_residency`，以schema的`blocks_per_group`建立`PackedFreePages`：位图优先选择有活页组的空位，再选择完全空闲组，group0常驻优先；无迁移、无逐token全表扫描。COW源pin释放前页不能回到空闲池。非elastic路径沿用FIFO；合同升级要求新SAVE。见[实现与GPU资格](../experiments/2026-12-06-kv-packing.md)。
+
+`BlockAllocator`仅在逻辑页引用0↔1转换时通知`KVResidencyTracker`；请求、prefix及COW源复制pin共用原引用计数。coordinator把组级增量附于下一条有序RPC，worker在前次GPU操作完成后解除无引用映射、提交新增映射；完成迭代后也排出释放增量。仅常驻group0在owned stream上零初始化，保留padding与tensor基址。其余有效KV由模型写入或COW有效前缀复制生产，attention仅读取页表/末页长度指定区间；弹性KV恢复内容为`discard`，显式`zero()`仍供诊断调用。版本4合同需新SAVE；验证见[初始化精简](../experiments/2026-12-06-kv-initialization.md)。关闭顺序为GPU drain → graph销毁/unpin →资源合同关闭 →KV unmap/VA free →通信关闭。
+
+`engine.kv_memory()`为空闲只读快照，保留prefix；`engine.trim_kv_cache()`要求idle，逐出prefix并回收无引用组。模型诊断临时提交所需页，完成后恢复原驻留集合。`ExecutionResources.residency`注册实际驻留查询，`memory_report.storage_bytes`按真实backing计数，`virtual_bytes`另报storage地址跨度；VMM页不进入Torch allocated。当前显式开启、固定Qwen3长上下文GPU资格及新SAVE要求见[映射成本记录](../experiments/2026-12-06-kv-mapping-cost.md)。
+
+`TPConfig.auto_kv_capacity` / `--auto-kv-capacity` 开启 schema 预算转 KV：`capacity_plan.plan_kv_capacity` 对同一 workspace schema 编译独占与选定计划，差额除以 `kv_resource_specs` 的每 block 字节数，最多补足 `1 + max_batch × ceil(max_context/block_size)`，且不缩减 `num_blocks`。worker 在 KV 分配前完成规划，将同一 workspace plan 交给 ExecutionPlan；coordinator 用 `agreed_kv_capacity` 核对全部 rank 后以实际 blocks 构造 scheduler。`engine.num_blocks` 是实际容量。
+
+完整 `kv_capacity`、实际 `kv_geometry` 与 workspace digest 纳入每 rank 归档兼容信息；LOAD 重新计算并匹配后才恢复图，不在运行中改变 KV 地址。Qwen3 TP4 的受控非 fused FlashInfer 形状新增 workspace 共享资格，后端文件哈希要求沿用；验证范围见[自动 KV 记录](../experiments/2026-12-05-auto-kv-capacity.md)。
+
+`BlockAllocator.grow` 原子追加页，已分配 slot 不变；KV tensor 地址/逻辑尺寸固定，block0 保留 padding；elastic模式的物理backing按上述合同变化。入场只分配所需页，压力下回收未入选请求并重算历史，已提交 token 不再次采样或推送。
+
+`TPConfig.device_memory_budget_mib` / `--device-memory-budget-mib` 在同一elastic路径启用预算驱动接纳，默认0。准备阶段将固定虚拟容量扩大至配置的batch/context需求；workspace节省账目仍单独计算。各rank完成最大prefill准备后，以设备实际占用扣除已驻留KV得到非KV开销，按最紧rank余量及schema的物理组粒度绑定共同KV上限。`PackedFreePages`限制同时存活组数；请求接纳按最大页需求扣除已完成共享整页，超出并发预算的请求留在队列。执行继续使用原有序RPC、COW pin、VMM增量和固定图地址。
+
+预算模式的prefix索引记录物理组、缓存引用与访问年龄；仅当组内全部活页均由可逐出缓存持有，且没有组外后代时才直接整组逐出。按丢失页数与年龄选择可释放slab，不能释放整组时沿用LRU叶回收。
+
+`trim_kv_cache(target_mib=...)`在idle边界回收到目标物理容量并保留其余prefix，无参数仍清空缓存；group0常驻。运行统计包含`admission_deferrals`、`reclaimed_kv_groups`及`memory_budget`。请求预算进入配置/归档身份，运行时绑定的slab额度不持久化；启用需新SAVE。验证见[预算与物理组回收](../experiments/2026-12-06-memory-budget.md)。
 
 `PrefixCache.match` 至少留最后一个 token 重算 logits，只能 `publish` 已完成 KV。缓存/请求各持引用，LRU 叶节点回收或 clear 只释放对应引用。prefix 元数据不持久化到执行归档，LOAD 后为空。
+
+chunk调度通过`PrefixCache.generation`感知新发布节点，在上一轮GPU完成后为未完成prefill的在途请求重新匹配；`match(after=processed)`仅统计实际跳过的新增token。仅当匹配超过当前进度时，`BlockAllocator.replace`先retain新页再drop旧页，更新请求页表与进度；沿用原COW及物理驻留增量。decode不重新匹配，缓存无新发布时跳过查询。验收见[在途前缀复用](../experiments/2026-12-06-prefix-refresh.md)。
+
+`plan_iteration`在既有prefix刷新后建立当轮待产出内容表：键为processed、已完成整页ID及当前页前缀/待算chunk窗口token；选中的生产者只有在chunk完成会发布KV时登记。相同键消费者暂不分配或COW，下一迭代经原刷新获得已完成KV；不同键继续并行。最后prompt token逐请求独立执行，generated历史重算沿用原路径。生产者使用原protected及serial-worker完成域，表随本轮计划结束丢弃，无新增归档状态。见[去重实现与资格](../experiments/2026-12-06-prefix-dedup.md)。
 
 `attach/retain/drop/copy_on_write` 共用引用计数。COW 将源请求引用变为 copy pin，并分配私有目标页；`PageCopy` 只复制有效前缀，全部 rank 完成后 coordinator 的 `complete_copies` 才释放源 pin。缓存逐出不能提前复用复制中的源页。
 
@@ -44,4 +110,11 @@ coordinator 通过有序私有 Pipe 提交同一计划，每次一个 RPC 在途
 
 `PrefillExecutionPlan.batch` 展平 token、RoPE position、write slot 和最终采样行；FlashInfer query/KV indptr 隔离请求，一次 forward 完成投影/attention/MLP/通信。Torch 参考仅 attention 逐请求 SDPA。每迭代一个 `prefill_batch` RPC，通信容量为 `max(bucket, max_batch + prefill_chunk_size)`。
 
-当前只有一个未完成迭代，不提供跨迭代异步复用或同 forward prefill/decode 混合。跨 batch 或冷/热前缀可以因 BF16 形状与舍入分叉，需独立数值审计；同配置 SAVE/LOAD 逐位一致不放宽。[多请求验证](../experiments/2026-12-05-prefix-batched-prefill.md)与[TinyLlama 修正](../experiments/2026-12-05-bf16-residual.md)分别记录其版本资格。
+当前只有一个未完成迭代，不提供跨迭代异步复用或同forward的prefill/decode混合；后续实验已按用户要求撤回。跨 batch 或冷/热前缀可以因 BF16 形状与舍入分叉，需独立数值审计；同配置 SAVE/LOAD 逐位一致不放宽。[多请求验证](../experiments/2026-12-05-prefix-batched-prefill.md)与[TinyLlama 修正](../experiments/2026-12-05-bf16-residual.md)分别记录其版本资格。
+
+
+## 紧凑权重布局
+
+`TPConfig.weight_packing` / `--weight-packing` 在meta模型阶段用 `WeightLayout` 声明唯一 `weights.storage` 和256-byte对齐参数视图；不同参数不重叠，tied权重复用原别名关系。原checkpoint loader直接写最终视图。`weight_layout`版本1持久化shape/dtype/offset及plan，进入execution digest；图销毁后解除根存储租约，计账按真实storage去重。开启要求新SAVE，关闭时配置身份不增加字段；执行热路径不查询schema。
+
+默认关闭；CPU及Qwen3-32B TP4/C64新SAVE/两LOAD通过，单轮实际少224 MiB/卡、吞吐+1.74%。配置资格与单轮边界见[对照](../experiments/2026-12-07-weight-layout-load.md)。

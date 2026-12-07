@@ -25,6 +25,7 @@ class DecodeFastpathTests(unittest.TestCase):
 
     def test_pinned_source_reuse_waits_for_h2d_before_mutation(self):
         manager = object.__new__(DecodeExecutionPlan)
+        manager.step_resources = None
         manager.max_context = 8
         manager.native_decode = False
         manager._fill_attention = Mock()
@@ -55,6 +56,7 @@ class DecodeFastpathTests(unittest.TestCase):
 
     def test_completed_execution_needs_no_copy_event(self):
         manager = object.__new__(DecodeExecutionPlan)
+        manager.step_resources = None
         manager.max_context = 8
         manager.native_decode = False
         manager._fill_attention = Mock()

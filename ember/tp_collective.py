@@ -4,21 +4,25 @@ Uses PyTorch's symmetric-memory APIs directly. Gloo only exchanges setup and
 readiness state; model reductions execute GPU kernels captured by Foundry.
 """
 import torch
+from contextlib import contextmanager
 import torch.distributed as dist
 import torch.distributed._symmetric_memory as symm
 
 
 class TPCollective:
     def __init__(self, group, capacity, dtype=torch.bfloat16, *, fastpath=False, gather_capacity=0,
-                 push_reduce=False, borrow_reduce_output=False):
+                 push_reduce=False, borrow_reduce_output=False, gather_dtype=None,
+                 prefill_borrow_reduce_output=False):
         self.group = group
         self.rank = dist.get_rank(group)
         self.world_size = dist.get_world_size(group)
         self.capacity = capacity
         self.dtype = dtype
+        self.gather_dtype = gather_dtype or dtype
         self.fastpath = fastpath
         self.use_push = push_reduce
         self.borrow_reduce_output = borrow_reduce_output
+        self.prefill_borrow_reduce_output = prefill_borrow_reduce_output
         self.push = None
         self.gather_capacity = gather_capacity
         self.gather_buffer = self.gather_handle = None
@@ -40,7 +44,7 @@ class TPCollective:
             raise RuntimeError("TP4 requires multicast-capable NVLink symmetric memory")
         self.ready = True
         if self.gather_capacity:
-            self.gather_buffer = symm.empty(self.gather_capacity, dtype=self.dtype, device="cuda")
+            self.gather_buffer = symm.empty(self.gather_capacity, dtype=self.gather_dtype, device="cuda")
             self.gather_handle = symm.rendezvous(self.gather_buffer, self.group.group_name)
             self.gather_buffer.zero_()
             torch.cuda.synchronize()
@@ -56,7 +60,7 @@ class TPCollective:
             if self.push is not None:
                 self.push.reduce(self.buffer[:8])
             if self.gather_capacity:
-                self.all_gather(torch.zeros((1, 8), device='cuda', dtype=self.dtype))
+                self.all_gather(torch.zeros((1, 4), device='cuda', dtype=self.gather_dtype))
         torch.cuda.synchronize()
         dist.barrier(self.group)
 
@@ -98,6 +102,16 @@ class TPCollective:
         return self._finish_reduce(stage, (*value.shape[:-1], weight.shape[0]),
                                    borrow=self.borrow_reduce_output)
 
+    @contextmanager
+    def prefill_scope(self):
+        # Submission is serial on the worker stream. Decode keeps its own policy.
+        previous = self.borrow_reduce_output
+        self.borrow_reduce_output = previous or self.prefill_borrow_reduce_output
+        try:
+            yield
+        finally:
+            self.borrow_reduce_output = previous
+
     def all_gather(self, value):
         shape = (self.world_size, *value.shape)
         output = self.gather_buffer[:self.world_size * value.numel()].view(shape)
@@ -111,6 +125,13 @@ class TPCollective:
             torch.ops.symm_mem.two_shot_all_reduce_(output, "sum", self.group.group_name)
         # Never publish external symmetric storage as a Foundry graph output.
         return output.clone()
+
+    def full_logits(self, value):
+        """Diagnostic-only full gather; no vocabulary-sized symmetric allocation."""
+        local = value.cpu()
+        outputs = [torch.empty_like(local) for _ in range(self.world_size)]
+        dist.all_gather(outputs, local, group=self.group)
+        return torch.stack(outputs).to(value.device)
 
     def pointers(self):
         if not self.ready:
@@ -127,6 +148,31 @@ class TPCollective:
         if self.push is not None:
             result.update(self.push.pointers())
         return result
+
+    def register_resources(self, resources):
+        """Retain current-process storage and rendezvous owners for graph leases."""
+        if self.prefill_borrow_reduce_output:
+            resources.contract('prefill_row_output', {
+                'version':1, 'storage':'tp:buffer', 'phase':'prefill',
+                'range':'rows * hidden_size * element_size',
+                'producer':'row-gemm-and-inplace-all-reduce',
+                'consumers':['residual-add-and-norm', 'next-column-projection-or-lm-head'],
+                'content_lifetime':'until-next-collective',
+                'completion_domain':'serial-worker-stream',
+                'embedding_output':'independent-copy', 'decode_policy':'unchanged'})
+        tensors = {'tp:buffer': self.buffer}
+        if self.gather_buffer is not None:
+            tensors['tp:gather'] = self.gather_buffer
+        if self.push is not None:
+            tensors.update({'tp:push_storage': self.push.storage,
+                            'tp:push_counter': self.push.counter, 'tp:push_table': self.push.table})
+        for name, tensor in tensors.items():
+            resources.tensor(name, tensor, owner='tp-collective', content='external')
+        pointers = {name: address for name, address in self.pointers().items() if name not in tensors}
+        # A rendezvous owns remote mappings and device pointer/signal tables.
+        # Keep all those owners alive until every graph has relinquished its lease.
+        resources.handle('tp:rendezvous', (self.handle, self.gather_handle, self.push, self.group),
+                         owner='tp-collective', pointers=pointers)
 
     def reset_for_restore(self):
         """Same post-initialization state on SAVE and LOAD; no model collective."""

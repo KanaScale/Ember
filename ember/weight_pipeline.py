@@ -13,15 +13,33 @@ import torch
 
 
 class WeightPipeline:
-    def __init__(self, model, shards, *, chunk_bytes=64 << 20):
+    def __init__(self, model, shards, *, chunk_bytes=64 << 20, scope=None):
         self.parameters = dict(model.named_parameters())
         parameter = next(iter(self.parameters.values()))
         self.cuda = parameter.is_cuda
         self.elements = chunk_bytes // parameter.element_size()
         if self.elements < max(p.shape[-1] if p.ndim > 1 else 1 for p in self.parameters.values()):
             raise ValueError("weight staging slot must hold at least one checkpoint row")
-        self.slots = [torch.empty(self.elements, dtype=parameter.dtype, pin_memory=self.cuda)
-                      for _ in range(2)]
+        from .resource_schema import ResourceSpec, ResourceUse, OperationSpec
+        from .resource_manifest import StorageSpec
+        from .resource_plan import compile_plan
+        from .resource_runtime import BoundResourceSet, TensorSlotProvider
+        if scope is None:
+            import os
+            import uuid
+            from .binding_identity import BindingScope
+            scope = BindingScope(0,1,'weight-staging',uuid.uuid4().hex,0,f'process:{os.getpid()}','host-v1')
+        resources, operations = [], []
+        for i in range(2):
+            name = f'weight.host.{i}'
+            resources.append(ResourceSpec(name,'weight-loader',
+                StorageSpec(name,self.elements*parameter.element_size(),str(parameter.dtype).removeprefix('torch.'),
+                            initialization='workspace'),scope='execution',address='indirect'))
+            operations += [OperationSpec(f'{name}.fill',(ResourceUse(name,'discard_write',produces='chunk'),)),
+                           OperationSpec(f'{name}.h2d',(ResourceUse(name,'read',reads='chunk'),),after=(f'{name}.fill',))]
+        self.resources = BoundResourceSet(compile_plan(resources,operations),scope,
+                                          TensorSlotProvider('cpu',pin_memory=self.cuda))
+        self.slots = [self.resources.bind(r.id)[0] for r in resources]
         self.events = [torch.cuda.Event() for _ in self.slots] if self.cuda else []
         self.free, self.ready = Queue(), Queue()
         for i in range(2):
@@ -32,6 +50,8 @@ class WeightPipeline:
         self.metrics = {"host_prepare_seconds": 0.0, "copy_submit_seconds": 0.0,
                         "copy_wait_seconds": 0.0, "bytes": 0, "chunks": 0,
                         "host_staging_bytes": 2 * self.elements * parameter.element_size()}
+        self.metrics['resource_contract'] = self.resources.plan.description()
+        self.metrics['host_staging_live_bytes'] = self.metrics['host_staging_bytes']
         self.thread = Thread(target=self._produce, name="ember-weight-reader", daemon=True)
         self.started = False
 
@@ -116,3 +136,16 @@ class WeightPipeline:
             self._release_copy()
         if self.started:
             self.thread.join()
+        close_shards = getattr(self.shards,'close',None)
+        if close_shards is not None:
+            close_shards()
+        self.shards = None
+        while True:
+            try:
+                self.ready.get_nowait()
+            except Empty:
+                break
+        self.slots.clear()
+        self.events.clear()
+        self.resources.close()
+        self.metrics['host_staging_live_bytes'] = 0

@@ -1,0 +1,75 @@
+from types import SimpleNamespace
+import unittest
+
+from ember.scheduler import Scheduler, Request, ChunkPlan
+from ember.kv_residency import KVResidencyTracker
+from ember.tp_engine import TensorParallelEngine
+
+
+class MixedDecodeTests(unittest.TestCase):
+    def run_engine(self, enabled, *, hot_count=1, eos=False):
+        e=object.__new__(TensorParallelEngine)
+        e.config=SimpleNamespace(device_memory_budget_mib=int(enabled))
+        e.scheduler=Scheduler(max_batch=8,max_context=64,block_size=4,num_blocks=257)
+        e.scheduler.configure_budget(KVResidencyTracker(4),64)
+        e._chunk_steps=e._mixed_decode_batches=e._mixed_decode_tokens=0
+        e._planned={};physical={};operations=[];finished={}
+        def publish(sampled,done):
+            for r in done:finished[r.request_id]=r.generated.copy()
+        e._publish=publish
+        def rpc(op,**kw):
+            operations.append(op)
+            if op=='execute':
+                plan=kw['plan'];copies=plan.copies
+                chunks=tuple(ChunkPlan(t.request_id,t.position,(t.token_id,),
+                    (t.write_slot,),t.context_slots[:-1],t.sample) for t in plan.tasks)
+            else:chunks,copies=kw['chunks'],kw['copies']
+            for c in copies:
+                self.assertGreater(e.scheduler.blocks.references[c.source],0)
+                for j in range(c.tokens):physical[c.destination*4+j]=physical[c.source*4+j]
+            samples={}
+            for c in chunks:
+                request=e.scheduler.get(c.request_id)
+                history=request.prompt_tokens+tuple(request.generated)
+                self.assertEqual(tuple(physical[x] for x in c.past_slots),history[:c.start])
+                self.assertEqual(c.token_ids,history[c.start:c.start+len(c.token_ids)])
+                physical.update(zip(c.write_slots,c.token_ids))
+                if c.sample:samples[c.request_id]=99 if eos else 80+len(request.generated)
+            return [{'samples':samples}]
+        e._rpc=rpc
+        for i in range(hot_count):
+            e.scheduler.submit(Request('hot'+str(i),(1,2,3),6,99 if eos else None))
+        e.scheduler.submit(Request('cold',tuple(range(10,42)),6,99 if eos else None))
+        for _ in range(100):
+            if not e.scheduler.has_work:break
+            e._execute_iteration(e.scheduler.plan_iteration(token_budget=12,chunk_size=4))
+        self.assertFalse(e.scheduler.has_work)
+        e.scheduler.prefix.clear();self.assertEqual(sum(e.scheduler.blocks.references),0)
+        return e,operations,finished
+
+    def test_mixed_forward_preserves_tokens_context_copies_and_completion(self):
+        old,old_ops,old_tokens=self.run_engine(False)
+        new,new_ops,new_tokens=self.run_engine(True)
+        self.assertEqual(old_tokens,new_tokens)
+        self.assertGreater(new._mixed_decode_batches,0)
+        self.assertEqual(old_ops.count('execute')-new_ops.count('execute'),new._mixed_decode_batches)
+        self.assertEqual(old._chunk_steps,new._chunk_steps)
+
+    def test_shared_prefix_and_copy_pins_survive_mixed_forward(self):
+        old,_,a=self.run_engine(False,hot_count=2)
+        new,_,b=self.run_engine(True,hot_count=2)
+        self.assertEqual(a,b);self.assertGreater(new.scheduler.cow_copies,0)
+        self.assertGreater(new._mixed_decode_batches,0)
+
+    def test_larger_decode_batches_keep_graph_execution(self):
+        e,ops,tokens=self.run_engine(True,hot_count=4)
+        self.assertGreater(ops.count('execute'),0)
+        self.assertEqual(len(tokens),5)
+
+    def test_eos_completes_once_without_extra_decode(self):
+        e,ops,tokens=self.run_engine(True,eos=True)
+        self.assertEqual(tokens,{'hot0':[99],'cold':[99]})
+        self.assertEqual(e._mixed_decode_batches,0)
+
+
+if __name__=='__main__':unittest.main()

@@ -16,6 +16,13 @@ class TPConfig:
     max_context: int = 256
     block_size: int = 16
     num_blocks: int = 128
+    auto_kv_capacity: bool = False  # Reinvest proven workspace savings before capture.
+    elastic_kv: bool = False  # Fixed virtual addresses with reference-driven physical backing.
+    device_memory_budget_mib: int = 0  # Prepared device footprint + elastic physical KV.
+    activation_arena: bool = False  # Cumulative activation + step resource layout; pending GPU qualification.
+    operator_resources: bool = False  # Extend the same arena to caller-owned norm/attention outputs.
+    weight_packing: bool = False  # Schema-planned contiguous immutable parameter storage.
+    shared_blas_workspace: bool = False  # Same-capacity GEMM/attention scratch on the worker stream.
     attention: str = "flashinfer"
     dtype: str = "bfloat16"
     base_addr: int = 0x400000000000
@@ -26,6 +33,7 @@ class TPConfig:
     decode_fastpath: bool = False  # Candidate group; requires a fresh SAVE and GPU qualification.
     decode_fusion: bool = False  # Short-context native decode; fresh SAVE required.
     borrow_reduce_output: bool = False  # TP4 row outputs live only until the next collective.
+    worker_cpu_affinity: bool = True  # Bind serial workers after preparation; runtime-only placement.
 
     def __post_init__(self):
         if self.world_size not in (2, 4):
@@ -42,6 +50,17 @@ class TPConfig:
             raise ValueError("prefill_chunk_size must be nonnegative; 0 selects token-wise prefill")
         if self.decode_fastpath and not self.optimized:
             raise ValueError("decode_fastpath requires packed model execution")
+        if self.activation_arena and not self.optimized:
+            raise ValueError('activation_arena requires packed model execution')
+        if self.operator_resources and (not self.decode_fastpath or self.decode_fusion or
+                                       self.dtype != 'bfloat16' or self.attention != 'flashinfer'):
+            raise ValueError('operator_resources requires BF16 non-fused FlashInfer fastpath')
+        if self.shared_blas_workspace and (not self.operator_resources or self.world_size!=4):
+            raise ValueError('shared_blas_workspace requires TP4 operator_resources')
+        if self.elastic_kv and (self.attention != 'flashinfer' or not self.decode_fastpath or self.decode_fusion):
+            raise ValueError('elastic_kv requires non-fused FlashInfer fastpath')
+        if self.device_memory_budget_mib < 0 or (self.device_memory_budget_mib and not self.elastic_kv):
+            raise ValueError('device memory budget requires elastic_kv and a positive MiB limit')
         if self.borrow_reduce_output and (not self.decode_fastpath or self.world_size != 4):
             raise ValueError("borrow_reduce_output requires the TP4 fastpath residual schedule")
         if self.decode_fusion and (not self.decode_fastpath or self.max_context > 256 or self.dtype != 'bfloat16'):
@@ -58,7 +77,10 @@ class TPConfig:
         result = asdict(self)
         result["execution_layout"] = "batched-prefill-v1"
         result["model_execution"] = "dense-decoder-v2-fp32-llama-residual"
-        for key in ("mode", "archive", "timeout", "model"):
+        if self.decode_fastpath:
+            result['model_execution'] = 'dense-decoder-v5-prepared-norm'
+        result['resource_schema'] = 'execution-resources-v2'
+        for key in ("mode", "archive", "timeout", "model", "worker_cpu_affinity"):
             result.pop(key)
         if not self.decode_fastpath:
             result.pop("decode_fastpath")  # Keep the already-qualified baseline archive identity.
@@ -66,6 +88,20 @@ class TPConfig:
             result.pop("decode_fusion")
         if not self.borrow_reduce_output:
             result.pop("borrow_reduce_output")
+        if not self.auto_kv_capacity:
+            result.pop('auto_kv_capacity')
+        if not self.elastic_kv:
+            result.pop('elastic_kv')
+        if not self.device_memory_budget_mib:
+            result.pop('device_memory_budget_mib')
+        if not self.activation_arena:
+            result.pop('activation_arena')
+        if not self.operator_resources:
+            result.pop('operator_resources')
+        if not self.weight_packing:
+            result.pop('weight_packing')
+        if not self.shared_blas_workspace:
+            result.pop('shared_blas_workspace')
         if self.uses_init_plan:
             result['restore_protocol'] = 'backend-init-plan-v3-batch-prefill'
         return result

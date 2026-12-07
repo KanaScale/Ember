@@ -29,7 +29,6 @@ def bind_initialization(config, cache, collective):
     def reset():
         import torch
         with torch.cuda.stream(collective.stream):
-            cache.key.zero_()
-            cache.value.zero_()
+            cache.zero()
         collective.reset_for_restore()
     return BoundInitPlan(contract, prepare, reset)

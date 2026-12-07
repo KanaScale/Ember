@@ -105,6 +105,9 @@ class Attention(nn.Module):
     def _qkv(self, x):
         return self.q_proj(x), self.k_proj(x), self.v_proj(x)
 
+    def _paged_attention(self, attention, query, cache):
+        return attention.run(query,cache)
+
     def _rope(self, q, k, positions):
         angles = positions.float().unsqueeze(-1) * self.inv_freq.unsqueeze(0)
         phases = torch.cat((angles, angles), dim=-1)
@@ -127,7 +130,7 @@ class Attention(nn.Module):
         q, k = self._rope(q, k, positions)
         cache.write(layer, write_slots, k, v)
         if decode_attention is not None:
-            output = decode_attention.run(q, cache.paged(layer))
+            output = self._paged_attention(decode_attention,q,cache.paged(layer))
             return self.o_proj(output.reshape(batch, -1))
         keys, values = cache.read(layer, context_slots)
         repeat = self.num_heads // self.num_kv_heads
@@ -172,7 +175,7 @@ class Attention(nn.Module):
         q, k = self._rope(q, k, positions)
         if prefill_attention is not None:
             cache.write(layer, slots, k, v)
-            output = prefill_attention.run(q, cache.paged(layer))
+            output = self._paged_attention(prefill_attention,q,cache.paged(layer))
             return self.o_proj(output.reshape(length, -1))
         if past_length:
             past_k = cache.key[layer].index_select(0, past_slots)
@@ -274,24 +277,29 @@ class DenseForCausalLM(nn.Module):
         if config.tie_word_embeddings:
             self.lm_head.weight = self.model.embed_tokens.weight
 
-    def forward(self, token_ids, positions, write_slots, context_slots, context_lengths, cache, decode_attention=None):
-        return self.lm_head(self.model(
+    def _project(self, hidden, greedy):
+        logits = self.lm_head(hidden)
+        return logits.argmax(dim=-1) if greedy else logits
+
+    def forward(self, token_ids, positions, write_slots, context_slots, context_lengths, cache, decode_attention=None,
+                *, greedy=False):
+        return self._project(self.model(
             token_ids, positions, write_slots, context_slots, context_lengths, cache, decode_attention,
-        ))
+        ), greedy)
 
     def prefill(self, token_ids, slots, cache):
         return self.lm_head(self.model.prefill(token_ids, slots, cache)[-1])
 
     def prefill_chunk(self, token_ids, slots, past_slots, cache, *, sample: bool,
-                      prefill_attention=None):
+                      prefill_attention=None, positions=None, greedy=False):
         hidden = self.model.prefill_chunk(token_ids, slots, past_slots, cache,
-                                          prefill_attention)
-        return self.lm_head(hidden[-1]) if sample else None
+                                          prefill_attention, positions=positions)
+        return self._project(hidden[-1], greedy) if sample else None
 
-    def prefill_batch(self, token_ids, positions, slots, cache, attention, sample_rows):
+    def prefill_batch(self, token_ids, positions, slots, cache, attention, sample_rows, *, greedy=False):
         hidden = self.model.prefill_chunk(token_ids, slots, slots[:0], cache,
                                           attention, positions=positions)
-        return self.lm_head(hidden.index_select(0, sample_rows)) if sample_rows.numel() else None
+        return self._project(hidden.index_select(0, sample_rows), greedy) if sample_rows.numel() else None
 
 
 def load_dense(

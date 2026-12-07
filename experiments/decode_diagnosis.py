@@ -38,7 +38,8 @@ def worker_diagnosis(command, rank, graphs, cache, collective, prefill):
             entry.graph.replay()
             end.record()
             launched = time.perf_counter()
-            sample = entry.output.argmax(-1).cpu().tolist()
+            sample = (entry.output if graphs.execution.greedy_output else
+                      entry.output.argmax(-1)).cpu().tolist()
             finished = time.perf_counter()
             rows.append(dict(fill_ms=(filled-before)*1000, plan_ms=(graphs.plan_seconds-plan_before)*1000,
                              launch_ms=(launched-filled)*1000, gpu_ms=start.elapsed_time(end),

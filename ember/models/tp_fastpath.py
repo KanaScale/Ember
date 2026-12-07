@@ -25,8 +25,7 @@ def add_norm(value, residual, norm, fused):
         normalized = residual * torch.rsqrt(residual.square().mean(-1, keepdim=True) + norm.eps)
         return (normalized * norm.weight.float()).to(value.dtype), residual
     if fused:
-        from flashinfer.norm import fused_add_rmsnorm
-        fused_add_rmsnorm(value, residual, norm.weight, norm.eps)
+        norm.prepared.add(value, residual, norm.weight, norm.eps)
         return value, residual
     residual = residual + value
     return norm(residual), residual
@@ -84,12 +83,29 @@ class VocabHead(nn.Linear):
     def forward(self, hidden):
         local = F.linear(hidden, self.weight)
         # Gather rows in rank order, then restore [..., vocab] layout.
-        gathered = self.collective.all_gather(local.reshape(-1, self.out_features))
+        gathered = self.collective.full_logits(local.reshape(-1, self.out_features))
         full = gathered.movedim(0, -2).reshape(*hidden.shape[:-1], -1)
         return full[..., :self.vocab_size].contiguous()
 
+    def greedy(self, hidden):
+        from ..greedy_output import local_candidate, select_candidates
+        local = F.linear(hidden, self.weight)
+        candidate = local_candidate(local, self.collective.rank * self.out_features, self.vocab_size)
+        gathered = self.collective.all_gather(candidate)
+        return select_candidates(gathered).view(hidden.shape[:-1])
+
 
 class VocabParallelModel(DenseForCausalLM):
+    greedy_output = True
+
+    def _project(self, hidden, greedy):
+        return self.lm_head.greedy(hidden) if greedy else self.lm_head(hidden)
+
+    def output_contract(self):
+        from ..greedy_output import output_contract
+        head = self.lm_head
+        return output_contract(head.vocab_size, head.out_features, head.collective.world_size)
+
     def __init__(self, config, collective, fused):
         nn.Module.__init__(self)
         self.config = config

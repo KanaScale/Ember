@@ -1,8 +1,12 @@
 # 项目定位与架构
 
-用户于 2026-12-05 暂停进一步图恢复加速；当前阶段以整理、验收记录和主线集成为止。入口见[当前状态](status.md)与[核心实验索引](../experiments/README.md)。
+用户于 2026-12-05 暂停进一步图恢复加速，随后授权实现统一资源生命周期合同与 attention workspace 规划；这不恢复跨 rank 模板或启动加速研究。入口见[当前状态](status.md)与[核心实验索引](../experiments/README.md)。
 
 ## 目标和衡量标准
+
+优化重心是即时LOAD及LOAD后的模型服务，SAVE承担可离线完成的分析、规划与产物准备。主要指标为LOAD端到端启动、请求期实际显存和稳态吞吐；SAVE验证产物正确性及可恢复性，预处理成本单列。允许增加SAVE工作换取LOAD收益，性能比较统一使用LOAD对LOAD。
+
+执行原则以 [AGENTS.md](../../AGENTS.md#项目执行原则2026-12-05-用户确定) 为准：自主 infra，从一开始贯彻 Framework + Runtime Co-design 与 Persistence & Restore Native；精简代码；默认特定模型/配置、每组一次；文档简明，限制统一置于文末；新优化在已有能力上累积，保持统一执行与归档主线。
 
 Ember 的最终目标是通过 Framework + Runtime co-design，找回 Foundry 在与现有推理框架集成时因兼容性约束被迫关闭、回避或削弱的优化收益，并验证新增协同机制本身的成本。研究依据为 [核心共识](../strategy/Ember_研究定位与Co-design核心共识.md) 和 [co-design 路线图](../strategy/ember-co-design-roadmap.md)。
 
@@ -18,6 +22,28 @@ Ember 的最终目标是通过 Framework + Runtime co-design，找回 Foundry �
 
 ## 真实实现布局
 
+新增[schema紧凑权重布局](../experiments/2026-12-06-weight-layout.md)：meta阶段将常驻参数绑定到一个256-byte对齐根存储，沿用checkpoint原地填充和计算实现，接入原合同、计账与图租约。Qwen3-32B TP4/C64[单轮LOAD](../experiments/2026-12-07-weight-layout-load.md)实际少224 MiB/卡、吞吐+1.74%、启动少0.099s；新SAVE和两LOAD正确性通过。`--weight-packing`默认关闭，适用边界见报告末段。
+
+在算子资源主线上新增[cuBLAS/attention静态工作区共享](../experiments/2026-12-06-blas-workspace.md)：原schema规划同一128 MiB backing，准备期原生绑定库将执行stream的32 MiB cuBLAS缓存视图接入，原计算与Foundry v4保留。Qwen3-32B TP4/C64单轮实际少32 MiB/卡、吞吐−0.09%；`--shared-blas-workspace`显式入口默认关闭，要求`--operator-resources`及新SAVE。
+
+最新累计接入[算子调用方资源](../experiments/2026-12-06-operator-resources.md)：原生命周期规划器与arena统一绑定投影、SiLU、norm和attention公开out，并关联现有workspace、页表与staging资源。原Torch/FlashInfer计算实现保留，新增`operator_resources`合同进入同一SAVE/LOAD路径；Qwen3-32B TP4/C64正确性通过，入口`--operator-resources`默认关闭。用户已暂停进一步prefill通信免复制调优，保留下述实现。
+
+最新累计保留[prefill行投影结果借用](../experiments/2026-12-06-prefill-borrow.md)：在原资源及执行路径中，prefill消费通信buffer后再覆盖，embedding残差独立保活，decode策略在作用域退出时恢复。schema增加`prefill_row_output`合同并要求新SAVE。Qwen3-32B TP4/C64单轮LOAD吞吐+0.39%、显存不变；32 CPU及GPU/模型正确性通过。
+
+最新累计加入[主机执行资源准备](../experiments/2026-12-06-prefill-host.md)：Ready时按cpuset/GPU NUMA将TP执行线程放到不同物理核；norm后端与PDL在模型准备时绑定，`norm_dispatch`纳入原资源合同。Qwen3-32B TP4/C64三组LOAD各一次，累计版相对greedy融合版吞吐+1.73%、prefill少0.689s、显存相同；CPU与新SAVE/LOAD正确性通过。当前fastpath归档身份为`dense-decoder-v5-prepared-norm`。
+
+资源主线新增预算驱动接纳与物理组前缀回收：固定虚拟KV容量按配置需求预留，准备后依据各rank实占和schema粒度约束物理提交；调度识别已完成共享页，缓存回收按真实可释放slab选择。两者累计复用原去重、COW、VMM和SAVE/LOAD路径，入口`device_memory_budget_mib`默认0。实现与最新资格见[预算与回收记录](../experiments/2026-12-06-memory-budget.md)。
+
+2026-12-06按用户指定恢复上述预算接纳与首版按组回收的冻结版本；后续跨组依赖回收和混合decode已撤回，实验材料归档。当前执行与吞吐核验见[回退记录](../experiments/2026-12-06-budget-rollback.md)。
+
+随后累计保留[KV初始化精简](../experiments/2026-12-06-kv-initialization.md)：schema声明有效内容生产者和读取区间，只对padding组零初始化，动态物理提交省去整组清零。86 CPU、Qwen3-32B新SAVE/LOAD及NaN污染输出通过，显存与原调度执行量相同；不恢复已撤回策略。
+
+最新累计保留[图临时存储共享](../experiments/2026-12-06-graph-memory.md)：`GraphMemory`将跨bucket串行scratch与本次执行内logits借用纳入资源合同，SAVE共用capture pool、LOAD恢复相同地址。Qwen3-32B同KV容量实际少114 MiB/卡，90 CPU及模型SAVE/LOAD通过；进一步浮点定容因吞吐回退撤回。
+
+随后尝试[将图池存储借给prefill](../experiments/2026-12-06-prefill-graph-memory.md)，完成物理段借用、归还及SAVE/LOAD验证；原常规池占用仍保留，实际仅少2 MiB/卡且再次访问吞吐下降，已撤回。本轮没有新增生产能力。
+
+最新累计接入[词表并行greedy输出](../experiments/2026-12-06-vocab-greedy.md)，并保留[归约融合修复](../experiments/2026-12-06-greedy-fused.md)：schema声明token ID结果、有效词表与确定性并列规则，生成端只汇集局部候选，局部归约与全局选择各一个GPU kernel。B1输出路径17.47µs（完整logits）/27.07µs（原greedy）/12.06µs（融合）；Qwen3同配置LOAD三版各一次吞吐66.394/65.767/67.015 token/s，融合版显存相对接入前少100 MiB/卡。25 CPU、GPU边界和新SAVE/LOAD正确性通过；fastpath使用`dense-decoder-v4-fused-vocab-greedy`新归档身份。
+
 最新原生TP可选`decode_fusion`已通过固定32B TP4验收：QK norm/RoPE/KV写融合、直接slot表短上下文attention、device表绑定当前peer的push通信，单轮decode基本追平SGLang。它复用独立kernel/JIT包而不使用SGLang引擎；原生SAVE/LOAD仍无capture回退。数值与适用边界见[实测报告](../experiments/2026-12-04-decode-bottlenecks.md)，不是恢复跨rank模板研究。
 
 2026-12-04用户决定暂停在线跨rank Graph Template重建研究：现有实现相对完整归档LOAD恢复更慢，未取得额外稳态收益；磁盘归档缩小不是当前关键目标。保留技术成果与证据，用户明确恢复前停止该路径新增开发和GPU实验。后续co-design选题回到具体兼容性损失与实际模型收益，详见[当前状态](status.md)及[ADR-015](decisions.md)。
@@ -27,6 +53,7 @@ Ember 的最终目标是通过 Framework + Runtime co-design，找回 Foundry �
 | 单卡原型 | [Engine](../../ember/engine.py)、[Scheduler](../../ember/scheduler.py)、[KV cache](../../ember/kv_cache.py)、[Qwen3](../../ember/models/qwen3.py) | 请求执行、分页 KV、batching；不是原生 TP4 引擎 |
 | 单卡图执行 | [GraphManager](../../ember/graph_manager.py)、[persistence](../../ember/persistence.py) | 物化资源，native/SAVE/LOAD，填入每步输入、plan、replay |
 | 原生多卡引擎 | [TensorParallelEngine](../../ember/tp_engine.py)、[worker](../../ember/tp_worker.py)、[TP Qwen3](../../ember/models/qwen3_tp.py)、[通信](../../ember/tp_collective.py) | 不导入SGLang Engine/ModelRunner；连续批处理、TP2/TP4、分页KV、全组Ready、完整rank SAVE/LOAD。默认chunk prefill、合并投影与融合小算子，固定32B TP4收益与数值边界见[吞吐报告](../experiments/native-engine-history.md#2026-12-04-native-throughput) |
+| 原生资源合同与规划 | [resource_schema](../../ember/resource_schema.py)、[resource_plan](../../ember/resource_plan.py)、[resource_runtime](../../ember/resource_runtime.py)、[execution_resources](../../ember/execution_resources.py)、[workspace_plan](../../ember/workspace_plan.py)、[capacity_plan](../../ember/capacity_plan.py) | workspace 共槽及预算自动转 KV；权重/buffer、KV、通信及输入/staging 的别名、恢复、就绪与图租约合同 |
 | 声明式模板 | [graph_template](../../ember/graph_template.py) | 显式 ABI、KernelVariant、RankBinding、跨 rank 一致性检查；当前为 kernel 节点语义层 |
 | 直接模板加载 | [direct_template](../../ember/direct_template.py)、[C++ reader](../../experiments/direct_template_reader.inc) | 公共结构与 rank 参数分离、Runtime 直接消费；仍有 capture 依赖 |
 | 调用级绑定 | [gemm_calls](../../ember/gemm_calls.py)、[gemm_binding](../../ember/gemm_binding.py) | 调用描述、命名资源与当前 rank 绑定；目前覆盖六类算子 |
@@ -36,7 +63,21 @@ Ember 的最终目标是通过 Framework + Runtime co-design，找回 Foundry �
 
 现有仓库没有独立的 `ember/framework/` 与 `ember/runtime/` 包。按实际源码边界实施改动，不为了旧角色分工搬动代码。
 
+最新CPU建设：`activation_plan` 描述dense TP模型内部生产/消费生命周期，`activation_arena` 将QKV、gate/up、SiLU接入固定存储和原执行资源合同；资源账目按实际storage去重。它累积在现有workspace与自动KV之上，64项CPU通过，GPU资格与收益等待后续验收。见[记录](../experiments/2026-12-05-activation-arena.md)。
+
+随后累积接入 `step_resources` 的每步输入/CPU页表，以及 `weight_pipeline` 启动期host双缓冲回收；当前76项CPU通过，沿用原执行、图租约和归档路径，无新增策略开关。详见[最新建设记录](../experiments/2026-12-05-step-resources.md)。
+
+2026-12-06更新：累计激活/step arena通过GPU正确性但无收益，继续默认关闭。随后在原workspace/自动KV/fastpath上增加[decode整数工作区定容](../experiments/2026-12-06-compact-attention-workspace.md)，合格Qwen3形状每卡实际显存再减60 MiB；查询仅在初始化阶段，实际尺寸沿用schema合同与SAVE/LOAD路径。
+
+2026-12-06进一步实现[长上下文KV物理按需提交/回收](../experiments/2026-12-06-elastic-kv.md)：图持有固定VA，原调度页引用驱动物理组映射；schema区分VA跨度、实际backing、owner与完成域。随后在同一路径采用[32 MiB连续slab](../experiments/2026-12-06-kv-mapping-cost.md)，降低映射/回收成本；Qwen3-32B TP4/C4请求后每卡少4.44 GiB，trim后少4.85 GiB，单次吞吐相对同期常驻−0.21%；保留`elastic_kv`显式选项。
+
+2026-12-06继续累计[物理KV组紧凑分配](../experiments/2026-12-06-kv-packing.md)：schema中的组粒度直接指导逻辑页选择，优先填活组空洞；Qwen3连续16波保留相同前缀内容，实际显存再少1216 MiB/卡，四卡合计4.75 GiB。123 CPU及新SAVE/LOAD通过，作为elastic路径默认策略保留。
+
 ## 执行与恢复边界
+
+2026-12-06已修复[在途prefill前缀复用](../experiments/2026-12-06-prefix-refresh.md)：原调度入场后重新接入其他请求已完成的KV，继续使用原引用、COW和弹性物理映射；Qwen3-32B TP4/C4相同长prompt吞吐62.239→122.094 token/s，120 CPU与新SAVE/LOAD输出验证通过。
+
+2026-12-06进一步实现[在途前缀计算去重](../experiments/2026-12-06-prefix-dedup.md)：当轮相同待算内容仅由一个请求生产，完成后通过原prefix刷新共享；Qwen3 C4 prefill3075→2051 token、单轮吞吐128.226→142.653 token/s。原KV引用、COW、schema物理映射和归档主线保持共用。
 
 Framework 声明模型资源和算子调用语义 → Runtime 校验模板/ABI 与当前进程资源 → Integration 协调 SAVE/LOAD、rank 和 communicator → Framework 更新每步元数据并执行。
 

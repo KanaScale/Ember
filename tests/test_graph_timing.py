@@ -1,6 +1,7 @@
 """Check phase timing wiring without initializing CUDA."""
 
 import unittest
+from types import SimpleNamespace
 
 from ember.graph_manager import GraphManager
 
@@ -11,6 +12,9 @@ class GraphTimingTests(unittest.TestCase):
         manager = GraphManager.__new__(GraphManager)
         manager.mode = "native"
         manager.materialize_seconds = {}
+        manager.entries = {}
+        manager.execution = SimpleNamespace(workspace_plan=SimpleNamespace(digest='test-plan'),
+            bind_execution_resources=lambda entries: None, resources=SimpleNamespace(digest='resources'))
         manager._warmup = lambda: events.append("warmup")
         manager._capture_native = lambda: events.append("capture")
         manager.materialize({})

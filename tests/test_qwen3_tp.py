@@ -31,13 +31,20 @@ class CPUCollective:
         dist.all_gather(outputs, value)
         return torch.stack(outputs)
 
+    full_logits = all_gather
 
-def compare_rank(rank, world, directory, init_file, fastpath=False):
+
+def compare_rank(rank, world, directory, init_file, fastpath=False, activation_arena=False):
     torch.set_num_threads(1)
     dist.init_process_group("gloo", init_method=Path(init_file).as_uri(), rank=rank, world_size=world)
     try:
         tp = load_qwen3_tp(directory, CPUCollective(rank, world), device="cpu", dtype=torch.float32,
                            decode_fastpath=fastpath)
+        arena = None
+        if activation_arena:
+            from ember.activation_arena import ActivationArena
+            from tests.test_resource_schema import scope
+            arena = ActivationArena(tp, 8, scope())
         reference = load_qwen3(directory, device="cpu", dtype=torch.float32)
         def cache_for(model):
             c = model.config
@@ -56,6 +63,9 @@ def compare_rank(rank, world, directory, init_file, fastpath=False):
                 actual = tp(tokens, positions, slots, contexts, lengths, tp_cache)
                 torch.testing.assert_close(actual, expected, rtol=1e-5, atol=1e-5)
                 assert actual.shape[-1] == tp.config.vocab_size
+                if fastpath:
+                    selected = tp(tokens, positions, slots, contexts, lengths, tp_cache, greedy=True)
+                    torch.testing.assert_close(selected, actual.argmax(dim=-1), rtol=0, atol=0)
             # Packed rank-local QKV and gate/up must also preserve causal
             # multi-token prefill, including continuation across KV pages.
             tp_cache, ref_cache = cache_for(tp), cache_for(reference)
@@ -66,6 +76,12 @@ def compare_rank(rank, world, directory, init_file, fastpath=False):
                 actual = tp.prefill_chunk(tokens[start:end], slots[start:end], slots[:start],
                                          tp_cache, sample=end == len(tokens))
             torch.testing.assert_close(actual, expected, rtol=1e-5, atol=1e-5)
+            if fastpath:
+                selected = tp.prefill_chunk(tokens[3:7], slots[3:7], slots[:3], tp_cache,
+                                           sample=True, greedy=True)
+                torch.testing.assert_close(selected, actual.argmax(-1), rtol=0, atol=0)
+        if arena is not None:
+            arena.close()
     finally:
         dist.destroy_process_group()
 

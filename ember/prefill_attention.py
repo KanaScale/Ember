@@ -30,12 +30,17 @@ def chunk_page_metadata(
 class PagedChunkAttention:
     """Plan once per chunk and reuse the plan across all Qwen3 layers."""
 
-    def __init__(self, *, workspace_bytes: int = 128 * 1024 * 1024):
+    def __init__(self, *, workspace_bytes: int = 128 * 1024 * 1024, workspace=None, step_resources=None):
         import torch
         from flashinfer.prefill import BatchPrefillWithPagedKVCacheWrapper
 
         self.torch = torch
-        workspace = torch.empty(workspace_bytes, device="cuda", dtype=torch.uint8)
+        self.step_resources = step_resources
+        if workspace is None:
+            workspace = torch.empty(workspace_bytes, device="cuda", dtype=torch.uint8)
+        elif (workspace.dtype != torch.uint8 or not workspace.is_cuda
+              or not workspace.is_contiguous() or workspace.numel() < workspace_bytes):
+            raise ValueError('invalid externally bound prefill workspace')
         self.wrapper = BatchPrefillWithPagedKVCacheWrapper(workspace, kv_layout="NHD")
         self.workspace = workspace
         self.plan_calls = 0
@@ -67,10 +72,14 @@ class PagedChunkAttention:
         torch = self.torch
         qo, kv, indices, last = metadata
         metadata_done = time.perf_counter()
-        qo_tensor = torch.tensor(qo, dtype=torch.int32)
-        kv_tensor = torch.tensor(kv, dtype=torch.int32)
-        indices_tensor = torch.tensor(indices, dtype=torch.int32)
-        last_tensor = torch.tensor(last, dtype=torch.int32)
+        if self.step_resources is not None:
+            qo_tensor,kv_tensor,indices_tensor,last_tensor = self.step_resources.attention_metadata(
+                qo=qo,kv=kv,indices=indices,last=last)
+        else:
+            qo_tensor = torch.tensor(qo, dtype=torch.int32)
+            kv_tensor = torch.tensor(kv, dtype=torch.int32)
+            indices_tensor = torch.tensor(indices, dtype=torch.int32)
+            last_tensor = torch.tensor(last, dtype=torch.int32)
         tensors_done = time.perf_counter()
         self.wrapper.plan(
             qo_tensor,
@@ -93,8 +102,10 @@ class PagedChunkAttention:
         self.tensor_seconds += tensors_done - metadata_done
         self.wrapper_plan_seconds += finished - tensors_done
 
-    def run(self, query: torch.Tensor, cache: tuple[torch.Tensor, torch.Tensor]) -> torch.Tensor:
-        return self.wrapper.run(query, cache)
+    def run(self, query: torch.Tensor, cache: tuple[torch.Tensor, torch.Tensor], *, out=None) -> torch.Tensor:
+        if out is None:
+            return self.wrapper.run(query, cache)
+        return self.wrapper.run(query, cache, out=out)
 
 
 def batch_page_metadata(chunks, block_tables, page_size):

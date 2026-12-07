@@ -1,0 +1,36 @@
+"""One GPU check of borrowed graph backing, eager overwrite and replay."""
+import gc
+import json
+import torch
+from ember.graph_memory import GraphMemory
+
+torch.cuda.set_device(0)
+source = torch.arange(1024 * 1024, device='cuda', dtype=torch.float32)
+torch.cuda.synchronize()
+stream = torch.cuda.Stream()
+owner = GraphMemory('save')
+graph = torch.cuda.CUDAGraph()
+with torch.cuda.graph(graph, pool=owner.pool, stream=stream):
+    output = source * 2 + 3
+view = owner.borrow_output(output, graph)
+del output
+torch.cuda.synchronize()
+segments = owner.record_segments()
+assert sum(size for _, size in segments) > 0
+scratch = owner.bind_prefill([graph])
+with torch.cuda.stream(stream), scratch.use():
+    overwrite = torch.full_like(source, -123)
+    assert any(start <= overwrite.data_ptr() < start+size for start,size in segments)
+    del overwrite
+with torch.cuda.stream(stream):
+    graph.replay()
+torch.cuda.synchronize()
+torch.testing.assert_close(view, source * 2 + 3, rtol=0, atol=0)
+report = scratch.report()
+assert report['borrowed_bytes'] > 0
+owner.close_prefill()
+assert not scratch.loans.borrowed
+del view
+graph.reset()
+gc.collect()
+print(json.dumps({'passed': True, 'segments': segments, 'memory': report}))

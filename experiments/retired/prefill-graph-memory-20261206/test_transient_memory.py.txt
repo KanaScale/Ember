@@ -1,0 +1,43 @@
+import unittest
+
+from ember.transient_memory import SegmentLoans, scratch_segments
+
+
+class TransientMemoryTests(unittest.TestCase):
+    def test_adjacent_backings_are_one_virtual_loan(self):
+        loans = SegmentLoans([(4096, 2048), (6144, 4096), (12288, 2048)])
+        self.assertEqual(loans.acquire(6144), 4096)
+        self.assertIsNone(loans.acquire(4096))
+        self.assertEqual(loans.acquire(2048), 12288)
+
+    def test_only_fully_inactive_graph_segments_are_lent(self):
+        def segment(address, pool, states):
+            return dict(address=address, total_size=2048, segment_pool_id=pool,
+                        blocks=[dict(state=state) for state in states])
+        snapshot = [segment(4096, (1, 0), ['inactive', 'inactive']),
+                    segment(8192, (1, 0), ['active_allocated', 'inactive']),
+                    segment(12288, (1, 0), ['active_awaiting_free']),
+                    segment(16384, (0, 0), ['inactive'])]
+        self.assertEqual(scratch_segments(snapshot, (1, 0)), [(4096, 2048)])
+
+    def test_split_release_coalesce_and_oversize(self):
+        loans = SegmentLoans([(4096, 4096), (12288, 1024)])
+        self.assertEqual(loans.acquire(1024), 12288)
+        self.assertEqual(loans.acquire(1024), 4096)
+        self.assertEqual(loans.acquire(2048), 5120)
+        self.assertIsNone(loans.acquire(2048))
+        self.assertFalse(loans.release(99))
+        self.assertTrue(loans.release(4096))
+        self.assertTrue(loans.release(5120))
+        self.assertEqual(loans.acquire(4096), 4096)
+
+    def test_no_simultaneous_loans_overlap(self):
+        loans = SegmentLoans([(4096, 8192), (16384, 4096)])
+        for size in (512, 1024, 2048, 512, 4096, 1024):
+            loans.acquire(size)
+        spans = sorted(loans.borrowed.items())
+        self.assertTrue(all(a+n <= b for (a,n),(b,_) in zip(spans, spans[1:])))
+        self.assertEqual(sum(n for _,n in loans.free)+sum(loans.borrowed.values()), 12288)
+
+
+if __name__ == '__main__': unittest.main()

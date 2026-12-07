@@ -113,6 +113,8 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--max-context", type=int, default=256)
     parser.add_argument("--block-size", type=int, default=16)
     parser.add_argument("--num-blocks", type=int, default=128)
+    parser.add_argument('--auto-kv-capacity', action='store_true',
+                        help='TP: add KV blocks from schema-proven workspace savings; num-blocks is the minimum')
     parser.add_argument("--dtype", choices=("bfloat16", "float16"), default="bfloat16")
     parser.add_argument("--attention", choices=("torch", "flashinfer"), default="torch")
     parser.add_argument("--graph-prefill", action="store_true",
@@ -125,6 +127,9 @@ def main(argv: list[str] | None = None) -> None:
                         help="attention kernel for chunk prefill")
     parser.add_argument("--base-addr", type=lambda value: int(value, 0), default=0x400000000000)
     parser.add_argument("--region-size", help="VMM address space (default: 16GB single GPU, 64GB TP)")
+    parser.add_argument('--elastic-kv', action='store_true', help='TP FlashInfer: commit/reclaim KV physical backing at fixed graph addresses')
+    parser.add_argument('--device-memory-budget-mib',type=int,default=0,
+                        help='TP elastic KV: device budget for prepared resources and physical KV')
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8000)
     parser.add_argument("--prompt", help="generate once and exit instead of serving HTTP")
@@ -138,15 +143,36 @@ def main(argv: list[str] | None = None) -> None:
                         help="native short-context decode kernels; requires --decode-fastpath")
     parser.add_argument("--borrow-reduce-output", action="store_true",
                         help="TP4 fastpath: consume row-reduction storage before its next reuse; new SAVE required")
+    parser.add_argument('--operator-resources',action='store_true',
+                        help='TP: plan and bind caller-owned operator outputs; new SAVE required')
+    parser.add_argument('--weight-packing',action='store_true',
+                        help='pack immutable TP weights into schema-planned storage; requires new SAVE')
+    parser.add_argument('--shared-blas-workspace',action='store_true',
+                        help='TP4 operator resources: share GEMM/attention scratch; offline native build and new SAVE required')
     parser.add_argument("--worker-timeout", type=float, default=300)
     parser.add_argument("--worker-log-dir", help="persistent per-rank diagnostic logs")
+    parser.add_argument('--no-worker-cpu-affinity',action='store_true',
+                        help='TP: keep the inherited worker CPU affinity')
     args = parser.parse_args(argv)
+    if args.weight_packing and args.tp_size == 1:
+        parser.error('--weight-packing requires --tp-size 2 or 4')
+    if args.shared_blas_workspace and (not args.operator_resources or args.tp_size!=4):
+        parser.error('--shared-blas-workspace requires TP4 --operator-resources')
+    if args.elastic_kv and (args.tp_size == 1 or not args.decode_fastpath or args.decode_fusion or args.attention != 'flashinfer'):
+        parser.error('--elastic-kv requires TP non-fused FlashInfer fastpath')
+    if args.auto_kv_capacity and args.tp_size == 1:
+        parser.error('--auto-kv-capacity requires --tp-size 2 or 4')
+    if args.device_memory_budget_mib < 0 or (args.device_memory_budget_mib and not args.elastic_kv):
+        parser.error('--device-memory-budget-mib requires --elastic-kv and a positive limit')
     if args.decode_fastpath and args.tp_size == 1:
         parser.error("--decode-fastpath requires --tp-size 2 or 4")
     if args.decode_fusion and not args.decode_fastpath:
         parser.error("--decode-fusion requires --decode-fastpath")
     if args.borrow_reduce_output and (args.tp_size != 4 or not args.decode_fastpath):
         parser.error("--borrow-reduce-output requires --tp-size 4 --decode-fastpath")
+    if args.operator_resources and (args.tp_size==1 or not args.decode_fastpath or
+                                   args.decode_fusion or args.attention!='flashinfer'):
+        parser.error('--operator-resources requires TP non-fused FlashInfer fastpath')
     args.region_size = args.region_size or ("64GB" if args.tp_size > 1 else "16GB")
     if args.mode in ("save", "load") and not args.archive:
         parser.error("--archive is required in save/load mode")
@@ -165,11 +191,18 @@ def main(argv: list[str] | None = None) -> None:
             model=args.model, world_size=args.tp_size, mode=args.mode, archive=args.archive,
             max_batch=args.max_batch, max_context=args.max_context, block_size=args.block_size,
             num_blocks=args.num_blocks, attention=args.attention, base_addr=args.base_addr,
+            auto_kv_capacity=args.auto_kv_capacity,
+            elastic_kv=args.elastic_kv,
+            device_memory_budget_mib=args.device_memory_budget_mib,
             region_size=args.region_size, timeout=args.worker_timeout,
             prefill_chunk_size=128 if args.prefill_chunk_size is None else args.prefill_chunk_size,
             decode_fastpath=args.decode_fastpath,
             decode_fusion=args.decode_fusion,
             borrow_reduce_output=args.borrow_reduce_output,
+            operator_resources=args.operator_resources,
+            shared_blas_workspace=args.shared_blas_workspace,
+            weight_packing=args.weight_packing,
+            worker_cpu_affinity=not args.no_worker_cpu_affinity,
         ), log_dir=args.worker_log_dir, profile=args.profile)
         if args.prompt is not None:
             try:

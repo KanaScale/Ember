@@ -108,6 +108,7 @@ class Engine:
             from .prefill_attention import PagedChunkAttention
 
             self.chunk_attention = PagedChunkAttention()
+        self.graphs.execution.resources.publish_ready()
         ready = time.perf_counter()
         self.startup_seconds = {
             "config_tokenizer": tokenizer_ready - started,

@@ -15,6 +15,7 @@ dependencies = [
 
 [project.optional-dependencies]
 foundry = ["foundry-core>=0.1.0rc5,<0.2"]
+elastic-kv = ["cuda-bindings>=12.8"]
 
 [project.scripts]
 ember = "ember.cli:main"

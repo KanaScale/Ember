@@ -18,6 +18,7 @@ from ember.scheduler import Request, Scheduler
 class CoordinatorFailureTests(unittest.TestCase):
     def setUp(self):
         self.engine = object.__new__(TensorParallelEngine)
+        self.engine._kv_residency = None
         self.pairs = [Pipe() for _ in range(2)]
         self.engine._connections = [p[0] for p in self.pairs]
         self.engine._processes = [SimpleNamespace(poll=lambda: None) for _ in range(2)]
@@ -32,6 +33,38 @@ class CoordinatorFailureTests(unittest.TestCase):
         self.pairs[1][1].send({"rank": 1, "error": "communication registration failed"})
         with self.assertRaisesRegex(RuntimeError, "registration failed"):
             self.engine._receive_all(0.5)
+
+    def test_residency_delta_precedes_execution_and_is_sent_once(self):
+        from ember.kv_residency import KVResidencyTracker
+        engine = self.engine
+        engine.config = SimpleNamespace(timeout=1)
+        tracker = engine._kv_residency = KVResidencyTracker(4)
+        sent = []
+        engine._send_all = sent.append
+        engine._receive_all = lambda timeout: []
+        tracker.retain(8)
+        engine._rpc('execute', plan='step')
+        engine._rpc('execute', plan='next')
+        tracker.drop(8)
+        engine._rpc('kv_trim')
+        self.assertEqual(sent, [
+            {'op':'execute','plan':'step','kv_residency':{'commit':[2],'release':[]}},
+            {'op':'execute','plan':'next'},
+            {'op':'kv_trim','kv_residency':{'commit':[],'release':[2]}}])
+
+    def test_memory_inspection_keeps_prefix_but_trim_releases_it(self):
+        from unittest.mock import Mock
+        engine = self.engine
+        engine.scheduler = Scheduler(max_batch=2,max_context=16,block_size=4,num_blocks=8)
+        engine.scheduler.prefix = Mock()
+        engine._rpc = Mock(return_value='memory')
+        inspection, trim = Future(), Future()
+        engine._admit({'future':inspection,'op':'kv_memory'})
+        engine.scheduler.prefix.clear.assert_not_called()
+        engine._admit({'future':trim,'op':'kv_trim'})
+        engine.scheduler.prefix.clear.assert_called_once()
+        self.assertEqual(inspection.result(),'memory')
+        self.assertEqual(trim.result(),'memory')
 
     def test_reply_order_comes_from_private_pipe(self):
         self.pairs[1][1].send({"samples": {}})
