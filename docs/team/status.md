@@ -1,8 +1,12 @@
 # 当前状态与接续点
 
+已完成：[普通 SGLang、SGLang + Foundry、Ember 三组指标对照](../experiments/2026-12-08-three-way-metrics-results.md)。Qwen3-32B TP4/H20 GPU4–7，七场景×三组×三轮；Ember 五场景吞吐领先、两场景落后，正式启动均值19.961秒（普通SG 35.026秒、SG+Foundry 33.693秒），全部正式输出逐token一致。`balanced_c16` 首轮普通SG偏低，逐轮值及边界见报告。
+
+另已准备[三组吐词正确性计划](../experiments/2026-12-07-three-way-token-correctness-plan.md)及单进程执行、首分叉 FP32 审计脚本；尚未运行，不将跨框架自由生成的 BF16 分叉直接判错。
+
 最新尝试：[采样prefill持久化图](../experiments/2026-12-07-sampling-prefill-graphs.md)。在首token流水上新增双请求采样图，每rank命中36次，旧图覆盖与调度保持；各一次LOAD吞吐101.420→100.800 token/s（−0.61%），decode平均/P95/P99间隔略升，每卡多6 MiB。152 CPU、新SAVE及两LOAD正确性通过，已撤回无收益增量；94份生产源码恢复首token流水合格版本，候选和证据保留。
 
-维护日期：2026-12-07，北京时间。本页只描述当前实现与接续边界；完整数据、版本和计时定义见[核心实验索引](../experiments/README.md)。
+维护日期：2026-12-08，北京时间。本页只描述当前实现与接续边界；完整数据、版本和计时定义见[核心实验索引](../experiments/README.md)。
 
 2026-12-07按用户要求将本轮流水优化及实验记录整理纳入`main`：工作区原已位于`main`，无需额外分支合并。保留非采样prefill默认流水、decode设备token直连，以及显式入口的独立prefill/decode并发、权重加载流水、worker准备流水、prefill图/尾图、QKV准备融合、末层裁剪、跨请求合批和首token流水。94份生产源码与GPU合格包`prefill-relay-20261207/candidate-v3.tar.gz`逐文件一致；无收益候选不进入生产，实验驱动与精简结论保留。当前默认值不变，私有报告、模型、归档及原始实验数据继续留本地。
 
