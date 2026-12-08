@@ -1,15 +1,21 @@
 {
   "model": "/home/kanascale/models/Qwen3-32B",
-  "output": "/home/kanascale/Ember/experiments/runs/three-way-metrics-20261207",
-  "sglang_python": "/home/kanascale/envs/foundry-native-deps/bin/python",
-  "sglang_foundry_python": "/home/kanascale/envs/foundry-native-deps/bin/python",
+  "output": "/home/kanascale/Ember/experiments/runs/three-way-workspace-20261208",
+  "sglang_python": "/home/kanascale/ember-baselines/envs/sglang-foundry-seeded-b8eab/bin/python",
+  "sglang_foundry_python": "/home/kanascale/ember-baselines/envs/sglang-foundry-seeded-b8eab/bin/python",
   "sglang_source": "/home/kanascale/Ember/experiments/runs/stock-load-20261204/sglang-original/python",
   "stock_baseline_root": "/home/kanascale/Ember/experiments/runs/stock-load-20261204",
   "foundry_runtime": "/home/kanascale/Ember/experiments/runs/stock-load-20261204/stock-runtime",
-  "ember_python": "/home/kanascale/envs/foundry-native-deps/bin/python",
+  "ember_python": "/home/kanascale/ember-baselines/envs/sglang-foundry-seeded-b8eab/bin/python",
   "ember_source": "/home/kanascale/Ember",
   "ember_runtime": "/home/kanascale/Ember/experiments/runs/restore-native-pipeline-20261204/runtime-v4",
   "ld_library_path": "/home/kanascale/envs/foundry-native-deps/lib",
-  "gpus": [4, 5, 6, 7],
-  "port": 31979
+  "gpus": [
+    4,
+    5,
+    6,
+    7
+  ],
+  "port": 31979,
+  "ember_blas_workspace_library": "/home/kanascale/Ember/experiments/runs/blas-workspace-20261206/native-v2/ember_blas_workspace.so"
 }

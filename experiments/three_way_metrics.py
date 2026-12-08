@@ -664,7 +664,7 @@ def main():
         child = commands.add_parser(action)
         child.add_argument('--config', type=Path, required=True)
         if action == 'run':
-            child.add_argument('--rounds', type=int, default=3)
+            child.add_argument('--rounds', type=int, default=1)
             child.add_argument('--resume', action='store_true')
     args = parser.parse_args()
     cfg = config(args.config)

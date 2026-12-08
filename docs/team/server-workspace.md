@@ -12,7 +12,7 @@
 | `/home/kanascale/data` | 指向 `/data/nvme2/kanascale` |
 | `/data/nvme2/kanascale/Ember/maintenance/workspace-sync-20261208-4944da3` | 本次维护清单、历史改动归档、更新日志 |
 
-源码路径与实验输出路径分开。历史 runs 中的 source/candidate 及旧 Runtime/外部框架安装保留，不移动以免破坏证据引用；新实验不导入其中的 Ember 源码，也不再创建这些执行副本。
+源码路径与实验输出路径分开。2026-12-08 已清理 233 处旧 source/candidate 中的展开源码，按内容去重保存为维护目录中的 `source-store.tar.gz`（内含原路径/SHA256/mode/mtime 清单）。原始结果、图归档、Runtime 和外部框架安装保留；旧源码路径不再可执行，新实验统一导入主工作区。
 
 ## 更新与身份记录
 
@@ -28,4 +28,4 @@
 
 Git 另保留 stash `5720aa12998f5100574e5ada45408a295eb36e32`，说明为 `Preserve server historical worktree before main sync 2026-12-08`。如需恢复旧研究，先查看 diff 并按文件提取，不向当前 main 整体应用旧 stash。备份只保存证据，不作为后续执行目录。
 
-环境状态：原 `/home/kanascale/envs/foundry-native-deps/bin/python` 当前不存在，本次不重装或切换合格基线依赖。后续 GPU 实验须先恢复/核验正确 Python、FlashInfer、Foundry Runtime 与二进制身份，再按 gpu-scheduler 取得有效分配。本次仅整理目录、更新源码及做离线检查，没有运行 GPU 实验。
+环境已核验：实际 Python 是 `/home/kanascale/ember-baselines/envs/sglang-foundry-seeded-b8eab/bin/python`，Torch `2.14.1+cu130`、FlashInfer `0.7.4`、Transformers `5.19.0`，已验收后端哈希匹配。`foundry-native-deps` 本来只提供 Boost 等原生库，其下没有 Python 不代表环境损坏；此前将它当作 Python 路径的示例配置已修正，并补上 BLAS 库路径。主目录 44 项 CPU 检查及三组各一次短请求通过，128 token 完全一致，Ember 四 rank 零 capture。GPU 4–7 作业已清理，原 reserve 保留。具体命令与证据见[环境准备记录](../experiments/2026-12-08-workspace-environment.md)。

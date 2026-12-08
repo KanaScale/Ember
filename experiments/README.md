@@ -1,5 +1,7 @@
 # 实验脚本与历史复现
 
+服务器环境已验证，现有三组实验的执行命令见[环境准备记录](../docs/experiments/2026-12-08-workspace-environment.md)；`three_way_metrics.example.json` 已修正为合格环境，默认每组一轮。新入口 `check_server_environment.py` 从主目录做身份检查，带 `--gpu` 时验证当前分配并执行三组短请求。
+
 当前实验统一从 `/home/kanascale/Ember` 工作区启动，`cwd`、`PYTHONPATH` 的 Ember 路径及配置 `ember_source` 均指向此目录。记录 commit、dirty diff 和源码/Runtime/归档哈希，不新建 source/candidate 执行快照。历史 `run_decode_*`、`run_kv_lookahead*` 等含快照路径的脚本保留用于解释旧实验，新实验不得直接照搬其路径。当前目录、数据布局和维护记录见[服务器工作区](../docs/team/server-workspace.md)。
 
 当前原生 TP、恢复策略、精度和性能数据统一见[核心实验索引](../docs/experiments/README.md)。下文保留早期单卡/成熟框架集成的复现说明；日期、分支及“当前阶段”描述只适用于当时版本，不能视为当前实现状态。跨 rank 模板研究与进一步图恢复加速已暂停。

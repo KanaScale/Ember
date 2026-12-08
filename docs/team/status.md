@@ -1,6 +1,8 @@
 # 当前状态与接续点
 
-2026-12-08 服务器工作区整理：`/home/kanascale/Ember` 从 `5d244af` 快进到 `4944da3`，历史 dirty 源码以归档和 stash 保留；数据链接不变。后续以此工作区直接开发和运行，记录 commit/diff/哈希，不再创建隔离实验源码快照。当前原 `foundry-native-deps/bin/python` 缺失，源码已同步不代表 GPU 环境已验收；详情见[服务器工作区](server-workspace.md)。
+2026-12-08 [快照清理与环境准备](../experiments/2026-12-08-workspace-environment.md)：233 处旧源码副本已去重归档并清理，净释放约 599 MiB；结果/Runtime/图归档保留。修正实际 Python 与 BLAS 路径，44 CPU 检查及三组短请求各一次通过，128 token 一致、Ember 零 capture；之后直接从服务器主目录运行，runner 默认一轮。GPU 作业已清理，原 reserve 保留。
+
+2026-12-08 服务器工作区整理：`/home/kanascale/Ember` 从 `5d244af` 快进到 `4944da3`，历史 dirty 源码以归档和 stash 保留；数据链接不变。后续以此工作区直接开发和运行，记录 commit/diff/哈希，不再创建隔离实验源码快照。实际已验收 Python 路径随后从历史正式配置核实，环境验证已完成；详情见[服务器工作区](server-workspace.md)。
 
 待执行：[下一轮框架性能对照方案](../experiments/2026-12-08-comparison-v2-plan.md)。按用户要求准备供后续实验使用：保留历史三组，区分正常优化 SG 与 Foundry 兼容配置；当前累计版本重测七场景，补长输出、公共前缀热/后缀冷和持续到达 goodput，采集同请求内部/SSE 时间线。每单元一次；新增 harness/插桩待实现，现有命令仅支持历史三组复测。本次未运行 GPU、未改变生产实现。
 
