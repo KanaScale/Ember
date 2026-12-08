@@ -20,6 +20,34 @@ class BlockAllocatorTests(unittest.TestCase):
 
 
 class SchedulerTests(unittest.TestCase):
+    def test_paged_context_preserves_allocation_cow_eos_and_wire_metadata(self):
+        import pickle
+        from types import SimpleNamespace
+        from ember.execution_plan import DecodeExecutionPlan
+        dense=Scheduler(max_batch=2,max_context=64,block_size=4,num_blocks=24)
+        paged=Scheduler(max_batch=2,max_context=64,block_size=4,num_blocks=24,paged_context=True)
+        execution=object.__new__(DecodeExecutionPlan)
+        execution.cache=SimpleNamespace(geometry=SimpleNamespace(block_size=4))
+        entry=SimpleNamespace(batch=4)
+        for cycle in range(2):
+            for scheduler in (dense,paged):
+                for key in ('a','b'):
+                    scheduler.submit(Request(key,tuple(range(17)),5,eos_token_id=99))
+            while dense.has_work:
+                a,b=dense.plan(),paged.plan()
+                self.assertEqual(a.copies,b.copies)
+                self.assertEqual(execution._attention_metadata(entry,a),execution._attention_metadata(entry,b))
+                for x,y in zip(a.tasks,b.tasks):
+                    self.assertEqual((x.write_slot,x.context_length,x.token_id),(y.write_slot,y.context_length,y.token_id))
+                    self.assertEqual(y.context_slots,())
+                    self.assertEqual(y.context_blocks,tuple(v//4 for v in x.context_slots[::4]))
+                self.assertEqual(pickle.loads(pickle.dumps(b)),b)
+                sampled={t.request_id:99 if t.position==19 else 18 for t in a.tasks if t.sample}
+                self.assertEqual([q.request_id for q in dense.complete(a,sampled)],
+                                 [q.request_id for q in paged.complete(b,sampled)])
+            self.assertEqual(dense.cow_copies,paged.cow_copies)
+            self.assertEqual(dense.blocks.free_count,paged.blocks.free_count)
+
     def test_prefill_decode_and_block_reuse(self):
         scheduler = Scheduler(max_batch=2, max_context=8, block_size=2, num_blocks=5)
         a = Request("a", (10, 11), max_new_tokens=2)

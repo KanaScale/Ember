@@ -102,22 +102,27 @@ class StepResources:
                     write_slots=view['slots'].narrow(0,0,batch), context_lengths=view['lengths'].narrow(0,0,batch),
                     context_slots=view['contexts'].view(self.max_batch,self.max_context).narrow(0,0,batch))
 
-    def _begin(self, phase):
+    def _begin(self, phase, *, elements=None):
         if self.in_flight:
             self.event.synchronize()
             self.in_flight = False
-        self.host_packets[phase].zero_()
+        packet = self.host_packets[phase]
+        if elements is not None:
+            packet = packet[:elements]
+        packet.zero_()
         return self.arrays[phase]
 
-    def _upload(self, phase, *, track_copy=True):
+    def _upload(self, phase, *, track_copy=True, elements=None):
         host,device = self.host_packets[phase],self.device_packets[phase]
+        if elements is not None:
+            host,device = host[:elements],device[:elements]
         device.copy_(host,non_blocking=self.cuda)
         if self.cuda and track_copy:
             self.event.record()
             self.in_flight = True
 
     def prepare_decode(self, batch, plan, *, dense_context):
-        view = self._begin('decode')
+        view = self._begin('decode', elements=None if dense_context else 4*self.max_batch)
         view['lengths'][:] = 1
         contexts = view['contexts'].reshape(self.max_batch,self.max_context)
         for row,task in enumerate(plan.tasks):
@@ -128,7 +133,7 @@ class StepResources:
     def fill_decode(self, batch, plan, *, dense_context, track_copy=True, prepared=False):
         if not prepared:
             self.prepare_decode(batch,plan,dense_context=dense_context)
-        self._upload('decode',track_copy=track_copy)
+        self._upload('decode',track_copy=track_copy,elements=None if dense_context else 4*self.max_batch)
 
     def prepare_prefill(self, chunks, *, sample, single=False):
         view = self._begin('prefill')

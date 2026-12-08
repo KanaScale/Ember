@@ -23,6 +23,19 @@ class PackedFreePages:
         group, offset = divmod(page, self.group_size)
         return bool(self.free[group] & (1 << offset))
 
+    def lookahead_groups(self, pages, limit=4):
+        """Preview backing for future pages without assigning logical pages."""
+        remaining = pages - self.free_live
+        empty, groups = self.empty, []
+        limit = min(limit, self.max_groups - self.live_groups)
+        while remaining > 0 and empty and len(groups) < limit:
+            bit = empty & -empty
+            group = bit.bit_length() - 1
+            groups.append(group)
+            remaining -= self.free[group].bit_count()
+            empty ^= bit
+        return tuple(groups)
+
     def popleft(self):
         # Fill a live group's holes before opening an entirely free group.
         candidates = self.partial or self.empty

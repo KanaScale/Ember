@@ -7,6 +7,57 @@ from ember.tp_contract import TPConfig
 
 
 class KVResidencyTests(unittest.TestCase):
+    def test_physical_lookahead_does_not_allocate_and_obeys_budget(self):
+        from ember.kv_page_pool import PackedFreePages
+        p=PackedFreePages(101,8,max_groups=3)
+        before=(p.free.copy(),p.count,p.partial,p.empty,p.live_groups)
+        self.assertEqual(p.lookahead_groups(7),())
+        self.assertEqual(p.lookahead_groups(8),(1,))
+        self.assertEqual(p.lookahead_groups(100),(1,2))
+        self.assertEqual((p.free,p.count,p.partial,p.empty,p.live_groups),before)
+        self.assertEqual(tuple(p.popleft() for _ in range(8)),tuple(range(1,9)))
+        self.assertEqual(p.lookahead_groups(100),(2,))
+
+    def test_live_pages_evict_spares_before_exceeding_physical_budget(self):
+        t=KVResidencyTracker(4);t.group_limit=3
+        t.reserve((3,4));self.assertEqual(t.take(),{'commit':[3,4],'release':[]})
+        t.retain(4);t.retain(8)
+        self.assertEqual(t.take(),{'commit':[1,2],'release':[3,4]})
+        self.assertEqual(t.mapped,{0,1,2});self.assertEqual(t.reserved,set())
+
+    def test_reserved_backing_is_reused_and_released_without_page_references(self):
+        tracker=KVResidencyTracker(4)
+        tracker.reserve((1,2))
+        self.assertEqual(tracker.take(),{'commit':[1,2],'release':[]})
+        self.assertEqual(tracker.counts,{})
+        tracker.retain(4);self.assertIsNone(tracker.take())
+        tracker.reserve(())
+        self.assertEqual(tracker.take(),{'commit':[],'release':[2]})
+        tracker.drop(4)
+        self.assertEqual(tracker.take(),{'commit':[],'release':[1]})
+        self.assertEqual(tracker.mapped,{0})
+
+    def test_lookahead_keeps_logical_plan_and_mapping_budget_across_turnover(self):
+        pair=[Scheduler(max_batch=2,max_context=96,block_size=4,num_blocks=65) for _ in range(2)]
+        trackers=[KVResidencyTracker(8) for _ in pair]
+        for s,t in zip(pair,trackers):s.configure_budget(t,4)
+        for cycle in range(3):
+            for s in pair:
+                s.submit(Request('a',tuple(range(17)),20,eos_token_id=999))
+                s.submit(Request('b',tuple(range(17)),20,eos_token_id=999))
+            while pair[0].has_work:
+                plans=[s.plan_iteration(token_budget=10,chunk_size=8) for s in pair]
+                self.assertEqual(plans[0],plans[1])
+                if any(c.sample for c in plans[1].prefills):
+                    trackers[1].reserve(pair[1].decode_lookahead_groups())
+                for t in trackers:t.take();self.assertLessEqual(len(t.mapped),4)
+                for s,plan in zip(pair,plans):
+                    if plan.decode.tasks:s.complete(plan.decode,{t.request_id:999 if t.position>=25 else 18 for t in plan.decode.tasks if t.sample})
+                    for c in plan.prefills:s.complete_chunk(c,18 if c.sample else None)
+            trackers[1].reserve(())
+            for s,t in zip(pair,trackers):
+                s.prefix.clear();t.take();self.assertEqual(t.mapped,{0})
+
     def test_packing_reuses_live_group_before_opening_empty_group(self):
         blocks=BlockAllocator(13)
         tracker=KVResidencyTracker(4);blocks.configure_residency(tracker)

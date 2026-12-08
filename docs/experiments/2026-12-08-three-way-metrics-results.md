@@ -2,6 +2,8 @@
 
 **结论：** Ember 在七个场景中的五个吞吐领先；64 并发长 prefill 为 101.109 token/s，相对普通 SGLang 的 32.386 和 SGLang + Foundry 的 33.103，分别提高 212.20% 和 205.44%。21 次正式启动的进程到 Ready 均值为 Ember 19.961 秒、普通 SGLang 35.026 秒、SGLang + Foundry 33.693 秒，Ember 分别缩短 43.01% 和 40.76%。短单请求及预热公共前缀场景，Ember 吞吐分别低于普通 SGLang 6.36% 和 7.03%。
 
+补充归因：[原C64出词时间线复核](2026-12-08-c64-stream-review.md)。两种SG每轮63次长等待均在第1→2token，占累计等待约98.3%；第2→末token约0.54s。该服务吞吐差不能解释为decode kernel倍率，原始三轮测量与结论范围保持。
+
 ## 配置与计时
 
 Qwen3-32B BF16，H20 GPU4–7，TP4，context 4096，逻辑 KV 上限 262144 token；普通 SGLang 与原始 Foundry 共用隔离的 SGLang `b8eab207` 源码和 Python 环境，Ember 使用本地 `651b516` 工作树的 94 份生产 Python 源码快照及 Runtime v4。三组各独立进程；Foundry 和 Ember 各做一次 SAVE，正式指标只比较普通组原生启动和两组 LOAD。七个固定请求场景，每组交错三轮、每轮新进程，共 63 次正式启动。吞吐、TTFT、TPOT 均由 h20 本机 HTTP SSE 客户端用单调时钟采集；启动为进程创建前至 `/health` Ready；显存由 NVML 采样。实际路径、配置和摘要见本地私有证据 `experiments/results/three-way-metrics-20261208/config.json` 与 `identity-before.json`。

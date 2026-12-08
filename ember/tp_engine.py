@@ -81,7 +81,8 @@ class TensorParallelEngine:
             from .capacity_plan import agreed_kv_capacity
             self.num_blocks = agreed_kv_capacity(self.rank_startup)
             self.scheduler = Scheduler(max_batch=config.max_batch, max_context=config.max_context,
-                                       block_size=config.block_size, num_blocks=self.num_blocks)
+                                       block_size=config.block_size, num_blocks=self.num_blocks,
+                                       paged_context=config.attention == 'flashinfer' and not config.decode_fusion)
             if config.elastic_kv:
                 from .kv_residency import KVResidencyTracker
                 plans = [r['kv_residency'] for r in self.rank_startup]
@@ -194,6 +195,13 @@ class TensorParallelEngine:
         # One outstanding RPC. An accepted prefill may still submit/run kernels;
         # each worker fences it before acting on the next ordered command.
         if self._kv_residency is not None and 'kv_residency' not in kwargs:
+            enters_decode = (op == 'prefill_batch' and any(c.sample for c in kwargs['chunks'])) or (
+                op == 'execute' and any(t.sample and t.position + 1 ==
+                    len(self.scheduler.get(t.request_id).prompt_tokens) for t in kwargs['plan'].tasks))
+            if enters_decode:
+                self._kv_residency.reserve(self.scheduler.decode_lookahead_groups())
+            elif not self.scheduler.has_work:
+                self._kv_residency.reserve(())
             delta = self._kv_residency.take()
             if delta is not None:
                 kwargs['kv_residency'] = delta
@@ -364,6 +372,8 @@ class TensorParallelEngine:
                 if not executed and self._pending_decode is not None:
                     self._rpc('flush')
                 if self._kv_residency is not None and not deferred_work:
+                    if not self.scheduler.has_work:
+                        self._kv_residency.reserve(())
                     delta = self._kv_residency.take()
                     if delta is not None:
                         self._rpc('kv_residency', kv_residency=delta)

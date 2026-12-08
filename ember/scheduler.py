@@ -65,6 +65,7 @@ class TokenTask:
     context_slots: tuple[int, ...]
     context_length: int
     sample: bool
+    context_blocks: tuple[int, ...] | None = None
 
 
 @dataclass(frozen=True)
@@ -111,12 +112,14 @@ def next_chunk_request(request_ids: list[str], last_request: str | None) -> str:
 
 
 class Scheduler:
-    def __init__(self, *, max_batch: int, max_context: int, block_size: int, num_blocks: int):
+    def __init__(self, *, max_batch: int, max_context: int, block_size: int, num_blocks: int,
+                 paged_context: bool = False):
         if min(max_batch, max_context, block_size) < 1:
             raise ValueError("batch, context and block size must be positive")
         self.max_batch = max_batch
         self.max_context = max_context
         self.block_size = block_size
+        self.paged_context = paged_context
         self.blocks = BlockAllocator(num_blocks)
         self.prefix = PrefixCache(self.blocks, block_size)
         self._copies = []
@@ -168,6 +171,14 @@ class Scheduler:
 
     def get(self, request_id: str) -> Request:
         return self._all[request_id]
+
+    def decode_lookahead_groups(self):
+        # Budgeted allocator only. Logical page/COW/chunk decisions stay lazy.
+        if self.blocks.physical_capacity is None:
+            return ()
+        pages = sum(max(0, ceil(min(r.capacity_tokens, r.processed + 64) / self.block_size)
+                        - len(r.blocks)) for r in self._active.values())
+        return self.blocks._free.lookahead_groups(pages)
 
     def _admit(self) -> None:
         # Preserve FIFO order; a request waiting for blocks is not bypassed.
@@ -273,9 +284,10 @@ class Scheduler:
         if (request.device_token is not None and position == len(prompt) + len(request.generated) - 1
                 and request.device_token.ticket >= self._relay_ticket - 1):
             token = request.device_token
-        slots = tuple(self._slot(request, p) for p in range(position + 1))
-        return TokenTask(request.request_id, token, position, slots[-1], slots,
-                         position + 1, position == len(prompt) + len(request.generated) - 1)
+        blocks = request.blocks[:position // self.block_size + 1] if self.paged_context else None
+        slots = () if self.paged_context else tuple(self._slot(request, p) for p in range(position + 1))
+        return TokenTask(request.request_id, token, position, self._slot(request, position), slots,
+                         position + 1, position == len(prompt) + len(request.generated) - 1, blocks)
 
     def plan(self) -> StepPlan:
         self._admit()

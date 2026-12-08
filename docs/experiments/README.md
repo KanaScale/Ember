@@ -1,5 +1,19 @@
 # 核心实验与证据索引
 
+待执行：[下一轮框架性能对照方案](2026-12-08-comparison-v2-plan.md)。增加正常优化的原生 SG 与持久化兼容配置配对，更新七场景，并按优先级补长输出、仅公共前缀热缓存和持续到达/SLO；统一客户端与服务端时间线，区分调度、执行和发布。每单元一次；新增 harness 能力待实现，本次只准备方案、未用 GPU。
+
+最新结果：[有界物理KV前瞻映射](2026-12-08-kv-lookahead.md)。保留既有优化，在预算内最多提前映射4组、预览64token需求，逻辑页/chunk/图保持，复用原归档。各一次LOAD：短请求116.412→116.579（持平），C16 1452.343→1502.977（+3.49%）；稳定P99 17.191→10.333ms、全段P99 19.452→10.554ms，显存不变。诊断确认第32token处的映射前移至入场前几步，稳定段每rank新增映射1→0；全段最大仍22.929ms，主要剩余尖峰在第1→2token。53 CPU、全部输出/零capture、EOS及trim通过；最终candidate-source/candidate，五份生产增量。两个claim已释放、reserve保留，后续优先入场阶段尾延迟；边界见报告。
+
+历史数据补充：[C64出词时间线复核](2026-12-08-c64-stream-review.md)。离线核对原9波次，两种SG每轮63个长间隔全部在第1→2token，约占累计等待98.3%；第二token集中到达，后续第2→32token约0.54s。全部SSE均单token增量，服务日志支持prefill阶段延后decode推进。原C64约28倍首末跨度差是服务调度现象，不能称kernel倍率；原短请求/热前缀慢6–7%属于优化前版本。生产未改、未用GPU，详见证据及边界。
+
+最新结果：[decode页表调度与共同停顿定位](2026-12-08-decode-gap.md)。保留准备融合/紧凑上传，新增页表形式的host/RPC元数据；同配置各一次LOAD短请求116.722→116.623（−0.08%，持平）、C16 1451.619→1469.801（+1.25%），显存不变。C16调度3.944→0.082ms、发布到客户端4.868→0.487ms；稳定P99 19.596→14.337ms，全段P99 19.928→21.471ms。诊断将约第32token共同停顿定位到KV映射更新8.56–10.50ms，尚未消除；优先拆driver调用并研究预算内物理预备，不改变逻辑页/chunk。FA2固定planner无整批收益已撤回，实验保留。57 CPU、正式/诊断输出及零capture通过；最终candidate-source/candidate复用上轮归档，GPU清空、reserve保留，细节见报告。
+
+最新结果：[decode准备融合与紧凑上传](2026-12-08-decode-prepare.md)。在Tensor Core＋动态split上累计，短请求/C16各一次LOAD吞吐109.728→116.411（+6.09%）、1340.862→1460.481（+8.92%），每卡少6 MiB；同机SG整批吞吐领先2.40%/23.50%，稳定decode短请求仍慢2.06%、C16均值基本追平。Q/K norm＋RoPE＋KV复用原准备kernel并持久化合同，需新SAVE；paged输入上传2 MiB→2 KiB，复用融合归档。完整输出、零LOAD capture和相关CPU验证通过；最终source-v2/candidate-packet、results/ember-archive，94份源码一致。GPU清空、reserve保留。C16约19ms共同停顿使稳定P99升至18.932ms，下一步优先定位停顿及短请求图外间隙，细节与边界见报告。
+
+最新结果：[持久化Tensor Core decode](2026-12-08-tensor-core-decode.md)。基于SG算子对照接入FA2与动态split-KV，沿用原执行/资源/SAVE/LOAD主线，匹配已验证执行签名时默认启用、无新开关，需要新SAVE。短单请求/C16各一次LOAD，吞吐106.159→109.470（+3.12%）、1154.761→1351.106（+17.00%）；稳定间隔9.243→8.996、12.506→10.788ms，显存不变。33 CPU、局部跨长度重放、新SAVE及LOAD完整输出/零capture通过；生产仅两份文件变化，最终归档为tensor-core-decode-20261208/results-split/ember-archive。GPU清空、reserve保留；短请求尾部、启动增量与适用边界见报告。该准备融合现已完成，见最新结果。
+
+前轮定位：[SG/Ember decode算子对照](2026-12-08-sglang-decode-comparison.md)。同短单请求/热前缀C16，稳定周期SG 8.29/10.07ms，对比Ember 9.23/12.49ms；C16 attention约1.56对3.10ms，是最大明确差距。GEMM内核和耗时基本相同，Q/K norm、RoPE、KV写入还差0.20–0.27ms。该attention方向已由新实验实现验证，后续优先准备链融合及图外页表/slot传输。六组SG输出一致，生产未改，GPU清空、reserve保留；测量边界及条件收益估算见报告。
+
 已完成：[三组指标对照结果](2026-12-08-three-way-metrics-results.md)与[计划](2026-12-07-three-way-metrics-plan.md)。Qwen3-32B TP4/H20 GPU4–7，七场景×三组×三轮；Ember 五场景吞吐领先、两场景落后，21次正式启动均值19.961秒（普通SG 35.026秒、SG+Foundry 33.693秒），全部正式波次完整token一致。
 
 待执行：[三组吐词正确性计划](2026-12-07-three-way-token-correctness-plan.md)。独立进程检验 native 重启、SAVE/LOAD 和跨框架 token ID，首分叉以同前缀独立 FP32 抽查；脚本已准备，尚无新输出结果。
@@ -7,6 +21,8 @@
 维护日期：2026-12-08。图恢复加速暂时停止。表中数据属于不同冻结版本，单轮结果不能视为稳定排名；每份报告保留配置、原始证据位置、身份与失败记录。
 
 ## 核心数据
+
+前轮定位：[decode分阶段时间线](2026-12-08-decode-timeline.md)。原短单请求/热前缀C16各一次基线和诊断LOAD：稳定周期9.23/12.49ms，GPU图占约96%；主机调度/RPC大部分已重叠，结果回收很小。C16发布到HTTP客户端约4.83ms，主要在HTTP线程取出之前。图内GEMM约65%/51%、attention约10%/27%，跨框架优先级已由新对照修正；CPU完整slot列表构建与传输作为发布延迟候选。生产未改，输出/零capture通过，GPU清空、reserve保留；插桩及归因边界见报告。
 
 最新尝试：[采样prefill持久化图](2026-12-07-sampling-prefill-graphs.md)。在首token流水上新增双请求采样图，每rank命中36次，旧图覆盖与调度保持；各一次LOAD吞吐101.420→100.800 token/s（−0.61%），decode平均/P95/P99间隔略升，每卡多6 MiB。152 CPU、新SAVE及两LOAD正确性通过，已撤回无收益增量；94份生产源码恢复首token流水合格版本，候选和证据保留。
 

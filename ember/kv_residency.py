@@ -56,6 +56,13 @@ class KVResidencyTracker:
         self.counts = {}
         self.mapped = {0}
         self.dirty = set()
+        self.reserved = set()
+        self.group_limit = None
+
+    def reserve(self, groups):
+        reserved = set(groups)
+        self.dirty.update(self.reserved ^ reserved)
+        self.reserved = reserved
 
     def retain(self, block):
         group = block // self.blocks_per_group
@@ -68,9 +75,15 @@ class KVResidencyTracker:
         self.dirty.add(group)
 
     def take(self):
+        if self.reserved and self.group_limit is not None:
+            spare = sorted(g for g in self.reserved if not self.counts.get(g, 0))
+            available = self.group_limit - 1 - sum(g != 0 and n > 0 for g,n in self.counts.items())
+            for group in spare[max(0, available):]:
+                self.reserved.remove(group)
+                self.dirty.add(group)
         commit, release = [], []
         for group in sorted(self.dirty - {0}):
-            live = self.counts[group] > 0
+            live = self.counts.get(group, 0) > 0 or group in self.reserved
             if live and group not in self.mapped:
                 commit.append(group)
                 self.mapped.add(group)

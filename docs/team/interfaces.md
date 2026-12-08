@@ -14,6 +14,28 @@ Llama default/llama3 RoPE 在物化时建立固定 FP32 频率，前向不替换
 
 ## 执行计划与初始化合同
 
+### 预算内物理 KV 前瞻
+
+物理预算开启时，采样prefill/首个采样单token命令用 `Scheduler.decode_lookahead_groups()` 预览活动请求未来最多64token的需求。`PackedFreePages.lookahead_groups()`按原分配顺序扣除live空洞，最多4组且不超过预算余量，不分配逻辑页。
+
+`KVResidencyTracker.reserved`临时保有这些backing组，与页引用共同决定原commit/release。实际活页优先，超预算先撤销无引用spares；idle/EOS排空及trim清除未使用预留。原worker drain/VMM写前读后边界保持。运行期物理预留不改变固定VA、图合同与SAVE/LOAD身份；原“按引用组”驻留另允许上述受预算限制的短暂预留。验证见[物理KV前瞻](../experiments/2026-12-08-kv-lookahead.md)。
+
+### Paged decode 的调度元数据
+
+`TokenTask.context_blocks`为可选页号tuple。TP引擎在FlashInfer且非native decode_fusion时启用`Scheduler.paged_context`：context_slots为空，write_slot与有效context_length保持；执行计划直接拼接页表及last_page_len。其他路径沿用完整context_slots。该选择仅影响本进程组host/RPC表示，不变更图资源、SAVE/LOAD合同或逻辑页申请；协调端与worker须同版。证据见[页表调度](../experiments/2026-12-08-decode-gap.md)。
+
+### Decode 准备融合与输入包
+
+Tensor Core decode合格且模型存在`prefill_prepare_contract`时，paged decode复用该准备kernel，新增`decode_qkv_prepare`合同（phase=paged-decode，operations=qk-rmsnorm/rope/kv-write）。Q/K norm维持BF16边界，KV按实际stride写入，Q由独立图池/eager存储持有；需新SAVE，沿用原资源/恢复路径，无新开关。
+
+StepResources的paged decode只清零、上传四个max_batch长度字段（tokens/positions/slots/lengths），完整context尾部无消费者；inactive padding及原DMA event保持，dense fallback和prefill仍完整填充。固定布局/地址不变，此项可复用已有归档。完整模型及尾延迟证据见[实验](../experiments/2026-12-08-decode-prepare.md)。
+
+### Tensor Core decode attention
+
+合格H20/TP4/Qwen3-32B BF16执行签名（max_batch64/context4096/page16/chunk128、每rank Q16/KV2/head128、pinned输入、原后端hash及Torch版本）自动选择FA2 Tensor Core decode并允许动态split-KV，不增加CLI开关。`decode_attention`版本1合同记录后端、split策略与单token查询；`qo_indptr`加入原ExecutionResources、operator metadata绑定及SAVE/LOAD静态地址核验，需要新SAVE。整数workspace以同一split策略在上下文上界定容，CUDA Graph保持固定padded容量，运行期更新其内部元数据；图生命周期、KV及完成围栏不变。其他签名保持原路径。完整输出、恢复及吞吐资格见[实验](../experiments/2026-12-08-tensor-core-decode.md)。
+
+### 既有执行资源
+
 词表fastpath的`model_output`合同由`greedy_output.output_contract`定义并纳入`ExecutionResources` digest：生成结果为int64 token ID，候选为FP32 `[score,id,0,0]`，rank-major汇集与局部首索引最大值保持最小全局ID的并列规则，padding不参与。合同版本2记录`cuda_reduction=fused-candidate-and-select-v1`：GPU局部归约/候选生成、全局选择分别一个kernel，CPU沿用Torch参考，NaN优先并取最低全局ID。C64/TP4对称候选buffer为4096 B。`DecodeExecutionPlan`与正常`PrefillExecutionPlan`使用该结果，`logits_required=True`保留完整logits；后者通过显式CPU/Gloo诊断汇集，不占用词表大小的常驻对称buffer。`GraphManager`直接消费token ID，图输出租约沿用原合同。该输出行为在当前`dense-decoder-v5-prepared-norm`中保留，使用新SAVE；输出验证见[融合修复](../experiments/2026-12-06-greedy-fused.md)。
 
 CUDA BF16优化模型在分配阶段建立共享`PreparedNorm`：固定现有norm后端、PDL和设备能力，所有norm消费已绑定调用。`norm_dispatch`合同版本1记录后端、PDL、capability、安装norm源码SHA256、2D输入及worker生命周期，进入原ExecutionResources digest；执行中不重新选择后端。对应fastpath身份`dense-decoder-v5-prepared-norm`，需新SAVE，GPU资格见[主机优化实验](../experiments/2026-12-06-prefill-host.md)。

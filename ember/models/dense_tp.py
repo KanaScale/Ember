@@ -59,6 +59,7 @@ class PackedAttention(Attention):
         self.fused = fused
         self.decode_fusion = False
         self.prefill_qkv_prepare = None
+        self.decode_qkv_prepare = None
         self.rope_theta = config.rope_theta
         self.scaled_rope = config.rope_scaling is not None
         self.widths = (config.num_attention_heads * config.head_dim,
@@ -79,6 +80,12 @@ class PackedAttention(Attention):
                 cache.key[layer], cache.value[layer], self.num_heads, self.num_kv_heads,
                 self.head_dim, self.q_norm.eps)
             return self.o_proj(output)
+        if self.decode_qkv_prepare is not None and decode_attention is not None:
+            q = self.decode_qkv_prepare(self.qkv_proj(x), self.q_norm.weight, self.k_norm.weight,
+                positions, write_slots, cache.key[layer], cache.value[layer], self.num_heads,
+                self.num_kv_heads, self.head_dim, self.q_norm.eps, self.rope_theta)
+            output = self._paged_attention(decode_attention, q, cache.paged(layer))
+            return self.o_proj(output.reshape(x.shape[0], -1))
         return super().forward(x, layer, positions, write_slots, context_slots,
                                context_lengths, cache, decode_attention)
 

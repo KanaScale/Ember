@@ -691,3 +691,37 @@
 - 决定：保留首token流水主线及冻结实验；继续前先分离padding计算与剩余提交关键路径，不以图命中增加替代模型吞吐收益。
 
 适用说明：固定配置单轮；尚未分离padding与已有流水隐藏提交开销的贡献。见[实验](../experiments/2026-12-07-sampling-prefill-graphs.md)。
+
+
+## ADR-078：持久化 Tensor Core decode 与固定容量动态 split
+
+- 日期/状态：2026-12-08；已实现、新SAVE及两场景各一次LOAD验证，有收益并保留。
+- 决定：合格执行签名自动选择FA2 Tensor Core decode，动态split使用固定padded容量和原workspace；query indptr及后端策略进入原ExecutionResources合同，需新SAVE。沿用原图生命周期，不增加CLI开关。
+- 结果：短单请求吞吐+3.12%、热前缀C16 +17.00%，稳定间隔分别少2.67%/13.74%，显存不变；33 CPU、跨长度重放、完整输出及零LOAD capture通过。关闭split的首版记录保留，最终使用动态split版。
+
+适用说明：固定Qwen3-32B/TP4/H20配置每组一次，短请求尾部小幅增加、启动多0.088–0.394s；其他执行签名不扩展资格。原始证据与最终归档见[实验](../experiments/2026-12-08-tensor-core-decode.md)。
+
+## ADR-079：共享准备kernel与按消费者缩小decode上传
+
+- 日期/状态：2026-12-08；已实现、完整SAVE/LOAD验证，有收益并保留。
+- 决定：合格paged decode复用prefill Q/K norm、RoPE与strided KV写kernel，新增执行合同并新SAVE；输入包仅上传被读取的前四字段，固定资源布局及完成event保持。
+- 结果：相对TC基线短请求/C16吞吐+6.09%/+8.92%，显存少6 MiB/卡；同机SG整批领先2.40%/23.50%，稳定decode短请求慢2.06%、C16均值基本持平。LOAD输出一致、零capture，94份最终源码冻结。
+
+适用说明：固定配置单轮；紧凑上传版C16出现一次跨请求共同停顿，稳定P99升至18.932ms，未归因，下一步优先定位；不以整体吞吐宣称纯decode及尾延迟全面领先。证据见[实验](../experiments/2026-12-08-decode-prepare.md)。
+
+## ADR-080：以页表替代decode的完整槽列表
+
+- 日期/状态：2026-12-08；已验证，有C16吞吐与发布延迟收益并保留；固定FA2 planner候选撤回。
+- 决定：paged attention直接消费scheduler已持有的页号，不展开/传输context token槽；图、设备包、逻辑分配/COW及prefill形状保持，复用原归档。
+- 结果：短请求吞吐持平，C16 +1.25%；调度3.944→0.082ms、发布到客户端4.868→0.487ms，显存不变。57 CPU和全部LOAD输出/零capture通过。
+- 定位：约第32token的同类停顿对应KV映射更新8.56–10.50ms；后续优先预算内物理准备，不能重复提前逻辑页申请的失败路径。
+
+适用说明：单轮；C16稳定P99下降但全段P99上升，共同停顿尚未消除；固定planner局部正确但整批无收益，已撤回。见[实验](../experiments/2026-12-08-decode-gap.md)。
+
+## ADR-081：预算内预映射物理组，保持逻辑页懒分配
+
+- 日期/状态：2026-12-08；CPU及LOAD验证，有尾延迟收益并保留。
+- 决定：进入decode时预览64token需求、最多4个后续物理组，通过原tracker/VMM边界提前提交；不提前逻辑分配或改变prefill形状。实际引用优先于预留，idle/trim归还未使用backing，原物理上限保持；复用既有归档，无新增开关。
+- 结果：C16吞吐+3.49%，稳定P99 17.191→10.333ms、全段P99 19.452→10.554ms，显存不变；短请求持平。稳定段映射1→0/每rank，53 CPU、输出/零capture/EOS/trim通过。
+
+适用说明：固定配置单轮，64token/4组前瞻不能消除所有负载的中途映射；全段最大22.929ms仍在入场阶段，见[实验](../experiments/2026-12-08-kv-lookahead.md)。

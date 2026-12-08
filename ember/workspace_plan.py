@@ -79,12 +79,17 @@ def compact_decode_int_qualified(buckets, signature):
             and signature in (QWEN_SIGNATURE, QWEN_LONG_SIGNATURE) and qualified_backend_files())
 
 
+def tensor_core_decode_qualified(buckets, signature):
+    return (tuple(buckets) == (1, 2, 4, 8, 16, 32, 64)
+            and signature == QWEN_LONG_SIGNATURE and qualified_backend_files())
+
+
 def bind_decode_int_workspace(wrapper, *, batch, max_context, num_qo_heads,
-                              num_kv_heads, head_dim, page_size, dtype):
+                              num_kv_heads, head_dim, page_size, dtype, disable_split_kv=True):
     """Size once before plan/capture; each bucket retains its own plan state.
 
-    In the audited non-tensor-core CUDA Graph backend, padded_batch_size is
-    fixed by kernel occupancy and batch, independent of runtime KV lengths.
+    Both qualified CUDA Graph paths fix the padded split capacity by batch and
+    occupancy; runtime KV lengths only change the metadata inside that capacity.
     Query at the declared context bound; retain the existing float/KV budget.
     """
     import torch
@@ -94,7 +99,7 @@ def bind_decode_int_workspace(wrapper, *, batch, max_context, num_qo_heads,
     last = torch.full((batch,), (max_context - 1) % page_size + 1, dtype=torch.int32)
     _, int_bytes = wrapper.workspace_size(indptr, indices, last,
         num_qo_heads=num_qo_heads, num_kv_heads=num_kv_heads, head_dim=head_dim,
-        page_size=page_size, q_data_type=dtype, kv_data_type=dtype, disable_split_kv=True)
+        page_size=page_size, q_data_type=dtype, kv_data_type=dtype, disable_split_kv=disable_split_kv)
     wrapper.reset_workspace_buffer(wrapper._float_workspace_buffer,
         torch.empty(int_bytes, dtype=torch.uint8, device=wrapper.device))
 

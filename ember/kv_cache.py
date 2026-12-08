@@ -48,6 +48,7 @@ class BlockAllocator:
         from .kv_page_pool import PackedFreePages
         self.residency = tracker
         self._free = PackedFreePages(self.capacity + 1, tracker.blocks_per_group,max_groups)
+        tracker.group_limit = self._free.max_groups
         self.physical_capacity = self._free.capacity if max_groups is not None else None
 
     @property

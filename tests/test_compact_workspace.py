@@ -5,12 +5,42 @@ import unittest
 import torch
 
 from ember.workspace_plan import (QWEN_SIGNATURE, QWEN_LONG_SIGNATURE, QUALIFIED_SIGNATURE,
-    compact_decode_int_qualified, bind_decode_int_workspace)
+    compact_decode_int_qualified, bind_decode_int_workspace, tensor_core_decode_qualified)
 from ember.execution_resources import ExecutionResources
+from ember.execution_plan import DecodeExecutionPlan, GraphEntry
 from tests.test_resource_schema import scope
 
 
 class CompactWorkspaceTests(unittest.TestCase):
+    def test_tensor_core_metadata_and_backend_change_the_archive_identity(self):
+        model = SimpleNamespace(named_parameters=lambda **kw: (), named_buffers=lambda **kw: ())
+        cache = SimpleNamespace(key=torch.zeros(1), value=torch.zeros(1), virtual=None,
+                                register_resources=lambda resources: None)
+        entry = GraphEntry(1, *(torch.zeros(1,dtype=torch.int64) for _ in range(5)))
+        entry.decode_attention = SimpleNamespace(_int_workspace_buffer=torch.empty(128,dtype=torch.uint8))
+        legacy = DecodeExecutionPlan(model,cache,max_context=4096)
+        candidate = DecodeExecutionPlan(model,cache,max_context=4096)
+        with patch('ember.resource_runtime.workspace_scope',return_value=scope()):
+            legacy.bind_execution_resources({1:entry})
+            candidate.tensor_core_decode = True
+            entry.qo_indptr = torch.arange(2,dtype=torch.int32)
+            candidate.bind_execution_resources({1:entry})
+        self.assertNotEqual(legacy.resources.digest,candidate.resources.digest)
+        self.assertEqual(candidate.resources.views['decode.1.qo_indptr']['shape'],[2])
+        self.assertEqual(entry.pointers()['qo_indptr'],entry.qo_indptr.data_ptr())
+        self.assertFalse(candidate.resources.contracts['decode_attention']['disable_split_kv'])
+        self.assertNotIn('decode_attention',legacy.resources.contracts)
+
+    def test_tensor_core_policy_keeps_unqualified_backends_and_shapes_unchanged(self):
+        buckets = (1, 2, 4, 8, 16, 32, 64)
+        with patch('ember.workspace_plan.qualified_backend_files', return_value=True):
+            self.assertTrue(tensor_core_decode_qualified(buckets, QWEN_LONG_SIGNATURE))
+            self.assertFalse(tensor_core_decode_qualified(buckets, QWEN_SIGNATURE))
+            self.assertFalse(tensor_core_decode_qualified(buckets[:-1], QWEN_LONG_SIGNATURE))
+            self.assertFalse(tensor_core_decode_qualified(buckets, QUALIFIED_SIGNATURE))
+        with patch('ember.workspace_plan.qualified_backend_files', return_value=False):
+            self.assertFalse(tensor_core_decode_qualified(buckets, QWEN_LONG_SIGNATURE))
+
     def test_qualification_requires_shape_and_actual_backend(self):
         buckets = (1, 2, 4, 8, 16, 32, 64)
         with patch('ember.workspace_plan.qualified_backend_files', return_value=True):

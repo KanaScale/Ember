@@ -40,6 +40,7 @@ class GraphEntry:
     page_indptr: torch.Tensor | None = None
     page_indices: torch.Tensor | None = None
     last_page_len: torch.Tensor | None = None
+    qo_indptr: torch.Tensor | None = None
     float_workspace: torch.Tensor | None = None
     decode_attention: object | None = None
     graph: object | None = None
@@ -50,7 +51,7 @@ class GraphEntry:
             name: getattr(self, name).data_ptr()
             for name in ("token_ids", "positions", "write_slots", "context_slots", "context_lengths")
         }
-        for name in ("page_indptr", "page_indices", "last_page_len", "float_workspace"):
+        for name in ("page_indptr", "page_indices", "last_page_len", "qo_indptr", "float_workspace"):
             tensor = getattr(self, name)
             if tensor is not None:
                 pointers[name] = tensor.data_ptr()
@@ -80,11 +81,13 @@ class DecodeExecutionPlan:
         self.step_resources = step_resources
         self.blas_workspace = None
         self.compact_decode_workspace = False
+        self.tensor_core_decode = False
         self.plan_calls = 0
         self.plan_seconds = 0.0
 
     def prepare_resources(self, buckets):
-        from .workspace_plan import production_workspace_plan, compact_decode_int_qualified
+        from .workspace_plan import (production_workspace_plan, compact_decode_int_qualified,
+                                     tensor_core_decode_qualified)
         from .resource_runtime import BoundResourceSet, TensorSlotProvider, workspace_scope
         decode = buckets if self.attention_backend == 'flashinfer' and not self.native_decode else ()
         signature = None
@@ -95,6 +98,15 @@ class DecodeExecutionPlan:
                 self.cache.geometry.kv_heads, self.cache.geometry.head_dim, str(self.cache.key.dtype),
                 self.input_staging, torch.cuda.get_device_capability(), torch.__version__)
         self.compact_decode_workspace = compact_decode_int_qualified(decode, signature)
+        self.tensor_core_decode = tensor_core_decode_qualified(decode, signature)
+        if self.tensor_core_decode and getattr(self.model, 'prefill_prepare_contract', None) is not None:
+            for layer in self.model.model.layers:
+                layer.self_attn.decode_qkv_prepare = layer.self_attn.prefill_qkv_prepare
+            self.model.decode_prepare_contract = {
+                **self.model.prefill_prepare_contract, 'phase': 'paged-decode',
+                'operations': ['qk-rmsnorm', 'rope', 'kv-write'],
+            }
+            self.model.decode_prepare_contract.pop('non_sampling_exit', None)
         if self.workspace_plan is None:
             self.workspace_plan = production_workspace_plan(decode,
                 prefill=self.workspace_prefill and self.attention_backend == 'flashinfer', signature=signature)
@@ -136,6 +148,12 @@ class DecodeExecutionPlan:
         from .execution_resources import ExecutionResources
         from .resource_runtime import workspace_scope
         resources = ExecutionResources(workspace_scope())
+        if self.tensor_core_decode:
+            resources.contract('decode_attention', {
+                'version': 1, 'backend': 'flashinfer-fa2', 'use_tensor_cores': True,
+                'disable_split_kv': False, 'query_tokens_per_request': 1,
+                'max_context': self.max_context,
+            })
         if self.weight_layout is not None:
             resources.contract('weight_layout', self.weight_layout.description())
         if self.greedy_output:
@@ -144,6 +162,9 @@ class DecodeExecutionPlan:
         prefill_prepare = getattr(self.model, 'prefill_prepare_contract', None)
         if prefill_prepare is not None:
             resources.contract('prefill_qkv_prepare',prefill_prepare)
+        decode_prepare = getattr(self.model, 'decode_prepare_contract', None)
+        if decode_prepare is not None:
+            resources.contract('decode_qkv_prepare', decode_prepare)
         if prepared_norm is not None:
             resources.contract('norm_dispatch', prepared_norm.contract)
         for name, tensor in self.model.named_parameters(remove_duplicate=False):
@@ -162,7 +183,7 @@ class DecodeExecutionPlan:
             self.step_resources.register_resources(resources)
         for bucket, entry in entries.items():
             for name in ('token_ids', 'positions', 'write_slots', 'context_slots', 'context_lengths',
-                         'input_host', 'input_device', 'page_indptr', 'page_indices', 'last_page_len'):
+                         'input_host', 'input_device', 'page_indptr', 'page_indices', 'last_page_len', 'qo_indptr'):
                 tensor = getattr(entry, name)
                 if tensor is not None:
                     resources.tensor(f'decode.{bucket}.{name}', tensor, owner='decode-input', bucket=bucket)
@@ -179,8 +200,9 @@ class DecodeExecutionPlan:
             contract['decode_metadata_bindings'] = {
                 f'decode.{bucket}.{name}':argument for bucket in entries
                 for name,argument in (('page_indptr','paged_kv_indptr_buffer'),
-                    ('page_indices','paged_kv_indices_buffer'),('last_page_len','paged_kv_last_page_len_buffer'))
-                if entries[bucket].decode_attention is not None}
+                    ('page_indices','paged_kv_indices_buffer'),('last_page_len','paged_kv_last_page_len_buffer'),
+                    ('qo_indptr','qo_indptr'))
+                if entries[bucket].decode_attention is not None and getattr(entries[bucket],name) is not None}
             if self.step_resources is not None:
                 contract['prefill_metadata_bindings'] = {
                     argument:{'resource':'step.metadata.host','field':field}
@@ -247,16 +269,21 @@ class DecodeExecutionPlan:
             entry.float_workspace = self.workspace(f'decode.{batch}.float')
             entry.decode_attention = BatchDecodeWithPagedKVCacheWrapper(
                 entry.float_workspace, kv_layout="NHD", use_cuda_graph=True,
+                use_tensor_cores=self.tensor_core_decode,
+                backend='fa2' if self.tensor_core_decode else 'auto',
                 paged_kv_indptr_buffer=entry.page_indptr,
                 paged_kv_indices_buffer=entry.page_indices,
                 paged_kv_last_page_len_buffer=entry.last_page_len,
             )
+            if self.tensor_core_decode:
+                entry.qo_indptr = entry.decode_attention._qo_indptr_buf
             if self.compact_decode_workspace:
                 from .workspace_plan import bind_decode_int_workspace
                 geometry = self.cache.geometry
                 bind_decode_int_workspace(entry.decode_attention, batch=batch, max_context=self.max_context,
                     num_qo_heads=self.model.config.num_attention_heads, num_kv_heads=geometry.kv_heads,
-                    head_dim=geometry.head_dim, page_size=geometry.block_size, dtype=self.cache.key.dtype)
+                    head_dim=geometry.head_dim, page_size=geometry.block_size, dtype=self.cache.key.dtype,
+                    disable_split_kv=not self.tensor_core_decode)
             self._plan_attention(entry, [0] + list(range(1, batch + 1)), [0] * batch, [1] * batch)
         return entry
 
@@ -279,7 +306,7 @@ class DecodeExecutionPlan:
             page_size=geometry.block_size,
             q_data_type=self.cache.key.dtype,
             kv_data_type=self.cache.key.dtype,
-            disable_split_kv=True,
+            disable_split_kv=not self.tensor_core_decode,
             non_blocking=False,
         )
         if self.profile:
@@ -356,7 +383,8 @@ class DecodeExecutionPlan:
         indptr,indices,last_page_len = [0],[],[]
         block_size = self.cache.geometry.block_size
         for task in plan.tasks:
-            indices.extend(slot // block_size for slot in task.context_slots[::block_size])
+            indices.extend(task.context_blocks if task.context_blocks is not None else
+                           (slot // block_size for slot in task.context_slots[::block_size]))
             indptr.append(len(indices))
             last_page_len.append((task.context_length - 1) % block_size + 1)
         for _ in range(entry.batch - len(plan.tasks)):

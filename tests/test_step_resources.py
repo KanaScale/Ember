@@ -23,6 +23,23 @@ def make():
 
 
 class StepResourceTests(unittest.TestCase):
+    def test_paged_decode_preserves_unused_tail_and_dense_decode_refills_it(self):
+        resources=make();head=4*resources.max_batch
+        resources.host_packets['decode'].fill_(111)
+        resources.device_packets['decode'].fill_(222)
+        plan=StepPlan((TokenTask('r',7,1,5,(4,5),2,True),))
+        resources.prepare_decode(4,plan,dense_context=False)
+        self.assertTrue((resources.host_packets['decode'][head:]==111).all())
+        self.assertTrue((resources.device_packets['decode']==222).all())
+        resources.fill_decode(4,plan,dense_context=False,prepared=True)
+        self.assertEqual(resources.decode_views(4)['token_ids'].tolist(),[7,0,0,0])
+        self.assertEqual(resources.decode_views(4)['context_lengths'].tolist(),[2,1,1,1])
+        self.assertTrue((resources.device_packets['decode'][head:]==222).all())
+        resources.fill_decode(4,plan,dense_context=True)
+        self.assertEqual(resources.decode_views(4)['context_slots'][0,:3].tolist(),[4,5,0])
+        self.assertEqual(resources.decode_views(4)['context_slots'][1:].count_nonzero().item(),0)
+        resources.close()
+
     def test_buckets_share_fields_and_padding_is_reset(self):
         resources = make()
         one,four = resources.decode_views(1),resources.decode_views(4)
