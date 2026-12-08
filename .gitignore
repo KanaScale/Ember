@@ -4,14 +4,14 @@ __pycache__/
 .pytest_cache/
 .venv/
 *.egg-info/
-experiments/runs/
+experiments/runs
 sites/
 
 # Private reports and local evidence stay on the workstation. Curated existing
 # result fixtures remain tracked; new evidence must be selected explicitly.
 docs/reports/
 docs/team/next-session-prompt.md
-experiments/results/
+experiments/results
 archives/*.zip
 !archives/history_experiments.zip
 !archives/native-engine-docs-2026-12-05.zip

@@ -10,7 +10,7 @@
 |---|---|
 | 普通 SG 也设置了 `--disable-custom-all-reduce`、`--enforce-disable-flashinfer-allreduce-fusion`，并固定 prefill graph disabled、chunk 128 | 保留持久化兼容配置对照，增加不受 Foundry 兼容要求约束的原生 SG；核实可用优化后冻结配置 |
 | C64 的约 28 倍首末 token 跨度差集中于首→次 token 等待 | 单列首→次间隔、后续间隔和服务端调度时间线；不以整批输出吞吐推导 kernel 倍率 |
-| 七场景是 decode 优化前版本，后来只重测短请求/热 C16 | 用同一个最新 Ember 快照重测，完整报告有利和不利场景 |
+| 七场景是 decode 优化前版本，后来只重测短请求/热 C16 | 用同一个最新 Ember 工作区版本重测，完整报告有利和不利场景 |
 | “warm shared prefix”先跑相同 16 条完整 prompt，再原样重放 | 保留并标注“完整 prompt 热重放”，新增“公共前缀热、后缀未见” |
 | 32–128 token 输出容易让 TTFT、首段等待主导整批结果 | 加入 512 token 长输出，检验持续 decode 和 64-token 前瞻之外的停顿 |
 | 所有请求在 barrier 后集中释放 | 增加固定到达轨迹，测排队、尾延迟与满足 SLO 的吞吐 |
@@ -112,7 +112,7 @@
 3. 生成三个 P1 fixture，增加计划到达式客户端、超时/排空边界、P2 汇总。校验 token 长度、公共前缀、轨迹 SHA256、分位数及 goodput 分母。
 4. 先用 CPU 假服务验证到达时序、单/多 token SSE、错误/超时、排空及统计；GPU 只做所选配置的资格 canary、SAVE/LOAD 正确性和零 capture 检查后进入正式测量。
 
-**现在可用的旧配置复测命令**如下，只完成历史配置的三组七场景更新（21 个正式启动），不包含 N/P1/P2/服务端分层。配置从[样例](../../experiments/three_way_metrics.example.json)复制，改为新输出目录与冻结的当前源码路径；不要复用旧归档目录。运行前移除历史 `borrowed_gpu_permission` 字段，使用当前有效 scheduler 分配。
+**现在可用的旧配置复测命令**如下，只完成历史配置的三组七场景更新（21 个正式启动），不包含 N/P1/P2/服务端分层。配置从[样例](../../experiments/three_way_metrics.example.json)复制，改为新输出目录与服务器工作区 `/home/kanascale/Ember` 路径；不要复用旧归档目录。运行前移除历史 `borrowed_gpu_permission` 字段，使用当前有效 scheduler 分配。
 
 ```bash
 python experiments/three_way_metrics.py prepare --config /absolute/path/comparison-v2-history.json
@@ -120,7 +120,7 @@ python experiments/three_way_metrics.py run --config /absolute/path/comparison-v
 python experiments/three_way_metrics.py summarize --config /absolute/path/comparison-v2-history.json
 ```
 
-正式执行先查询 gpu-scheduler 并获得 GPU4–7 有效分配；沿用 `/home/kanascale/Ember`，核对 dirty 内容后冻结源码、Runtime/依赖/模型/归档哈希及运行前后身份。数据写原 runs 符号链接对应的 data 盘；仅清理本任务进程、释放本任务 claim，保留 reserve。新归档包含当前执行合同，历史归档只读保留。
+正式执行先查询 gpu-scheduler 并获得 GPU4–7 有效分配；沿用 `/home/kanascale/Ember`，核对 dirty 内容后直接使用该工作区，记录 commit、未提交 diff、源码/Runtime/依赖/模型/归档哈希及运行前后身份；不创建隔离 source/candidate 副本，测量期间不修改源码。数据写原 runs 符号链接对应的 data 盘；仅清理本任务进程、释放本任务 claim，保留 reserve。新归档包含当前执行合同，历史归档只读保留。
 
 交付每个单元的 `manifest/config/resolved_args`、fixture/trace 摘要、逐请求与 SSE 原始事件、服务端阶段事件、输出 token、内存/调度计数、日志和 cleanup；汇总按场景展示 E/N、E/F，附 C/F 与 N/C。每个场景同时列吞吐、TTFT、首→次、全段 ITL 尾部、E2E、失败数、显存。失败、异常和所有补测独立保留；若预检结论与正式结果冲突，先核日志、配置、缓存、外部占用再只补相关对照，不默认整个矩阵三轮重跑。
 

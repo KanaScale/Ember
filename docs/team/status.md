@@ -1,5 +1,7 @@
 # 当前状态与接续点
 
+2026-12-08 服务器工作区整理：`/home/kanascale/Ember` 从 `5d244af` 快进到 `4944da3`，历史 dirty 源码以归档和 stash 保留；数据链接不变。后续以此工作区直接开发和运行，记录 commit/diff/哈希，不再创建隔离实验源码快照。当前原 `foundry-native-deps/bin/python` 缺失，源码已同步不代表 GPU 环境已验收；详情见[服务器工作区](server-workspace.md)。
+
 待执行：[下一轮框架性能对照方案](../experiments/2026-12-08-comparison-v2-plan.md)。按用户要求准备供后续实验使用：保留历史三组，区分正常优化 SG 与 Foundry 兼容配置；当前累计版本重测七场景，补长输出、公共前缀热/后缀冷和持续到达 goodput，采集同请求内部/SSE 时间线。每单元一次；新增 harness/插桩待实现，现有命令仅支持历史三组复测。本次未运行 GPU、未改变生产实现。
 
 最新结果：[有界物理KV前瞻映射](../experiments/2026-12-08-kv-lookahead.md)。保留既有优化，在预算内最多提前映射4组、预览64token需求，逻辑页/chunk/图保持，复用原归档。各一次LOAD：短请求116.412→116.579（持平），C16 1452.343→1502.977（+3.49%）；稳定P99 17.191→10.333ms、全段P99 19.452→10.554ms，显存不变。诊断确认第32token处的映射前移至入场前几步，稳定段每rank新增映射1→0；全段最大仍22.929ms，主要剩余尖峰在第1→2token。53 CPU、全部输出/零capture、EOS及trim通过；最终candidate-source/candidate，五份生产增量。两个claim已释放、reserve保留，后续优先入场阶段尾延迟；边界见报告。
