@@ -1,5 +1,41 @@
 # 当前状态与接续点
 
+2026-12-09 [固定显存三框架对照方案](../experiments/2026-12-09-fixed-memory-comparison-plan.md)：仅文档、待用户执行。每卡实际服务期NVML上限24GiB，Qwen3-32B TP4、冷C64/2048输入/1024输出；Ember与执行当天最新稳定vLLM/SG各一次正式波次，另各一次32输出短容量校准。复用benchmark通用prepare/run、raw SSE及NVML采集，比较容量、吞吐、TTFT、完成和流式尾延迟；不把相同比例当相同显存，不强制相同KV容量。方案说明启动峰值/预算合规及现有runner限制，本轮未分配GPU、未启动服务、未改源码或环境。
+
+2026-12-09 [显存余量转KV与吞吐](../experiments/2026-12-09-kv-capacity-throughput.md)：新增LOAD物理预算覆盖，复用融合归档与固定VA，默认0继承原预算。Qwen3-32B TP4/GPU0–3、冷C64/2048输入/1024输出，两组保留2048整批预算＋mixed，各一次LOAD，预算24→32 GiB：吞吐1398.996→1785.582（+27.63%）、平均TTFT17.924→9.763s、请求P99 46.839→36.684s，实际峰值24.498→29.746GiB/卡。容量推迟1052→0、decode主批36/28→64、prefill批151→65，同等token量无重算；流式P99 191.625→323.243ms，均值17.122→25.953ms。保留显式吞吐配置，未修改默认预算。64CPU、128请求、跨组全文/回分词ID、历史前缀、零capture和原始数据复核通过；服务器主工作区运行，claim已释放、原预约保留。此前TTFT/mixed等待方向按用户要求暂停；本轮不是外部框架对照，边界见报告。
+
+2026-12-08 [mixed执行批次与decode等待](../experiments/2026-12-08-mixed-quantum-c16.md)：在已保留总预算2048＋mixed上，尝试仅decode就绪时把联合预算降至1024。C16各一次LOAD，内容间隔P99 263.334→143.335ms、平均TTFT704.548→679.674ms，但吞吐919.641→884.463（−3.83%），请求完成P99增加88.825ms；长间隔次数23→53，mixed批3→6。两组首批均16请求、图命中均0、显存不变。未保住吞吐，已撤回本轮增量，保留上轮整批预算＋mixed与全部实验。83 CPU、32输出、零capture、raw/NVML复核及115份恢复后源码哈希通过；GPU清理、reserve保留。停止盲目缩预算，后续关注decode与长prefill的执行依赖。
+
+2026-12-08 [整批token预算与mixed前向](../experiments/2026-12-08-token-budget-c16.md)：保留融合和4ms接纳，新增运行期总预算2048，允许单prompt跨越chunk128，并与已有mixed前向合批；复用原归档、无新SAVE。C16各一次LOAD平均TTFT1064.747→709.082ms，吞吐902.407→917.437（+1.67%），请求完成P99减少34.667ms；但内容间隔P99 29.237→263.408ms，长间隔集中入场。两组首次均接纳15条，与历史16条/932.231波次不同；prefill批6→4、混合3批，稳定decode持平，显存不变。80 CPU、32条输出、零capture及raw/NVML复核通过，115份源码一致，GPU清理、reserve保留。保留默认关闭候选：原融合归档＋接纳4ms＋`--ember-batch-token-budget 2048 --ember-mixed-forward`；尚未达到同时保住流式尾延迟的目标。
+
+2026-12-08 [平均TTFT与prefill小组推进](../experiments/2026-12-08-ttft-cohort-c16.md)：诊断确认prefill GPU约91%为GEMM，采样批主机提交非主要差距。保留融合＋4ms接纳，尝试优先推进4请求工作集及512 mixed预算，各一次C16 LOAD：平均TTFT1068.370→740.212ms，但吞吐923.095→881.414（−4.52%）、内容间隔P99 10.783→78.826ms，请求完成P99增加106ms。稳定段P99持平，回退集中入场；未满足联合目标，已撤回本轮增量，保留此前优化和冻结候选。81 CPU、32正式输出、零capture及原始SSE/NVML复核通过；GPU清理、reserve保留。
+
+2026-12-08 [最新vLLM同机C16复核](../experiments/2026-12-08-current-vllm-c16.md)：GitHub/PyPI确认最新稳定版0.35.0，本机已安装，无需升级。当前Ember融合归档＋4ms接纳窗口，对vLLM同512/128 C16各一次新进程，吞吐932.231/896.124（Ember +4.03%）；平均TTFT1059.848/754.807ms，仍落后305ms。TTFT P99 1060.373/1130.933ms、请求P99 2195.140/2284.949ms；内容间隔P99 10.261/209.275ms，但全部首token后为9.929/9.841ms，长间隔差异集中入场。32条输出、零capture、raw SSE/NVML重算、源码身份通过；GPU清理、reserve保留。当前C16吞吐超过本轮vLLM，不能称所有指标或负载均已追平。
+
+2026-12-08 [空闲接纳与prefill合批](../experiments/2026-12-08-admission-coalescing.md)：在decode通信融合上，HTTP复用一次分词结果，新增仅空闲时生效的固定截止接纳窗口；已有decode不等待。同512/128 C16、同融合归档各一次LOAD，吞吐899.380→932.622（+3.70%），prefill批10→4、图覆盖5120→6144；内容间隔P99/最大39.025/39.946→10.241/11.708ms，稳定P99持平。平均TTFT1007.886→1059.422ms，但TTFT P99 1143.986→1060.063ms；显存不变。4ms窗口实际0.904ms凑齐16请求。81 CPU、32条输出、零capture及原始计时重算通过；115份源码一致，GPU已清理、预约保留。实现保留，窗口默认0；后续沿用配置须指定 `--ember-admission-window-ms 4` 和 `decode-reduce-norm-c16-20261208/archive`，无需新SAVE。
+
+2026-12-08 [decode通信与归一化融合](../experiments/2026-12-08-decode-reduce-norm.md)：当前vLLM轨迹确认MNNVL融合，而旧对照关闭了融合。已接入Ember原生资源/SAVE/LOAD，`decode_reduce_norm`默认关闭、需新SAVE。C16 HTTP各一次LOAD吞吐882.339→880.869（持平），decode中位间隔9.421→8.864ms；prefill批次7→14。固定16请求同批入场另各一次LOAD，4批prefill/8192token/127步decode均相同，吞吐903.206→928.075（+2.75%）；P99 10.065→10.697ms、最大13.623→18.434ms（首→第二token）。每卡增加510MiB，LOAD21.202→21.472s。57 CPU、SAVE七桶、64条输出与LOAD零capture通过；115份源码一致，GPU已清空、预约保留。保留融合候选；下一步优先请求接纳与prefill合批一致性，不以固定入场结果替代HTTP跑分或宣称已追平vLLM。
+
+2026-12-08 [大合批图覆盖与预算复核](../experiments/2026-12-08-prefill-shape-c16.md)：诊断确认完整chunk的11/15请求缺图。补齐1–16请求图后覆盖2048→4864token，但同C16各一次LOAD吞吐865.771→860.310（−0.63%）、每卡多374MiB、LOAD引擎启动多3.266s；已撤回三个生产文件增量，候选/归档/测试保留。恢复上轮16请求归档后，mixed预算0→512另各一次LOAD，861.234→874.629（+1.56%），显存不变；最大内容间隔44.069→85.911ms集中入场，窗口内无新Triton缓存。512仅保留已有吞吐优先入口，默认0，未叠加到主线。CPU/输出/零capture及原始计时复核通过，GPU清空、预约保留；下一步优先量化decode通信/归一化融合，暂停仅扩图或加预算。
+
+2026-12-08 [执行路径对齐与大合批](../experiments/2026-12-08-framework-parity-c16.md)：借鉴SG mixed前向和vLLM token预算机制，统一mixed修正请求期采样kernel特化后吞吐+0.59%，保留默认关闭；跨请求容量4→16、新SAVE后同512/128 C16各一次LOAD，851.325→870.548 token/s（+2.26%），整体间隔P99 39.042→29.894ms，每卡峰值17.633→17.873GiB。新归档在`experiments/runs/wide-prefill-c16-20261208/archive`，默认4兼容旧归档，两项未组合。111项CPU、完整输出与零capture通过；纯decode尾部未全面改善，下一步按批次形状定位大合批图覆盖下降。同卡新版SG1.0.0/vLLM0.35.0为798.124/882.353，Ember分别+9.07%/−1.34%；vLLM平均TTFT仍领先。LOAD引擎启动19.753→21.538s，代价已记录。新vLLM独立环境启用、旧0.34保留；所有claim释放、预约保留。
+
+2026-12-08 [mixed prefill C16 LOAD](../experiments/2026-12-08-mixed-prefill-c16.md)：用户授权改用GPU0–3，同512/128 C16各一次LOAD，预算0→256吞吐838.687→850.515（+1.41%），平均TTFT1079.31→1039.62ms，显存均17.633GiB/卡。间隔P95/P99持平，最大46.06→53.02ms；长停顿集中在入场混合阶段。prefill批21→19、采样批9→7，但图覆盖均12次512×4/6144token，未兑现提高图命中的假设。不扩预算512，保留候选默认0及诊断，下一步优先采样prefill与decode共同等待。32条输出/流审计、零capture、原始SSE/NVML重算通过；设备参数化31CPU通过。claim已释放、预约保留，证据在服务器主目录，细节见报告。
+
+2026-12-08 [mixed prefill 独立预算与形状诊断](../experiments/2026-12-08-mixed-prefill-cpu.md)：已在服务器主目录实现，95 项执行/调度及 30 项 benchmark CPU 检查通过。新增 runtime-only `mixed_prefill_tokens`，上限为既有 512 行容量；合成 mixed 调度中 191/176 行碎片可变为已有 256×2/512×4 图形状，decode 选择、relay、轮转及页压力输出检查通过。当前 LOAD compatibility 对各预算一致；profile 补规划耗时/形状原因，benchmark 补候选参数和 final 证据。用户暂停 GPU，未运行 GPU，候选默认 0、收益未知；下一步 GPU 可用后先 C16 基线/256 各一次 LOAD，检查吞吐与 decode 尾延迟，详见记录。
+
+2026-12-08 [三框架C16实际显存](../experiments/2026-12-08-benchmark-memory-c16.md)：同512/128 C16、TP4各一次，Ember/SG1.0.0/vLLM0.34.0吞吐850.87/796.51/895.58 token/s。NVML整卡请求峰值四卡平均17.633/35.383/39.197 GiB，Ember分别少50.17%/55.02%；后1s/3s均保持峰值占用。48条输出一致、零capture、30项CPU与采样重算通过，生产身份未变。新增`--sample-memory`、20ms采样及精确请求窗口；GPU已清理、reserve保留。包含不同KV预算/预留策略，非同容量极限比较。
+
+2026-12-08 [最新稳定版C16对照](../experiments/2026-12-08-benchmark-latest-c16.md)：SG1.0.0/vLLM0.34.0独立安装并保留旧基线。沿用512/128 C16、TP4；SG首次使用240.05 token/s、TTFT7.09s出现异常，原样新进程复核800.82/1.12s；vLLM885.54/0.78s。Ember沿用849.41，对SG复核+6.07%、对vLLM−4.08%；内容间隔P99为Ember39.47/SG133.29/vLLM208.66ms。新增48条输出一致、raw计时复核、29项服务器CPU检查通过。默认compare核实最新稳定版，旧版只显式复现；GPU已清理、reserve保留。首次使用记录保留，非稳态或等资源排名。
+
+2026-12-08 [AIPerf均衡C16跑分](../experiments/2026-12-08-benchmark-balanced-c16.md)：Qwen3-32B/TP4，512输入/128输出，16请求C16，三框架各一次。Ember/正常SG/vLLM输出吞吐849.41/804.28/898.08token/s；Ember对SG+5.61%，对vLLM−5.42%。TTFT均值1058/1105/751ms，内容间隔P99为39.5/132.8/208.7ms。48条输出与历史参考逐token一致、raw计时复核通过、Ember零capture；GPU已清理，reserve保留。共用compare入口已加入；本轮只代表短批次，非稳态/等显存/启动性能排名。
+
+2026-12-08 [benchmark真实验收](../experiments/2026-12-08-benchmark-validation.md)：26项CPU检查通过，真实AIPerf正常流通过、HTTP200空流/流内错误均拒绝；新增raw SSE独立检查DONE/finish_reason/usage/首内容TTFT。Qwen3-32B TP4，128输入/128输出C1，Ember LOAD、正常SG、vLLM0.33各一次全部通过，输出文本及token ID与历史参考一致，Ember零capture；raw TTFT与AIPerf一致。旧runner继续负责SAVE/LOAD及模型微基准，新入口仅补服务压测。GPU4–7已清理、无新claim、原reserve保留；本轮协议联调不作性能排名。
+
+2026-12-08 [comparison-v2结果复核](../experiments/2026-12-08-comparison-v2-results.md)：52单元完成，3707次负载/预热请求及52次canary通过，正式输出跨框架逐token一致。相对正常SG，Ember同步10场景4项吞吐领先，短C1−8.00%、长C1−11.39%、mixed−13.95%，长C16近似持平；LOAD18.919秒，实际显存与出词平稳性优势保持。持续到达高档基本SLO达标259/334（SG334/334），严格最大ITL≤100ms达标259/334（SG49/334）；75条TTFT失败全部是2048输入。优先改进decode间隔约束下的长prefill推进，再查正常SG通信/融合带来的decode差距。本次仅离线分析，无新GPU实验；口径及未完成验收见报告末段。
+
+2026-12-08 [统一 benchmark 体系](../../benchmarks/README.md)：固定 AIPerf 0.14.0，新增原生 Ember OpenAI Completions 适配与三框架共用的数据准备/计划/执行/报告；历史七场景、长 decode 和持续到达配置已冻结，36份计划未执行。CPU 单测及真实 AIPerf→原生适配→CPU 假引擎的并发/预热/到达率联调通过；保留逐请求与 raw SSE，区分 usage 吞吐、平均 ITL、chunk 间隔和 goodput。客户端独立安装到 data 盘，未改现有 ember 源码/推理环境，未运行 GPU；原生适配的 GPU 验收和三框架实际对照待当前实验结束后再做。
+
 2026-12-08 [快照清理与环境准备](../experiments/2026-12-08-workspace-environment.md)：233 处旧源码副本已去重归档并清理，净释放约 599 MiB；结果/Runtime/图归档保留。修正实际 Python 与 BLAS 路径，44 CPU 检查及三组短请求各一次通过，128 token 一致、Ember 零 capture；之后直接从服务器主目录运行，runner 默认一轮。GPU 作业已清理，原 reserve 保留。
 
 2026-12-08 服务器工作区整理：`/home/kanascale/Ember` 从 `5d244af` 快进到 `4944da3`，历史 dirty 源码以归档和 stash 保留；数据链接不变。后续以此工作区直接开发和运行，记录 commit/diff/哈希，不再创建隔离实验源码快照。实际已验收 Python 路径随后从历史正式配置核实，环境验证已完成；详情见[服务器工作区](server-workspace.md)。

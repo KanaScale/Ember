@@ -14,11 +14,39 @@ Llama default/llama3 RoPE 在物化时建立固定 FP32 频率，前向不替换
 
 ## 执行计划与初始化合同
 
+### 整批 token 预算
+
+`TPConfig.batch_token_budget=0` 保持原chunk轮转。正值要求coalescing及`mixed_forward`，须在`max_batch`与已有`prefill_capacity`之间，且不同时设置独立`mixed_prefill_tokens`。调度先选择并保护decode，再按活动请求顺序分配剩余预算给未完成prefill；单请求可超过原chunk128，但联合前向总行数不超预算。沿用原页/COW、设备token relay与完成围栏，纯decode保持原融合图。字段不进入compatibility，当前2048候选复用原归档，未命中采样图时使用已有eager路径，不允许LOAD捕获。默认关闭；C16平均TTFT/吞吐改善但流式P99回退，见[实验](../experiments/2026-12-08-token-budget-c16.md)。
+
+### 空闲请求接纳与单次分词
+
+`TensorParallelEngine.submit_token_ids`与文本提交共用Request/EOS/队列路径；`generate_stream(..., prompt_token_ids=...)`接收调用方已经分词的输入。HTTP完成长度校验后传入同一token ID序列，模型输入及usage计数保持一致，避免再次encode。
+
+`TPConfig.admission_window_ms`为运行期参数，默认0，不进入归档身份。只有引擎空闲且pending decode已flush时，`_admit_idle`才按固定截止时间收集请求；合批容量达到后提前结束，活动prefill/decode仍非阻塞收队列。关闭/诊断标记终止收集，按原顺序处理。统计在 `execution.admission_coalescing`，窗口时间包含CPU接纳工作。4ms在C16[各一次LOAD](../experiments/2026-12-08-admission-coalescing.md)中实际0.904ms凑齐16请求，HTTP吞吐+3.70%、全段decode尾部改善，平均TTFT增加51.535ms；需显式启用，不外推孤立请求或持续负载。
+
+### Decode通信与归一化融合（C16候选，默认关闭）
+
+`TPConfig.decode_reduce_norm` / `--decode-reduce-norm`仅允许TP4、BF16、Qwen3非`decode_fusion`的fastpath，进入compatibility，需新SAVE。`TPCollective.reduce_norm_scope()`只在decode前向中推迟row GEMM的归约；128处残差norm边界使用FlashInfer MNNVL融合，embedding独立归约，prefill私有collective不变。
+
+`ReduceNorm`将协议flags声明为external tensor，工作区handle保有当前multicast/local/peer-table地址；SAVE记录合同与源码哈希，LOAD重建peer映射并绑定，物化后重置Lamport状态，再发布Ready。图租约释放后才销毁工作区。PDL关闭、输出复用row storage、残差独立维护。固定同批C16吞吐+2.75%，HTTP C16持平、尾延迟并非全面改善，详见[验证记录](../experiments/2026-12-08-decode-reduce-norm.md)。
+
 ### 预算内物理 KV 前瞻
 
 物理预算开启时，采样prefill/首个采样单token命令用 `Scheduler.decode_lookahead_groups()` 预览活动请求未来最多64token的需求。`PackedFreePages.lookahead_groups()`按原分配顺序扣除live空洞，最多4组且不超过预算余量，不分配逻辑页。
 
 `KVResidencyTracker.reserved`临时保有这些backing组，与页引用共同决定原commit/release。实际活页优先，超预算先撤销无引用spares；idle/EOS排空及trim清除未使用预留。原worker drain/VMM写前读后边界保持。运行期物理预留不改变固定VA、图合同与SAVE/LOAD身份；原“按引用组”驻留另允许上述受预算限制的短暂预留。验证见[物理KV前瞻](../experiments/2026-12-08-kv-lookahead.md)。
+
+### Mixed prefill 运行期预算（C16 LOAD 已验证，默认关闭）
+
+`coalesce_requests` 将跨请求合批上限纳入 SAVE 规划，默认4维持旧归档身份；增大时进入 compatibility，并扩大既有输入/activation/通信容量。图形状保留原1–4请求档，再增加较大2的幂档；16请求配置新增1024×8和2048×16双槽图，需新SAVE。没有ready decode时调度可用该容量，有decode仍沿用原共享预算。[C16对照](../experiments/2026-12-08-framework-parity-c16.md)已验证4→16的LOAD输出与零capture；16之外的大档位未GPU验收。
+
+`mixed_forward` 为独立运行期候选，要求已有prefill/decode私有存储和首token relay，mixed预算加max_batch不得超过prefill容量。联合命令将decode放在prefill输入前部，host占位token在H2D后由TokenRelay补齐；一次eager模型前向的输出依次对应decode、采样prefill，沿用原ticket/EOS生命周期。仅小型greedy候选表补齐到已有decode桶，模型/GEMM不补齐；不新增capture、不改变归档身份。固定C16已验证，默认关闭，未与16请求大合批组合验收。
+
+`TPConfig.mixed_prefill_tokens=0` 保持既有共享预算；正值要求 `prefill_decode_overlap` 且不超过 `prefill_capacity`。有 ready decode 时先按原规则选择/保护 decode，再独立使用该 prefill 预算；无 ready decode 时沿用 coalescing。保持 chunk 上限、轮转、前缀和页引用规则。该字段不进入 compatibility，资源容量及持久化图不变；图形状规则由 CPU-only `prefill_shapes` 供 SAVE、LOAD 和诊断共用。
+
+`profile_report().scheduling` 仅在 profile 开启时记录 coordinator 规划墙钟和形状资格统计；实际 GPU 重放数看 `execution.rank_final`。候选及验收入口见[CPU 实现记录](../experiments/2026-12-08-mixed-prefill-cpu.md)。
+
+预算256的固定长度C16 LOAD输出及零capture已通过；单轮吞吐+1.41%，但最大输出间隔增加，图覆盖不变，继续默认0。结果及边界见[LOAD 对照](../experiments/2026-12-08-mixed-prefill-c16.md)。
 
 ### Paged decode 的调度元数据
 
@@ -127,6 +155,8 @@ TP4 BF16非decode_fusion的fastpath在`PrefillExecutionPlan`两入口自动使�
 预算模式的prefix索引记录物理组、缓存引用与访问年龄；仅当组内全部活页均由可逐出缓存持有，且没有组外后代时才直接整组逐出。按丢失页数与年龄选择可释放slab，不能释放整组时沿用LRU叶回收。
 
 `trim_kv_cache(target_mib=...)`在idle边界回收到目标物理容量并保留其余prefix，无参数仍清空缓存；group0常驻。运行统计包含`admission_deferrals`、`reclaimed_kv_groups`及`memory_budget`。请求预算进入配置/归档身份，运行时绑定的slab额度不持久化；启用需新SAVE。验证见[预算与物理组回收](../experiments/2026-12-06-memory-budget.md)。
+
+已有预算型elastic归档允许用`TPConfig.load_device_memory_budget_mib`／`--load-device-memory-budget-mib`在LOAD重新绑定物理额度，默认0继承保存的预算。覆盖字段仅允许LOAD且要求原`device_memory_budget_mib>0`，不进入兼容身份；原SAVE字段、KV虚拟几何和图合同保持。绑定仍按最紧rank的准备后非KV占用、设备总量、32MiB组粒度和保存VA上限取共同容量，不在请求热路径查询或改变地址。24→32GiB在[冷C64](../experiments/2026-12-09-kv-capacity-throughput.md)各一次LOAD吞吐+27.63%、实际峰值增加5.248GiB/卡；这是显式吞吐配置，流式间隔增大。预算是物理KV推导额度，不等同NVML整设备硬上限。
 
 `PrefixCache.match` 至少留最后一个 token 重算 logits，只能 `publish` 已完成 KV。缓存/请求各持引用，LRU 叶节点回收或 clear 只释放对应引用。prefix 元数据不持久化到执行归档，LOAD 后为空。
 

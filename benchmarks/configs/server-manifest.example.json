@@ -1,0 +1,10 @@
+{
+  "framework": "sglang",
+  "revision": "FILL_ACTUAL_COMMIT_AND_DIRTY_DIGEST",
+  "model": "Qwen3-32B",
+  "gpus": [4, 5, 6, 7],
+  "args": ["FILL_ACTUAL_RESOLVED_SERVER_ARGUMENTS"],
+  "fresh_process": true,
+  "dedicated": true,
+  "notes": "One fresh dedicated process per scenario; alias/model tokenizer and generation settings must match all backends."
+}

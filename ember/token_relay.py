@@ -32,8 +32,11 @@ class TokenRelay:
         self.copy_segments = 0
 
     def resolve_inputs(self, entry, plan):
+        self.resolve_token_ids(entry.token_ids, plan)
+
+    def resolve_token_ids(self, token_ids, plan):
         for row, source, count in token_segments(plan):
-            entry.token_ids.narrow(0, row, count).copy_(self.values.narrow(0, source, count))
+            token_ids.narrow(0, row, count).copy_(self.values.narrow(0, source, count))
             self.copied_tokens += count
             self.copy_segments += 1
 

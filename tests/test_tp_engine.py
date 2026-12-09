@@ -12,7 +12,7 @@ import unittest
 
 from ember.tp_engine import TensorParallelEngine
 from ember.tp_contract import TPConfig
-from ember.scheduler import Request, Scheduler
+from ember.scheduler import Request, Scheduler, StepPlan
 
 
 class CoordinatorFailureTests(unittest.TestCase):
@@ -40,18 +40,20 @@ class CoordinatorFailureTests(unittest.TestCase):
         from ember.kv_residency import KVResidencyTracker
         engine = self.engine
         engine.config = SimpleNamespace(timeout=1)
+        engine.scheduler = SimpleNamespace(has_work=True)
         tracker = engine._kv_residency = KVResidencyTracker(4)
         sent = []
         engine._send_all = sent.append
         engine._receive_all = lambda timeout: []
         tracker.retain(8)
-        engine._rpc('execute', plan='step')
-        engine._rpc('execute', plan='next')
+        step = StepPlan(())
+        engine._rpc('execute', plan=step)
+        engine._rpc('execute', plan=step)
         tracker.drop(8)
         engine._rpc('kv_trim')
         self.assertEqual(sent, [
-            {'op':'execute','plan':'step','kv_residency':{'commit':[2],'release':[]}},
-            {'op':'execute','plan':'next'},
+            {'op':'execute','plan':step,'kv_residency':{'commit':[2],'release':[]}},
+            {'op':'execute','plan':step},
             {'op':'kv_trim','kv_residency':{'commit':[],'release':[2]}}])
 
     def test_memory_inspection_keeps_prefix_but_trim_releases_it(self):
@@ -98,16 +100,22 @@ class CoordinatorFailureTests(unittest.TestCase):
     def test_close_marker_drains_admitted_and_queued_requests(self):
         self._check_drain(profile=False)
 
+    def test_idle_window_is_not_reentered_during_active_prefill_and_decode(self):
+        self._check_drain(profile=False, chunk_size=1, admission_window_ms=4)
+        self.assertEqual(self.engine._admission_stats['idle_batches'],1)
+
     def test_request_metrics_are_opt_in(self):
         self._check_drain(profile=True)
 
     def test_chunks_round_robin_and_decode_continue_while_draining(self):
         self._check_drain(profile=True, chunk_size=1)
 
-    def _check_drain(self, profile, chunk_size=0):
+    def _check_drain(self, profile, chunk_size=0, admission_window_ms=0):
         engine = self.engine
         engine.config = SimpleNamespace(timeout=1, prefill_chunk_size=chunk_size, decode_fastpath=False,
-                                        prefill_decode_overlap=False,coalesce_prefill=False,prefill_token_relay=False)
+                                        prefill_decode_overlap=False,coalesce_prefill=False,prefill_token_relay=False,
+                                        mixed_prefill_tokens=0,batch_token_budget=0,mixed_forward=False,prefill_graphs=False,mode='native',
+                                        admission_window_ms=admission_window_ms,max_batch=2)
         engine._chunk_steps = 0
         engine._chunk_last_request = None
         engine.profile = profile
@@ -143,6 +151,13 @@ class CoordinatorFailureTests(unittest.TestCase):
         self.assertEqual(engine.scheduler.blocks.free_count, 2)
         self.assertEqual(len(engine.completed_metrics), 2 if profile else 0)
         self.assertEqual(engine._requests, {})
+        if profile and chunk_size:
+            report = engine._scheduling_profile.report()
+            self.assertGreater(report['iterations'], 0)
+            self.assertEqual(report['prefill_rows'], 4)
+            self.assertEqual(report['graph_eligible_prefill_rows'], 0)
+        if not profile:
+            self.assertFalse(hasattr(engine, '_scheduling_profile'))
         if chunk_size:
             self.assertEqual(chunks, [('1', 0), ('2', 0), ('1', 1), ('2', 1)])
             self.assertEqual(engine._chunk_steps, 4)

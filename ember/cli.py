@@ -130,6 +130,8 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument('--elastic-kv', action='store_true', help='TP FlashInfer: commit/reclaim KV physical backing at fixed graph addresses')
     parser.add_argument('--device-memory-budget-mib',type=int,default=0,
                         help='TP elastic KV: device budget for prepared resources and physical KV')
+    parser.add_argument('--load-device-memory-budget-mib', type=int, default=0,
+                        help='LOAD: override physical device budget within the saved elastic KV layout')
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8000)
     parser.add_argument("--prompt", help="generate once and exit instead of serving HTTP")
@@ -141,6 +143,12 @@ def main(argv: list[str] | None = None) -> None:
                         help="experimental TP communication, vocab, residual and input optimizations")
     parser.add_argument("--decode-fusion", action="store_true",
                         help="native short-context decode kernels; requires --decode-fastpath")
+    parser.add_argument('--decode-reduce-norm', action='store_true',
+                        help='Fuse decode NVLink reduction and residual RMSNorm (new SAVE required)')
+    parser.add_argument('--admission-window-ms', type=float, default=0,
+                        help='TP: bounded idle admission window, ending early at batch capacity')
+    parser.add_argument('--batch-token-budget', type=int, default=0,
+                        help='TP: total decode plus prefill tokens per mixed forward; 0 keeps fixed chunks')
     parser.add_argument("--borrow-reduce-output", action="store_true",
                         help="TP4 fastpath: consume row-reduction storage before its next reuse; new SAVE required")
     parser.add_argument('--operator-resources',action='store_true',
@@ -159,6 +167,10 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument('--prefill-kv-only', action='store_true', help='Stop non-sampling prefill after the last layer KV write')
     parser.add_argument('--prefill-token-relay', action='store_true', help='Pipeline first-token sampling through the device relay; runtime-only')
     parser.add_argument('--coalesce-prefill', action='store_true', help='Combine up to four request chunks when no decode is ready; requires prefill graphs and new SAVE')
+    parser.add_argument('--mixed-prefill-tokens', type=int, default=0,
+                        help='Runtime prefill budget with ready decode, bounded by prepared capacity; 0 keeps original policy (experimental)')
+    parser.add_argument('--mixed-forward', action='store_true', help='Execute mixed decode/prefill in one forward (experimental)')
+    parser.add_argument('--coalesce-requests', type=int, default=4, help='SAVE-planned cross-request prefill capacity; new SAVE required above four')
     parser.add_argument('--worker-prepare-overlap', action='store_true',
                         help='TP4 operator resources: prepare next inputs and prefill planning ahead')
     parser.add_argument("--worker-timeout", type=float, default=300)
@@ -184,6 +196,9 @@ def main(argv: list[str] | None = None) -> None:
         parser.error('--auto-kv-capacity requires --tp-size 2 or 4')
     if args.device_memory_budget_mib < 0 or (args.device_memory_budget_mib and not args.elastic_kv):
         parser.error('--device-memory-budget-mib requires --elastic-kv and a positive limit')
+    if args.load_device_memory_budget_mib < 0 or (args.load_device_memory_budget_mib and
+            (args.mode != 'load' or not args.device_memory_budget_mib)):
+        parser.error('--load-device-memory-budget-mib requires a budgeted elastic LOAD')
     if args.decode_fastpath and args.tp_size == 1:
         parser.error("--decode-fastpath requires --tp-size 2 or 4")
     if args.decode_fusion and not args.decode_fastpath:
@@ -214,11 +229,15 @@ def main(argv: list[str] | None = None) -> None:
             auto_kv_capacity=args.auto_kv_capacity,
             elastic_kv=args.elastic_kv,
             device_memory_budget_mib=args.device_memory_budget_mib,
+            load_device_memory_budget_mib=args.load_device_memory_budget_mib,
             region_size=args.region_size, timeout=args.worker_timeout,
             prefill_chunk_size=128 if args.prefill_chunk_size is None else args.prefill_chunk_size,
             decode_fastpath=args.decode_fastpath,
             decode_fusion=args.decode_fusion,
             borrow_reduce_output=args.borrow_reduce_output,
+            decode_reduce_norm=args.decode_reduce_norm,
+            batch_token_budget=args.batch_token_budget,
+            admission_window_ms=args.admission_window_ms,
             operator_resources=args.operator_resources,
             shared_blas_workspace=args.shared_blas_workspace,
             prefill_decode_overlap=args.prefill_decode_overlap,
@@ -229,6 +248,9 @@ def main(argv: list[str] | None = None) -> None:
             prefill_qkv_fusion=args.prefill_qkv_fusion,
             prefill_kv_only=args.prefill_kv_only,
             coalesce_prefill=args.coalesce_prefill,
+            mixed_prefill_tokens=args.mixed_prefill_tokens,
+            mixed_forward=args.mixed_forward,
+            coalesce_requests=args.coalesce_requests,
             prefill_token_relay=args.prefill_token_relay,
             weight_packing=args.weight_packing,
             worker_cpu_affinity=not args.no_worker_cpu_affinity,

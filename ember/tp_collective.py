@@ -10,6 +10,7 @@ import torch.distributed._symmetric_memory as symm
 
 
 class TPCollective:
+    reduce_norm = None
     def __init__(self, group, capacity, dtype=torch.bfloat16, *, fastpath=False, gather_capacity=0,
                  push_reduce=False, borrow_reduce_output=False, gather_dtype=None,
                  prefill_borrow_reduce_output=False):
@@ -102,6 +103,21 @@ class TPCollective:
         return self._finish_reduce(stage, (*value.shape[:-1], weight.shape[0]),
                                    borrow=self.borrow_reduce_output)
 
+    def linear_unreduced(self, value, weight):
+        rows = value.reshape(-1, value.shape[-1])
+        stage = self.buffer[:rows.shape[0] * weight.shape[0]].view(rows.shape[0], weight.shape[0])
+        torch.mm(rows, weight.t(), out=stage)
+        return stage.view(*value.shape[:-1], weight.shape[0])
+
+    @contextmanager
+    def reduce_norm_scope(self):
+        previous = self.linear_reduce
+        self.linear_reduce = self.linear_unreduced
+        try:
+            yield
+        finally:
+            self.linear_reduce = previous
+
     @contextmanager
     def prefill_scope(self):
         # Submission is serial on the worker stream. Decode keeps its own policy.
@@ -151,6 +167,8 @@ class TPCollective:
 
     def register_resources(self, resources):
         """Retain current-process storage and rendezvous owners for graph leases."""
+        if self.reduce_norm is not None:
+            self.reduce_norm.register_resources(resources)
         if self.prefill_borrow_reduce_output:
             resources.contract('prefill_row_output', {
                 'version':1, 'storage':'tp:buffer', 'phase':'prefill',
@@ -185,6 +203,8 @@ class TPCollective:
             if self.push is not None:
                 self.push.storage.zero_()
                 self.push.counter.zero_()
+            if self.reduce_norm is not None:
+                self.reduce_norm.reset()
         self.stream.synchronize()
         # No rank can start a push while a peer is still clearing its signals.
         dist.barrier(self.group)
@@ -193,6 +213,9 @@ class TPCollective:
         # Graph owners must have been destroyed and all local work drained first.
         torch.cuda.synchronize()
         self.ready = False
+        if self.reduce_norm is not None:
+            self.reduce_norm.close()
+            self.reduce_norm = None
         if self.push is not None:
             self.push.close()
             self.push = None

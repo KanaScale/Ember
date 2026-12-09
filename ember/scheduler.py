@@ -300,8 +300,9 @@ class Scheduler:
                 protected.add(request.request_id)
         return StepPlan(tuple(tasks), self._take_copies())
 
-    def plan_iteration(self, *, token_budget, chunk_size, coalesce_tokens=0):
-        """Decode first, then fair chunks sharing one total token budget.
+    def plan_iteration(self, *, token_budget, chunk_size, coalesce_tokens=0, mixed_prefill_tokens=0,
+                       batch_token_budget=0):
+        """Decode first, then fair chunks; optionally budget mixed prefill separately.
 
         All allocations finish before dispatch. Selected pages cannot be evicted
         until this iteration completes; every rank receives the same slot plan.
@@ -316,12 +317,14 @@ class Scheduler:
         decode = [r for r in requests if r.processed >= self._prefill_end(r)
                   and len(r.generated) < r.max_new_tokens]
         prefills = [r for r in requests if r.processed < self._prefill_end(r)]
-        # Only combine work already admitted. Never wait for more requests or
-        # extend the iteration budget while a decode (including a relay) is ready.
-        if not decode:
+        # Only combine work already admitted; never wait for a larger batch.
+        # The default keeps the shared budget while any decode is ready.
+        if batch_token_budget:
+            token_budget = batch_token_budget
+        elif not decode:
             token_budget = max(token_budget, coalesce_tokens)
         ids = [r.request_id for r in prefills]
-        if ids:
+        if ids and not batch_token_budget:
             first = ids.index(next_chunk_request(ids, self._chunk_last))
             prefills = prefills[first:] + prefills[:first]
         for request in decode:
@@ -331,11 +334,18 @@ class Scheduler:
                 tasks.append(self._task(request))
                 protected.add(request.request_id)
                 token_budget -= 1
+        if decode and mixed_prefill_tokens and not batch_token_budget:
+            # Decode rows have already been selected and protected. Their
+            # separate execution storage does not consume the prefill budget.
+            token_budget = mixed_prefill_tokens
         for request in prefills:
             if not token_budget:
                 break
             if not self.is_active(request.request_id):
                 continue
+            # Packed mode spends the remaining batch budget on the oldest
+            # unfinished prompt, rather than capping each request at chunk_size.
+            limit = token_budget if batch_token_budget else chunk_size
             # Completed pages identify the causal context. The pending window
             # includes the current page's prefix, before any private COW copy.
             # Final prompt tokens still run independently to produce logits.
@@ -344,14 +354,14 @@ class Scheduler:
                 page = request.processed // self.block_size
                 key = (request.processed, request.blocks[:page],
                        request.prompt_tokens[page * self.block_size:
-                                             request.processed + chunk_size])
+                                             request.processed + limit])
                 if key in producing:
                     continue
             if not self._ensure(request, request.processed + 1, protected):
                 continue
             # Do not evict other requests merely to fill a large prefill chunk.
             available = (len(request.blocks) + self.blocks.free_count) * self.block_size - request.processed
-            chunk = self.plan_chunk(request.request_id, min(chunk_size, token_budget, available))
+            chunk = self.plan_chunk(request.request_id, min(limit, token_budget, available))
             chunks.append(chunk)
             # Only promise content that complete_chunk will actually publish.
             # The selected producer is protected until the serial worker ends;

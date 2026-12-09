@@ -15,12 +15,13 @@ from tests.test_worker_pipeline import DelayedEvent
 
 
 class DecodeRelayTests(unittest.TestCase):
-    def run_engine(self, async_decode, *, eos=None, blocks=12, fail=False, repeated=True, chunk=3, joint=False, prefill_relay=False, max_new=5):
+    def run_engine(self, async_decode, *, eos=None, blocks=12, fail=False, repeated=True, chunk=3, joint=False, prefill_relay=False, max_new=5, mixed_budget=0, mixed=False):
         engine = object.__new__(TensorParallelEngine)
         engine.config = TPConfig('unused', max_batch=2, max_context=32,
                                  decode_fastpath=async_decode, prefill_chunk_size=chunk,
                                  world_size=4 if joint else 2, operator_resources=joint,
-                                 prefill_decode_overlap=joint,prefill_token_relay=prefill_relay)
+                                 prefill_decode_overlap=joint,prefill_token_relay=prefill_relay,
+                                 mixed_prefill_tokens=mixed_budget, mixed_forward=mixed)
         engine.scheduler = Scheduler(max_batch=2, max_context=32, block_size=4, num_blocks=blocks)
         engine._kv_residency, engine._pending_decode, engine._decode_ticket = None, None, 0
         engine._queue, engine._lock = queue.Queue(), threading.Lock()
@@ -44,6 +45,7 @@ class DecodeRelayTests(unittest.TestCase):
             return original(**kw)
         engine.scheduler.plan_iteration = plan
 
+        mixed_commands = []
         def send(command):
             nonlocal reply, produced
             gate.drain()
@@ -54,6 +56,14 @@ class DecodeRelayTests(unittest.TestCase):
                 return
             plan = command.get('decode_plan', command.get('plan', StepPlan(())))
             chunks = command.get('chunks', ())
+            mixed_plan = command.get('mixed_decode')
+            if mixed_plan is not None:
+                mixed_commands.append(command)
+                self.assertNotIn('decode_plan', command)
+                self.assertEqual([c.request_id for c in chunks[:len(mixed_plan.tasks)]],
+                                 [t.request_id for t in mixed_plan.tasks])
+                plan = mixed_plan
+                chunks = chunks[len(plan.tasks):]
             copies = plan.copies if op == 'execute' else command['copies']
             ticket = command.get('ticket')
             prefill_ticket = command.get('prefill_ticket')
@@ -110,6 +120,8 @@ class DecodeRelayTests(unittest.TestCase):
                     future.result()
             return
         self.assertEqual(engine.state, 'closed')
+        if mixed:
+            self.assertTrue(mixed_commands)
         self.assertIsNone(engine._pending_decode)
         self.assertFalse(gate.pending)
         results = [f.result()['token_ids'] for f in futures]
@@ -137,6 +149,20 @@ class DecodeRelayTests(unittest.TestCase):
     def test_joint_commands_preserve_device_tokens_and_eos(self):
         for eos in (None, 12):
             self.assertEqual(self.run_engine(True, joint=True, eos=eos), self.run_engine(True, eos=eos))
+
+    def test_mixed_budget_with_joint_relay_eos_and_pressure(self):
+        for budget in (1, 5):
+            for eos in (None, 10, 12):
+                options = dict(joint=True, prefill_relay=True, eos=eos, blocks=6, repeated=False)
+                self.assertEqual(self.run_engine(True, mixed_budget=budget, **options),
+                                 self.run_engine(True, **options))
+
+    def test_unified_mixed_forward_relay_eos_and_pressure(self):
+        for eos in (None, 10, 12):
+            options = dict(joint=True, prefill_relay=True, eos=eos, blocks=6, repeated=False)
+            self.assertEqual(self.run_engine(True, mixed=True, **options),
+                             self.run_engine(True, **options))
+        self.run_engine(True, joint=True, prefill_relay=True, mixed=True, fail=True)
 
     def test_joint_pressure_and_failure_still_drain_or_fail_group(self):
         self.assertEqual(self.run_engine(True, joint=True, blocks=6, repeated=False),

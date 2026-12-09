@@ -439,7 +439,8 @@ class PrefillExecutionPlan:
                 prefill_attention=self.attention, greedy=self.greedy_output and not logits_required)
 
 
-    def batch(self, chunks, block_tables, *, logits_required=False, prepared=None):
+    def batch(self, chunks, block_tables, *, logits_required=False, prepared=None,
+              token_relay=None, mixed_decode=None):
         config, model = self.config, self.model
         with torch.cuda.stream(self.stream), torch.inference_mode(), self.output_scope():
             if prepared is not None:
@@ -458,11 +459,14 @@ class PrefillExecutionPlan:
                 tokens,positions,slots,rows,_ = self.step_resources.prefill_inputs(chunks,
                     sample=config.decode_fastpath or self.rank == 0 or logits_required,
                     prepared=packet if prepared is not None else None)
+                if mixed_decode is not None:
+                    token_relay.resolve_token_ids(tokens, mixed_decode)
                 if self.graphs is not None and hasattr(attention,'graph_entry'):
                     self.graphs.replay(attention)
                     return None
                 return model.prefill_batch(tokens,positions,slots,self.cache,attention,rows,
-                                          greedy=self.greedy_output and not logits_required)
+                                          greedy=self.greedy_output and not logits_required,
+                                          bucket_candidates=mixed_decode is not None)
             tokens, positions, slots, rows = [], [], [], []
             for chunk in chunks:
                 tokens.extend(chunk.token_ids)

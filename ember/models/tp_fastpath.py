@@ -37,7 +37,8 @@ class ResidualBackbone(Backbone):
         super().__init__(config)
         self.residual_in_fp32 = config.residual_in_fp32
 
-    def _run(self, token_ids, method, arguments, *, kv_only=False):
+    def _run(self, token_ids, method, arguments, *, kv_only=False, reduce_norm=None):
+        normalize = reduce_norm.add if reduce_norm is not None else add_norm
         value = self.embed_tokens(token_ids)
         residual = None
         for index, layer in enumerate(self.layers):
@@ -46,18 +47,24 @@ class ResidualBackbone(Backbone):
                             value.dtype in (torch.bfloat16, torch.float16) else value)
                 value = layer.input_layernorm(value)
             else:
-                value, residual = add_norm(value, residual, layer.input_layernorm, self.fused)
+                value, residual = normalize(value, residual, layer.input_layernorm, self.fused)
             if kv_only and index==len(self.layers)-1:
                 layer.self_attn.prefill_kv(value,index,*arguments)
                 return None
             value = getattr(layer.self_attn, method)(value, index, *arguments)
-            value, residual = add_norm(value, residual, layer.post_attention_layernorm, self.fused)
+            value, residual = normalize(value, residual, layer.post_attention_layernorm, self.fused)
             value = layer.mlp(value)
-        value, _ = add_norm(value, residual, self.norm, self.fused)
+        value, _ = normalize(value, residual, self.norm, self.fused)
         return value
 
     def forward(self, token_ids, positions, write_slots, context_slots, context_lengths, cache,
                 decode_attention=None):
+        collective = self.embed_tokens.collective
+        if getattr(collective, 'reduce_norm', None) is not None:
+            with collective.reduce_norm_scope():
+                return self._run(token_ids, 'forward',
+                    (positions, write_slots, context_slots, context_lengths, cache, decode_attention),
+                    reduce_norm=collective.reduce_norm)
         return self._run(token_ids, 'forward',
                          (positions, write_slots, context_slots, context_lengths, cache, decode_attention))
 
@@ -91,19 +98,27 @@ class VocabHead(nn.Linear):
         full = gathered.movedim(0, -2).reshape(*hidden.shape[:-1], -1)
         return full[..., :self.vocab_size].contiguous()
 
-    def greedy(self, hidden):
+    def greedy(self, hidden, *, bucket_candidates=False):
         from ..greedy_output import local_candidate, select_candidates
         local = F.linear(hidden, self.weight)
         candidate = local_candidate(local, self.collective.rank * self.out_features, self.vocab_size)
+        rows = candidate.shape[0]
+        if bucket_candidates:
+            # Only the four-float candidate packet is padded. Reuse the row
+            # specializations already prepared by the persisted decode buckets;
+            # arbitrary mixed sample counts must not JIT in the request path.
+            bucket = 1 << (rows - 1).bit_length()
+            if bucket != rows:
+                candidate = F.pad(candidate, (0, 0, 0, bucket - rows))
         gathered = self.collective.all_gather(candidate)
-        return select_candidates(gathered).view(hidden.shape[:-1])
+        return select_candidates(gathered)[:rows].view(hidden.shape[:-1])
 
 
 class VocabParallelModel(DenseForCausalLM):
     greedy_output = True
 
-    def _project(self, hidden, greedy):
-        return self.lm_head.greedy(hidden) if greedy else self.lm_head(hidden)
+    def _project(self, hidden, greedy, *, bucket_candidates=False):
+        return self.lm_head.greedy(hidden, bucket_candidates=bucket_candidates) if greedy else self.lm_head(hidden)
 
     def output_contract(self):
         from ..greedy_output import output_contract

@@ -7,7 +7,7 @@ from ember.init_contract import InitContract, InitResource
 
 
 class DynamicSchedulingTests(unittest.TestCase):
-    def run_workload(self, seed, chunk_size, coalesce_tokens=0):
+    def run_workload(self, seed, chunk_size, coalesce_tokens=0, mixed_prefill_tokens=0, batch_token_budget=0):
         rng = random.Random(seed)
         scheduler = Scheduler(max_batch=4, max_context=24, block_size=2, num_blocks=13)
         requests = [Request(str(i), tuple(rng.randrange(1, 90) for _ in range(rng.randrange(1, 10))),
@@ -29,9 +29,13 @@ class DynamicSchedulingTests(unittest.TestCase):
             if not scheduler.has_work:
                 break
             if chunk_size:
-                iteration = scheduler.plan_iteration(token_budget=7, chunk_size=chunk_size,coalesce_tokens=coalesce_tokens)
+                iteration = scheduler.plan_iteration(token_budget=7, chunk_size=chunk_size,coalesce_tokens=coalesce_tokens,
+                                                      mixed_prefill_tokens=mixed_prefill_tokens,
+                                                      batch_token_budget=batch_token_budget)
                 self.assertGreater(iteration.token_count, 0)
-                self.assertLessEqual(iteration.token_count,7 if iteration.decode.tasks else max(7,coalesce_tokens))
+                limit = batch_token_budget or (len(iteration.decode.tasks)+mixed_prefill_tokens if iteration.decode.tasks and mixed_prefill_tokens
+                         else 7 if iteration.decode.tasks else max(7,coalesce_tokens))
+                self.assertLessEqual(iteration.token_count,limit)
                 step, chunks = iteration.decode, iteration.prefills
                 copies = iteration.copies
             else:
@@ -77,6 +81,11 @@ class DynamicSchedulingTests(unittest.TestCase):
     def test_coalesced_prefill_preserves_tokens_under_page_pressure(self):
         for seed in range(3):
             self.run_workload(seed,3,coalesce_tokens=12)
+
+    def test_mixed_budget_preserves_tokens_cow_and_page_reuse_under_pressure(self):
+        for budget in (3, 6, 12):
+            for seed in range(3):
+                self.run_workload(seed, 3, coalesce_tokens=12, mixed_prefill_tokens=budget)
 
     def test_multiple_short_prompts_share_one_token_budget(self):
         scheduler = Scheduler(max_batch=4, max_context=12, block_size=4, num_blocks=8)

@@ -96,6 +96,9 @@ def run(connection, rank, config, identity, rendezvous):
     storage_stage = "model_storage_and_kv_ready" if delayed_weights else "weights_and_kv_ready"
     stages[storage_stage] = time.perf_counter() - started
     collective.prepare()
+    if config.decode_reduce_norm:
+        from .reduce_norm import ReduceNorm
+        collective.reduce_norm = ReduceNorm(group, bucket, global_config.hidden_size)
     lifecycle.advance("communication_ready")
     stages["communication_ready"] = time.perf_counter() - started
     compatibility = {
@@ -158,6 +161,8 @@ def run(connection, rank, config, identity, rendezvous):
         graphs.prefill_graphs = prefill.graphs
         execution.resource_providers += (prefill.graphs,)
     graphs.materialize(compatibility, weight_pipeline=weights)
+    if config.decode_reduce_norm:
+        collective.reset_for_restore()
     if config.uses_init_plan:
         stages['weight_data_ready'] = time.perf_counter() - started
     if prefill is None:
@@ -227,6 +232,7 @@ def run(connection, rank, config, identity, rendezvous):
     prefill_async_submissions = decode_async_submissions = 0
     prefill_sample_submissions = 0
     overlapped_iterations = joined_async_submissions = 0
+    mixed_forward_batches = mixed_forward_decode_rows = 0
     connection.send({"rank": rank, "state": lifecycle.state, "host_cpu":host_cpu})
     def reply(payload):
         connection.send({**payload, 'completed': completed})
@@ -313,7 +319,9 @@ def run(connection, rank, config, identity, rendezvous):
                                    token_relay=token_relay, ticket=command['ticket'],prepared=prepared_decode)
                     decode_async_submissions += 1
                     overlapped_iterations += 1
-            logits = prefill.batch(chunks, command["block_tables"],prepared=prepared_prefill)
+            mixed_decode = command.get('mixed_decode')
+            logits = prefill.batch(chunks, command["block_tables"],prepared=prepared_prefill,
+                                   token_relay=token_relay, mixed_decode=mixed_decode)
             with torch.cuda.stream(collective.stream):
                 if prefill_ticket is not None:
                     ids = logits if prefill.greedy_output else logits.argmax(dim=-1)
@@ -332,9 +340,12 @@ def run(connection, rank, config, identity, rendezvous):
                 else:
                     collective.stream.synchronize()
                     samples = {}
-            chunk_calls += len(chunks)
+            mixed_rows = len(mixed_decode.tasks) if mixed_decode is not None else 0
+            mixed_forward_batches += int(mixed_rows > 0)
+            mixed_forward_decode_rows += mixed_rows
+            chunk_calls += len(chunks) - mixed_rows
             prefill_batches += 1
-            prefill_tokens += sum(len(c.token_ids) for c in chunks)
+            prefill_tokens += sum(len(c.token_ids) for c in chunks) - mixed_rows
             if not deferred:
                 reply({"samples": samples, "queued": joint})
         elif command["op"] == "prefill_numerics":
@@ -360,6 +371,8 @@ def run(connection, rank, config, identity, rendezvous):
                              "prefill_tokens": prefill_tokens,
                              "overlapped_iterations": overlapped_iterations,
                              "joined_async_submissions": joined_async_submissions,
+                             "mixed_forward_batches": mixed_forward_batches,
+                             "mixed_forward_decode_rows": mixed_forward_decode_rows,
                              "prefill_graphs": prefill.graphs.report() if prefill.graphs is not None else None,
                              "worker_preparation": dict(preparation.stats) if preparation is not None else None,
                              "prefill_async_submissions": prefill_async_submissions,

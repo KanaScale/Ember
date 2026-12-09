@@ -54,6 +54,8 @@ MODEL_ADAPTERS = {'qwen3': Qwen3TPAdapter, 'llama': LlamaTPAdapter}
 
 def validate_model_execution(config, identity):
     adapter = MODEL_ADAPTERS[identity['model_type']]
+    if config.decode_reduce_norm and identity['model_type'] != 'qwen3':
+        raise ValueError('decode_reduce_norm currently requires Qwen3 BF16 residuals')
     if config.prefill_qkv_fusion and identity['model_type']!='qwen3':
         raise ValueError('prefill_qkv_fusion currently requires Qwen3 Q/K normalization')
     if config.decode_fusion and not adapter.supports_decode_fusion:

@@ -62,7 +62,8 @@ class WorkerPipelineTests(unittest.TestCase):
         engine._decode_ticket = 0
         release = []
         if track_releases:
-            engine._kv_residency = SimpleNamespace(take=lambda: release.pop() if release else None)
+            engine._kv_residency = SimpleNamespace(take=lambda: release.pop() if release else None,
+                                                   reserve=lambda groups: None)
             publish = engine._publish
             def publish_then_release(sampled, completed):
                 publish(sampled, completed)
