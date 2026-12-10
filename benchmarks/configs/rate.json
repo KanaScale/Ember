@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "client_version": "0.14.0",
+  "model": "Qwen3-32B",
+  "tokenizer": "/home/kanascale/models/Qwen3-32B",
+  "max_context": 4096,
+  "gpus": [4, 5, 6, 7],
+  "seed": 20261208,
+  "slo_ms": {"ttft": 2000, "request_mean_itl": 30},
+  "targets": {
+    "ember": {"framework": "ember", "url": "http://127.0.0.1:32280"},
+    "sglang": {"framework": "sglang", "url": "http://127.0.0.1:32281"},
+    "vllm": {"framework": "vllm", "url": "http://127.0.0.1:32282"}
+  },
+  "scenarios": [
+    {"name": "mixed_rate_low", "case": "mixed_c16", "load": "rate", "request_rate": 1, "arrival": "poisson", "requests": 120, "cache": "cold"},
+    {"name": "mixed_rate_mid", "case": "mixed_c16", "load": "rate", "request_rate": 2, "arrival": "poisson", "requests": 240, "cache": "cold"},
+    {"name": "mixed_rate_high", "case": "mixed_c16", "load": "rate", "request_rate": 4, "arrival": "poisson", "requests": 480, "cache": "cold"}
+  ]
+}

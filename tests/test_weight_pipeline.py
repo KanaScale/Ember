@@ -1,10 +1,12 @@
 from dataclasses import asdict
+from contextlib import nullcontext
 import json
 from pathlib import Path
 import tempfile
 from threading import Event, get_ident
 from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 
 import torch
 from safetensors.torch import save_file
@@ -12,10 +14,38 @@ from safetensors.torch import save_file
 from ember.models.qwen3 import Qwen3Config, Qwen3ForCausalLM
 from ember.models.qwen3_tp import allocate_qwen3_tp, checkpoint_shards, load_qwen3_tp
 from ember.weight_pipeline import WeightPipeline
+from ember.packed_weights import read_rank_weights, write_rank_weights
 from ember.tp_contract import TPConfig
 
 
 class WeightPipelineTests(unittest.TestCase):
+    def test_rank_packed_weights_match_checkpoint_shards_and_reject_changed_source(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source, archive = root / 'model', root / 'archive'
+            source.mkdir(); archive.mkdir()
+            config = Qwen3Config(53, 32, 64, 2, 4, 4, 8, 1e-6, 10000.0, True, False)
+            torch.manual_seed(71)
+            model = Qwen3ForCausalLM(config)
+            (source / 'config.json').write_text(json.dumps({'model_type': 'qwen3', **asdict(config)}))
+            save_file({n: t.detach().contiguous() for n, t in model.named_parameters()},
+                      source / 'model.safetensors')
+            group = SimpleNamespace(world_size=4, rank=3)
+            actual = allocate_qwen3_tp(source, group, device='cpu', dtype=torch.float32,
+                                       decode_fastpath=True)
+            stats = write_rank_weights(archive, source, actual,
+                checkpoint_shards(source, actual, group, decode_fastpath=True), 3, 4)
+            self.assertGreater(stats['bytes'], 0)
+            original = list(checkpoint_shards(source, actual, group, decode_fastpath=True))
+            packed = list(read_rank_weights(archive, source, actual, 3, 4))
+            self.assertEqual(len(original), len(packed))
+            for (name, rows, tensor, pad), (got_name, got_rows, got, got_pad) in zip(original, packed):
+                self.assertEqual((name, rows, pad), (got_name, got_rows, got_pad))
+                torch.testing.assert_close(got, tensor, atol=0, rtol=0)
+            (source / 'config.json').write_text((source / 'config.json').read_text() + '\n')
+            with self.assertRaisesRegex(ValueError, 'differs'):
+                list(read_rank_weights(archive, source, actual, 3, 4))
+
     def test_non_fused_pipeline_is_explicit_and_preserves_disabled_archive(self):
         from dataclasses import replace
         base=TPConfig('model',world_size=4,decode_fastpath=True,mode='save',archive='/a')
@@ -82,6 +112,35 @@ class WeightPipelineTests(unittest.TestCase):
         self.assertEqual(pointer, model.weight.data_ptr())
         self.assertFalse(pipe.slots)
         self.assertFalse(pipe.resources.provider.tensors)
+
+    def test_transfer_thread_completes_before_weight_use(self):
+        model = torch.nn.Linear(4, 12, bias=False)
+        def shards():
+            yield 'weight', slice(None), torch.ones(12, 4), False
+        pipe = WeightPipeline(model, shards(), chunk_bytes=16).start()
+        with patch('torch.cuda.Stream', return_value=object()), \
+                patch('torch.cuda.set_device'), \
+                patch('torch.cuda.stream', return_value=nullcontext()):
+            pipe.start_transfer(0)
+            pipe.finish_transfer()
+        torch.testing.assert_close(model.weight, torch.ones_like(model.weight), atol=0, rtol=0)
+        self.assertFalse(pipe.transfer_thread.is_alive())
+        self.assertEqual(pipe.metrics['host_staging_live_bytes'], 0)
+
+    def test_transfer_thread_propagates_checkpoint_error(self):
+        model = torch.nn.Linear(4, 12, bias=False)
+        def shards():
+            raise OSError('checkpoint read failed')
+            yield
+        pipe = WeightPipeline(model, shards(), chunk_bytes=16).start()
+        with patch('torch.cuda.Stream', return_value=object()), \
+                patch('torch.cuda.set_device'), \
+                patch('torch.cuda.stream', return_value=nullcontext()):
+            pipe.start_transfer(0)
+            with self.assertRaisesRegex(OSError, 'checkpoint read failed'):
+                pipe.finish_transfer()
+        self.assertFalse(pipe.transfer_thread.is_alive())
+        self.assertEqual(pipe.metrics['host_staging_live_bytes'], 0)
 
 
 if __name__ == '__main__':

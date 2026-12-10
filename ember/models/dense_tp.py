@@ -5,7 +5,9 @@ sharded. The experimental decode fast path also shards the vocabulary.
 No SGLang engine, model runner or global parallel state.
 """
 from dataclasses import replace
+import os
 from pathlib import Path
+import time
 
 import torch
 from torch import nn
@@ -182,11 +184,18 @@ def build_tp_model(config, collective, *, optimized=True, fused_kernels=False, d
 def allocate_dense_tp(config, collective, *, device="cuda", dtype=torch.bfloat16, optimized=True,
                       decode_fastpath=False, weight_packing=False):
     """Materialize stable parameter/RoPE storage, without reading checkpoint data."""
+    profile = os.environ.get('EMBER_MODEL_STAGE_PROFILE') == '1'
+    if profile:
+        started = time.perf_counter()
     with torch.device("meta"):
         model = build_tp_model(config, collective, optimized=optimized,
                                fused_kernels=optimized and str(device).startswith('cuda') and dtype == torch.bfloat16,
                                decode_fastpath=decode_fastpath)
+    if profile:
+        meta_done = time.perf_counter()
     model = model.to(dtype=dtype)
+    if profile:
+        cast_done = time.perf_counter()
     if weight_packing:
         from ..weight_layout import WeightLayout
         from ..resource_runtime import workspace_scope
@@ -200,17 +209,35 @@ def allocate_dense_tp(config, collective, *, device="cuda", dtype=torch.bfloat16
                     module._buffers[name] = torch.empty_like(buffer, device=device)
     else:
         model = model.to_empty(device=device)
+    if profile:
+        storage_done = time.perf_counter()
     if optimized and str(device).startswith('cuda') and dtype == torch.bfloat16:
         from .prepared_norm import PreparedNorm
-        model.prepared_norm = PreparedNorm(device)
+        exact_cute = (config.model_type == 'qwen3' and collective.world_size == 4
+            and (config.hidden_size, config.intermediate_size, config.num_hidden_layers,
+                 config.num_attention_heads, config.num_key_value_heads, config.head_dim)
+                == (5120, 25600, 64, 64, 8, 128))
+        model.prepared_norm = PreparedNorm(device, exact_cute=exact_cute)
         for module in model.modules():
             if isinstance(module, FusedRMSNorm):
                 module.prepared = model.prepared_norm
+    if profile:
+        norm_done = time.perf_counter()
     if config.tie_word_embeddings:
         model.lm_head.weight = model.model.embed_tokens.weight
     for layer in model.model.layers:
         layer.self_attn.inv_freq = rope_frequencies(config, device=device)
-    return model.eval()
+    model = model.eval()
+    if profile:
+        done = time.perf_counter()
+        model.startup_breakdown = {
+            'meta_build': meta_done - started,
+            'dtype_cast': cast_done - meta_done,
+            'storage': storage_done - cast_done,
+            'prepared_norm': norm_done - storage_done,
+            'rope_and_eval': done - norm_done,
+        }
+    return model
 
 
 def checkpoint_shards(directory, model, collective, *, optimized=True, decode_fastpath=False):

@@ -55,6 +55,7 @@ class GraphManager:
         self.archive = Path(archive) if archive is not None else None
         self.entries: dict[int, GraphEntry] = {}
         self.prefill_graphs = None
+        self.prefill_startup_warmup = None
         self.graph_replay_buckets: dict[int, int] = {}
         self.eager_batch_sizes: dict[int, int] = {}
         self.execute_records: list[dict] = []
@@ -103,9 +104,13 @@ class GraphManager:
         torch.cuda.synchronize()
         if entries is None and self.prefill_graphs is not None:
             self.prefill_graphs.warmup()
+        if entries is None and self.prefill_startup_warmup is not None:
+            self.prefill_startup_warmup()
 
     def materialize(self, compatibility: dict, *, weight_pipeline=None) -> None:
+        bind_started = time.perf_counter()
         self.execution.bind_execution_resources(self.entries)
+        self.materialize_seconds['execution_bind'] = time.perf_counter() - bind_started
         compatibility = {**compatibility, 'resource_plan': self.execution.workspace_plan.digest,
                          'execution_resources': self.execution.resources.digest}
         if self.mode == "eager":
@@ -169,7 +174,8 @@ class GraphManager:
         # Allocate pinned slots before this call; producer never submits CUDA work.
         try:
             if self.mode == 'save':
-                weights.start()
+                if not getattr(weights, 'started', False):
+                    weights.start()
                 weights.consume()
                 stage = time.perf_counter()
                 self.restore_init_plan = record_initialization(self._warmup, self.init_plan.contract)
@@ -193,15 +199,18 @@ class GraphManager:
             else:
                 # Final execs, not disposable prewarm graphs. Finish each graph
                 # as its own future becomes ready, in SAVE allocator order.
-                # Start CPU production at this window, so the bounded queue is
-                # not already full while metadata/reset work is still running.
-                weights.start()
+                # CPU production may already be running from worker setup.
+                if not getattr(weights, 'started', False):
+                    weights.start()
                 pending = self._start_restore_foundry(compatibility, record=record)
                 self.materialize_seconds['restore_submit_monotonic'] = self._restore_started
                 self._finish_restore_foundry(pending)
                 self.materialize_seconds['restore_handover_monotonic'] = time.perf_counter()
                 # All execs can be materialized without reading any weight value.
-                weights.consume()
+                if getattr(weights, 'transfer_thread', None) is None:
+                    weights.consume()
+                else:
+                    weights.finish_transfer()
         finally:
             weights.close()
         self.materialize_seconds['weight_pipeline'] = dict(weights.metrics)

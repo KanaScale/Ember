@@ -12,13 +12,49 @@ Llama default/llama3 RoPE 在物化时建立固定 FP32 频率，前向不替换
 
 `StopTokens` 按 tokenizer→模型 config→generation_config 读取 EOS；显式 null 表示无默认终止。请求入场冻结 `eos_token_ids`，所有完成路径遇任一 EOS 结束并释放请求页引用，缓存引用独立持有。
 
+## Rank-local权重产物（显式实验候选）
+
+`EMBER_PACKED_WEIGHTS=1`仅在InitPlan SAVE/LOAD生效：SAVE图capture后再次读取原checkpoint，按TP切分和packed参数映射写出每rank的`rank-weights.bin`与最后发布的`rank-weights.json`；LOAD先核模型参数签名、rank、dtype、原checkpoint配置哈希及分片大小/mtime，再mmap二进制文件，复用原`WeightPipeline`双槽pinned host/H2D和同一图归档。缺失或不匹配直接拒绝，不回退原始分片。产物约15.26GiB/rank，SAVE额外约15s；仅单配置LOAD启动改善0.410s，默认关闭，证据见[实验](../experiments/2026-12-10-rank-weight-packing.md)。
+
+## Coordinator tokenizer/worker 启动重叠（显式候选）
+
+`EMBER_TOKENIZER_OVERLAP=1`令coordinator在`_start_workers`完成控制通道派发后再加载`AutoTokenizer`和`StopTokens`，与rank模型存储、通信和权重准备重叠。`_receive_all`及全组`commit_ready`仍在tokenizer和所有rank就绪之后，未提前接受请求；worker不依赖coordinator tokenizer。默认关闭，不改变归档身份或执行热路径；Qwen3-32B TP4的同归档LOAD启动少4.535s，见[实验](../experiments/2026-12-10-tokenizer-worker-overlap.md)。
+
 ## 执行计划与初始化合同
+
+### 整批 token 预算
+
+`TPConfig.batch_token_budget=0` 保持原chunk轮转。正值要求coalescing及`mixed_forward`，须在`max_batch`与已有`prefill_capacity`之间，且不同时设置独立`mixed_prefill_tokens`。调度先选择并保护decode，再按活动请求顺序分配剩余预算给未完成prefill；单请求可超过原chunk128，但联合前向总行数不超预算。沿用原页/COW、设备token relay与完成围栏，纯decode保持原融合图。字段不进入compatibility，当前2048候选复用原归档，未命中采样图时使用已有eager路径，不允许LOAD捕获。默认关闭；C16平均TTFT/吞吐改善但流式P99回退，见[实验](../experiments/2026-12-08-token-budget-c16.md)。
+
+### 空闲请求接纳与单次分词
+
+`TensorParallelEngine.submit_token_ids`与文本提交共用Request/EOS/队列路径；`generate_stream(..., prompt_token_ids=...)`接收调用方已经分词的输入。HTTP完成长度校验后传入同一token ID序列，模型输入及usage计数保持一致，避免再次encode。
+
+`TPConfig.admission_window_ms`为运行期参数，默认0，不进入归档身份。只有引擎空闲且pending decode已flush时，`_admit_idle`才按固定截止时间收集请求；合批容量达到后提前结束，活动prefill/decode仍非阻塞收队列。关闭/诊断标记终止收集，按原顺序处理。统计在 `execution.admission_coalescing`，窗口时间包含CPU接纳工作。4ms在C16[各一次LOAD](../experiments/2026-12-08-admission-coalescing.md)中实际0.904ms凑齐16请求，HTTP吞吐+3.70%、全段decode尾部改善，平均TTFT增加51.535ms；需显式启用，不外推孤立请求或持续负载。
+
+### Decode通信与归一化融合（C16候选，默认关闭）
+
+`TPConfig.decode_reduce_norm` / `--decode-reduce-norm`仅允许TP4、BF16、Qwen3非`decode_fusion`的fastpath，进入compatibility，需新SAVE。`TPCollective.reduce_norm_scope()`只在decode前向中推迟row GEMM的归约；128处残差norm边界使用FlashInfer MNNVL融合，embedding独立归约，prefill私有collective不变。
+
+`ReduceNorm`将协议flags声明为external tensor，工作区handle保有当前multicast/local/peer-table地址；SAVE记录合同与源码哈希，LOAD重建peer映射并绑定，物化后重置Lamport状态，再发布Ready。图租约释放后才销毁工作区。PDL关闭、输出复用row storage、残差独立维护。固定同批C16吞吐+2.75%，HTTP C16持平、尾延迟并非全面改善，详见[验证记录](../experiments/2026-12-08-decode-reduce-norm.md)。
 
 ### 预算内物理 KV 前瞻
 
 物理预算开启时，采样prefill/首个采样单token命令用 `Scheduler.decode_lookahead_groups()` 预览活动请求未来最多64token的需求。`PackedFreePages.lookahead_groups()`按原分配顺序扣除live空洞，最多4组且不超过预算余量，不分配逻辑页。
 
 `KVResidencyTracker.reserved`临时保有这些backing组，与页引用共同决定原commit/release。实际活页优先，超预算先撤销无引用spares；idle/EOS排空及trim清除未使用预留。原worker drain/VMM写前读后边界保持。运行期物理预留不改变固定VA、图合同与SAVE/LOAD身份；原“按引用组”驻留另允许上述受预算限制的短暂预留。验证见[物理KV前瞻](../experiments/2026-12-08-kv-lookahead.md)。
+
+### Mixed prefill 运行期预算（C16 LOAD 已验证，默认关闭）
+
+`coalesce_requests` 将跨请求合批上限纳入 SAVE 规划，默认4维持旧归档身份；增大时进入 compatibility，并扩大既有输入/activation/通信容量。图形状保留原1–4请求档，再增加较大2的幂档；16请求配置新增1024×8和2048×16双槽图，需新SAVE。没有ready decode时调度可用该容量，有decode仍沿用原共享预算。[C16对照](../experiments/2026-12-08-framework-parity-c16.md)已验证4→16的LOAD输出与零capture；16之外的大档位未GPU验收。
+
+`mixed_forward` 为独立运行期候选，要求已有prefill/decode私有存储和首token relay，mixed预算加max_batch不得超过prefill容量。联合命令将decode放在prefill输入前部，host占位token在H2D后由TokenRelay补齐；一次eager模型前向的输出依次对应decode、采样prefill，沿用原ticket/EOS生命周期。仅小型greedy候选表补齐到已有decode桶，模型/GEMM不补齐；不新增capture、不改变归档身份。固定C16已验证，默认关闭，未与16请求大合批组合验收。
+
+`TPConfig.mixed_prefill_tokens=0` 保持既有共享预算；正值要求 `prefill_decode_overlap` 且不超过 `prefill_capacity`。有 ready decode 时先按原规则选择/保护 decode，再独立使用该 prefill 预算；无 ready decode 时沿用 coalescing。保持 chunk 上限、轮转、前缀和页引用规则。该字段不进入 compatibility，资源容量及持久化图不变；图形状规则由 CPU-only `prefill_shapes` 供 SAVE、LOAD 和诊断共用。
+
+`profile_report().scheduling` 仅在 profile 开启时记录 coordinator 规划墙钟和形状资格统计；实际 GPU 重放数看 `execution.rank_final`。候选及验收入口见[CPU 实现记录](../experiments/2026-12-08-mixed-prefill-cpu.md)。
+
+预算256的固定长度C16 LOAD输出及零capture已通过；单轮吞吐+1.41%，但最大输出间隔增加，图覆盖不变，继续默认0。结果及边界见[LOAD 对照](../experiments/2026-12-08-mixed-prefill-c16.md)。
 
 ### Paged decode 的调度元数据
 
@@ -40,6 +76,8 @@ StepResources的paged decode只清零、上传四个max_batch长度字段（toke
 
 CUDA BF16优化模型在分配阶段建立共享`PreparedNorm`：固定现有norm后端、PDL和设备能力，所有norm消费已绑定调用。`norm_dispatch`合同版本1记录后端、PDL、capability、安装norm源码SHA256、2D输入及worker生命周期，进入原ExecutionResources digest；执行中不重新选择后端。对应fastpath身份`dense-decoder-v5-prepared-norm`，需新SAVE，GPU资格见[主机优化实验](../experiments/2026-12-06-prefill-host.md)。
 
+`EMBER_EXACT_CUTE_NORM`默认`1`、显式`0`关闭；默认只对已验证Qwen3-32B BF16/TP4/H20静态签名选择精确CuTe路径，其他配置仍用原绑定。合格SAVE/LOAD直接导入已安装FlashInfer的原`rmsnorm_cute`与`fused_add_rmsnorm_cute`函数，绕开包级广入口；`norm_dispatch`升级为v2，增加两个原函数源码SHA256和绑定方式，因而需新SAVE。CuTe后端、PDL和运算参数保持原值；GPU图仍走原持久化归档。旧v1归档可显式设`EMBER_EXACT_CUTE_NORM=0`加载，不能用v2路径直接LOAD。固定配置的[精确绑定实验](../experiments/2026-12-10-runtime-exact-cute-norm.md)、[六轮对照](../experiments/2026-12-10-runtime-startup-switch-stability.md)和[默认开启验收](../experiments/2026-12-10-runtime-startup-default-on.md)见记录。
+
 `TPConfig.worker_cpu_affinity=True`在启动阶段按调用方cpuset和GPU NUMA规划互异物理核；`commit_ready`携带各rank的`host_cpu`，worker只绑定当前执行线程后完成全组Ready。`rank_startup.host_cpu`记录实际选择；物理核不足时保留继承mask。该选项是当前主机放置，不进入GPU归档兼容身份；`--no-worker-cpu-affinity`保留继承mask，准备及图物化阶段仍沿用原放置。
 
 `DecodeExecutionPlan` 拥有静态输入、attention workspace、填充及 forward；`PrefillExecutionPlan` 在 decode 图地址固定后建立 eager workspace。`GraphManager` 统一 capture/SAVE/LOAD/replay 与输出所有权，通过 execution resource providers 获取通信地址，不派生模型专属生命周期。
@@ -47,6 +85,8 @@ CUDA BF16优化模型在分配阶段建立共享`PreparedNorm`：固定现有nor
 `InitContract` / `InitResource` 声明版本、有序依赖及资源恢复策略；`BoundInitPlan` 绑定当前 `prepare/reset` 回调和强 owner。`record_initialization` 保存 version=2、完整合同和真实 driver events；`restore_initialization` 先核合同再恢复分配。opaque 库内部状态不由该合同自动序列化。
 
 合格 Qwen3 TP4 fused SAVE/LOAD 自动使用真实分配重放、KV/通信重置、CPU 权重双缓冲、提前 module/exec 预热及逐图交接。`WeightPipeline(model, shards)` 分离地址准备和数据填充。`bucket_restored_seconds` 仅表示图交接；权重/运行状态/prefill/全 rank 完成前不得执行或发布 Ready。其他后端保留通用 warmup。
+
+非fused BF16 TP4 FlashInfer实验入口 `EMBER_NONFUSED_INIT_PLAN=1` 使用独立 `bf16-paged-tp` InitContract revision 1，沿同一记录/重放与权重流水线跳过LOAD decode warmup；再启用 `EMBER_PREFILL_INIT_PLAN=1` 且 `prefill_graphs` 已启用时修订为 revision 2，SAVE在图capture前记录 eager prefill 初始化事件，LOAD只绑定当前进程FlashInfer planner并跳过两次prefill前向。两版归档合同不互换，均需对应新SAVE；默认路径不变。固定Qwen3-32B TP4/B64/context4096的GPU资格与首次请求代价见[decode流水线](../experiments/2026-12-09-runtime-startup-pipeline.md)及[prefill流水线](../experiments/2026-12-09-prefill-init-pipeline.md)。
 
 `restore_init.configure_runtime()` 固定合格 Runtime 策略，不接受 prepared/retained/source_graph 等旧实验选择。[活动补丁](../../runtime/native_restore/README.md)不包含这些失败或收益不稳定的分支。
 
@@ -77,6 +117,14 @@ GraphManager 在物化前绑定合同；图建立后同时 pin workspace 与全�
 该入口最新累积启用 `StepResources`：decode/prefill共享固定int64 host/device包，CPU int32 attention元数据单独物化；所有bucket保留同一字段基址。host改写先等前次H2D event，device读写依靠原worker stream顺序；attention `plan(non_blocking=False)` 保持同步消费边界，后端int workspace仍独占。完整布局进入execution contract，需要新SAVE。`DenseForCausalLM.prefill_chunk(..., positions=None)` 可消费staging提供的位置张量，默认语义不变。
 
 `WeightPipeline` 的两个host槽位由同一schema/binder声明与持有，合同及live bytes写入已有metrics；close先排空DMA并结束producer，再清ready队列、关闭shard迭代器和释放槽位。它属于启动期，CPU地址不持久化、不被模型图pin。当前累计CPU/GPU状态见[step资源记录](../experiments/2026-12-05-step-resources.md)。
+
+LOAD InitPlan 且已有权重流水时，`EMBER_WEIGHT_TRANSFER_OVERLAP=1` 在模型存储稳定后启动单独 CUDA stream 的权重消费线程；producer仍只写两个 pinned host 槽。图恢复只绑定地址，handover 后必须 join 传输线程及其 H2D event，再进入 warmup/Ready；失败关闭取消 producer 并等待 consumer。该运行期时序不进入归档身份，验证见[权重传输流水](../experiments/2026-12-10-runtime-weight-transfer-overlap.md)。
+
+`EMBER_WORKER_CPU_THREADS`设worker常规PyTorch CPU算子线程数；LOAD可另设`EMBER_WEIGHT_CPU_THREADS`仅覆盖模型创建后到权重/图物化完成的阶段，随后恢复常规线程数。两者不进入归档身份；四线程服务、八线程权重的单配置验收见[阶段线程记录](../experiments/2026-12-10-runtime-phase-cpu-threads.md)。
+
+`EMBER_EARLY_CUDA_INIT=1`在worker接收启动配置前通过Driver API的单后台线程保留对应设备primary context，`run`在`torch.cuda.set_device`前等待并传播初始化错误，worker关闭后释放本方引用。它只改变当前进程CUDA初始化时序，不修改模型、图或SAVE合同；验收见[冷启动记录](../experiments/2026-12-10-runtime-early-cuda-context.md)。
+
+`EMBER_MODEL_META_PREWARM`与依赖的`EMBER_EARLY_CUDA_INIT`均默认`1`，分别可显式设`0`关闭；若提前CUDA关闭，meta预热没有可重叠窗口而不运行。worker在等待primary context时创建并丢弃两个小meta模块，提前触发PyTorch首次模块初始化；随后仍从当前配置正常构建模型。无持久化资源或SAVE合同变化，见[启动验收](../experiments/2026-12-10-runtime-meta-prewarm.md)与[默认开启验收](../experiments/2026-12-10-runtime-startup-default-on.md)。
 
 2026-12-06资格更新：累计激活/step合同已通过Qwen3-32B TP4非fused新SAVE/LOAD与数值验收，但无新增收益，入口保持默认False；权重host路径及其他组合仍待GPU验收。见[实测](../experiments/2026-12-06-cumulative-schema-gpu.md)。
 
@@ -127,6 +175,8 @@ TP4 BF16非decode_fusion的fastpath在`PrefillExecutionPlan`两入口自动使�
 预算模式的prefix索引记录物理组、缓存引用与访问年龄；仅当组内全部活页均由可逐出缓存持有，且没有组外后代时才直接整组逐出。按丢失页数与年龄选择可释放slab，不能释放整组时沿用LRU叶回收。
 
 `trim_kv_cache(target_mib=...)`在idle边界回收到目标物理容量并保留其余prefix，无参数仍清空缓存；group0常驻。运行统计包含`admission_deferrals`、`reclaimed_kv_groups`及`memory_budget`。请求预算进入配置/归档身份，运行时绑定的slab额度不持久化；启用需新SAVE。验证见[预算与物理组回收](../experiments/2026-12-06-memory-budget.md)。
+
+已有预算型elastic归档允许用`TPConfig.load_device_memory_budget_mib`／`--load-device-memory-budget-mib`在LOAD重新绑定物理额度，默认0继承保存的预算。覆盖字段仅允许LOAD且要求原`device_memory_budget_mib>0`，不进入兼容身份；原SAVE字段、KV虚拟几何和图合同保持。绑定仍按最紧rank的准备后非KV占用、设备总量、32MiB组粒度和保存VA上限取共同容量，不在请求热路径查询或改变地址。24→32GiB在[冷C64](../experiments/2026-12-09-kv-capacity-throughput.md)各一次LOAD吞吐+27.63%、实际峰值增加5.248GiB/卡；这是显式吞吐配置，流式间隔增大。预算是物理KV推导额度，不等同NVML整设备硬上限。
 
 `PrefixCache.match` 至少留最后一个 token 重算 logits，只能 `publish` 已完成 KV。缓存/请求各持引用，LRU 叶节点回收或 clear 只释放对应引用。prefix 元数据不持久化到执行归档，LOAD 后为空。
 

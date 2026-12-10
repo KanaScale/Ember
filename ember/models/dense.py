@@ -278,7 +278,7 @@ class DenseForCausalLM(nn.Module):
         if config.tie_word_embeddings:
             self.lm_head.weight = self.model.embed_tokens.weight
 
-    def _project(self, hidden, greedy):
+    def _project(self, hidden, greedy, *, bucket_candidates=False):
         logits = self.lm_head(hidden)
         return logits.argmax(dim=-1) if greedy else logits
 
@@ -297,13 +297,15 @@ class DenseForCausalLM(nn.Module):
                                           prefill_attention, positions=positions)
         return self._project(hidden[-1], greedy) if sample else None
 
-    def prefill_batch(self, token_ids, positions, slots, cache, attention, sample_rows, *, greedy=False):
+    def prefill_batch(self, token_ids, positions, slots, cache, attention, sample_rows, *, greedy=False,
+                      bucket_candidates=False):
         if self.prefill_kv_only and attention is not None and sample_rows.numel()==0:
             return self.model.prefill_chunk(token_ids,slots,slots[:0],cache,attention,
                                             positions=positions,kv_only=True)
         hidden = self.model.prefill_chunk(token_ids, slots, slots[:0], cache,
                                           attention, positions=positions)
-        return self._project(hidden.index_select(0, sample_rows), greedy) if sample_rows.numel() else None
+        return self._project(hidden.index_select(0, sample_rows), greedy,
+                             bucket_candidates=bucket_candidates) if sample_rows.numel() else None
 
 
 def load_dense(

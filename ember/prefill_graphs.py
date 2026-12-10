@@ -7,28 +7,7 @@ from .scheduler import ChunkPlan
 from .workspace_plan import qualified_backend_files
 
 
-def graph_shapes(config):
-    chunk,capacity = config.prefill_chunk_size,config.prefill_chunk_size+config.max_batch
-    shapes=((chunk,1),(capacity,2))
-    if config.coalesce_prefill:
-        shapes+=tuple((chunk*batch,batch) for batch in range(2,min(4,config.max_batch)+1)
-                      if (chunk*batch,batch) not in shapes)
-    if config.prefill_tail_graphs:
-        shapes+=tuple((config.block_size*batch,batch) for batch in (1,2,4,5)
-                      if batch<=config.max_batch and config.block_size*batch<=capacity)
-    return shapes
-
-
-def graph_key(chunks, shapes):
-    if any(c.sample for c in chunks):
-        return None
-    key = sum(len(c.token_ids) for c in chunks),len(chunks)
-    if key not in shapes:
-        return None
-    # Auto selects FA2 when every query is <=64 rows. A graph must retain
-    # the backend selected for its seed, even for a different ragged split.
-    fa2=max(len(c.token_ids) for c in chunks)<=64
-    return key if fa2==((key[0]+key[1]-1)//key[1]<=64) else None
+from .prefill_shapes import graph_shapes, graph_key
 
 
 @dataclass

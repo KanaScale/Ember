@@ -68,13 +68,26 @@ class TensorParallelEngine:
                 validate_archive(config.archive, self.identity)
             elif config.mode == "save":
                 Path(config.archive).mkdir(parents=True, exist_ok=False)
-            if tokenizer is None:
-                from transformers import AutoTokenizer
-                tokenizer = AutoTokenizer.from_pretrained(config.model, local_files_only=True,
-                                                          trust_remote_code=False)
-            self.tokenizer = tokenizer
-            self.stop_tokens = StopTokens(config.model, tokenizer.eos_token_id)
+            self.startup_stages = {}
+            def prepare_tokenizer():
+                nonlocal tokenizer
+                stage = time.perf_counter()
+                self.startup_stages['tokenizer_started_seconds'] = stage - started
+                if tokenizer is None:
+                    from transformers import AutoTokenizer
+                    tokenizer = AutoTokenizer.from_pretrained(config.model, local_files_only=True,
+                                                              trust_remote_code=False)
+                self.tokenizer = tokenizer
+                self.stop_tokens = StopTokens(config.model, tokenizer.eos_token_id)
+                self.startup_stages['tokenizer_seconds'] = time.perf_counter() - stage
+
+            tokenizer_overlap = os.environ.get('EMBER_TOKENIZER_OVERLAP') == '1'
+            if not tokenizer_overlap:
+                prepare_tokenizer()
             self._start_workers()
+            self.startup_stages['workers_dispatched_seconds'] = time.perf_counter() - started
+            if tokenizer_overlap:
+                prepare_tokenizer()
             self.rank_startup = self._receive_all(config.timeout)
             if any(reply.get("state") != "graphs_ready" for reply in self.rank_startup):
                 raise RuntimeError("rank did not finish graph preparation")
@@ -93,7 +106,7 @@ class TensorParallelEngine:
                     from .capacity_plan import physical_kv_budget
                     self.memory_budget = physical_kv_budget(plans,
                         [r['budget_snapshot'] for r in self.rank_startup],
-                        config.device_memory_budget_mib*1024**2)
+                        (config.load_device_memory_budget_mib or config.device_memory_budget_mib)*1024**2)
                     self.scheduler.configure_budget(self._kv_residency,self.memory_budget['kv_group_limit'])
                 else:
                     self.scheduler.blocks.configure_residency(self._kv_residency)
@@ -214,16 +227,22 @@ class TensorParallelEngine:
         return replies
 
     def submit_many(self, prompts, max_new_tokens=32, *, stream_sinks=None):
+        tokenized = []
+        for prompt in prompts:
+            if not isinstance(prompt, str) or not prompt:
+                raise ValueError("prompt must be a non-empty string")
+            tokenized.append(self.tokenizer.encode(prompt, add_special_tokens=True))
+        return self.submit_token_ids(tokenized, max_new_tokens, stream_sinks=stream_sinks)
+
+    def submit_token_ids(self, prompts, max_new_tokens=32, *, stream_sinks=None):
+        """Accept already-tokenized prompts through the same request/EOS queue."""
         items = []
         if stream_sinks is None:
             stream_sinks = [None] * len(prompts)
         if len(prompts) != len(stream_sinks):
             raise ValueError("stream sink count differs")
         for prompt, sink in zip(prompts, stream_sinks):
-            if not isinstance(prompt, str) or not prompt:
-                raise ValueError("prompt must be a non-empty string")
-            tokens = tuple(self.tokenizer.encode(prompt, add_special_tokens=True))
-            request = Request(uuid.uuid4().hex, tokens, max_new_tokens,
+            request = Request(uuid.uuid4().hex, tuple(prompt), max_new_tokens,
                               eos_token_id=self.stop_tokens.resolve(self.tokenizer.eos_token_id))
             items.append((request, Future(), sink, time.perf_counter() if self.profile else 0.0))
         with self._lock:
@@ -238,9 +257,12 @@ class TensorParallelEngine:
     def generate_many(self, prompts, max_new_tokens=32):
         return [future.result() for future in self.submit_many(prompts, max_new_tokens)]
 
-    def generate_stream(self, prompt, max_new_tokens=32):
+    def generate_stream(self, prompt, max_new_tokens=32, *, prompt_token_ids=None):
         sink = queue.SimpleQueue()
-        future = self.submit_many([prompt], max_new_tokens, stream_sinks=[sink])[0]
+        if prompt_token_ids is None:
+            future = self.submit_many([prompt], max_new_tokens, stream_sinks=[sink])[0]
+        else:
+            future = self.submit_token_ids([prompt_token_ids], max_new_tokens, stream_sinks=[sink])[0]
         future.add_done_callback(lambda _: sink.put(None))
         def events():
             while (tokens := sink.get()) is not None:
@@ -283,8 +305,46 @@ class TensorParallelEngine:
             except Exception as exc:
                 future.set_exception(exc)
 
+    def _admit_idle(self, items):
+        """Bound only the idle-to-prefill transition; active decode never waits."""
+        if isinstance(items, dict) or not self.config.admission_window_ms:
+            self._admit(items)
+            return False
+        started = time.monotonic()
+        deadline = started + self.config.admission_window_ms / 1000
+        target = min(self.config.max_batch, self.config.coalesce_requests) if self.config.coalesce_prefill else self.config.max_batch
+        count = len(items)
+        self._admit(items)
+        draining = False
+        while count < target:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                break
+            try:
+                items = self._queue.get(timeout=remaining)
+            except queue.Empty:
+                break
+            if items is None:
+                draining = True
+                break
+            self._admit(items)
+            if isinstance(items, dict):
+                break
+            count += len(items)
+        stats = getattr(self, '_admission_stats', None)
+        if stats is None:
+            stats = self._admission_stats = dict(idle_batches=0, queued_requests=0, max_batch=0, window_seconds=0.0)
+        stats['idle_batches'] += 1
+        stats['queued_requests'] += count
+        stats['max_batch'] = max(stats['max_batch'], count)
+        stats['window_seconds'] += time.monotonic() - started
+        return draining
+
     def _work(self):
         draining = False
+        if self.profile:
+            from .scheduling_profile import SchedulingProfile
+            self._scheduling_profile = SchedulingProfile(self.config)
         try:
             while True:
                 if not self.scheduler.has_work and self._pending_decode is not None:
@@ -300,7 +360,7 @@ class TensorParallelEngine:
                         continue
                     if items is None:
                         break
-                    self._admit(items)
+                    draining = self._admit_idle(items)
                 while True:
                     try:
                         items = self._queue.get_nowait()
@@ -315,12 +375,19 @@ class TensorParallelEngine:
                 deferred_work = False
                 executed = False
                 if self.config.prefill_chunk_size:
+                    if self.profile:
+                        plan_started = time.perf_counter_ns()
                     iteration = self.scheduler.plan_iteration(
                         token_budget=self.scheduler.max_batch + self.config.prefill_chunk_size,
                         chunk_size=self.config.prefill_chunk_size,
-                        coalesce_tokens=self.config.prefill_capacity if self.config.coalesce_prefill else 0)
+                        coalesce_tokens=self.config.prefill_capacity if self.config.coalesce_prefill else 0,
+                        mixed_prefill_tokens=self.config.mixed_prefill_tokens,
+                        batch_token_budget=self.config.batch_token_budget)
+                    if self.profile:
+                        self._scheduling_profile.record(iteration, time.perf_counter_ns() - plan_started)
                     joint = (self.config.prefill_decode_overlap and iteration.decode.tasks and iteration.prefills
                              and all(t.sample for t in iteration.decode.tasks))
+                    mixed = joint and self.config.mixed_forward
                     if iteration.decode.tasks and not joint:
                         deferred_work = self._execute_step(StepPlan(iteration.decode.tasks, iteration.copies))
                         executed = True
@@ -333,11 +400,15 @@ class TensorParallelEngine:
                             ticket = self._decode_ticket
                             self._decode_ticket += 1
                         if joint:
-                            arguments = {'decode_plan': iteration.decode, 'ticket': ticket}
-                        if sample_relay:
+                            arguments = {'mixed_decode' if mixed else 'decode_plan': iteration.decode, 'ticket': ticket}
+                        if sample_relay or mixed:
                             arguments['prefill_ticket'] = ticket
-                        replies = self._rpc("prefill_batch", chunks=chunks, copies=copies,
-                            block_tables=tuple(self.scheduler.get(c.request_id).blocks for c in chunks), **arguments)
+                        dispatch_chunks = chunks
+                        if mixed:
+                            from .mixed_forward import mixed_chunks
+                            dispatch_chunks = mixed_chunks(iteration.decode, chunks)
+                        replies = self._rpc("prefill_batch", chunks=dispatch_chunks, copies=copies,
+                            block_tables=tuple(self.scheduler.get(c.request_id).blocks for c in dispatch_chunks), **arguments)
                         if joint:
                             self._pending_decode = self.scheduler.submit_decode(iteration.decode, ticket)
                             size = len(iteration.decode.tasks)
@@ -487,6 +558,7 @@ class TensorParallelEngine:
                 "prefix_hit_tokens": self.scheduler.prefix.hit_tokens,
                 "cow_copies": self.scheduler.cow_copies,
                 "admission_deferrals": self.scheduler.admission_deferrals,
+                "admission_coalescing": getattr(self, '_admission_stats', {}),
                 "reclaimed_kv_groups": self.scheduler.prefix.reclaimed_groups,
                 "memory_budget": self.memory_budget,
                 "planned_batch_sizes": dict(self._planned), "rank_startup": self.rank_startup,
@@ -516,6 +588,8 @@ class TensorParallelEngine:
 
     def profile_report(self):
         return {"startup_seconds": self.startup_seconds, "requests": list(self.completed_metrics),
+                "scheduling": self._scheduling_profile.report() if self.profile and
+                    hasattr(self, '_scheduling_profile') else None,
                 "execution": self.execution_stats()}
 
     def close(self):

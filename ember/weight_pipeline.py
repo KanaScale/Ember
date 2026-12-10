@@ -1,12 +1,12 @@
-"""Two bounded host slots: checkpoint CPU preparation overlaps native graph builds.
+"""Two bounded host slots and one CUDA submitter for checkpoint H2D.
 
-Only the consuming worker submits CUDA operations. Slot ownership transfers back
-to the producer after its H2D event completes; model storage is never replaced.
+Slot ownership returns after the H2D event; model storage is never replaced.
 """
 from collections import deque
 from queue import Empty, Queue
-from threading import Event, Thread
+from threading import Event, Thread, current_thread
 import time
+import os
 
 import torch
 
@@ -25,7 +25,6 @@ class WeightPipeline:
         from .resource_plan import compile_plan
         from .resource_runtime import BoundResourceSet, TensorSlotProvider
         if scope is None:
-            import os
             import uuid
             from .binding_identity import BindingScope
             scope = BindingScope(0,1,'weight-staging',uuid.uuid4().hex,0,f'process:{os.getpid()}','host-v1')
@@ -52,8 +51,15 @@ class WeightPipeline:
                         "host_staging_bytes": 2 * self.elements * parameter.element_size()}
         self.metrics['resource_contract'] = self.resources.plan.description()
         self.metrics['host_staging_live_bytes'] = self.metrics['host_staging_bytes']
+        self.profile = os.environ.get('EMBER_WEIGHT_PROFILE') == '1'
+        if self.profile:
+            self.metrics.update(producer_slot_wait_seconds=0.0, consumer_ready_wait_seconds=0.0,
+                                slice_seconds=0.0, host_copy_seconds=0.0,
+                                producer_minor_faults=0, producer_major_faults=0)
         self.thread = Thread(target=self._produce, name="ember-weight-reader", daemon=True)
         self.started = False
+        self.transfer_thread = None
+        self.transfer_error = None
 
     def start(self):
         self.started_at = time.perf_counter()
@@ -62,14 +68,36 @@ class WeightPipeline:
         self.thread.start()
         return self
 
+    def start_transfer(self, device):
+        stream = torch.cuda.Stream(device=device)
+        def transfer():
+            try:
+                torch.cuda.set_device(device)
+                with torch.cuda.stream(stream):
+                    self.consume()
+            except BaseException as error:
+                self.transfer_error = error
+        self.transfer_thread = Thread(target=transfer, name="ember-weight-h2d", daemon=True)
+        self.transfer_thread.start()
+
+    def finish_transfer(self):
+        self.transfer_thread.join()
+        if self.transfer_error is not None:
+            raise self.transfer_error
+
     def _produce(self):
         try:
+            if self.profile:
+                import resource
+                usage_before = resource.getrusage(resource.RUSAGE_THREAD)
             for name, rows, tensor, pad in self.shards:
                 width = tensor[0].numel() if tensor.shape[0] else 1
                 row_count = max(1, self.elements // width)
                 # Empty vocabulary shards still require zeroing the destination.
                 starts = range(0, tensor.shape[0], row_count) if tensor.shape[0] else (0,)
                 for start in starts:
+                    if self.profile:
+                        slot_wait = time.perf_counter()
                     while not self.cancel.is_set():
                         try:
                             slot = self.free.get(timeout=0.05)
@@ -78,10 +106,17 @@ class WeightPipeline:
                             pass
                     else:
                         return
+                    if self.profile:
+                        self.metrics['producer_slot_wait_seconds'] += time.perf_counter() - slot_wait
                     began = time.perf_counter()
                     piece = tensor[start:start + row_count]
                     host = self.slots[slot][:piece.numel()].view(piece.shape)
+                    if self.profile:
+                        copied = time.perf_counter()
+                        self.metrics['slice_seconds'] += copied - began
                     host.copy_(piece)
+                    if self.profile:
+                        self.metrics['host_copy_seconds'] += time.perf_counter() - copied
                     if 'first_chunk_ready_monotonic' not in self.metrics:
                         self.metrics['first_chunk_ready_monotonic'] = time.perf_counter()
                     self.metrics["host_prepare_seconds"] += time.perf_counter() - began
@@ -89,6 +124,10 @@ class WeightPipeline:
         except BaseException as error:
             self.ready.put(error)
         finally:
+            if self.profile:
+                usage_after = resource.getrusage(resource.RUSAGE_THREAD)
+                self.metrics['producer_minor_faults'] = usage_after.ru_minflt - usage_before.ru_minflt
+                self.metrics['producer_major_faults'] = usage_after.ru_majflt - usage_before.ru_majflt
             self.ready.put(None)
 
     def _release_copy(self):
@@ -102,10 +141,15 @@ class WeightPipeline:
     def consume(self):
         if not self.started:
             self.start()
+        self.metrics['consumer_start_monotonic'] = time.perf_counter()
         try:
             with torch.no_grad():
                 while True:
+                    if self.profile:
+                        ready_wait = time.perf_counter()
                     item = self.ready.get()
+                    if self.profile:
+                        self.metrics['consumer_ready_wait_seconds'] += time.perf_counter() - ready_wait
                     # The other slot can be produced while the previous DMA runs.
                     if self.inflight:
                         self._release_copy()
@@ -132,6 +176,8 @@ class WeightPipeline:
 
     def close(self):
         self.cancel.set()
+        if self.transfer_thread is not None and current_thread() is not self.transfer_thread:
+            self.transfer_thread.join()
         while self.inflight:
             self._release_copy()
         if self.started:

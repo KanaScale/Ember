@@ -107,6 +107,47 @@ class RestorePipelineTests(unittest.TestCase):
         weights.consume.assert_not_called()
         manager._finish_restore_foundry.assert_not_called()
 
+    def test_load_reuses_an_early_cpu_weight_producer(self):
+        manager = object.__new__(GraphManager)
+        manager.init_plan = BoundInitPlan(CONTRACT, Mock(), Mock())
+        manager.mode, manager.archive, manager.capture_stream = 'load', Path('/archive'), object()
+        manager.materialize_seconds = {}
+        manager._restore_started = 0.0
+        manager._start_restore_foundry = Mock(return_value=object())
+        manager._finish_restore_foundry = Mock()
+        weights = SimpleNamespace(start=Mock(), consume=Mock(), close=Mock(), metrics={}, started=True)
+        foundry = SimpleNamespace(graph=SimpleNamespace())
+        record = {'compatibility': {}, 'restore_init_plan': {}}
+        with patch.dict(sys.modules, foundry=foundry), \
+                patch('ember.graph_manager.validate_ember_archive_runtime', return_value=record), \
+                patch('ember.restore_init.restore_initialization'):
+            manager._materialize_pipeline({}, weights)
+        weights.start.assert_not_called()
+        weights.consume.assert_called_once()
+        manager._finish_restore_foundry.assert_called_once()
+
+    def test_load_joins_early_h2d_after_graph_handover(self):
+        order = []
+        manager = object.__new__(GraphManager)
+        manager.init_plan = BoundInitPlan(CONTRACT, Mock(), Mock())
+        manager.mode, manager.archive, manager.capture_stream = 'load', Path('/archive'), object()
+        manager.materialize_seconds = {}
+        manager._restore_started = 0.0
+        manager._start_restore_foundry = lambda *args, **kwargs: object()
+        manager._finish_restore_foundry = lambda pending: order.append('handover')
+        weights = SimpleNamespace(started=True, transfer_thread=object(),
+            finish_transfer=lambda: order.append('join-h2d'),
+            consume=Mock(), close=Mock(), metrics={})
+        foundry = SimpleNamespace(graph=SimpleNamespace())
+        with patch.dict(sys.modules, foundry=foundry), \
+                patch('ember.graph_manager.validate_ember_archive_runtime',
+                      return_value={'compatibility': {}, 'restore_init_plan': {}}), \
+                patch('ember.restore_init.restore_initialization'):
+            manager._materialize_pipeline({}, weights)
+        self.assertEqual(order, ['handover', 'join-h2d'])
+        weights.consume.assert_not_called()
+        weights.close.assert_called_once()
+
     def test_foreign_init_plan_is_rejected_before_runtime_replay(self):
         with self.assertRaisesRegex(ValueError, 'unsupported'):
             restore_initialization(dict(version=2, contract={'backend': 'foreign'}), CONTRACT)

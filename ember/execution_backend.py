@@ -1,13 +1,25 @@
 """Backend initialization protocol. Extending a backend does not change GraphManager."""
+import os
+
 from .init_contract import InitContract, InitResource, BoundInitPlan
 
 
 def initialization_contract(config):
-    # Only this backend has a qualified allocation-only LOAD protocol today.
     if not (config.mode in ('save', 'load') and config.world_size == 4
-            and config.decode_fusion and config.attention == 'flashinfer'):
+            and config.decode_fastpath and config.dtype == 'bfloat16'
+            and config.attention == 'flashinfer'):
         return None
-    return InitContract('bf16-fused-tp', 2, (
+    if config.decode_fusion:
+        backend = 'bf16-fused-tp'
+        revision = 2
+    elif os.environ.get('EMBER_NONFUSED_INIT_PLAN') == '1':
+        # Experimental qualification: the same SAVE/LOAD protocol, but a
+        # distinct archive contract until full-model GPU acceptance.
+        backend = 'bf16-paged-tp'
+        revision = 2 if os.environ.get('EMBER_PREFILL_INIT_PLAN') == '1' and config.prefill_graphs else 1
+    else:
+        return None
+    return InitContract(backend, revision, (
         InitResource('modules', 'archive-fatbins'),
         InitResource('model-kv', 'stable-storage', ('modules',)),
         InitResource('collective', 'current-process-peers', ('model-kv',)),

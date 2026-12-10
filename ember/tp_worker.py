@@ -14,8 +14,12 @@ import traceback
 from .tp_contract import Lifecycle, TPConfig
 
 
-def run(connection, rank, config, identity, rendezvous):
+def run(connection, rank, config, identity, rendezvous, early_cuda=None):
     import torch
+    worker_threads = os.environ.get('EMBER_WORKER_CPU_THREADS')
+    if worker_threads:
+        torch.set_num_threads(int(worker_threads))
+    service_threads = torch.get_num_threads()
     import torch.distributed as dist
     from .graph_manager import GraphManager
     from .kv_cache import CacheGeometry, PagedKVStore
@@ -34,18 +38,36 @@ def run(connection, rank, config, identity, rendezvous):
     torch.cuda.CUDAGraph.capture_begin = observed_capture_begin
     stages = {}
     started = time.perf_counter()
+    if early_cuda is not None and os.environ.get('EMBER_MODEL_META_PREWARM', '1') == '1':
+        prewarm_started = time.perf_counter()
+        with torch.device('meta'):
+            torch.nn.Linear(4, 4)
+            torch.nn.Embedding(4, 4)
+        stages['model_meta_prewarm'] = time.perf_counter() - prewarm_started
+    if early_cuda is not None:
+        thread, state = early_cuda
+        waiting = time.perf_counter()
+        thread.join()
+        stages['early_cuda_wait'] = time.perf_counter() - waiting
+        if state.get('error') is not None:
+            raise state['error']
+        stages['early_cuda_init'] = state['finished'] - state['started']
     torch.cuda.set_device(rank)
     torch.backends.cuda.matmul.allow_tf32 = False
+    stages['device_ready'] = time.perf_counter() - started
     dist.init_process_group("gloo", init_method=rendezvous, rank=rank,
                             world_size=config.world_size, timeout=timedelta(seconds=config.timeout))
     group = dist.group.WORLD
+    stages['process_group_ready'] = time.perf_counter() - started
     rank_archive = str(Path(config.archive) / f"rank_{rank}") if config.archive else None
     if config.uses_init_plan:
         from .restore_init import configure_runtime
         configure_runtime()
     stages["runtime"] = prepare_foundry(config.mode, rank_archive, config.base_addr, config.region_size)
+    stages['foundry_ready'] = time.perf_counter() - started
     adapter = model_adapter(config, identity["model"])
     global_config = adapter.config
+    stages['adapter_ready'] = time.perf_counter() - started
     bucket = 1 << (config.max_batch - 1).bit_length()
     dtype = getattr(torch, config.dtype)
     capacity = max(bucket, config.prefill_capacity)
@@ -57,14 +79,30 @@ def run(connection, rank, config, identity, rendezvous):
             and config.dtype == 'bfloat16' and not config.decode_fusion),
         gather_capacity=bucket * config.world_size * 4 if config.decode_fastpath else 0,
         gather_dtype=torch.float32 if config.decode_fastpath else dtype)
+    stages['collective_constructed'] = time.perf_counter() - started
     delayed_weights = config.uses_init_plan or config.overlap_weight_loading
     model = adapter.create_model(collective, dtype, deferred=delayed_weights)
+    stages['model_created'] = time.perf_counter() - started
+    if hasattr(model, 'startup_breakdown'):
+        stages['model_build_breakdown'] = model.startup_breakdown
+    weight_threads = os.environ.get('EMBER_WEIGHT_CPU_THREADS') if config.mode == 'load' else None
+    if weight_threads:
+        torch.set_num_threads(int(weight_threads))
+    packed_weights = config.uses_init_plan and os.environ.get('EMBER_PACKED_WEIGHTS') == '1'
+    def weight_shards():
+        if packed_weights and config.mode == 'load':
+            from .packed_weights import read_rank_weights
+            return read_rank_weights(rank_archive, config.model, model, rank, config.world_size)
+        return adapter.weight_shards(model, collective)
     startup_weights = None
     if config.overlap_weight_loading:
         from .weight_pipeline import WeightPipeline
         from .resource_runtime import workspace_scope
-        startup_weights = WeightPipeline(model, adapter.weight_shards(model, collective), scope=workspace_scope())
+        startup_weights = WeightPipeline(model, weight_shards(), scope=workspace_scope())
         startup_weights.start()
+        if (config.mode == 'load' and config.uses_init_plan
+                and os.environ.get('EMBER_WEIGHT_TRANSFER_OVERLAP') == '1'):
+            startup_weights.start_transfer(rank)
     geometry = CacheGeometry(global_config.num_hidden_layers, config.num_blocks, config.block_size,
                              model.config.num_key_value_heads, global_config.head_dim)
     from .workspace_plan import tp_workspace_plan
@@ -96,6 +134,9 @@ def run(connection, rank, config, identity, rendezvous):
     storage_stage = "model_storage_and_kv_ready" if delayed_weights else "weights_and_kv_ready"
     stages[storage_stage] = time.perf_counter() - started
     collective.prepare()
+    if config.decode_reduce_norm:
+        from .reduce_norm import ReduceNorm
+        collective.reduce_norm = ReduceNorm(group, bucket, global_config.hidden_size)
     lifecycle.advance("communication_ready")
     stages["communication_ready"] = time.perf_counter() - started
     compatibility = {
@@ -107,6 +148,7 @@ def run(connection, rank, config, identity, rendezvous):
     if config.attention == "flashinfer":
         import importlib.metadata
         compatibility["flashinfer"] = importlib.metadata.version("flashinfer-python")
+    stages['compatibility_ready'] = time.perf_counter() - started
     from .execution_plan import DecodeExecutionPlan
     from .execution_backend import bind_initialization
     execution = DecodeExecutionPlan(model, cache, max_context=config.max_context,
@@ -114,23 +156,28 @@ def run(connection, rank, config, identity, rendezvous):
         native_decode=config.decode_fusion, resource_providers=(collective,),
         workspace_prefill=bool(config.prefill_chunk_size), workspace_config=config,
         workspace_plan=workspace_plan, activation_arena=activation_arena,step_resources=step_resources)
+    stages['execution_ready'] = time.perf_counter() - started
     graphs = GraphManager(model, cache, max_batch=config.max_batch, max_context=config.max_context,
                             mode=config.mode, archive=rank_archive, attention_backend=config.attention,
                             profile=False, input_staging=config.decode_fastpath,
                             native_decode=config.decode_fusion, execution=execution,
                             init_plan=bind_initialization(config, cache, collective))
     graphs.capture_stream = collective.stream
+    stages['graph_manager_ready'] = time.perf_counter() - started
     if config.shared_blas_workspace:
         from .blas_workspace import BlasWorkspace
         execution.blas_workspace = BlasWorkspace(execution.workspace('blas.float'),collective.stream)
         execution.resource_providers += (execution.blas_workspace,)
     dist.barrier(group)
+    stages['pregraph_barrier_ready'] = time.perf_counter() - started
     weights = None
     if config.uses_init_plan:
-        from .weight_pipeline import WeightPipeline
-        from .resource_runtime import workspace_scope
-        weights = WeightPipeline(model, adapter.weight_shards(model, collective),scope=workspace_scope())
-    if startup_weights is not None:
+        weights = startup_weights
+        if weights is None:
+            from .weight_pipeline import WeightPipeline
+            from .resource_runtime import workspace_scope
+            weights = WeightPipeline(model, weight_shards(),scope=workspace_scope())
+    if startup_weights is not None and not config.uses_init_plan:
         startup_weights.consume()
         stages['weight_data_ready'] = time.perf_counter() - started
         stages['weight_pipeline'] = dict(startup_weights.metrics)
@@ -157,30 +204,68 @@ def run(connection, rank, config, identity, rendezvous):
         prefill.graphs = PrefillGraphs(prefill,overlap,config.mode)
         graphs.prefill_graphs = prefill.graphs
         execution.resource_providers += (prefill.graphs,)
+    stages['prefill_graphs_ready'] = time.perf_counter() - started
+    prefill_init_plan = (config.uses_init_plan and not config.decode_fusion and config.prefill_graphs
+                         and os.environ.get('EMBER_PREFILL_INIT_PLAN') == '1')
+    def warm_prefill_startup(*, before_capture=False):
+        from .scheduler import ChunkPlan
+        saved_graphs = prefill.graphs
+        if before_capture:
+            prefill.graphs = None  # The eager diagnostic runs before these graphs are captured.
+        try:
+            count = min(2, config.block_size, config.prefill_chunk_size)
+            prefill(ChunkPlan("warmup", 0, (1,) * count, tuple(range(count)), (), True), (0,))
+            if config.device_memory_budget_mib:
+                warm_chunks,warm_tables,next_page = [],[],0
+                for i in range(config.max_batch):
+                    count = min(config.max_context,capacity//config.max_batch+(i<capacity%config.max_batch))
+                    pages = tuple(range(next_page,next_page+(count+config.block_size-1)//config.block_size))
+                    slots = tuple(range(next_page*config.block_size,next_page*config.block_size+count))
+                    warm_chunks.append(ChunkPlan(str(i),0,(1,)*count,slots,(),True))
+                    warm_tables.append(pages);next_page += len(pages)
+                with torch.cuda.stream(collective.stream), cache.virtual.diagnostic_blocks(range(next_page)):
+                    prefill.batch(warm_chunks,warm_tables)
+            collective.stream.synchronize()
+        finally:
+            prefill.graphs = saved_graphs
+    if prefill_init_plan and config.mode == 'save':
+        graphs.prefill_startup_warmup = lambda: warm_prefill_startup(before_capture=True)
+    stages['before_materialize'] = time.perf_counter() - started
     graphs.materialize(compatibility, weight_pipeline=weights)
+    if weight_threads:
+        torch.set_num_threads(service_threads)
+    if packed_weights and config.mode == 'save':
+        from .packed_weights import write_rank_weights
+        stage = time.perf_counter()
+        stages['packed_weights'] = write_rank_weights(rank_archive, config.model, model,
+            adapter.weight_shards(model, collective), rank, config.world_size)
+        stages['packed_weights']['seconds'] = time.perf_counter() - stage
+    if config.decode_reduce_norm:
+        collective.reset_for_restore()
     if config.uses_init_plan:
         stages['weight_data_ready'] = time.perf_counter() - started
+        stages['weight_pipeline'] = dict(weights.metrics)
     if prefill is None:
         prefill,overlap,prefill_workspace = create_prefill()
+    if prefill_init_plan and config.mode == 'load':
+        # InitPlan restores driver allocations, not the FlashInfer wrapper's
+        # current-process backend selection required by WorkerPreparation.
+        stage = time.perf_counter()
+        count = min(2, config.block_size, config.prefill_chunk_size)
+        prefill.attention.plan(past_slots=(), write_slots=tuple(range(count)), blocks=(0,),
+            page_size=config.block_size, num_qo_heads=model.config.num_attention_heads,
+            num_kv_heads=model.config.num_key_value_heads, head_dim=model.config.head_dim,
+            dtype=cache.key.dtype)
+        stages['prefill_plan_bind'] = time.perf_counter() - stage
 
     chunk_calls = 0
     prefill_batches = 0
     prefill_tokens = 0
-    if config.prefill_chunk_size:
-        from .scheduler import ChunkPlan
-        count = min(2, config.block_size, config.prefill_chunk_size)
-        prefill(ChunkPlan("warmup", 0, (1,) * count, tuple(range(count)), (), True), (0,))
-        if config.device_memory_budget_mib:
-            warm_chunks,warm_tables,next_page = [],[],0
-            for i in range(config.max_batch):
-                count = min(config.max_context,capacity//config.max_batch+(i<capacity%config.max_batch))
-                pages = tuple(range(next_page,next_page+(count+config.block_size-1)//config.block_size))
-                slots = tuple(range(next_page*config.block_size,next_page*config.block_size+count))
-                warm_chunks.append(ChunkPlan(str(i),0,(1,)*count,slots,(),True))
-                warm_tables.append(pages);next_page += len(pages)
-            with torch.cuda.stream(collective.stream), cache.virtual.diagnostic_blocks(range(next_page)):
-                prefill.batch(warm_chunks,warm_tables)
-        collective.stream.synchronize()
+    if config.prefill_chunk_size and not prefill_init_plan:
+        warm_prefill_startup()
+    stages['prefill_warmup_forward_calls'] = (0 if prefill_init_plan and config.mode == 'load'
+                                              else int(bool(config.prefill_chunk_size))
+                                              + int(bool(config.device_memory_budget_mib)))
     preparation = None
     if config.worker_prepare_overlap:
         from .worker_preparation import WorkerPreparation
@@ -227,6 +312,7 @@ def run(connection, rank, config, identity, rendezvous):
     prefill_async_submissions = decode_async_submissions = 0
     prefill_sample_submissions = 0
     overlapped_iterations = joined_async_submissions = 0
+    mixed_forward_batches = mixed_forward_decode_rows = 0
     connection.send({"rank": rank, "state": lifecycle.state, "host_cpu":host_cpu})
     def reply(payload):
         connection.send({**payload, 'completed': completed})
@@ -313,7 +399,9 @@ def run(connection, rank, config, identity, rendezvous):
                                    token_relay=token_relay, ticket=command['ticket'],prepared=prepared_decode)
                     decode_async_submissions += 1
                     overlapped_iterations += 1
-            logits = prefill.batch(chunks, command["block_tables"],prepared=prepared_prefill)
+            mixed_decode = command.get('mixed_decode')
+            logits = prefill.batch(chunks, command["block_tables"],prepared=prepared_prefill,
+                                   token_relay=token_relay, mixed_decode=mixed_decode)
             with torch.cuda.stream(collective.stream):
                 if prefill_ticket is not None:
                     ids = logits if prefill.greedy_output else logits.argmax(dim=-1)
@@ -332,9 +420,12 @@ def run(connection, rank, config, identity, rendezvous):
                 else:
                     collective.stream.synchronize()
                     samples = {}
-            chunk_calls += len(chunks)
+            mixed_rows = len(mixed_decode.tasks) if mixed_decode is not None else 0
+            mixed_forward_batches += int(mixed_rows > 0)
+            mixed_forward_decode_rows += mixed_rows
+            chunk_calls += len(chunks) - mixed_rows
             prefill_batches += 1
-            prefill_tokens += sum(len(c.token_ids) for c in chunks)
+            prefill_tokens += sum(len(c.token_ids) for c in chunks) - mixed_rows
             if not deferred:
                 reply({"samples": samples, "queued": joint})
         elif command["op"] == "prefill_numerics":
@@ -360,6 +451,8 @@ def run(connection, rank, config, identity, rendezvous):
                              "prefill_tokens": prefill_tokens,
                              "overlapped_iterations": overlapped_iterations,
                              "joined_async_submissions": joined_async_submissions,
+                             "mixed_forward_batches": mixed_forward_batches,
+                             "mixed_forward_decode_rows": mixed_forward_decode_rows,
                              "prefill_graphs": prefill.graphs.report() if prefill.graphs is not None else None,
                              "worker_preparation": dict(preparation.stats) if preparation is not None else None,
                              "prefill_async_submissions": prefill_async_submissions,
@@ -451,11 +544,42 @@ def main():
     parser.add_argument("--rank", type=int, required=True)
     parser.add_argument("--control-fd", type=int, required=True)
     args = parser.parse_args()
+    early_cuda = None
+    if os.environ.get('EMBER_EARLY_CUDA_INIT', '1') == '1':
+        from threading import Thread
+        state = {}
+        def initialize_driver():
+            state['started'] = time.perf_counter()
+            try:
+                driver = ctypes.CDLL('libcuda.so.1')
+                driver.cuInit.argtypes = (ctypes.c_uint,)
+                driver.cuDeviceGet.argtypes = (ctypes.POINTER(ctypes.c_int), ctypes.c_int)
+                driver.cuDevicePrimaryCtxRetain.argtypes = (ctypes.POINTER(ctypes.c_void_p), ctypes.c_int)
+                driver.cuDevicePrimaryCtxRelease.argtypes = (ctypes.c_int,)
+                device = ctypes.c_int()
+                context = ctypes.c_void_p()
+                code = driver.cuInit(0)
+                if code:
+                    raise RuntimeError(f'early CUDA driver initialization failed: {code}')
+                code = driver.cuDeviceGet(ctypes.byref(device), args.rank)
+                if code:
+                    raise RuntimeError(f'early CUDA driver device lookup failed: {code}')
+                code = driver.cuDevicePrimaryCtxRetain(ctypes.byref(context), device.value)
+                if code:
+                    raise RuntimeError(f'early CUDA primary context failed: {code}')
+                state['driver'], state['device'] = driver, device.value
+            except BaseException as error:
+                state['error'] = error
+            finally:
+                state['finished'] = time.perf_counter()
+        thread = Thread(target=initialize_driver, name='ember-cuda-driver-init')
+        thread.start()
+        early_cuda = (thread, state)
     connection = Connection(args.control_fd)
     connection.send({"rank": args.rank, "pid": os.getpid()})
     try:
         request = connection.recv()
-        run(connection, args.rank, TPConfig(**request["config"]), request["identity"], request["rendezvous"])
+        run(connection, args.rank, TPConfig(**request["config"]), request["identity"], request["rendezvous"], early_cuda)
     except BaseException:
         message = traceback.format_exc()
         try:
@@ -465,6 +589,11 @@ def main():
         raise
     finally:
         connection.close()
+        if early_cuda is not None:
+            thread, state = early_cuda
+            thread.join()
+            if 'driver' in state:
+                state['driver'].cuDevicePrimaryCtxRelease(state['device'])
 
 
 if __name__ == "__main__":

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
+import math
 from pathlib import Path
 import json
 
@@ -19,6 +20,7 @@ class TPConfig:
     auto_kv_capacity: bool = False  # Reinvest proven workspace savings before capture.
     elastic_kv: bool = False  # Fixed virtual addresses with reference-driven physical backing.
     device_memory_budget_mib: int = 0  # Prepared device footprint + elastic physical KV.
+    load_device_memory_budget_mib: int = 0  # Rebind physical capacity within the saved virtual layout.
     activation_arena: bool = False  # Cumulative activation + step resource layout; pending GPU qualification.
     operator_resources: bool = False  # Extend the same arena to caller-owned norm/attention outputs.
     weight_packing: bool = False  # Schema-planned contiguous immutable parameter storage.
@@ -30,7 +32,11 @@ class TPConfig:
     prefill_qkv_fusion: bool = False  # One launch before paged prefill attention.
     prefill_kv_only: bool = False  # Non-sampling batches stop after the final KV write.
     prefill_graphs: bool = False  # Whole non-sampling prefill, persisted with decode.
-    coalesce_prefill: bool = False  # Up to four request chunks when no decode is ready.
+    coalesce_prefill: bool = False  # Coalesce admitted chunks using SAVE-planned request capacity.
+    coalesce_requests: int = 4  # SAVE-planned cross-request capacity; qualified default remains four.
+    mixed_prefill_tokens: int = 0  # Runtime-only prefill budget with ready decode; 0 preserves policy.
+    batch_token_budget: int = 0  # Runtime-only packed token budget; 0 keeps fixed per-request chunks.
+    mixed_forward: bool = False  # Runtime-only unified mixed forward; C16 qualified, experimental default off.
     prefill_token_relay: bool = False  # Runtime-only first-token futures, using the decode relay.
     attention: str = "flashinfer"
     dtype: str = "bfloat16"
@@ -42,9 +48,13 @@ class TPConfig:
     decode_fastpath: bool = False  # Candidate group; requires a fresh SAVE and GPU qualification.
     decode_fusion: bool = False  # Short-context native decode; fresh SAVE required.
     borrow_reduce_output: bool = False  # TP4 row outputs live only until the next collective.
+    decode_reduce_norm: bool = False  # NVLink reduction + residual norm; new SAVE required.
+    admission_window_ms: float = 0.0  # Runtime-only bounded coalescing when the engine is idle.
     worker_cpu_affinity: bool = True  # Bind serial workers after preparation; runtime-only placement.
 
     def __post_init__(self):
+        if not math.isfinite(self.admission_window_ms) or self.admission_window_ms < 0:
+            raise ValueError('admission_window_ms must be finite and nonnegative')
         if self.world_size not in (2, 4):
             raise ValueError("initial native TP engine supports TP2 and TP4")
         if self.mode not in ("eager", "native", "save", "load"):
@@ -86,14 +96,34 @@ class TPConfig:
             raise ValueError('prefill_kv_only requires prefill_qkv_fusion')
         if self.coalesce_prefill and not self.prefill_graphs:
             raise ValueError('coalesce_prefill requires persistent prefill graphs and preparation overlap')
+        if self.coalesce_requests not in (4, 8, 16, 32, 64) or (self.coalesce_requests != 4 and not self.coalesce_prefill):
+            raise ValueError('coalesce_requests requires coalescing and a supported power-of-two request capacity')
+        if self.mixed_prefill_tokens < 0 or self.mixed_prefill_tokens > self.prefill_capacity:
+            raise ValueError('mixed_prefill_tokens must fit the prepared prefill capacity')
+        if self.mixed_prefill_tokens and not self.prefill_decode_overlap:
+            raise ValueError('mixed_prefill_tokens requires independent prefill/decode execution storage')
+        if self.batch_token_budget < 0 or self.batch_token_budget > self.prefill_capacity:
+            raise ValueError('batch_token_budget must fit the prepared prefill capacity')
+        if self.batch_token_budget and (not self.coalesce_prefill or not self.mixed_forward or
+                                       self.mixed_prefill_tokens or self.batch_token_budget < self.max_batch):
+            raise ValueError('batch_token_budget requires coalescing, mixed forward, room for decode and no separate mixed budget')
+        if self.mixed_forward and (not self.prefill_decode_overlap or not self.prefill_token_relay or
+                                   self.mixed_prefill_tokens > self.prefill_capacity - self.max_batch):
+            raise ValueError('mixed_forward requires overlap, token relay and capacity for decode plus prefill')
         if self.prefill_token_relay and (not self.decode_fastpath or self.prefill_chunk_size < 1):
             raise ValueError('prefill_token_relay requires greedy fastpath and chunked prefill')
         if self.elastic_kv and (self.attention != 'flashinfer' or not self.decode_fastpath or self.decode_fusion):
             raise ValueError('elastic_kv requires non-fused FlashInfer fastpath')
         if self.device_memory_budget_mib < 0 or (self.device_memory_budget_mib and not self.elastic_kv):
             raise ValueError('device memory budget requires elastic_kv and a positive MiB limit')
+        if self.load_device_memory_budget_mib < 0 or (self.load_device_memory_budget_mib and
+                (self.mode != 'load' or not self.device_memory_budget_mib)):
+            raise ValueError('LOAD memory budget requires a budgeted elastic SAVE archive')
         if self.borrow_reduce_output and (not self.decode_fastpath or self.world_size != 4):
             raise ValueError("borrow_reduce_output requires the TP4 fastpath residual schedule")
+        if self.decode_reduce_norm and (not self.decode_fastpath or self.world_size != 4 or
+                                       self.dtype != 'bfloat16' or self.decode_fusion):
+            raise ValueError('decode_reduce_norm requires BF16 non-fused TP4 fastpath')
         if self.decode_fusion and (not self.decode_fastpath or self.max_context > 256 or self.dtype != 'bfloat16'):
             raise ValueError("decode_fusion requires BF16 fastpath and max_context <= 256")
         if self.dtype not in ("bfloat16", "float32") or (self.dtype == "float32" and self.attention != "torch"):
@@ -102,7 +132,7 @@ class TPConfig:
     @property
     def prefill_capacity(self):
         capacity = self.max_batch + self.prefill_chunk_size
-        return max(capacity, min(4,self.max_batch)*self.prefill_chunk_size) if self.coalesce_prefill else capacity
+        return max(capacity, min(self.coalesce_requests,self.max_batch)*self.prefill_chunk_size) if self.coalesce_prefill else capacity
 
     @property
     def uses_init_plan(self):
@@ -111,6 +141,13 @@ class TPConfig:
 
     def compatibility(self):
         result = asdict(self)
+        result.pop('load_device_memory_budget_mib')  # Physical backing only; saved VA and graphs are unchanged.
+        result.pop('admission_window_ms')
+        result.pop('mixed_prefill_tokens')  # Scheduling only; captured shapes and resources stay unchanged.
+        result.pop('batch_token_budget')
+        result.pop('mixed_forward')  # Mixed sampling uses existing eager prefill resources, not captured graphs.
+        if self.coalesce_requests == 4:
+            result.pop('coalesce_requests')
         result.pop('prefill_token_relay')  # No captured address, execution shape or saved resource changes.
         if not self.coalesce_prefill:
             result.pop('coalesce_prefill')
@@ -133,6 +170,8 @@ class TPConfig:
             result.pop("decode_fusion")
         if not self.borrow_reduce_output:
             result.pop("borrow_reduce_output")
+        if not self.decode_reduce_norm:
+            result.pop('decode_reduce_norm')
         if not self.auto_kv_capacity:
             result.pop('auto_kv_capacity')
         if not self.elastic_kv:
