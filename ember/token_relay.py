@@ -22,11 +22,13 @@ def token_segments(plan):
 
 
 class TokenRelay:
-    def __init__(self, capacity, rank, *, device='cuda'):
+    def __init__(self, capacity, rank, *, device='cuda', local_slot=None):
         import torch
         self.capacity, self.rank = capacity, rank
+        self.local_slot = local_slot
         self.values = torch.empty(2 * capacity, dtype=torch.int64, device=device)
-        self.host = torch.empty(capacity, dtype=torch.int64, pin_memory=device == 'cuda') if rank == 0 else None
+        self.host = (torch.empty(capacity, dtype=torch.int64, pin_memory=device == 'cuda')
+                     if rank == 0 or local_slot is not None else None)
         self.pending = ()
         self.copied_tokens = 0
         self.copy_segments = 0
@@ -41,7 +43,8 @@ class TokenRelay:
             self.copy_segments += 1
 
     def capture(self, output, plan, ticket):
-        self.capture_rows(output, tuple(t.request_id for t in plan.tasks), ticket)
+        self.capture_rows(output, tuple(t.request_id for t in plan.tasks), ticket,
+                          offset=self.local_slot or 0)
 
     def capture_rows(self, output, request_ids, ticket, *, offset=0):
         count = len(request_ids)
@@ -55,6 +58,7 @@ class TokenRelay:
         # Called only after the worker's CUDA completion event has completed.
         if not self.pending:
             return {}
-        result = dict(zip(self.pending, self.host[:len(self.pending)].tolist()))
+        offset = self.local_slot or 0
+        result = dict(zip(self.pending, self.host[offset:offset+len(self.pending)].tolist()))
         self.pending = ()
         return result

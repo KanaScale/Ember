@@ -221,20 +221,26 @@ class DecoderLayer(nn.Module):
             self.input_layernorm(x), index, positions, write_slots,
             context_slots, context_lengths, cache, decode_attention,
         )
-        return x + self.mlp(self.post_attention_layernorm(x))
+        hidden = self.post_attention_layernorm(x)
+        return x + (self.mlp.forward_decode(hidden) if getattr(self.mlp, 'attention_dp', False)
+                    else self.mlp(hidden))
 
     def prefill(self, x, index, positions, slots, cache):
         x = x + self.self_attn.prefill(
             self.input_layernorm(x), index, positions, slots, cache,
         )
-        return x + self.mlp(self.post_attention_layernorm(x))
+        hidden = self.post_attention_layernorm(x)
+        return x + (self.mlp.forward_prefill(hidden) if getattr(self.mlp, 'eager_prefill', False)
+                    else self.mlp(hidden))
 
     def prefill_chunk(self, x, index, positions, slots, past_slots, cache, prefill_attention=None):
         x = x + self.self_attn.prefill_chunk(
             self.input_layernorm(x), index, positions, slots, past_slots, cache,
             prefill_attention,
         )
-        return x + self.mlp(self.post_attention_layernorm(x))
+        hidden = self.post_attention_layernorm(x)
+        return x + (self.mlp.forward_prefill(hidden) if getattr(self.mlp, 'eager_prefill', False)
+                    else self.mlp(hidden))
 
 
 class Backbone(nn.Module):
@@ -270,10 +276,18 @@ class Backbone(nn.Module):
 
 class DenseForCausalLM(nn.Module):
     prefill_kv_only = False
-    def __init__(self, config: DenseConfig):
+
+    def output_contract(self):
+        return {'version': 1, 'result': 'token_ids', 'dtype': 'int64',
+                'vocab_size': self.config.vocab_size, 'projection': 'replicated',
+                'cuda_reduction': 'torch-argmax',
+                'completion_domain': 'serial-worker',
+                'content_lifetime': 'until-next-worker-execution'}
+
+    def __init__(self, config: DenseConfig, *, backbone_type=Backbone):
         super().__init__()
         self.config = config
-        self.model = Backbone(config)
+        self.model = backbone_type(config)
         self.lm_head = nn.Linear(config.hidden_size, config.vocab_size, bias=False)
         if config.tie_word_embeddings:
             self.lm_head.weight = self.model.embed_tokens.weight

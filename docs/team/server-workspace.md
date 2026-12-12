@@ -10,9 +10,13 @@
 | `experiments/runs` | 链接至 `/data/nvme2/kanascale/Ember/experiments/runs`，新实验输出和归档 |
 | `experiments/results` | 链接至 `/data/nvme2/kanascale/Ember/experiments/results`，原始结果与历史证据 |
 | `/home/kanascale/data` | 指向 `/data/nvme2/kanascale` |
+| `/home/kanascale/ember-baselines/envs/{sglang-upstream-0.5.23,sglang-foundry-push-probe,vllm-upstream-0.33.0}` | 旧基线环境，原路径保留链接，内容位于数据盘相同相对路径 |
+| `/home/kanascale/{foundry-vllm-plan-a,foundry-vllm-next,foundry-vllm}` | 历史 Foundry/vLLM 目录，原路径保留链接，内容位于数据盘相同相对路径 |
 | `/data/nvme2/kanascale/Ember/maintenance/workspace-sync-20261208-4944da3` | 本次维护清单、历史改动归档、更新日志 |
 
 源码路径与实验输出路径分开。2026-12-08 已清理 233 处旧 source/candidate 中的展开源码，按内容去重保存为维护目录中的 `source-store.tar.gz`（内含原路径/SHA256/mode/mtime 清单）。原始结果、图归档、Runtime 和外部框架安装保留；旧源码路径不再可执行，新实验统一导入主工作区。
+
+2026-12-10 存储整理：上述六处旧环境/历史目录逐项复制到数据盘，经 `rsync` checksum/元数据比较、原路径链接及环境导入核对后移除系统盘原副本。`/home/kanascale` 实际占用 72.47→21.81 GB（少 50.66 GB）；清单见数据盘 `Ember/experiments/runs/storage-migration-20261210-cold/manifest.json`。当前 Ember 验收环境 `ember-baselines/envs/sglang-foundry-seeded-b8eab`、独立 `envs/foundry-vllm` 和 `Ember` 源码保留在系统盘，以免改变后续性能实验的软件读取路径。模型、缓存及 runs/results 原已位于数据盘。`/tmp` 中的大目录属其他账号，未操作。
 
 ## 更新与身份记录
 

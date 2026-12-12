@@ -2,9 +2,49 @@
 
 这是当前原生 TP 接口导航，不是稳定 SDK。符号以源码为准；更改格式/布局必须同步调用方、测试和归档身份。已暂停的跨 rank 研究接口单独保留在[历史绑定契约](legacy-binding-contracts.md)，退役恢复开关见[阶段归档](../experiments/native-engine-history.md)。
 
+## 单 GPU 现代 worker Runtime
+
+`ember.cli --tp-size 1`默认使用`TensorParallelEngine`和原TP worker的SAVE/LOAD、调度及图生命周期；`--legacy-single-engine`明确回到原`Engine`及其旧归档，两种归档不能混用。单rank`TPCollective`使用本地稳定buffer、无跨卡归约或候选gather，仍由共同`ExecutionResources`持有；非融合BF16/FlashInfer fastpath可使用TP1 InitPlan及权重加载/H2D流水。`EMBER_EARLY_CUDA_INIT`、`EMBER_MODEL_META_PREWARM`及已验证Qwen3-32B/H20签名的`EMBER_EXACT_CUTE_NORM`默认开启，旧v1 norm归档须按原合同关闭或重新SAVE。prefill/decode并发、worker准备、整段及页尾prefill图现允许TP1显式开启，单rank图资源登记跳过不存在的gather buffer。新归档与验收见[累计实验](../experiments/2026-12-10-tp1-full-optimizations.md)，原默认路径见[TP1实验](../experiments/2026-12-10-tp1-modern-runtime-startup.md)。
+
+## 原生 DP 副本
+
+`ember.cli --dp-size N --tp-size T` 在单个 HTTP 服务内运行 N 个 Ember `TensorParallelEngine`；未设置 EP 时每副本 T 个 rank，设置 `--ep-size E` 后每副本 `max(T,E)` 个 rank。每个副本的 worker 环境只暴露 `CUDA_VISIBLE_DEVICES` 中对应的设备，rank 仍为组内序号。DP 入口按在途请求数选副本、轮转处理平局，保留原请求结果和流式事件格式；`/stats`与`/profile`报告各副本，Ready须所有副本完成。启动前一次规划所有 rank 的 CPU，独立副本得到不重复的核心；tokenizer 首次懒导入与 GPU worker 启动重叠。启动线程保持存活到 worker 关闭，以满足 Linux 父线程死亡信号的生命周期要求。
+
+DP SAVE 在根目录创建 `dp_i` worker 组归档，所有副本成功后提交 `ember-dp-v1` 的 `complete.json`；LOAD 先检验 DP 数量、组宽度、模型/执行配置及每个子归档 SHA256，再沿原归档合同恢复。设备 ID 不进入图归档身份，同型号硬件可以迁移；旧单 worker 归档与 DP 根归档不可互换。`--legacy-single-engine`不支持 DP。实现位于 `dp_engine.py`，GPU 资格与启动时间见[原生 DP 实验](../experiments/2026-12-10-native-dp-startup.md)。
+
+## 原生 EP 专家分片
+
+2026-12-11新增验收：EMBER_EP_VOCAB_SHARD=1使attention-DP复用TP VocabHead，只分片untied LM head、embedding继续复制。decode先收集各rank最终hidden，词表分片计算后复用精确FP32候选归约，取本rank输出行；prefill hidden原已复制，所有rank参与投影但不重复gather hidden。对称gather存储采用匹配输入dtype的view，保留候选ID位模式。model_output合同与参数资源布局区分新图，须用ep-vocab-shard-20261211/archive-vocab-shard-v2；旧归档不能混用。受控单项吞吐+1.00%、稳定间隔−2.01%、每卡少444MiB，见[验收](../experiments/2026-12-11-ep-vocab-admission.md)。当前四并发完整性能配置同时使用既有 --admission-window-ms 5及全部前述累计开关，已达647.162 token/s；窗口属运行时策略、不改归档。新词表开关默认0，单请求等待代价见报告末段。
+
+2026-12-11新增验收：EMBER_EP_INPUT_STAGING=1在attention-DP复用TP pinned输入包，batch1每步32字节H2D，改变固定输入布局，须用ep-input-staging-20261211/archive-input-staging新SAVE。EMBER_EP_PLAN_REUSE=1在该路径复用相同indptr/物理页表的已审计SIMT计划，只上传末页长度；跨页/换页走完整plan，恢复后清空缓存键，DMA围栏覆盖末页上传。计划复用为运行时策略，同一新归档可开关；不适用于Tensor Core/step_resources。两项叠加已验收累计LOAD+6.02%、528token全同、零capture，见[图外开销验收](../experiments/2026-12-11-ep-decode-host-overhead.md)。后续本配置性能测试须同时开启这两项及原EXECUTION_FUSION/SMALL_EXPERTS等累计能力；新开关默认0保留消融入口。
+
+2026-12-11新增验收：合格EP decode的完整softmax/top8/归一化合入共享路由kernel，ep_decode_moe v4；显式 EMBER_EP_SMALL_EXPERTS=1 进一步使用原生四token小行数专家，合同升v5，记录up=[16,32,64]、down=[16,64,64]、FP32固定slot顺序合并。资格沿用world4/hidden2048/intermediate768/128专家/top8的准备判定，使用原交错权重；prefill保留CuTe、通信和图生命周期不变。两项累计LOAD+10.46%、528token全同，见[验收](../experiments/2026-12-11-ep-route-small-experts.md)。最终须同时开EMBER_EP_EXECUTION_FUSION=1并用ep-next-small-20261211/archive-small-experts新归档；后续性能测试使用此完整累计配置。小专家默认0可回到v4路由归档；旧v3路由归档须重新SAVE。
+
+已验收组合：EMBER_EP_EXECUTION_FUSION=1复用共享ResidualBackbone、复制词表及双阶段QKV准备融合；ep_execution合同v4标记BF16残差边界、CuTe精确归约与vector8布局、RoPE FMA次序。需新SAVE，最终归档ep-tp-reuse-fix-layout-20261211/archive-tp-reuse-cute-vector8。Qwen3-30B-A3B/H20/TP1×EP4完整累计LOAD吞吐+8.74%，528token及固定上下文logits与原累计基线全同，见[数值修复与验收](../experiments/2026-12-11-ep-tp-reuse-numeric-fix.md)。默认0保留旧归档入口；后续此配置性能测试须开启。TP原FP32残差、add-norm和准备融合默认模式保持。
+
+2026-12-11：精确top-k进一步内联原8项归一化，使用`tl.sum`与`tl.div_rn`并以单warp执行；保留原全专家softmax和并列顺序。`ep_decode_moe`合同升v3，`routing=top8-exact-torch32-normalized-warp1-v2`，需新SAVE；4136行路由逐元素一致，完整LOAD吞吐再+2.76%，见[验收](../experiments/2026-12-11-ep-moe-followup.md)。专家GEMM与确定性finalize实现不变，旧v2记录如下。
+
+2026-12-11：已验收的64行decode tactic且`norm_topk_prob`为真时，top-k选择/排序/int32 ID由固定128专家/top8 Triton kernel完成，保留原全专家softmax、sum/div及当前PyTorch并列顺序。`ep_decode_moe`合同v2加入`routing=top8-exact-torch32-order-v1`，需新SAVE；LOAD零capture，完整输出一致、吞吐+4.28%，见[路由验收](../experiments/2026-12-11-ep-router.md)。选中项softmax数值变换未通过整模型输出验收，不保留。
+
+2026-12-11：已验收Qwen3-30B-A3B形状的fused EP attention-DP decode默认使用64行CuTe tactic；准备阶段选择，SAVE写入`ep_decode_moe`执行资源合同并捕获，LOAD恢复已有图且不调优。prefill策略不变；需要新SAVE，旧归档资源digest不匹配。完整累计LOAD吞吐+21.88%、输出一致，见[验收](../experiments/2026-12-11-ep-decode-tactic.md)。
+
+`model_adapter` 注册 `qwen3_moe`，配置解析支持官方 Qwen3 MoE 的 sparse-step、top-k、专家数和 router 归一化。`--tp-size 1 --ep-size 4` 为纯 EP4：每 rank 复制注意力、词表和 router，只装载四分之一专家；`--tp-size 4 --ep-size 4` 同时使用注意力 TP4 和专家 EP4。纯 EP 在 `TPConfig.attention_tp_size=1` 区分归档身份；其他模型原归档字段保持不变。每层专家局部输出通过既有 `TPCollective.all_reduce` 合并，执行形状固定并可捕获，checkpoint 的远端专家权重不读取到本 rank。纯 EP 暂用复制词表，不接入 expert-aware activation arena、operator resources 或 rank-packed weights。GPU 资格和边界见[EP 实验](../experiments/2026-12-10-native-ep.md)。
+
+纯 EP4 BF16/FlashInfer SAVE/LOAD 可使用 `--overlap-weight-loading` 和 `EMBER_NONFUSED_INIT_PLAN=1`，InitPlan 后端身份为 `bf16-paged-ep4`，与 TP 归档及旧 EP 归档隔离；`EMBER_WEIGHT_TRANSFER_OVERLAP=1` 可在 LOAD 时并行 H2D 和图恢复。新 SAVE 必需，资格与实测见[EP4 启动优化](../experiments/2026-12-11-ep-initplan-startup.md)。
+
+`--ep-fused-moe` 仅对 Qwen3 MoE BF16、SM90、专家宽度32倍数和 hidden宽度8倍数有效；专家 up/gate 由原 checkpoint 直接填充到 32 行交错的唯一参数存储，forward 调用确定性本地专家 fused 算子后沿用原 all-reduce。开关进入执行归档身份，需要新 SAVE；不生成额外权重文件。纯 EP4 实验见[本地专家 fused MoE](../experiments/2026-12-11-ep-fused-local-experts.md)。
+
+已开启 `--ep-fused-moe` 时，可在 SAVE 或 LOAD worker 启动前设置 `EMBER_EP_EAGER_PREFILL=1`，使 prefill 从交错权重临时恢复原 BF16 专家计算，decode 仍调用 fused 算子。默认保持完整 fused；环境变量只切换图外 prefill 执行，不改变 decode 图或归档身份，现有 fused SAVE 可直接 LOAD。LOAD 启动与长输出吞吐的取舍见[EP 数值、启动与长输出验收](../experiments/2026-12-11-ep-three-gaps.md)。
+
+`--ep-attention-dp` 显式开启纯 EP4 的请求本地 decode：要求 `attention_tp_size=1`、非 eager 且与 TP `decode_fastpath` 互斥。服务常驻请求上限由 `--max-batch N` 指定；每 rank 固定行数 `ep_local_batch=pow2ceil(ceil(N/world_size))`，coordinator 为每个请求固定 rank/行，空行执行独立哑任务。每 rank 的本地图只写自身 KV 并采样；专家层 AllGather 全局请求行，经本地专家与 AllReduce 后返回对应行。原生小专家仅处理全局四行，较大形状用 CuTe fused MoE。prefill 仍复制，模型图内贪心投影直接返回 token ID。容量改变图形状和归档合同，需新 SAVE。四槽资格见[原实验](../experiments/2026-12-11-ep-attention-dp.md)，十六槽资格见[新验收](../experiments/2026-12-12-ep-max-requests16.md)。
+
+十六槽执行时，coordinator 按当前活跃请求最高本地行号选择1/2/4行已有图，保持固定 rank/行及归档合同，无需新 SAVE；C4因此仍走四行原生小专家。HTTP 服务等待连接队列设128；空闲接纳以 `admission_window_ms` 为基础窗口，大突发已进入至少半个目标容量且基础窗口耗尽时最多延至两倍窗口。活跃 decode 不等待接纳；上述运行时调整不改变归档身份。[C4/C16验收](../experiments/2026-12-12-ep-c4-c16-followup.md)。
+
+`--ep-decode-relay` 是 attention DP 的运行时设备 token 接力，复用同容量 SAVE 归档。双缓冲按 `rank*ep_local_batch+row` 定位，下一轮跨环槽使用全局行数作为跨度；worker 完成围栏后合并各 rank 的采样结果。关闭时沿用同步 EP decode。四槽配对结果见[EP relay 实验](../experiments/2026-12-11-ep-relay-throughput.md)，十六槽结果见[新验收](../experiments/2026-12-12-ep-max-requests16.md)。
+
 ## 模型适配与数值
 
-`model_adapter` 注册 qwen3/llama，负责结构、权重分片迭代和执行组合检查。`models/dense.py` / `dense_tp.py` 共享 dense decoder、paged KV 与 TP packed/vocab 执行；Qwen3 保留 Q/K Norm，Llama 省略 Q/K Norm。原 Qwen3 导入入口为兼容包装。
+`model_adapter` 注册 qwen3/llama/qwen3_moe，负责结构、权重分片迭代和执行组合检查。`models/dense.py` / `dense_tp.py` 共享 decoder、paged KV 与 packed/vocab 执行；Qwen3 和 Qwen3 MoE 保留 Q/K Norm，Llama 省略 Q/K Norm。原 Qwen3 导入入口为兼容包装。
 
 Llama default/llama3 RoPE 在物化时建立固定 FP32 频率，前向不替换地址或按实时长度重建资源；scaled RoPE 不走默认 theta-only FlashInfer 入口。Llama 禁止 Qwen3 专用 decode_fusion，也未取得其免 forward 初始化资格。
 
@@ -76,7 +116,7 @@ StepResources的paged decode只清零、上传四个max_batch长度字段（toke
 
 CUDA BF16优化模型在分配阶段建立共享`PreparedNorm`：固定现有norm后端、PDL和设备能力，所有norm消费已绑定调用。`norm_dispatch`合同版本1记录后端、PDL、capability、安装norm源码SHA256、2D输入及worker生命周期，进入原ExecutionResources digest；执行中不重新选择后端。对应fastpath身份`dense-decoder-v5-prepared-norm`，需新SAVE，GPU资格见[主机优化实验](../experiments/2026-12-06-prefill-host.md)。
 
-`EMBER_EXACT_CUTE_NORM`默认`1`、显式`0`关闭；默认只对已验证Qwen3-32B BF16/TP4/H20静态签名选择精确CuTe路径，其他配置仍用原绑定。合格SAVE/LOAD直接导入已安装FlashInfer的原`rmsnorm_cute`与`fused_add_rmsnorm_cute`函数，绕开包级广入口；`norm_dispatch`升级为v2，增加两个原函数源码SHA256和绑定方式，因而需新SAVE。CuTe后端、PDL和运算参数保持原值；GPU图仍走原持久化归档。旧v1归档可显式设`EMBER_EXACT_CUTE_NORM=0`加载，不能用v2路径直接LOAD。固定配置的[精确绑定实验](../experiments/2026-12-10-runtime-exact-cute-norm.md)、[六轮对照](../experiments/2026-12-10-runtime-startup-switch-stability.md)和[默认开启验收](../experiments/2026-12-10-runtime-startup-default-on.md)见记录。
+`EMBER_EXACT_CUTE_NORM`默认`1`、显式`0`关闭；默认只对已验证Qwen3-32B BF16/TP1或TP4/H20静态签名选择精确CuTe路径，其他配置仍用原绑定。合格SAVE/LOAD直接导入已安装FlashInfer的原`rmsnorm_cute`与`fused_add_rmsnorm_cute`函数，绕开包级广入口；`norm_dispatch`升级为v2，增加两个原函数源码SHA256和绑定方式，因而需新SAVE。CuTe后端、PDL和运算参数保持原值；GPU图仍走原持久化归档。旧v1归档可显式设`EMBER_EXACT_CUTE_NORM=0`加载，不能用v2路径直接LOAD。固定配置的[精确绑定实验](../experiments/2026-12-10-runtime-exact-cute-norm.md)、[六轮对照](../experiments/2026-12-10-runtime-startup-switch-stability.md)和[默认开启验收](../experiments/2026-12-10-runtime-startup-default-on.md)见记录。
 
 `TPConfig.worker_cpu_affinity=True`在启动阶段按调用方cpuset和GPU NUMA规划互异物理核；`commit_ready`携带各rank的`host_cpu`，worker只绑定当前执行线程后完成全组Ready。`rank_startup.host_cpu`记录实际选择；物理核不足时保留继承mask。该选项是当前主机放置，不进入GPU归档兼容身份；`--no-worker-cpu-affinity`保留继承mask，准备及图物化阶段仍沿用原放置。
 
@@ -190,7 +230,7 @@ chunk调度通过`PrefixCache.generation`感知新发布节点，在上一轮GPU
 
 `PrefillExecutionPlan.batch` 展平 token、RoPE position、write slot 和最终采样行；FlashInfer query/KV indptr 隔离请求，一次 forward 完成投影/attention/MLP/通信。Torch 参考仅 attention 逐请求 SDPA。每迭代一个 `prefill_batch` RPC，通信容量为 `max(bucket, config.prefill_capacity)`，关闭跨请求合批时等于原 `max(bucket, max_batch + prefill_chunk_size)`。
 
-默认流水调度覆盖无采样prefill与fastpath greedy decode。`TPConfig.prefill_decode_overlap` / `--prefill-decode-overlap`显式开启不同请求的独立prefill/decode提交：要求TP4、operator resources、chunked prefill；私有prefill stream、通信signal/buffer、activation及StepResources在Ready前绑定，复用原资源plan，原decode图地址保持不变。COW/VMM更新先于ready event，decode与prefill均完成后原worker围栏才允许下一次修改。同迭代一次RPC，decode ticket沿用原延迟回收，采样prefill正常返回实际结果；开启需新SAVE，默认关闭。[单轮LOAD](../experiments/2026-12-07-prefill-decode-overlap.md)吞吐+3.79%、每卡多174 MiB。
+默认流水调度覆盖无采样prefill与fastpath greedy decode。`TPConfig.prefill_decode_overlap` / `--prefill-decode-overlap`显式开启不同请求的独立prefill/decode提交：要求TP1或TP4、operator resources、chunked prefill；私有prefill stream、通信signal/buffer、activation及StepResources在Ready前绑定，复用原资源plan，原decode图地址保持不变。COW/VMM更新先于ready event，decode与prefill均完成后原worker围栏才允许下一次修改。同迭代一次RPC，decode ticket沿用原延迟回收，采样prefill正常返回实际结果；开启需新SAVE，默认关闭。[单轮LOAD](../experiments/2026-12-07-prefill-decode-overlap.md)吞吐+3.79%、每卡多174 MiB。
 
 同forward的prefill/decode混合未接入。CPU中的设备token引用只承诺队列依赖，实际读取与释放仍受worker完成event约束。跨 batch 或冷/热前缀可以因 BF16 形状与舍入分叉，需独立数值审计；同配置 SAVE/LOAD 逐位一致不放宽。[多请求验证](../experiments/2026-12-05-prefix-batched-prefill.md)与[TinyLlama 修正](../experiments/2026-12-05-bf16-residual.md)分别记录其版本资格。
 
@@ -205,7 +245,7 @@ chunk调度通过`PrefixCache.generation`感知新发布节点，在上一轮GPU
 
 ## Worker 准备流水（2026-12-07）
 
-`TPConfig.worker_prepare_overlap` / `--worker-prepare-overlap`默认关闭，要求TP4/operator_resources/chunked SAVE/LOAD并进入归档身份。`StepResources.prepare_decode/prepare_prefill`只改host包，复用前等H2D event；设备上传仍在drain后，提前准备的decode强制追踪DMA。`WorkerPreparation`在独立stream轮换prefill attention整数/元数据状态，执行stream等待ready event；经安装后端hash及H20资格检查后共享原浮点scratch。decode图attention计划、VMM/COW、模型执行和结果完成边界不提前；这些执行态不持久化CUDA handle，Ready前重建。单轮GPU资格与限制见[实验记录](../experiments/2026-12-07-worker-preparation.md)。
+`TPConfig.worker_prepare_overlap` / `--worker-prepare-overlap`默认关闭，要求TP1或TP4/operator_resources/chunked SAVE/LOAD并进入归档身份。`StepResources.prepare_decode/prepare_prefill`只改host包，复用前等H2D event；设备上传仍在drain后，提前准备的decode强制追踪DMA。`WorkerPreparation`在独立stream轮换prefill attention整数/元数据状态，执行stream等待ready event；经安装后端hash及H20资格检查后共享原浮点scratch。decode图attention计划、VMM/COW、模型执行和结果完成边界不提前；这些执行态不持久化CUDA handle，Ready前重建。单轮GPU资格与限制见[实验记录](../experiments/2026-12-07-worker-preparation.md)。
 
 ## 整段 prefill 图（2026-12-07）
 

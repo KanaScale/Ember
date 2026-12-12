@@ -39,7 +39,7 @@ class CoordinatorFailureTests(unittest.TestCase):
     def test_residency_delta_precedes_execution_and_is_sent_once(self):
         from ember.kv_residency import KVResidencyTracker
         engine = self.engine
-        engine.config = SimpleNamespace(timeout=1)
+        engine.config = SimpleNamespace(timeout=1, ep_attention_dp=False)
         engine.scheduler = SimpleNamespace(has_work=True)
         tracker = engine._kv_residency = KVResidencyTracker(4)
         sent = []
@@ -104,6 +104,37 @@ class CoordinatorFailureTests(unittest.TestCase):
         self._check_drain(profile=False, chunk_size=1, admission_window_ms=4)
         self.assertEqual(self.engine._admission_stats['idle_batches'],1)
 
+    def test_idle_admission_extends_only_for_large_burst(self):
+        from unittest.mock import patch
+
+        engine = self.engine
+        engine.config = SimpleNamespace(admission_window_ms=5, max_batch=16,
+                                        coalesce_prefill=False)
+        admitted = []
+        engine._admit = lambda items: admitted.append(len(items))
+
+        class Replies:
+            def __init__(self, values):
+                self.values = iter(values)
+
+            def get(self, timeout):
+                value = next(self.values)
+                if value is None:
+                    raise queue.Empty
+                return value
+
+        engine._queue = Replies([None, [1] * 8])
+        with patch('ember.tp_engine.time.monotonic', side_effect=[0, 0, .005, .006, .007]):
+            self.assertFalse(engine._admit_idle([1] * 8))
+        self.assertEqual(admitted, [8, 8])
+        self.assertEqual(engine._admission_stats['max_batch'], 16)
+
+        admitted.clear()
+        engine._queue = Replies([None])
+        with patch('ember.tp_engine.time.monotonic', side_effect=[0, 0, .005, .006]):
+            self.assertFalse(engine._admit_idle([1] * 4))
+        self.assertEqual(admitted, [4])
+
     def test_request_metrics_are_opt_in(self):
         self._check_drain(profile=True)
 
@@ -113,10 +144,12 @@ class CoordinatorFailureTests(unittest.TestCase):
     def _check_drain(self, profile, chunk_size=0, admission_window_ms=0):
         engine = self.engine
         engine.config = SimpleNamespace(timeout=1, prefill_chunk_size=chunk_size, decode_fastpath=False,
+                                        ep_decode_relay=False, ep_attention_dp=False,
                                         prefill_decode_overlap=False,coalesce_prefill=False,prefill_token_relay=False,
                                         mixed_prefill_tokens=0,batch_token_budget=0,mixed_forward=False,prefill_graphs=False,mode='native',
                                         admission_window_ms=admission_window_ms,max_batch=2)
         engine._chunk_steps = 0
+        engine._ep_owner = {}
         engine._chunk_last_request = None
         engine.profile = profile
         engine.scheduler = Scheduler(max_batch=2 if chunk_size else 1, max_context=8, block_size=4, num_blocks=3)
@@ -175,6 +208,7 @@ class BootstrapTests(unittest.TestCase):
                 engine.config = TPConfig("unused", world_size=4, timeout=10)
                 engine._temporary = SimpleNamespace(name=directory)
                 engine.log_dir = Path(directory)
+                engine.devices = ('0', '1', '2', '3')
                 engine._processes, engine._connections, engine._logs = [], [], []
                 engine.identity = {}
                 sent = []

@@ -13,7 +13,8 @@ from tests.test_resource_schema import scope
 
 class CompactWorkspaceTests(unittest.TestCase):
     def test_tensor_core_metadata_and_backend_change_the_archive_identity(self):
-        model = SimpleNamespace(named_parameters=lambda **kw: (), named_buffers=lambda **kw: ())
+        model = SimpleNamespace(named_parameters=lambda **kw: (), named_buffers=lambda **kw: (),
+                                named_modules=lambda: (), modules=lambda: ())
         cache = SimpleNamespace(key=torch.zeros(1), value=torch.zeros(1), virtual=None,
                                 register_resources=lambda resources: None)
         entry = GraphEntry(1, *(torch.zeros(1,dtype=torch.int64) for _ in range(5)))

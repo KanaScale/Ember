@@ -1,5 +1,9 @@
 # 项目定位与架构
 
+2026-12-11 [原生 EP](../experiments/2026-12-10-native-ep.md)：Qwen3 MoE 由 Ember 自己分片专家、执行 top-k 路由并合并输出；支持 TP4+EP4 和复制注意力的 TP1+EP4，复用同一 worker、调度、权重流水与图归档。小模型正确性及真实 Qwen3-30B-A3B 的 SAVE/LOAD 服务链路已验收；实模型 LOAD Ready 10.519s、四 rank 零 capture，HF 贪心输出存在 BF16 分叉，严格数值等价待定位。
+
+2026-12-10 [原生 DP](../experiments/2026-12-10-native-dp-startup.md)：在现有 Ember TP worker、调度、KV 和图生命周期上添加独立副本层，支持一个 HTTP 服务内 DP2/DP4×TP1、并行 LOAD、独立 GPU 映射和按在途请求数分发；不引入其他推理框架。最终代码 Qwen3-32B/H20 完整累计优化 DP2/DP4 LOAD Ready9.124/11.030s，四并发输出一致、零capture；DP×TP 的通用设备分组接口已实现，GPU资格待补。
+
 最新结果：[有界物理KV前瞻映射](../experiments/2026-12-08-kv-lookahead.md)。保留既有优化，在预算内最多提前映射4组、预览64token需求，逻辑页/chunk/图保持，复用原归档。各一次LOAD：短请求116.412→116.579（持平），C16 1452.343→1502.977（+3.49%）；稳定P99 17.191→10.333ms、全段P99 19.452→10.554ms，显存不变。诊断确认第32token处的映射前移至入场前几步，稳定段每rank新增映射1→0；全段最大仍22.929ms，主要剩余尖峰在第1→2token。53 CPU、全部输出/零capture、EOS及trim通过；最终candidate-source/candidate，五份生产增量。两个claim已释放、reserve保留，后续优先入场阶段尾延迟；边界见报告。
 
 最新结果：[decode页表调度与共同停顿定位](../experiments/2026-12-08-decode-gap.md)。保留准备融合/紧凑上传，新增页表形式的host/RPC元数据；同配置各一次LOAD短请求116.722→116.623（−0.08%，持平）、C16 1451.619→1469.801（+1.25%），显存不变。C16调度3.944→0.082ms、发布到客户端4.868→0.487ms；稳定P99 19.596→14.337ms，全段P99 19.928→21.471ms。诊断将约第32token共同停顿定位到KV映射更新8.56–10.50ms，尚未消除；优先拆driver调用并研究预算内物理预备，不改变逻辑页/chunk。FA2固定planner无整批收益已撤回，实验保留。57 CPU、正式/诊断输出及零capture通过；最终candidate-source/candidate复用上轮归档，GPU清空、reserve保留，细节见报告。
@@ -88,9 +92,9 @@ Ember 的最终目标是通过 Framework + Runtime co-design，找回 Foundry �
 
 | 层次 | 当前入口 | 职责 / 限制 |
 | --- | --- | --- |
-| 单卡原型 | [Engine](../../ember/engine.py)、[Scheduler](../../ember/scheduler.py)、[KV cache](../../ember/kv_cache.py)、[Qwen3](../../ember/models/qwen3.py) | 请求执行、分页 KV、batching；不是原生 TP4 引擎 |
+| 单卡旧入口 | [Engine](../../ember/engine.py)、[Scheduler](../../ember/scheduler.py)、[KV cache](../../ember/kv_cache.py)、[Qwen3](../../ember/models/qwen3.py) | `--legacy-single-engine`保留早期单卡归档与执行，默认TP1已改走下方worker引擎 |
 | 单卡图执行 | [GraphManager](../../ember/graph_manager.py)、[persistence](../../ember/persistence.py) | 物化资源，native/SAVE/LOAD，填入每步输入、plan、replay |
-| 原生多卡引擎 | [TensorParallelEngine](../../ember/tp_engine.py)、[worker](../../ember/tp_worker.py)、[TP Qwen3](../../ember/models/qwen3_tp.py)、[通信](../../ember/tp_collective.py) | 不导入SGLang Engine/ModelRunner；连续批处理、TP2/TP4、分页KV、全组Ready、完整rank SAVE/LOAD。默认chunk prefill、合并投影与融合小算子，固定32B TP4收益与数值边界见[吞吐报告](../experiments/native-engine-history.md#2026-12-04-native-throughput) |
+| 原生 worker 引擎 | [TensorParallelEngine](../../ember/tp_engine.py)、[worker](../../ember/tp_worker.py)、[TP Qwen3](../../ember/models/qwen3_tp.py)、[通信](../../ember/tp_collective.py) | 不导入SGLang Engine/ModelRunner；TP1/TP2/TP4共用调度与SAVE/LOAD，TP1使用本地collective，部分高级流水仍限TP4；单卡启动见[验收](../experiments/2026-12-10-tp1-modern-runtime-startup.md) |
 | 原生资源合同与规划 | [resource_schema](../../ember/resource_schema.py)、[resource_plan](../../ember/resource_plan.py)、[resource_runtime](../../ember/resource_runtime.py)、[execution_resources](../../ember/execution_resources.py)、[workspace_plan](../../ember/workspace_plan.py)、[capacity_plan](../../ember/capacity_plan.py) | workspace 共槽及预算自动转 KV；权重/buffer、KV、通信及输入/staging 的别名、恢复、就绪与图租约合同 |
 | 声明式模板 | [graph_template](../../ember/graph_template.py) | 显式 ABI、KernelVariant、RankBinding、跨 rank 一致性检查；当前为 kernel 节点语义层 |
 | 直接模板加载 | [direct_template](../../ember/direct_template.py)、[C++ reader](../../experiments/direct_template_reader.inc) | 公共结构与 rank 参数分离、Runtime 直接消费；仍有 capture 依赖 |

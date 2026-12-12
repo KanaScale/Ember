@@ -24,6 +24,7 @@ class DecodeRelayTests(unittest.TestCase):
                                  mixed_prefill_tokens=mixed_budget, mixed_forward=mixed)
         engine.scheduler = Scheduler(max_batch=2, max_context=32, block_size=4, num_blocks=blocks)
         engine._kv_residency, engine._pending_decode, engine._decode_ticket = None, None, 0
+        engine._ep_owner = {}
         engine._queue, engine._lock = queue.Queue(), threading.Lock()
         engine._futures, engine._sinks, engine._requests, engine._planned = {}, {}, {}, {}
         engine._chunk_steps, engine.profile = 0, False
@@ -252,6 +253,49 @@ class DecodeRelayTests(unittest.TestCase):
         relay.capture(torch.tensor([20,21,22]), successor, 1)
         relay.resolve_inputs(entry, successor)
         self.assertEqual(entry.token_ids.tolist(), [13,9,17,0])
+
+    def test_ep_rank_local_slot_survives_ring_and_input_reuse(self):
+        try:
+            import torch
+        except ImportError:
+            self.skipTest('Torch CPU check runs on the server')
+        relay = TokenRelay(4, 3, device='cpu', local_slot=3)
+        first = StepPlan((TokenTask('owner-3', 7, 0, 0, (0,), 1, True),))
+        relay.capture(torch.tensor([41]), first, 0)
+        self.assertEqual(relay.collect(), {'owner-3': 41})
+        next_step = StepPlan((TokenTask('owner-3', DeviceToken(3, 0), 1, 1, (0, 1), 2, True),))
+        entry = SimpleNamespace(token_ids=torch.tensor([0]))
+        relay.resolve_inputs(entry, next_step)
+        self.assertEqual(entry.token_ids.tolist(), [41])
+        relay.capture(torch.tensor([43]), next_step, 1)
+        self.assertEqual(relay.collect(), {'owner-3': 43})
+        relay.resolve_inputs(entry, StepPlan((TokenTask('owner-3', DeviceToken(7, 1), 2,
+                                                        2, (0, 1, 2), 3, True),)))
+        self.assertEqual(entry.token_ids.tolist(), [43])
+
+    def test_ep_owner_slot_uses_world_stride_when_batch_is_smaller(self):
+        scheduler = Scheduler(max_batch=2, max_context=16, block_size=4, num_blocks=9)
+        request = Request('owner-3', (1, 2), 3)
+        scheduler.submit(request)
+        first = scheduler.plan_iteration(token_budget=4, chunk_size=4)
+        scheduler.complete_chunk(first.prefills[0], 5)
+        decode = scheduler.plan_iteration(token_budget=4, chunk_size=4).decode
+        pending = scheduler.submit_decode(decode, 1, slot_by_request={'owner-3': 3}, slot_stride=4)
+        self.assertEqual(pending.tasks[0].request_id, 'owner-3')
+        self.assertEqual(request.device_token, DeviceToken(7, 1))
+
+    def test_ep_four_local_rows_use_distinct_rank_banks(self):
+        import torch
+        relay = TokenRelay(16, 3, device='cpu', local_slot=12)
+        plan = StepPlan(tuple(TokenTask(str(i), i, 0, i, (i,), 1, True)
+                              for i in range(4)))
+        relay.capture(torch.tensor([31, 32, 33, 34]), plan, 1)
+        self.assertEqual(relay.collect(), {'0': 31, '1': 32, '2': 33, '3': 34})
+        entry = SimpleNamespace(token_ids=torch.zeros(4, dtype=torch.int64))
+        successor = StepPlan(tuple(TokenTask(str(i), DeviceToken(28 + i, 1), 1,
+                                              i, (i,), 2, True) for i in range(4)))
+        relay.resolve_inputs(entry, successor)
+        self.assertEqual(entry.token_ids.tolist(), [31, 32, 33, 34])
 
 
 if __name__ == '__main__':

@@ -95,7 +95,10 @@ def _make_handler(engine):
 
 
 def _serve(engine, host: str, port: int) -> None:
-    server = ThreadingHTTPServer((host, port), _make_handler(engine))
+    class InferenceHTTPServer(ThreadingHTTPServer):
+        request_queue_size = 128
+
+    server = InferenceHTTPServer((host, port), _make_handler(engine))
     try:
         print(f"Ember ready at http://{host}:{port}", flush=True)
         server.serve_forever()
@@ -116,7 +119,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument('--auto-kv-capacity', action='store_true',
                         help='TP: add KV blocks from schema-proven workspace savings; num-blocks is the minimum')
     parser.add_argument("--dtype", choices=("bfloat16", "float16"), default="bfloat16")
-    parser.add_argument("--attention", choices=("torch", "flashinfer"), default="torch")
+    parser.add_argument("--attention", choices=("torch", "flashinfer"))
     parser.add_argument("--graph-prefill", action="store_true",
                         help="replay FlashInfer one-token graphs during prefill and mixed steps")
     parser.add_argument("--full-prefill", action="store_true",
@@ -139,6 +142,12 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--profile", action="store_true",
                         help="collect per-request internal timing for diagnostics")
     parser.add_argument("--tp-size", type=int, choices=(1, 2, 4), default=1)
+    parser.add_argument("--ep-size", type=int, choices=(1, 2, 4),
+                        help='Qwen3 MoE expert group; --tp-size 1 --ep-size 4 selects pure EP4')
+    parser.add_argument("--dp-size", type=int, default=1,
+                        help="number of independent Ember replicas; TP size is per replica")
+    parser.add_argument("--legacy-single-engine", action="store_true",
+                        help="use the original single-GPU prototype and its archive format")
     parser.add_argument("--decode-fastpath", action="store_true",
                         help="experimental TP communication, vocab, residual and input optimizations")
     parser.add_argument("--decode-fusion", action="store_true",
@@ -161,6 +170,12 @@ def main(argv: list[str] | None = None) -> None:
                         help='TP4 operator resources: execute prefill concurrently with decode using private scratch')
     parser.add_argument('--overlap-weight-loading', action='store_true',
                         help='TP4 non-fused SAVE/LOAD: overlap CPU weight packing and H2D')
+    parser.add_argument('--ep-fused-moe', action='store_true',
+                        help='SM90 BF16 local-expert fused MoE; requires a new SAVE')
+    parser.add_argument('--ep-attention-dp', action='store_true',
+                        help='EP4 request-local decode attention and MoE gather; requires a new SAVE')
+    parser.add_argument('--ep-decode-relay', action='store_true',
+                        help='EP attention DP: pipeline sampled tokens on device; runtime-only')
     parser.add_argument('--prefill-graphs', action='store_true', help='Replay persisted non-sampling prefill graphs')
     parser.add_argument('--prefill-tail-graphs', action='store_true', help='Include short FA2 page tails in persisted prefill graphs')
     parser.add_argument('--prefill-qkv-fusion', action='store_true', help='Fuse QK norm, RoPE and KV writes before prefill attention')
@@ -178,19 +193,44 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument('--no-worker-cpu-affinity',action='store_true',
                         help='TP: keep the inherited worker CPU affinity')
     args = parser.parse_args(argv)
+    if args.dp_size < 1:
+        parser.error('--dp-size must be positive')
+    if args.ep_size is not None:
+        from .tp_contract import model_identity
+        if model_identity(args.model).get('model_type') != 'qwen3_moe':
+            parser.error('--ep-size requires a Qwen3 MoE checkpoint')
+        if args.ep_size != args.tp_size and args.tp_size != 1:
+            parser.error('TP and EP sizes must match unless --tp-size is 1')
+    group_size = max(args.tp_size, args.ep_size or 1)
+    pure_ep = args.ep_size is not None and args.ep_size > 1 and args.tp_size == 1
+    if pure_ep and args.decode_fastpath:
+        parser.error('pure EP currently uses replicated vocabulary execution')
+    if args.ep_attention_dp and (not pure_ep or args.ep_size != 4):
+        parser.error('--ep-attention-dp requires pure EP4')
+    if args.ep_decode_relay and not args.ep_attention_dp:
+        parser.error('--ep-decode-relay requires --ep-attention-dp')
+    if args.legacy_single_engine and args.tp_size != 1:
+        parser.error("--legacy-single-engine requires --tp-size 1")
+    if args.legacy_single_engine and args.ep_size is not None:
+        parser.error('--ep-size requires the modern worker Runtime')
+    if args.legacy_single_engine and args.dp_size != 1:
+        parser.error('--legacy-single-engine cannot be used with DP')
+    use_tp_runtime = args.tp_size > 1 or not args.legacy_single_engine
+    fastpath = False if pure_ep else args.decode_fastpath or (args.tp_size == 1 and use_tp_runtime)
+    args.attention = args.attention or ("flashinfer" if use_tp_runtime else "torch")
     if args.weight_packing and args.tp_size == 1:
         parser.error('--weight-packing requires --tp-size 2 or 4')
     if args.shared_blas_workspace and (not args.operator_resources or args.tp_size!=4):
         parser.error('--shared-blas-workspace requires TP4 --operator-resources')
-    if args.prefill_decode_overlap and (not args.operator_resources or args.tp_size != 4):
-        parser.error('--prefill-decode-overlap requires TP4 --operator-resources')
-    if args.overlap_weight_loading and (args.tp_size != 4 or not args.decode_fastpath or args.decode_fusion
+    if args.prefill_decode_overlap and (not args.operator_resources or args.tp_size not in (1, 4)):
+        parser.error('--prefill-decode-overlap requires TP1/TP4 --operator-resources')
+    if args.overlap_weight_loading and (args.tp_size not in (1, 4) or not (fastpath or pure_ep) or args.decode_fusion
                                        or args.mode not in ('save','load')):
-        parser.error('--overlap-weight-loading requires TP4 non-fused --decode-fastpath and SAVE/LOAD')
-    if args.worker_prepare_overlap and (args.tp_size != 4 or not args.operator_resources
+        parser.error('--overlap-weight-loading requires non-fused fastpath or EP4 SAVE/LOAD')
+    if args.worker_prepare_overlap and (args.tp_size not in (1, 4) or not args.operator_resources
                                        or args.mode not in ('save','load')):
-        parser.error('--worker-prepare-overlap requires TP4 --operator-resources and SAVE/LOAD')
-    if args.elastic_kv and (args.tp_size == 1 or not args.decode_fastpath or args.decode_fusion or args.attention != 'flashinfer'):
+        parser.error('--worker-prepare-overlap requires TP1/TP4 --operator-resources and SAVE/LOAD')
+    if args.elastic_kv and (args.tp_size == 1 or not fastpath or args.decode_fusion or args.attention != 'flashinfer'):
         parser.error('--elastic-kv requires TP non-fused FlashInfer fastpath')
     if args.auto_kv_capacity and args.tp_size == 1:
         parser.error('--auto-kv-capacity requires --tp-size 2 or 4')
@@ -199,16 +239,17 @@ def main(argv: list[str] | None = None) -> None:
     if args.load_device_memory_budget_mib < 0 or (args.load_device_memory_budget_mib and
             (args.mode != 'load' or not args.device_memory_budget_mib)):
         parser.error('--load-device-memory-budget-mib requires a budgeted elastic LOAD')
-    if args.decode_fastpath and args.tp_size == 1:
-        parser.error("--decode-fastpath requires --tp-size 2 or 4")
-    if args.decode_fusion and not args.decode_fastpath:
+    if args.decode_fastpath and args.legacy_single_engine:
+        parser.error("--decode-fastpath requires the modern worker Runtime")
+    if args.decode_fusion and (not fastpath or args.tp_size == 1):
         parser.error("--decode-fusion requires --decode-fastpath")
-    if args.borrow_reduce_output and (args.tp_size != 4 or not args.decode_fastpath):
+    if args.borrow_reduce_output and (args.tp_size != 4 or not fastpath):
         parser.error("--borrow-reduce-output requires --tp-size 4 --decode-fastpath")
-    if args.operator_resources and (args.tp_size==1 or not args.decode_fastpath or
+    if args.operator_resources and (not fastpath or
                                    args.decode_fusion or args.attention!='flashinfer'):
-        parser.error('--operator-resources requires TP non-fused FlashInfer fastpath')
-    args.region_size = args.region_size or ("64GB" if args.tp_size > 1 else "16GB")
+        parser.error('--operator-resources requires non-fused FlashInfer fastpath')
+    args.region_size = args.region_size or ("64GB" if group_size > 1 else
+        "128GB" if use_tp_runtime else "16GB")
     if args.mode in ("save", "load") and not args.archive:
         parser.error("--archive is required in save/load mode")
     if args.prefill_chunk_size is not None and args.prefill_chunk_size < (0 if args.tp_size > 1 else 1):
@@ -217,13 +258,14 @@ def main(argv: list[str] | None = None) -> None:
         parser.error("choose one prefill strategy")
     if args.chunk_attention == "flashinfer" and args.prefill_chunk_size is None:
         parser.error("--chunk-attention flashinfer requires --prefill-chunk-size")
-    if args.tp_size > 1:
+    if use_tp_runtime:
         if args.full_prefill or args.graph_prefill or args.dtype != "bfloat16":
             parser.error("TP uses BF16 with chunked prefill; use --prefill-chunk-size (0 for token-wise)")
         from .tp_contract import TPConfig
         from .tp_engine import TensorParallelEngine
-        engine = TensorParallelEngine(TPConfig(
-            model=args.model, world_size=args.tp_size, mode=args.mode, archive=args.archive,
+        config = TPConfig(
+            model=args.model, world_size=group_size,
+            attention_tp_size=1 if pure_ep else 0, mode=args.mode, archive=args.archive,
             max_batch=args.max_batch, max_context=args.max_context, block_size=args.block_size,
             num_blocks=args.num_blocks, attention=args.attention, base_addr=args.base_addr,
             auto_kv_capacity=args.auto_kv_capacity,
@@ -232,7 +274,7 @@ def main(argv: list[str] | None = None) -> None:
             load_device_memory_budget_mib=args.load_device_memory_budget_mib,
             region_size=args.region_size, timeout=args.worker_timeout,
             prefill_chunk_size=128 if args.prefill_chunk_size is None else args.prefill_chunk_size,
-            decode_fastpath=args.decode_fastpath,
+            decode_fastpath=fastpath,
             decode_fusion=args.decode_fusion,
             borrow_reduce_output=args.borrow_reduce_output,
             decode_reduce_norm=args.decode_reduce_norm,
@@ -242,6 +284,9 @@ def main(argv: list[str] | None = None) -> None:
             shared_blas_workspace=args.shared_blas_workspace,
             prefill_decode_overlap=args.prefill_decode_overlap,
             overlap_weight_loading=args.overlap_weight_loading,
+            ep_fused_moe=args.ep_fused_moe,
+            ep_attention_dp=args.ep_attention_dp,
+            ep_decode_relay=args.ep_decode_relay,
             worker_prepare_overlap=args.worker_prepare_overlap,
             prefill_graphs=args.prefill_graphs,
             prefill_tail_graphs=args.prefill_tail_graphs,
@@ -254,7 +299,13 @@ def main(argv: list[str] | None = None) -> None:
             prefill_token_relay=args.prefill_token_relay,
             weight_packing=args.weight_packing,
             worker_cpu_affinity=not args.no_worker_cpu_affinity,
-        ), log_dir=args.worker_log_dir, profile=args.profile)
+        )
+        if args.dp_size > 1:
+            from .dp_engine import DataParallelEngine
+            engine = DataParallelEngine(config, args.dp_size,
+                                        log_dir=args.worker_log_dir, profile=args.profile)
+        else:
+            engine = TensorParallelEngine(config, log_dir=args.worker_log_dir, profile=args.profile)
         if args.prompt is not None:
             try:
                 print(json.dumps(engine.generate(args.prompt, args.max_new_tokens), ensure_ascii=False))

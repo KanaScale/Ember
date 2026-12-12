@@ -15,7 +15,11 @@ def vocab_partition_width(vocab_size, world_size):
     return ((vocab_size + world_size * 8 - 1) // (world_size * 8)) * 8
 
 
-def add_norm(value, residual, norm, fused):
+def add_norm(value, residual, norm, fused, *, round_residual=False):
+    if round_residual and fused:
+        from .residual_norm import add_rmsnorm_bf16_residual
+        add_rmsnorm_bf16_residual(value, residual, norm.weight, norm.eps)
+        return value, residual
     if residual.dtype == torch.float32 and value.dtype != torch.float32:
         if fused:
             from .residual_norm import add_rmsnorm_fp32_residual
@@ -39,6 +43,9 @@ class ResidualBackbone(Backbone):
 
     def _run(self, token_ids, method, arguments, *, kv_only=False, reduce_norm=None):
         normalize = reduce_norm.add if reduce_norm is not None else add_norm
+        if getattr(self, 'round_residual', False):
+            from functools import partial
+            normalize = partial(add_norm, round_residual=True)
         value = self.embed_tokens(token_ids)
         residual = None
         for index, layer in enumerate(self.layers):
@@ -53,13 +60,18 @@ class ResidualBackbone(Backbone):
                 return None
             value = getattr(layer.self_attn, method)(value, index, *arguments)
             value, residual = normalize(value, residual, layer.post_attention_layernorm, self.fused)
-            value = layer.mlp(value)
+            if method == 'forward' and getattr(layer.mlp, 'attention_dp', False):
+                value = layer.mlp.forward_decode(value)
+            elif method != 'forward' and getattr(layer.mlp, 'eager_prefill', False):
+                value = layer.mlp.forward_prefill(value)
+            else:
+                value = layer.mlp(value)
         value, _ = normalize(value, residual, self.norm, self.fused)
         return value
 
     def forward(self, token_ids, positions, write_slots, context_slots, context_lengths, cache,
                 decode_attention=None):
-        collective = self.embed_tokens.collective
+        collective = getattr(self.embed_tokens, 'collective', None)
         if getattr(collective, 'reduce_norm', None) is not None:
             with collective.reduce_norm_scope():
                 return self._run(token_ids, 'forward',
@@ -141,3 +153,31 @@ class VocabParallelModel(DenseForCausalLM):
         self.lm_head = head
         if config.tie_word_embeddings:
             head.weight = embedding.weight
+
+
+class EPVocabParallelModel(VocabParallelModel):
+    """Request-local decode backbone, replicated embedding and TP vocabulary head."""
+    ep_vocab_shard = True
+
+    def __init__(self, config, collective, *, backbone_type=Backbone):
+        if config.tie_word_embeddings:
+            raise ValueError('EP vocabulary sharding requires an untied LM head')
+        DenseForCausalLM.__init__(self, config, backbone_type=backbone_type)
+        width = vocab_partition_width(config.vocab_size, collective.world_size)
+        self.lm_head = VocabHead(config.hidden_size, width, bias=False)
+        self.lm_head.vocab_size = config.vocab_size
+        self.lm_head.collective = collective
+
+    def output_contract(self):
+        return {**super().output_contract(), 'embedding': 'replicated',
+                'decode_hidden': 'rank-major-all-gather', 'prefill_hidden': 'replicated'}
+
+    def forward(self, token_ids, positions, write_slots, context_slots, context_lengths,
+                cache, decode_attention=None, *, greedy=False):
+        hidden = self.model(token_ids, positions, write_slots, context_slots,
+                            context_lengths, cache, decode_attention)
+        collective = self.lm_head.collective
+        batch = hidden.shape[0]
+        gathered = collective.all_gather(hidden).flatten(0, 1)
+        output = self._project(gathered, greedy)
+        return output.narrow(0, collective.rank * batch, batch)

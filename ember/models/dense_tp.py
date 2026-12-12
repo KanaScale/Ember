@@ -7,6 +7,7 @@ No SGLang engine, model runner or global parallel state.
 from dataclasses import replace
 import os
 from pathlib import Path
+import re
 import time
 
 import torch
@@ -15,6 +16,9 @@ from torch.nn import functional as F
 
 from .dense import Attention, RMSNorm, DenseForCausalLM
 from .rope import rope_frequencies
+
+
+EXPERT_KEY = re.compile(r'(model\.layers\.\d+\.mlp)\.experts\.(\d+)\.(gate|up|down)_proj\.weight')
 
 
 def local_config(config, world_size):
@@ -152,17 +156,43 @@ def packed_parameter(name, config):
     return name, slice(None)
 
 
-def build_tp_model(config, collective, *, optimized=True, fused_kernels=False, decode_fastpath=False):
-    config = local_config(config, collective.world_size)
+def build_tp_model(config, collective, *, optimized=True, fused_kernels=False,
+                   decode_fastpath=False, attention_tp_size=None, ep_fused_moe=False,
+                   ep_attention_dp=False):
+    attention_tp_size = attention_tp_size or collective.world_size
+    config = local_config(config, attention_tp_size)
     if decode_fastpath:
         from .tp_fastpath import VocabParallelModel
         model = VocabParallelModel(config, collective, fused_kernels)
     else:
-        model = DenseForCausalLM(config)
-    for layer in model.model.layers:
+        model_type, model_options = DenseForCausalLM, {}
+        if ep_attention_dp and os.environ.get('EMBER_EP_VOCAB_SHARD', '0') == '1':
+            from .tp_fastpath import EPVocabParallelModel
+            model_type, model_options = EPVocabParallelModel, {'collective': collective}
+        ep_execution = (ep_attention_dp and ep_fused_moe and config.head_dim == 128
+                        and config.rope_scaling is None
+                        and os.environ.get('EMBER_EP_EXECUTION_FUSION', '0') == '1')
+        if ep_execution:
+            from .tp_fastpath import ResidualBackbone
+            model = model_type(config, backbone_type=ResidualBackbone, **model_options)
+            model.model.fused = fused_kernels
+            model.model.round_residual = True
+            model.ep_execution_contract = {
+                'version': 4, 'residual': 'shared-delayed-add-norm-bf16-cute-vector8',
+                'prepare': 'shared-qk-norm-rope-kv-cute-order', 'phases': ['prefill', 'decode']}
+        else:
+            model = model_type(config, **model_options)
+        if ep_attention_dp:
+            model.greedy_output = True
+    for index, layer in enumerate(model.model.layers):
         if optimized:
             layer.self_attn = PackedAttention(config, fused_kernels)
-            layer.mlp = PackedMLP(config, fused_kernels)
+            if not (hasattr(config, 'sparse_layer') and config.sparse_layer(index)):
+                layer.mlp = PackedMLP(config, fused_kernels)
+        if hasattr(config, 'sparse_layer') and config.sparse_layer(index):
+            from .expert_parallel import ExpertParallelMLP
+            layer.mlp = ExpertParallelMLP(config, collective, fused_moe=ep_fused_moe,
+                                          attention_dp=ep_attention_dp)
         if fused_kernels:
             layer.input_layernorm = FusedRMSNorm(config.hidden_size, config.rms_norm_eps)
             layer.post_attention_layernorm = FusedRMSNorm(config.hidden_size, config.rms_norm_eps)
@@ -170,19 +200,31 @@ def build_tp_model(config, collective, *, optimized=True, fused_kernels=False, d
                 layer.self_attn.q_norm = FusedRMSNorm(config.head_dim, config.rms_norm_eps)
                 layer.self_attn.k_norm = FusedRMSNorm(config.head_dim, config.rms_norm_eps)
         for owner, name in ((layer.self_attn, "o_proj"), (layer.mlp, "down_proj")):
+            if attention_tp_size == 1:
+                continue
+            if not hasattr(owner, name):
+                continue
             original = getattr(owner, name)
             parallel = RowParallelLinear(original.in_features, original.out_features, bias=False)
             parallel.weight = original.weight
             parallel.collective = collective
             parallel.direct_reduce = decode_fastpath
             setattr(owner, name, parallel)
+    if getattr(model, 'ep_execution_contract', None) is not None:
+        from .prefill_prepare import prepare_prefill
+        from functools import partial
+        prepare = partial(prepare_prefill, exact_cute=True)
+        for layer in model.model.layers:
+            layer.self_attn.prefill_qkv_prepare = prepare
+            layer.self_attn.decode_qkv_prepare = prepare
     if fused_kernels:
         model.model.norm = FusedRMSNorm(config.hidden_size, config.rms_norm_eps)
     return model
 
 
 def allocate_dense_tp(config, collective, *, device="cuda", dtype=torch.bfloat16, optimized=True,
-                      decode_fastpath=False, weight_packing=False):
+                      decode_fastpath=False, weight_packing=False, attention_tp_size=None,
+                      ep_fused_moe=False, ep_attention_dp=False):
     """Materialize stable parameter/RoPE storage, without reading checkpoint data."""
     profile = os.environ.get('EMBER_MODEL_STAGE_PROFILE') == '1'
     if profile:
@@ -190,7 +232,8 @@ def allocate_dense_tp(config, collective, *, device="cuda", dtype=torch.bfloat16
     with torch.device("meta"):
         model = build_tp_model(config, collective, optimized=optimized,
                                fused_kernels=optimized and str(device).startswith('cuda') and dtype == torch.bfloat16,
-                               decode_fastpath=decode_fastpath)
+                               decode_fastpath=decode_fastpath, attention_tp_size=attention_tp_size,
+                               ep_fused_moe=ep_fused_moe, ep_attention_dp=ep_attention_dp)
     if profile:
         meta_done = time.perf_counter()
     model = model.to(dtype=dtype)
@@ -213,7 +256,7 @@ def allocate_dense_tp(config, collective, *, device="cuda", dtype=torch.bfloat16
         storage_done = time.perf_counter()
     if optimized and str(device).startswith('cuda') and dtype == torch.bfloat16:
         from .prepared_norm import PreparedNorm
-        exact_cute = (config.model_type == 'qwen3' and collective.world_size == 4
+        exact_cute = (config.model_type == 'qwen3' and collective.world_size in (1, 4)
             and (config.hidden_size, config.intermediate_size, config.num_hidden_layers,
                  config.num_attention_heads, config.num_key_value_heads, config.head_dim)
                 == (5120, 25600, 64, 64, 8, 128))
@@ -240,21 +283,38 @@ def allocate_dense_tp(config, collective, *, device="cuda", dtype=torch.bfloat16
     return model
 
 
-def checkpoint_shards(directory, model, collective, *, optimized=True, decode_fastpath=False):
-    """Yield CPU checkpoint shards and destination descriptors; never submit CUDA work."""
-    from safetensors import safe_open
-
-    directory = Path(directory)
+def expected_checkpoint_tensors(model):
     config = model.config
     parameters = dict(model.named_parameters())
     expected = set()
     for name in parameters:
-        if '.qkv_proj.' in name:
+        if '.mlp.experts.gate_up_proj' in name:
+            prefix = name.replace('.experts.gate_up_proj', '.experts')
+            expected.update(f'{prefix}.{expert}.{part}_proj.weight'
+                            for expert in range(config.num_experts) for part in ('gate', 'up'))
+        elif '.mlp.experts.down_proj' in name:
+            prefix = name.replace('.experts.down_proj', '.experts')
+            expected.update(f'{prefix}.{expert}.down_proj.weight'
+                            for expert in range(config.num_experts))
+        elif '.qkv_proj.' in name:
             expected.update(name.replace('.qkv_proj.', f'.{part}_proj.') for part in ('q', 'k', 'v'))
         elif '.gate_up_proj.' in name:
             expected.update(name.replace('.gate_up_proj.', f'.{part}_proj.') for part in ('gate', 'up'))
         else:
             expected.add(name)
+    return expected
+
+
+def checkpoint_shards(directory, model, collective, *, optimized=True, decode_fastpath=False,
+                      attention_tp_size=None):
+    """Yield CPU checkpoint shards and destination descriptors; never submit CUDA work."""
+    from safetensors import safe_open
+
+    directory = Path(directory)
+    config = model.config
+    attention_tp_size = attention_tp_size or collective.world_size
+    parameters = dict(model.named_parameters())
+    expected = expected_checkpoint_tensors(model)
     loaded = set()
     with torch.no_grad():
         for path in sorted(directory.glob("*.safetensors")):
@@ -263,15 +323,48 @@ def checkpoint_shards(directory, model, collective, *, optimized=True, decode_fa
                     name = "model.embed_tokens.weight" if config.tie_word_embeddings and key == "lm_head.weight" else key
                     if name not in expected:
                         raise ValueError(f"unexpected checkpoint tensor: {name}")
+                    expert = EXPERT_KEY.fullmatch(name)
+                    if expert:
+                        prefix, global_index, part = expert.group(1), int(expert.group(2)), expert.group(3)
+                        local_count = config.num_experts // collective.world_size
+                        first = collective.rank * local_count
+                        loaded.add(name)
+                        if not first <= global_index < first + local_count:
+                            continue
+                        local_index = global_index - first
+                        if part == 'down':
+                            target = f'{prefix}.experts.down_proj'
+                            rows = (slice(local_index, local_index + 1), slice(None), slice(None))
+                        else:
+                            target = f'{prefix}.experts.gate_up_proj'
+                            if parameters[target].ndim == 5:
+                                half = 1 if part == 'gate' else 0
+                                rows = (slice(local_index, local_index + 1), slice(None),
+                                        slice(half, half + 1), slice(None), slice(None))
+                            else:
+                                offset = 0 if part == 'gate' else config.moe_intermediate_size
+                                rows = (slice(local_index, local_index + 1),
+                                        slice(offset, offset + config.moe_intermediate_size), slice(None))
+                        tensor = source.get_slice(key)[:].unsqueeze(0)
+                        if part != 'down' and parameters[target].ndim == 5:
+                            tensor = tensor.reshape(1, config.moe_intermediate_size // 32, 1,
+                                                    32, config.hidden_size)
+                        if tuple(tensor.shape) != tuple(parameters[target][rows].shape):
+                            raise ValueError(f'EP shape mismatch for {name}')
+                        yield target, rows, tensor, False
+                        continue
                     view = source.get_slice(key)
-                    vocab_shard = decode_fastpath and name in ('model.embed_tokens.weight', 'lm_head.weight')
+                    vocab_shard = ((decode_fastpath and name in ('model.embed_tokens.weight', 'lm_head.weight'))
+                                   or (getattr(model, 'ep_vocab_shard', False) and name == 'lm_head.weight'))
                     if vocab_shard:
                         from .tp_fastpath import vocab_partition_width
                         width = vocab_partition_width(config.vocab_size, collective.world_size)
                         start = min(collective.rank * width, config.vocab_size)
                         bounds = (slice(start, min(start + width, config.vocab_size)), slice(None))
                     else:
-                        bounds = shard_bounds(name, view.get_shape(), collective.rank, collective.world_size)
+                        bounds = shard_bounds(name, view.get_shape(),
+                                              0 if attention_tp_size == 1 else collective.rank,
+                                              attention_tp_size)
                     tensor = view[bounds]
                     target, rows = packed_parameter(name, model.config) if optimized else (name, slice(None))
                     shape = parameters[target].shape
@@ -287,12 +380,14 @@ def checkpoint_shards(directory, model, collective, *, optimized=True, decode_fa
         raise ValueError(f"missing checkpoint tensors: {sorted(expected - loaded)[:8]}")
 
 
-def fill_dense_tp_weights(directory, model, collective, *, optimized=True, decode_fastpath=False):
+def fill_dense_tp_weights(directory, model, collective, *, optimized=True, decode_fastpath=False,
+                          attention_tp_size=None):
     """Fill existing parameter storage; no forward is valid until this returns."""
     parameters = dict(model.named_parameters())
     with torch.no_grad():
         for target, rows, tensor, vocab_shard in checkpoint_shards(
-                directory, model, collective, optimized=optimized, decode_fastpath=decode_fastpath):
+                directory, model, collective, optimized=optimized, decode_fastpath=decode_fastpath,
+                attention_tp_size=attention_tp_size):
             destination = parameters[target][rows]
             if vocab_shard:
                 destination.zero_()
@@ -302,8 +397,12 @@ def fill_dense_tp_weights(directory, model, collective, *, optimized=True, decod
 
 
 def load_dense_tp(directory, config, collective, *, device="cuda", dtype=torch.bfloat16,
-                  optimized=True, decode_fastpath=False, weight_packing=False):
+                  optimized=True, decode_fastpath=False, weight_packing=False,
+                  attention_tp_size=None, ep_fused_moe=False, ep_attention_dp=False):
     model = allocate_dense_tp(config, collective, device=device, dtype=dtype,
-                              optimized=optimized, decode_fastpath=decode_fastpath, weight_packing=weight_packing)
+                              optimized=optimized, decode_fastpath=decode_fastpath, weight_packing=weight_packing,
+                              attention_tp_size=attention_tp_size, ep_fused_moe=ep_fused_moe,
+                              ep_attention_dp=ep_attention_dp)
     return fill_dense_tp_weights(directory, model, collective, optimized=optimized,
-                                  decode_fastpath=decode_fastpath)
+                                  decode_fastpath=decode_fastpath,
+                                  attention_tp_size=attention_tp_size)

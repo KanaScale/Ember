@@ -77,7 +77,9 @@ def run(connection, rank, config, identity, rendezvous, early_cuda=None):
         borrow_reduce_output=config.borrow_reduce_output,
         prefill_borrow_reduce_output=(config.decode_fastpath and config.world_size == 4
             and config.dtype == 'bfloat16' and not config.decode_fusion),
-        gather_capacity=bucket * config.world_size * 4 if config.decode_fastpath else 0,
+        gather_capacity=(config.world_size * config.ep_local_batch * global_config.hidden_size
+                         if config.ep_attention_dp
+                         else bucket * config.world_size * 4 if config.decode_fastpath else 0),
         gather_dtype=torch.float32 if config.decode_fastpath else dtype)
     stages['collective_constructed'] = time.perf_counter() - started
     delayed_weights = config.uses_init_plan or config.overlap_weight_loading
@@ -151,15 +153,20 @@ def run(connection, rank, config, identity, rendezvous, early_cuda=None):
     stages['compatibility_ready'] = time.perf_counter() - started
     from .execution_plan import DecodeExecutionPlan
     from .execution_backend import bind_initialization
+    input_staging = config.decode_fastpath or (config.ep_attention_dp and
+        os.environ.get('EMBER_EP_INPUT_STAGING', '0') == '1')
     execution = DecodeExecutionPlan(model, cache, max_context=config.max_context,
-        attention_backend=config.attention, input_staging=config.decode_fastpath,
+        attention_backend=config.attention, input_staging=input_staging,
         native_decode=config.decode_fusion, resource_providers=(collective,),
         workspace_prefill=bool(config.prefill_chunk_size), workspace_config=config,
-        workspace_plan=workspace_plan, activation_arena=activation_arena,step_resources=step_resources)
+        workspace_plan=workspace_plan, activation_arena=activation_arena,step_resources=step_resources,
+        reuse_attention_plan=config.ep_attention_dp and os.environ.get('EMBER_EP_PLAN_REUSE', '0') == '1')
     stages['execution_ready'] = time.perf_counter() - started
-    graphs = GraphManager(model, cache, max_batch=config.max_batch, max_context=config.max_context,
+    graphs = GraphManager(model, cache,
+                            max_batch=config.ep_local_batch if config.ep_attention_dp else config.max_batch,
+                            max_context=config.max_context,
                             mode=config.mode, archive=rank_archive, attention_backend=config.attention,
-                            profile=False, input_staging=config.decode_fastpath,
+                            profile=False, input_staging=input_staging,
                             native_decode=config.decode_fusion, execution=execution,
                             init_plan=bind_initialization(config, cache, collective))
     graphs.capture_stream = collective.stream
@@ -306,9 +313,12 @@ def run(connection, rank, config, identity, rendezvous, early_cuda=None):
     pipeline.event.record(collective.stream)
     pipeline.event.synchronize()
     token_relay = None
-    if config.decode_fastpath:
+    if config.decode_fastpath or config.ep_decode_relay:
         from .token_relay import TokenRelay
-        token_relay = TokenRelay(config.max_batch, rank)
+        token_relay = TokenRelay(config.world_size * config.ep_local_batch
+                                 if config.ep_decode_relay else config.max_batch, rank,
+                                 local_slot=rank * config.ep_local_batch
+                                 if config.ep_decode_relay else None)
     prefill_async_submissions = decode_async_submissions = 0
     prefill_sample_submissions = 0
     overlapped_iterations = joined_async_submissions = 0
@@ -361,7 +371,8 @@ def run(connection, rank, config, identity, rendezvous, early_cuda=None):
             if ticket is not None:
                 reply({'queued': True})
             with torch.cuda.stream(collective.stream):
-                samples = graphs.execute(command["plan"], use_graph=config.mode != "eager", sample=rank == 0,
+                samples = graphs.execute(command["plan"], use_graph=config.mode != "eager",
+                    sample=config.ep_attention_dp or rank == 0,
                     token_relay=token_relay if ticket is not None else None, ticket=ticket,
                     prepared=prepared_decode)
                 if ticket is not None:
@@ -445,6 +456,7 @@ def run(connection, rank, config, identity, rendezvous, early_cuda=None):
                              "capture_calls": graphs.capture_calls,
                              "cuda_capture_calls": capture_observations["calls"],
                              "graph_replay_buckets": graphs.graph_replay_buckets,
+                             "decode_plan_reuses": execution.plan_reuses,
                              "eager_batch_sizes": graphs.eager_batch_sizes,
                              "chunk_prefill_calls": chunk_calls,
                              "prefill_batch_calls": prefill_batches,

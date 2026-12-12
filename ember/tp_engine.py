@@ -21,16 +21,18 @@ import threading
 import time
 import uuid
 
-from .scheduler import Request, Scheduler, StepPlan
+from .scheduler import Request, Scheduler, StepPlan, TokenTask
 from .tp_contract import TPConfig, commit_archive, model_identity, validate_archive
 from .generation import StopTokens
 from .model_adapter import validate_model_execution
 
 
 class TensorParallelEngine:
-    def __init__(self, config: TPConfig, *, tokenizer=None, log_dir=None, profile=False):
+    def __init__(self, config: TPConfig, *, tokenizer=None, log_dir=None, profile=False,
+                 devices=None, cpu_plan=None, tokenizer_class_future=None):
         self.config = config
         self.profile = profile
+        self.devices = tuple(devices) if devices is not None else None
         self._processes = []
         self._connections = []
         self._logs = []
@@ -42,6 +44,7 @@ class TensorParallelEngine:
         self._sinks = {}
         self._requests = {}
         self._planned = {}
+        self._ep_owner = {}
         self._chunk_steps = 0
         self._kv_residency = None
         self._pending_decode = None
@@ -57,10 +60,16 @@ class TensorParallelEngine:
             visible = os.environ.get("CUDA_VISIBLE_DEVICES", "").split(",")
             if len(visible) < config.world_size or any(not value for value in visible):
                 raise ValueError("set CUDA_VISIBLE_DEVICES explicitly to the allocated GPUs")
+            self.devices = self.devices or tuple(visible[:config.world_size])
+            if (len(self.devices) != config.world_size or len(set(self.devices)) != config.world_size
+                    or any(device not in visible for device in self.devices)):
+                raise ValueError("worker devices must be distinct allocated visible GPUs")
             self.worker_cpu_plan = {'rank_cpus':[None]*config.world_size,'bound':False}
             if config.worker_cpu_affinity:
-                from .worker_affinity import plan_worker_cpus
-                self.worker_cpu_plan = plan_worker_cpus(visible[:config.world_size])
+                if cpu_plan is None:
+                    from .worker_affinity import plan_worker_cpus
+                    cpu_plan = plan_worker_cpus(self.devices)
+                self.worker_cpu_plan = cpu_plan
             self.identity = {"configuration": config.compatibility(),
                              "model": model_identity(config.model)}
             validate_model_execution(config, self.identity['model'])
@@ -74,7 +83,10 @@ class TensorParallelEngine:
                 stage = time.perf_counter()
                 self.startup_stages['tokenizer_started_seconds'] = stage - started
                 if tokenizer is None:
-                    from transformers import AutoTokenizer
+                    if tokenizer_class_future is None:
+                        from transformers import AutoTokenizer
+                    else:
+                        AutoTokenizer = tokenizer_class_future.result()
                     tokenizer = AutoTokenizer.from_pretrained(config.model, local_files_only=True,
                                                               trust_remote_code=False)
                 self.tokenizer = tokenizer
@@ -94,8 +106,16 @@ class TensorParallelEngine:
             from .capacity_plan import agreed_kv_capacity
             self.num_blocks = agreed_kv_capacity(self.rank_startup)
             self.scheduler = Scheduler(max_batch=config.max_batch, max_context=config.max_context,
-                                       block_size=config.block_size, num_blocks=self.num_blocks,
+                                       block_size=config.block_size,
+                                       num_blocks=self.num_blocks - config.ep_local_batch,
                                        paged_context=config.attention == 'flashinfer' and not config.decode_fusion)
+            if config.ep_attention_dp:
+                self._ep_dummies = tuple(
+                    TokenTask(f'__ep_idle_{row}__', 0, 0,
+                              (self.num_blocks - config.ep_local_batch + row) * config.block_size,
+                              ((self.num_blocks - config.ep_local_batch + row) * config.block_size,),
+                              1, False, (self.num_blocks - config.ep_local_batch + row,))
+                    for row in range(config.ep_local_batch))
             if config.elastic_kv:
                 from .kv_residency import KVResidencyTracker
                 plans = [r['kv_residency'] for r in self.rank_startup]
@@ -141,7 +161,8 @@ class TensorParallelEngine:
             raise RuntimeError("TP workers require Linux inherited control descriptors")
         rendezvous = "file://" + (Path(self._temporary.name) / "rendezvous").as_posix()
         env = os.environ.copy()
-        env.update(EMBER_TP_PARENT=str(os.getpid()), PYTHONUNBUFFERED="1")
+        env.update(EMBER_TP_PARENT=str(os.getpid()), PYTHONUNBUFFERED="1",
+                   CUDA_VISIBLE_DEVICES=",".join(self.devices))
         env.setdefault("OMP_NUM_THREADS", "1")
         if self.config.mode in ("save", "load"):
             spec = importlib.util.find_spec("foundry")
@@ -218,11 +239,36 @@ class TensorParallelEngine:
             delta = self._kv_residency.take()
             if delta is not None:
                 kwargs['kv_residency'] = delta
-        self._send_all({"op": op, **kwargs})
+        if op == 'execute' and self.config.ep_attention_dp:
+            plan = kwargs['plan']
+            local_batch = self.config.ep_local_batch
+            for task in plan.tasks:
+                if task.request_id not in self._ep_owner:
+                    occupied = set(self._ep_owner.values())
+                    self._ep_owner[task.request_id] = next(
+                        rank * local_batch + row
+                        for row in range(local_batch)
+                        for rank in range(self.config.world_size)
+                        if rank * local_batch + row not in occupied)
+            rows = max(self._ep_owner[task.request_id] % local_batch + 1
+                       for task in plan.tasks)
+            rows = 1 << (rows - 1).bit_length()
+            for rank, connection in enumerate(self._connections):
+                local = list(self._ep_dummies[:rows])
+                for task in plan.tasks:
+                    slot = self._ep_owner[task.request_id]
+                    if slot // local_batch == rank:
+                        local[slot % local_batch] = task
+                connection.send({'op': op, **kwargs,
+                                 'plan': StepPlan(tuple(local), plan.copies)})
+        else:
+            self._send_all({"op": op, **kwargs})
         replies = self._receive_all(self.config.timeout)
         if self._pending_decode is not None:
             pending, self._pending_decode = self._pending_decode, None
-            sampled, completed = self.scheduler.resolve_decode(pending, replies[0]['completed'])
+            tokens = ({key: token for reply in replies for key, token in reply['completed'].items()}
+                      if self.config.ep_decode_relay else replies[0]['completed'])
+            sampled, completed = self.scheduler.resolve_decode(pending, tokens)
             self._publish(sampled, completed)
         return replies
 
@@ -316,14 +362,19 @@ class TensorParallelEngine:
         count = len(items)
         self._admit(items)
         draining = False
+        extended = False
         while count < target:
             remaining = deadline - time.monotonic()
             if remaining <= 0:
+                if not extended and target >= 8 and count >= target // 2:
+                    deadline = started + 2 * self.config.admission_window_ms / 1000
+                    extended = True
+                    continue
                 break
             try:
                 items = self._queue.get(timeout=remaining)
             except queue.Empty:
-                break
+                continue
             if items is None:
                 draining = True
                 break
@@ -458,15 +509,19 @@ class TensorParallelEngine:
             self._stop_workers()
 
     def _execute_step(self, plan):
-        if self.config.decode_fastpath and all(t.sample for t in plan.tasks):
+        if (self.config.decode_fastpath or self.config.ep_decode_relay) and all(t.sample for t in plan.tasks):
             ticket = self._decode_ticket
             self._decode_ticket += 1
             self._rpc('execute', plan=plan, ticket=ticket)
-            self._pending_decode = self.scheduler.submit_decode(plan, ticket)
+            self._pending_decode = self.scheduler.submit_decode(
+                plan, ticket, slot_by_request=self._ep_owner if self.config.ep_decode_relay else None,
+                slot_stride=self.config.world_size * self.config.ep_local_batch
+                if self.config.ep_decode_relay else None)
             self._planned[len(plan.tasks)] = self._planned.get(len(plan.tasks), 0) + 1
             return True
         replies = self._rpc("execute", plan=plan)
-        samples = replies[0]["samples"]
+        samples = ({key: token for reply in replies for key, token in reply['samples'].items()}
+                   if self.config.ep_attention_dp else replies[0]['samples'])
         sampled = {task.request_id: self.scheduler.get(task.request_id)
                    for task in plan.tasks if task.sample}
         completed = self.scheduler.complete(plan, samples)
@@ -495,6 +550,7 @@ class TensorParallelEngine:
                 self._sinks[key].put(tuple(request.generated))
         for request in completed:
             key = request.request_id
+            self._ep_owner.pop(key, None)
             self._sinks.pop(key, None)
             if self.profile:
                 submitted, times = self._requests.pop(key)

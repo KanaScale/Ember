@@ -374,7 +374,8 @@ class Scheduler:
             token_budget -= len(chunk.token_ids)
         return IterationPlan(StepPlan(tuple(tasks)), tuple(chunks), self._take_copies())
 
-    def submit_decode(self, plan: StepPlan, ticket: int, *, offset=0) -> StepPlan:
+    def submit_decode(self, plan: StepPlan, ticket: int, *, offset=0,
+                      slot_by_request=None, slot_stride=None) -> StepPlan:
         """Advance scheduled positions; output values remain unpublished futures.
 
         A just-resolved EOS can retire a row in the already-accepted successor.
@@ -388,7 +389,9 @@ class Scheduler:
             if request is None:
                 continue
             request.processed = task.position + 1
-            token = DeviceToken((ticket % 2) * self.max_batch + offset + row, ticket)
+            slot = (slot_by_request[task.request_id] if slot_by_request is not None
+                    else offset + row)
+            token = DeviceToken((ticket % 2) * (slot_stride or self.max_batch) + slot, ticket)
             request.device_token = token
             request.generated.append(token)
             pending.append(task)

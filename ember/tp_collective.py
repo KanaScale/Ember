@@ -35,6 +35,11 @@ class TPCollective:
     def prepare(self):
         if self.buffer is not None:
             raise RuntimeError("communication resources cannot be prepared twice")
+        if self.world_size == 1:
+            self.buffer = torch.zeros(self.capacity, dtype=self.dtype, device="cuda")
+            self.algorithm = "local"
+            self.ready = True
+            return
         self.buffer = symm.empty(self.capacity, dtype=self.dtype, device="cuda")
         self.handle = symm.rendezvous(self.buffer, self.group.group_name)
         self.buffer.zero_()
@@ -61,7 +66,8 @@ class TPCollective:
             if self.push is not None:
                 self.push.reduce(self.buffer[:8])
             if self.gather_capacity:
-                self.all_gather(torch.zeros((1, 4), device='cuda', dtype=self.gather_dtype))
+                width = 8 if self.gather_dtype == torch.bfloat16 else 4
+                self.all_gather(torch.zeros((1, width), device='cuda', dtype=self.gather_dtype))
         torch.cuda.synchronize()
         dist.barrier(self.group)
 
@@ -72,6 +78,8 @@ class TPCollective:
             torch.ops.symm_mem.two_shot_all_reduce_(value, "sum", self.group.group_name)
 
     def all_reduce(self, value):
+        if self.world_size == 1:
+            return value
         # The worker owns the stream and sizes storage for the largest model bucket.
         if self.push is not None and value.numel() * value.element_size() <= self.push.limit_bytes:
             return self.push.reduce(value)
@@ -83,6 +91,9 @@ class TPCollective:
         return self._finish_reduce(stage, value.shape)
 
     def _finish_reduce(self, stage, shape, *, borrow=False):
+        if self.world_size == 1:
+            output = stage.view(shape)
+            return output if borrow else output.clone()
         if self.push is not None and stage.numel() * stage.element_size() <= self.push.limit_bytes:
             return self.push.reduce(stage).view(shape)
         if self.fastpath and stage.numel() * stage.element_size() <= 64 * 1024:
@@ -129,8 +140,11 @@ class TPCollective:
             self.borrow_reduce_output = previous
 
     def all_gather(self, value):
+        if self.world_size == 1:
+            return value.unsqueeze(0)
         shape = (self.world_size, *value.shape)
-        output = self.gather_buffer[:self.world_size * value.numel()].view(shape)
+        # One symmetric byte allocation serves BF16 hidden rows and exact FP32 candidates.
+        output = self.gather_buffer.view(value.dtype)[:self.world_size * value.numel()].view(shape)
         if self.gather_handle.multicast_ptr:
             torch.ops.symm_mem.multimem_all_gather_out(value, self.group.group_name,
                                                      output.flatten(0, 1))
@@ -144,6 +158,8 @@ class TPCollective:
 
     def full_logits(self, value):
         """Diagnostic-only full gather; no vocabulary-sized symmetric allocation."""
+        if self.world_size == 1:
+            return value.unsqueeze(0)
         local = value.cpu()
         outputs = [torch.empty_like(local) for _ in range(self.world_size)]
         dist.all_gather(outputs, local, group=self.group)
@@ -152,7 +168,10 @@ class TPCollective:
     def pointers(self):
         if not self.ready:
             raise RuntimeError("collective not prepared")
-        result = {"tp:buffer": self.buffer.data_ptr(), "tp:multicast": self.handle.multicast_ptr}
+        result = {"tp:buffer": self.buffer.data_ptr()}
+        if self.world_size == 1:
+            return result
+        result["tp:multicast"] = self.handle.multicast_ptr
         if self.fastpath:
             result.update({"tp:peer_table": self.handle.buffer_ptrs_dev,
                            "tp:signal_table": self.handle.signal_pad_ptrs_dev})

@@ -1,6 +1,6 @@
 # 本地归档
 
-`history_experiments.zip` 与对应清单随 Git 保存，确保已整理的历史文档可以恢复。其余 ZIP 和大体积本地清理清单仅保留在工作站，不随主仓库提交。
+`history_experiments.zip`、`native-engine-docs-2026-12-05.zip` 与本轮两份实验诊断材料 ZIP 可随 Git 保存，确保移出活动目录的文档与脚本可恢复。其他 ZIP 和大体积本地清理清单仅保留在工作站。
 
 - `multi-agent-team-2026-11-30.zip`：已停用的多 Agent 配置和流程。
 - `ember-historical-local-artifacts-2026-12-01.zip`：旧运行目录、一次性启动脚本、源码传输包、站点旧包和 `before-*` 调试快照。原路径、每个文件的 SHA256、大小及归档 SHA256 见同名 `-manifest.json`；ZIP CRC 和逐文件 SHA256 已验证。共 64 个原路径、333 个文件，归档前约 424 MiB，压缩包约 205 MiB。原目录中的副本已移除。
@@ -31,3 +31,7 @@
 系统盘可用310.19→471.74 GiB，实测增加161.55 GiB；nvme2新增占用184.08 GiB。当前91份生产源码、3份Runtime/BLAS二进制哈希不变，Qwen3/TinyLlama全部18个模型分片可读，原环境CPU导入通过。源目录占用与文件系统空闲变化按各自口径记录，不混同。
 
 脚本：[migrate_h20_data.py](../experiments/migrate_h20_data.py)。记录在本地`experiments/results/storage-migration-20261207/`及服务器`/home/kanascale/storage-migration-20261207/`，包含`plan.json`、`links.json`、`summary.json`、`postcheck.json`、复制统计、四组校验日志及CPU导入结果。后续数据写入沿用原路径即可；同步代码时保留目录链接。
+
+## 实验诊断材料（2026-12-12）
+
+[归档清单与恢复说明](experiment-diagnostics-2026-12-12.md)：13份历史实验文档和46个一次性诊断脚本，服务器与本地不同版本分别打包并双端互备；现行结论、复现入口、生产源码和原始结果仍在活动目录。

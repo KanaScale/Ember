@@ -11,6 +11,7 @@ import json
 class TPConfig:
     model: str
     world_size: int = 2
+    attention_tp_size: int = 0  # 0 means world_size; 1 with a MoE model selects pure EP.
     mode: str = "native"
     archive: str | None = None
     max_batch: int = 4
@@ -27,6 +28,9 @@ class TPConfig:
     shared_blas_workspace: bool = False  # Same-capacity GEMM/attention scratch on the worker stream.
     prefill_decode_overlap: bool = False  # Concurrent prefill with private execution storage.
     overlap_weight_loading: bool = False  # CPU packing and H2D overlap on the non-fused loader.
+    ep_fused_moe: bool = False  # Store local experts in SM90 interleaved layout.
+    ep_attention_dp: bool = False  # Decode attention is request-local; MoE gathers EP rows.
+    ep_decode_relay: bool = False  # Runtime-only device token relay for EP attention DP.
     worker_prepare_overlap: bool = False  # Prepare host inputs and an inactive prefill plan ahead.
     prefill_tail_graphs: bool = False  # Extend whole-prefill graphs to short FA2 page tails.
     prefill_qkv_fusion: bool = False  # One launch before paged prefill attention.
@@ -55,8 +59,10 @@ class TPConfig:
     def __post_init__(self):
         if not math.isfinite(self.admission_window_ms) or self.admission_window_ms < 0:
             raise ValueError('admission_window_ms must be finite and nonnegative')
-        if self.world_size not in (2, 4):
-            raise ValueError("initial native TP engine supports TP2 and TP4")
+        if self.world_size not in (1, 2, 4):
+            raise ValueError("native worker engine supports one, two or four GPUs")
+        if self.attention_tp_size not in (0, 1, self.world_size):
+            raise ValueError('attention TP size must be one or the worker group size')
         if self.mode not in ("eager", "native", "save", "load"):
             raise ValueError("unknown execution mode")
         if self.mode in ("save", "load") and not self.archive:
@@ -69,6 +75,12 @@ class TPConfig:
             raise ValueError("prefill_chunk_size must be nonnegative; 0 selects token-wise prefill")
         if self.decode_fastpath and not self.optimized:
             raise ValueError("decode_fastpath requires packed model execution")
+        if self.ep_attention_dp and (self.world_size != 4 or self.attention_tp_size != 1 or
+                                     self.decode_fastpath or
+                                     self.mode == 'eager'):
+            raise ValueError('EP attention DP requires EP4 and native/SAVE/LOAD execution')
+        if self.ep_decode_relay and not self.ep_attention_dp:
+            raise ValueError('EP decode relay requires EP attention DP')
         if self.activation_arena and not self.optimized:
             raise ValueError('activation_arena requires packed model execution')
         if self.operator_resources and (not self.decode_fastpath or self.decode_fusion or
@@ -76,15 +88,17 @@ class TPConfig:
             raise ValueError('operator_resources requires BF16 non-fused FlashInfer fastpath')
         if self.shared_blas_workspace and (not self.operator_resources or self.world_size!=4):
             raise ValueError('shared_blas_workspace requires TP4 operator_resources')
-        if self.prefill_decode_overlap and (not self.operator_resources or self.world_size != 4 or
+        if self.prefill_decode_overlap and (not self.operator_resources or self.world_size not in (1, 4) or
                                            self.prefill_chunk_size < 1):
-            raise ValueError('prefill_decode_overlap requires TP4 operator_resources and chunked prefill')
-        if self.overlap_weight_loading and (self.world_size != 4 or not self.decode_fastpath or
+            raise ValueError('prefill_decode_overlap requires TP1/TP4 operator_resources and chunked prefill')
+        pure_ep = (self.world_size == 4 and self.attention_tp_size == 1 and not self.decode_fastpath)
+        if self.overlap_weight_loading and (self.world_size not in (1, 4) or
+                                            not (self.decode_fastpath or pure_ep) or
                                             self.decode_fusion or self.mode not in ('save', 'load')):
-            raise ValueError('overlap_weight_loading requires non-fused TP4 fastpath SAVE/LOAD')
-        if self.worker_prepare_overlap and (self.world_size != 4 or not self.operator_resources or
+            raise ValueError('overlap_weight_loading requires non-fused fastpath or EP4 SAVE/LOAD')
+        if self.worker_prepare_overlap and (self.world_size not in (1, 4) or not self.operator_resources or
                 self.prefill_chunk_size < 1 or self.mode not in ('save','load')):
-            raise ValueError('worker_prepare_overlap requires TP4 operator_resources and chunked SAVE/LOAD')
+            raise ValueError('worker_prepare_overlap requires TP1/TP4 operator_resources and chunked SAVE/LOAD')
         if self.prefill_graphs and (not self.worker_prepare_overlap or not self.prefill_decode_overlap or
                 self.prefill_chunk_size < 128 or self.max_batch > self.prefill_chunk_size):
             raise ValueError('prefill_graphs requires worker preparation, prefill overlap and chunk >= max(128,max_batch)')
@@ -124,7 +138,7 @@ class TPConfig:
         if self.decode_reduce_norm and (not self.decode_fastpath or self.world_size != 4 or
                                        self.dtype != 'bfloat16' or self.decode_fusion):
             raise ValueError('decode_reduce_norm requires BF16 non-fused TP4 fastpath')
-        if self.decode_fusion and (not self.decode_fastpath or self.max_context > 256 or self.dtype != 'bfloat16'):
+        if self.decode_fusion and (self.world_size == 1 or not self.decode_fastpath or self.max_context > 256 or self.dtype != 'bfloat16'):
             raise ValueError("decode_fusion requires BF16 fastpath and max_context <= 256")
         if self.dtype not in ("bfloat16", "float32") or (self.dtype == "float32" and self.attention != "torch"):
             raise ValueError("FP32 diagnostic execution requires torch attention")
@@ -135,12 +149,21 @@ class TPConfig:
         return max(capacity, min(self.coalesce_requests,self.max_batch)*self.prefill_chunk_size) if self.coalesce_prefill else capacity
 
     @property
+    def ep_local_batch(self):
+        if not self.ep_attention_dp:
+            return 0
+        rows = (self.max_batch + self.world_size - 1) // self.world_size
+        return 1 << (rows - 1).bit_length()
+
+    @property
     def uses_init_plan(self):
         from .execution_backend import initialization_contract
         return initialization_contract(self) is not None
 
     def compatibility(self):
         result = asdict(self)
+        if not self.attention_tp_size:
+            result.pop('attention_tp_size')
         result.pop('load_device_memory_budget_mib')  # Physical backing only; saved VA and graphs are unchanged.
         result.pop('admission_window_ms')
         result.pop('mixed_prefill_tokens')  # Scheduling only; captured shapes and resources stay unchanged.
@@ -149,6 +172,7 @@ class TPConfig:
         if self.coalesce_requests == 4:
             result.pop('coalesce_requests')
         result.pop('prefill_token_relay')  # No captured address, execution shape or saved resource changes.
+        result.pop('ep_decode_relay')  # Worker-local staging is outside the saved graph.
         if not self.coalesce_prefill:
             result.pop('coalesce_prefill')
         if not self.prefill_tail_graphs:
@@ -166,6 +190,8 @@ class TPConfig:
             result.pop(key)
         if not self.decode_fastpath:
             result.pop("decode_fastpath")  # Keep the already-qualified baseline archive identity.
+        if not self.ep_attention_dp:
+            result.pop('ep_attention_dp')
         if not self.decode_fusion:
             result.pop("decode_fusion")
         if not self.borrow_reduce_output:
@@ -190,6 +216,8 @@ class TPConfig:
             result.pop('prefill_decode_overlap')
         if not self.overlap_weight_loading:
             result.pop('overlap_weight_loading')
+        if not self.ep_fused_moe:
+            result.pop('ep_fused_moe')
         if not self.worker_prepare_overlap:
             result.pop('worker_prepare_overlap')
         if not self.prefill_graphs:

@@ -178,7 +178,7 @@ class StepResourceTests(unittest.TestCase):
         def plan(*args,**kwargs):
             self.assertFalse(kwargs['non_blocking'])
             seen.append([t.clone().tolist() for t in args])
-        entry = SimpleNamespace(decode_attention=SimpleNamespace(plan=plan))
+        entry = SimpleNamespace(decode_attention=SimpleNamespace(plan=plan),last_page_host=None)
         prefill = object.__new__(PagedChunkAttention)
         prefill.torch,prefill.step_resources,prefill.wrapper = torch,step,SimpleNamespace(plan=plan)
         prefill.plan_calls = 0

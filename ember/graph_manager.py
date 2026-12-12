@@ -117,6 +117,8 @@ class GraphManager:
             return
         self._materialize(compatibility, weight_pipeline=weight_pipeline)
         for bucket, entry in self.entries.items():
+            # Restore/InitPlan may have overwritten mutable attention workspace.
+            entry.attention_metadata_key = None
             if entry.graph is not None:
                 self.execution.pin_graph_resources(bucket)
         if self.prefill_graphs is not None:

@@ -97,7 +97,8 @@ class PrefillGraphs:
         for phase,tensor in o.step.device_packets.items():
             resources.tensor('prefill:step.'+phase,tensor,owner='prefill-execution')
         resources.tensor('prefill:tp.buffer',o.collective.buffer,owner='prefill-collective',content='external')
-        resources.tensor('prefill:tp.gather',o.collective.gather_buffer,owner='prefill-collective',content='external')
+        if o.collective.gather_buffer is not None:
+            resources.tensor('prefill:tp.gather',o.collective.gather_buffer,owner='prefill-collective',content='external')
         resources.handle('prefill:tp.owner',o.collective,owner='prefill-collective',
             pointers={'prefill:'+k:v for k,v in o.collective.pointers().items()})
         if o.blas is not None:

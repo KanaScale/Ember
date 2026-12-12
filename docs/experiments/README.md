@@ -1,5 +1,31 @@
 # 核心实验与证据索引
 
+2026-12-12：[历史诊断材料归档](../../archives/experiment-diagnostics-2026-12-12.md)。13份已被现行结论替代的文档和46个独立诊断脚本移入双端校验压缩包；当前EP、Runtime与固定显存预算的复现入口留在原路径。
+
+2026-12-12：[Ember EP 验证报告](../Ember_EP_验证报告.md)。汇总三框架并发、十六常驻请求最终复测、SGLang + Foundry C4 三张表，并概括 LOAD、EP 执行和并发接纳优化。
+
+2026-12-12：[EP C4 Ember 与 SGLang + Foundry](2026-12-12-ep-c4-ember-foundry.md)。GPU4–7 同机、四常驻请求且各 rank 预热后，Ember 完整累计 LOAD Ready10.528s/C4 686.195 token/s，SGLang+Foundry LOAD 37.372s/C4 495.045；Foundry四rank各恢复并使用1个decode图。首轮单rank预热导致Foundry C4仅212.224，正式表使用两组一致预热条件。
+
+2026-12-12：[EP C4 回退与 C16 接纳优化](2026-12-12-ep-c4-c16-followup.md)。十六槽 C4 从530恢复到约647，最终四槽/十六槽同机配对639/629；HTTP backlog与大突发5→10ms接纳让C16由967增至最终1806，同时段SGLang1802，基本追平。完整16批形输出可复现；原生16行专家及CuTe调参无收益。
+
+2026-12-12：[EP 十六常驻请求验收](2026-12-12-ep-max-requests16.md)。完整累计配置 `--max-batch 16` 新SAVE/LOAD，C16吞吐676.323→967.080 token/s（+43.0%），21条输出逐token一致、零LOAD capture；C4回退18.2%，十六行专家仍可优化。
+
+2026-12-12：[EP并发三框架补测](2026-12-12-ep-concurrency-three-frameworks.md)。GPU0–3 C1/C4/C16：Ember完整累计LOAD Ready10.731s、吞吐181/648/676；SGLang四槽229s、186/623/551；vLLM每副本四槽62s、168/533/1085。SGLang十六槽C16达1874，vLLM总四槽C16为508，说明高并发排名受常驻容量主导；Ember当前EP attention DP上限四槽。
+
+2026-12-11：[EP 设备 token 接力与通信缓冲区试验](2026-12-11-ep-relay-throughput.md)。完整 fused + attention DP 同归档两组配对 relay 吞吐+1.84%/+3.64%，输出一致、显存不变；通信缓冲区借用收益未稳定，已撤回。下一重点为每层专家归约与 GEMM。
+
+2026-12-11：[EP 吞吐机制复测](2026-12-11-ep-throughput-followup.md)。融合 prefill 下旧 EP/attention DP 同配置吞吐328.001→353.413 token/s（+7.75%），输出一致、LOAD Ready持平；相比此前启动优先的 eager prefill，新 EP 吞吐约273.7→352.8 token/s，但 LOAD Ready 增约1.8s。
+
+2026-12-11：[EP attention DP 与图内贪心输出](2026-12-11-ep-attention-dp.md)。Qwen3-30B-A3B 纯 EP4 四并发各128 token，同配置吞吐261.792→273.726 token/s（+4.56%）、请求峰值每卡少286MiB，输出逐 token 一致、LOAD 零 capture；BF16 ReduceScatter 因数值分叉撤回。
+
+2026-12-11：[EP 数值、启动与长输出验收](2026-12-11-ep-three-gaps.md)。真实 Qwen3-30B-A3B 纯 EP4 的默认/完整 fused/混合模式，四并发各128-token吞吐80.877/335.152/255.430 token/s，请求期峰值显存20,375/20,065/20,337MiB/卡；混合模式复用 fused 归档，将 Ready10.329→8.525s，固定上下文 logits 与旧 EP 完全一致。缓存与后台预编译无启动收益。
+
+2026-12-11：[EP 本地专家 fused MoE](2026-12-11-ep-fused-local-experts.md)。真实 Qwen3-30B-A3B 纯 EP4 四并发16-token墙钟1.061→0.303s、五条输出一致、零capture；LOAD Ready8.125→9.924s，保留吞吐优先 opt-in。
+
+2026-12-11：[EP4 权重流水与 InitPlan 启动优化](2026-12-11-ep-initplan-startup.md)。真实 Qwen3-30B-A3B 纯 EP4 LOAD Ready10.519→8.125s、零 capture、五条输出与旧 EP 全同；额外 prefill 前移试验把成本转移到首次请求，已撤回。
+
+2026-12-11：[原生 Qwen3 MoE EP 与实模型验收](2026-12-10-native-ep.md)。小模型纯/混合 EP 四卡 SAVE/LOAD 通过；真实 Qwen3-30B-A3B 纯 EP4 LOAD Ready10.519s、零 capture，HF 贪心序列存在 BF16 分叉，严格数值等价待定位。
+
 已完成：[快照清理与环境准备](2026-12-08-workspace-environment.md)。233 处旧展开源码去重归档，净释放约 599 MiB；主目录 44 CPU 检查及普通 SG/SG+Foundry/Ember 各一次短请求通过，128 token 完全一致、Ember 四 rank 零 capture。配置已修正，默认一轮；GPU 清空、reserve 保留。
 
 待执行：[下一轮框架性能对照方案](2026-12-08-comparison-v2-plan.md)。增加正常优化的原生 SG 与持久化兼容配置配对，更新七场景，并按优先级补长输出、仅公共前缀热缓存和持续到达/SLO；统一客户端与服务端时间线，区分调度、执行和发布。每单元一次；新增 harness 能力待实现，本次只准备方案、未用 GPU。

@@ -4,6 +4,7 @@ This layer selects kernels, owns input/attention storage and prepares step data.
 It does not import Foundry, read archives, or control capture/restore lifetimes.
 """
 from dataclasses import dataclass
+import json
 import time
 import torch
 from .scheduler import StepPlan, host_token
@@ -40,6 +41,9 @@ class GraphEntry:
     page_indptr: torch.Tensor | None = None
     page_indices: torch.Tensor | None = None
     last_page_len: torch.Tensor | None = None
+    last_page_host: torch.Tensor | None = None
+    last_page_array: object | None = None
+    attention_metadata_key: object | None = None
     qo_indptr: torch.Tensor | None = None
     float_workspace: torch.Tensor | None = None
     decode_attention: object | None = None
@@ -64,11 +68,18 @@ class DecodeExecutionPlan:
     def __init__(self, model, cache, *, max_context, attention_backend="torch",
                  input_staging=False, native_decode=False, profile=False, resource_providers=(),
                  workspace_prefill=False, workspace_config=None, workspace_plan=None, activation_arena=None,
-                 step_resources=None):
+                 step_resources=None, reuse_attention_plan=False):
         self.model, self.cache = model, cache
         self.greedy_output = getattr(model, 'greedy_output', False)
         self.max_context, self.attention_backend = max_context, attention_backend
         self.input_staging, self.native_decode = input_staging, native_decode
+        self.reuse_attention_plan = reuse_attention_plan
+        self.plan_reuses = 0
+        if reuse_attention_plan:
+            from .workspace_plan import qualified_backend_files
+            if not (input_staging and attention_backend == 'flashinfer' and not native_decode
+                    and step_resources is None and qualified_backend_files()):
+                raise ValueError('plan reuse requires audited SIMT decode and pinned inputs')
         self.profile = profile
         self.resource_providers = tuple(resource_providers)
         self.workspace_prefill = workspace_prefill
@@ -158,6 +169,22 @@ class DecodeExecutionPlan:
             resources.contract('weight_layout', self.weight_layout.description())
         if self.greedy_output:
             resources.contract('model_output', self.model.output_contract())
+        if getattr(self.model, 'ep_execution_contract', None) is not None:
+            resources.contract('ep_execution', self.model.ep_execution_contract)
+        ep_tactics = {name: module.decode_tactic for name, module in self.model.named_modules()
+                      if getattr(module, 'decode_tactic', None) is not None}
+        if ep_tactics:
+            small_experts = any(getattr(module, 'small_decode', False)
+                                for module in self.model.modules())
+            resources.contract('ep_decode_moe', {
+                'version': 5 if small_experts else 4,
+                'backend': 'ember-triton-small-bf16' if small_experts else 'flashinfer-cute-sm90-bf16',
+                'routing': 'logits-softmax-top8-exact-torch32-warp1-v3',
+                'tokens': 4, 'use_fused_finalize': False,
+                'layer_tactics': ({name: {'up': [16, 32, 64], 'down': [16, 64, 64],
+                                          'combine': 'fp32-slot-order-fma'} for name in ep_tactics}
+                                  if small_experts else json.loads(json.dumps(ep_tactics))),
+            })
         prepared_norm = getattr(self.model, 'prepared_norm', None)
         prefill_prepare = getattr(self.model, 'prefill_prepare_contract', None)
         if prefill_prepare is not None:
@@ -275,6 +302,11 @@ class DecodeExecutionPlan:
                 paged_kv_indices_buffer=entry.page_indices,
                 paged_kv_last_page_len_buffer=entry.last_page_len,
             )
+            if self.reuse_attention_plan:
+                if self.tensor_core_decode:
+                    raise ValueError('plan reuse is qualified for SIMT decode only')
+                entry.last_page_host = torch.empty(batch, dtype=torch.int32, pin_memory=True)
+                entry.last_page_array = entry.last_page_host.numpy()
             if self.tensor_core_decode:
                 entry.qo_indptr = entry.decode_attention._qo_indptr_buf
             if self.compact_decode_workspace:
@@ -292,6 +324,14 @@ class DecodeExecutionPlan:
         assert entry.decode_attention is not None
         geometry = self.cache.geometry
         config = self.model.config
+        # The audited SIMT planner consumes indptr, not last-page lengths.
+        # Reuse only the same physical page table; changing requests/pages replans.
+        key = (tuple(indptr), tuple(indices)) if entry.last_page_host is not None else None
+        if key is not None and key == entry.attention_metadata_key:
+            entry.last_page_array[:] = lengths
+            entry.last_page_len.copy_(entry.last_page_host, non_blocking=True)
+            self.plan_reuses += 1
+            return
         started = time.perf_counter() if self.profile else 0.0
         if metadata is None:
             if self.step_resources is not None:
@@ -309,6 +349,7 @@ class DecodeExecutionPlan:
             disable_split_kv=not self.tensor_core_decode,
             non_blocking=False,
         )
+        entry.attention_metadata_key = key
         if self.profile:
             self.plan_calls += 1
             self.plan_seconds += time.perf_counter() - started
@@ -350,10 +391,11 @@ class DecodeExecutionPlan:
             count = pack_step_inputs(entry.input_array, entry.batch, self.max_context, plan,
                                      dense_context=entry.decode_attention is None)
             entry.input_device[:count].copy_(entry.input_host[:count], non_blocking=True)
+            self._fill_attention(entry, plan)
+            # Cover both the input packet and an asynchronous last-page update.
             if track_copy:
                 entry.input_ready.record()
             entry.input_in_flight = track_copy
-            self._fill_attention(entry, plan)
             return
         size = entry.batch
         token_ids = [0] * size
@@ -366,7 +408,7 @@ class DecodeExecutionPlan:
             positions[row] = task.position
             write_slots[row] = task.write_slot
             lengths[row] = task.context_length
-            contexts[row][:task.context_length] = task.context_slots
+            contexts[row][:len(task.context_slots)] = task.context_slots
         for tensor, values in (
             (entry.token_ids, token_ids), (entry.positions, positions),
             (entry.write_slots, write_slots), (entry.context_lengths, lengths),
@@ -406,6 +448,7 @@ class PrefillExecutionPlan:
         from contextlib import nullcontext
         self.model, self.cache, self.stream = model, cache, stream
         self.config, self.rank = config, rank
+        self.distributed_output = config.decode_fastpath or getattr(model, 'ep_vocab_shard', False)
         self.greedy_output = getattr(model, 'greedy_output', False)
         self.attention = None
         self.graphs = None
@@ -424,7 +467,7 @@ class PrefillExecutionPlan:
                     num_qo_heads=model.config.num_attention_heads,
                     num_kv_heads=model.config.num_key_value_heads,
                     head_dim=model.config.head_dim, dtype=self.cache.key.dtype)
-            sample = chunk.sample and (config.decode_fastpath or self.rank == 0 or logits_required)
+            sample = chunk.sample and (self.distributed_output or self.rank == 0 or logits_required)
             if self.step_resources is not None:
                 tokens,positions,slots,rows,past = self.step_resources.prefill_inputs(
                     (chunk,),sample=sample,single=True)
@@ -457,7 +500,7 @@ class PrefillExecutionPlan:
                 attention = TorchBatchPrefill(chunks, self.cache.key.device)
             if self.step_resources is not None:
                 tokens,positions,slots,rows,_ = self.step_resources.prefill_inputs(chunks,
-                    sample=config.decode_fastpath or self.rank == 0 or logits_required,
+                    sample=self.distributed_output or self.rank == 0 or logits_required,
                     prepared=packet if prepared is not None else None)
                 if mixed_decode is not None:
                     token_relay.resolve_token_ids(tokens, mixed_decode)
@@ -472,7 +515,7 @@ class PrefillExecutionPlan:
                 tokens.extend(chunk.token_ids)
                 positions.extend(range(chunk.start, chunk.start + len(chunk.token_ids)))
                 slots.extend(chunk.write_slots)
-                if chunk.sample and (config.decode_fastpath or self.rank == 0 or logits_required):
+                if chunk.sample and (self.distributed_output or self.rank == 0 or logits_required):
                     rows.append(len(tokens) - 1)
             tensors = [torch.tensor(values, device=self.cache.key.device, dtype=torch.long)
                        for values in (tokens, positions, slots, rows)]

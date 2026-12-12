@@ -15,6 +15,8 @@ experiments/results
 archives/*.zip
 !archives/history_experiments.zip
 !archives/native-engine-docs-2026-12-05.zip
+!archives/experiment-diagnostics-2026-12-12-h20.zip
+!archives/experiment-diagnostics-2026-12-12-local.zip
 archives/ember-historical-local-artifacts-*-manifest.json
 experiments/overlays/graph63-current-native/*window*.sh
 experiments/overlays/graph63-current-native/activate_window.py

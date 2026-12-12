@@ -42,6 +42,7 @@ class DecodeFastpathTests(unittest.TestCase):
 
     def test_direct_row_projection_owns_independent_reduction_output(self):
         collective = object.__new__(TPCollective)
+        collective.world_size = 4
         collective.push = None
         collective.buffer = torch.zeros(64)
         collective.fastpath = False
@@ -75,6 +76,7 @@ class DecodeFastpathTests(unittest.TestCase):
     def test_borrowed_rows_preserve_residual_across_buffer_reuse(self):
         def run(borrow):
             collective = object.__new__(TPCollective)
+            collective.world_size = 4
             collective.push = None
             collective.fastpath = False
             collective.borrow_reduce_output = borrow
@@ -110,6 +112,7 @@ class DecodeFastpathTests(unittest.TestCase):
     def test_multicast_gather_uses_same_dim_rank_major_output(self):
         collective = object.__new__(TPCollective)
         collective.world_size = 4
+        collective.world_size = 4
         collective.gather_buffer = torch.zeros(4 * 2 * 8)
         collective.gather_handle = SimpleNamespace(multicast_ptr=1)
         collective.group = SimpleNamespace(group_name='test')
@@ -132,6 +135,46 @@ class DecodeFastpathTests(unittest.TestCase):
         self.assertNotEqual(old, new)
         with self.assertRaises(ValueError):
             TPConfig('model', optimized=False, decode_fastpath=True)
+
+    def test_attention_plan_reuses_only_identical_page_table(self):
+        manager = object.__new__(DecodeExecutionPlan)
+        manager.cache = SimpleNamespace(geometry=SimpleNamespace(kv_heads=4,head_dim=128,block_size=16),
+                                        key=torch.empty(0,dtype=torch.bfloat16))
+        manager.model = SimpleNamespace(config=SimpleNamespace(num_attention_heads=32))
+        manager.profile = manager.tensor_core_decode = False
+        manager.step_resources = None
+        manager.plan_reuses = 0
+        host = torch.zeros(1,dtype=torch.int32)
+        entry = GraphEntry(1,None,None,None,None,None,last_page_len=torch.zeros_like(host),
+                           last_page_host=host,last_page_array=host.numpy(),decode_attention=Mock())
+        manager._plan_attention(entry,[0,1],[7],[15])
+        manager._plan_attention(entry,[0,1],[7],[16])
+        self.assertEqual(entry.decode_attention.plan.call_count,1)
+        self.assertEqual(entry.last_page_len.tolist(),[16])
+        self.assertEqual(manager.plan_reuses,1)
+        # A page boundary or a different physical allocation must refresh all metadata.
+        manager._plan_attention(entry,[0,2],[7,9],[1])
+        manager._plan_attention(entry,[0,2],[12,13],[1])
+        self.assertEqual(entry.decode_attention.plan.call_count,3)
+        # Restore invalidation forces an initial refresh even for the same page table.
+        entry.attention_metadata_key = None
+        manager._plan_attention(entry,[0,2],[12,13],[1])
+        self.assertEqual(entry.decode_attention.plan.call_count,4)
+
+    def test_input_fence_covers_last_page_upload(self):
+        manager = object.__new__(DecodeExecutionPlan)
+        manager.step_resources = None
+        manager.max_context = 8
+        host = torch.zeros(12,dtype=torch.long)
+        device = torch.zeros_like(host)
+        order = []
+        manager._fill_attention = lambda *args: order.append('metadata')
+        event = Mock()
+        event.record.side_effect = lambda: order.append('fence')
+        entry = GraphEntry(1,device[:1],device[1:2],device[2:3],device[4:].view(1,8),device[3:4],
+                           input_host=host,input_device=device,input_array=host.numpy(),input_ready=event)
+        manager._fill(entry,StepPlan((TokenTask('r',9,0,1,(1,),1,True),)))
+        self.assertEqual(order,['metadata','fence'])
 
 
 if __name__ == '__main__':

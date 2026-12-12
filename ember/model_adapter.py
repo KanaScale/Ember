@@ -11,7 +11,14 @@ class DenseTPAdapter:
     def create_model(self, collective, dtype, *, deferred):
         from .models.dense_tp import allocate_dense_tp, load_dense_tp
         c = self.options
-        kwargs = dict(dtype=dtype, optimized=c.optimized, decode_fastpath=c.decode_fastpath, weight_packing=c.weight_packing)
+        if c.ep_fused_moe:
+            import torch
+            if torch.cuda.get_device_capability() != (9, 0):
+                raise ValueError('EP fused MoE requires SM90')
+        kwargs = dict(dtype=dtype, optimized=c.optimized, decode_fastpath=c.decode_fastpath,
+                      weight_packing=c.weight_packing, ep_fused_moe=c.ep_fused_moe,
+                      ep_attention_dp=c.ep_attention_dp,
+                      attention_tp_size=c.attention_tp_size or collective.world_size)
         model = (allocate_dense_tp(self.config, collective, **kwargs) if deferred else
                  load_dense_tp(c.model, self.config, collective, **kwargs))
         if c.decode_fusion:
@@ -36,7 +43,8 @@ class DenseTPAdapter:
         from .models.dense_tp import checkpoint_shards
         c = self.options
         return checkpoint_shards(c.model, model, collective,
-                                 optimized=c.optimized, decode_fastpath=c.decode_fastpath)
+                                 optimized=c.optimized, decode_fastpath=c.decode_fastpath,
+                                 attention_tp_size=c.attention_tp_size or collective.world_size)
 
 
 class Qwen3TPAdapter(DenseTPAdapter):
@@ -49,11 +57,34 @@ class LlamaTPAdapter(DenseTPAdapter):
     supports_decode_fusion = False
 
 
-MODEL_ADAPTERS = {'qwen3': Qwen3TPAdapter, 'llama': LlamaTPAdapter}
+class Qwen3MoeEPAdapter(DenseTPAdapter):
+    config_module, config_name = 'ember.models.qwen3_moe', 'Qwen3MoeConfig'
+    supports_decode_fusion = False
+
+
+MODEL_ADAPTERS = {'qwen3': Qwen3TPAdapter, 'llama': LlamaTPAdapter,
+                  'qwen3_moe': Qwen3MoeEPAdapter}
 
 
 def validate_model_execution(config, identity):
     adapter = MODEL_ADAPTERS[identity['model_type']]
+    if identity['model_type'] == 'qwen3_moe':
+        if config.ep_fused_moe and (config.dtype != 'bfloat16' or config.weight_packing):
+            raise ValueError('EP fused MoE requires BF16 and unpacked model storage')
+        if (config.attention_tp_size == 1 and config.world_size > 1 and config.decode_fastpath):
+            raise ValueError('pure EP currently requires full replicated vocabulary execution')
+        if config.ep_attention_dp and config.attention_tp_size != 1:
+            raise ValueError('EP attention DP requires a pure EP model')
+        if config.activation_arena or config.operator_resources:
+            raise ValueError('MoE activation arena and operator resources need expert-aware layouts')
+        if config.uses_init_plan:
+            import os
+            if os.environ.get('EMBER_PACKED_WEIGHTS') == '1':
+                raise ValueError('rank-packed weights do not support EP expert slices')
+    elif config.attention_tp_size not in (0, config.world_size):
+        raise ValueError('attention TP1 with multiple workers requires a MoE model')
+    elif config.ep_fused_moe:
+        raise ValueError('EP fused MoE requires a Qwen3 MoE model')
     if config.decode_reduce_norm and identity['model_type'] != 'qwen3':
         raise ValueError('decode_reduce_norm currently requires Qwen3 BF16 residuals')
     if config.prefill_qkv_fusion and identity['model_type']!='qwen3':

@@ -1,0 +1,3 @@
+base_addr = 0x600000000000
+region_size = "256GB"
+workspace_root = "/data/nvme2/kanascale/Ember/experiments/runs/ep-c4-foundry-20261212/foundry_archive"
