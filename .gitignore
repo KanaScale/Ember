@@ -24,3 +24,7 @@ experiments/overlays/graph63-current-native/refresh_window_*.py
 experiments/run_graph63_sharedpath_capture_retry.sh
 experiments/run_graph63_sharedpath_window.sh
 experiments/run_graph63_unchecked_window.sh
+
+# Local EP investigation and one-time model transfer artifacts.
+.ep-c16-analysis/
+.ep_model_transfer/
