@@ -5,11 +5,11 @@ from pathlib import Path
 import struct
 import unittest
 
-from ember.binding_identity import BindingScope
-from ember.collective_binding import (COMMUNICATOR_SOURCE_SHA256, CollectiveBinding,
+from ember.bindings.binding_identity import BindingScope
+from ember.bindings.collective_binding import (COMMUNICATOR_SOURCE_SHA256, CollectiveBinding,
     CollectiveRecipe, CommunicatorResources, PeerRegion, RegistrationReceipt)
-from ember.gemm_calls import TensorView
-from ember.resource_manifest import Allocation, ResourceCatalog, StorageSpec
+from ember.bindings.gemm_calls import TensorView
+from ember.resources.resource_manifest import Allocation, ResourceCatalog, StorageSpec
 from experiments.inspect_sglang_tp4_archive import argument_blob, PUSH_SYMBOL
 
 

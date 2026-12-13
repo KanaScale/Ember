@@ -3,8 +3,8 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import Mock
 
-from ember.kv_residency import KVResidencyPlan
-from ember.kv_vmm import KVVirtualMemory
+from ember.cache.kv_residency import KVResidencyPlan
+from ember.cache.kv_vmm import KVVirtualMemory
 
 
 class KVInitializationTests(unittest.TestCase):

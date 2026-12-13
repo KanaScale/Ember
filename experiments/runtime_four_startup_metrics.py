@@ -240,7 +240,7 @@ def main(output):
     assert not output.exists()
     allocation()
     output.mkdir(parents=True)
-    files = [ROOT / p for p in ('ember/tp_engine.py', 'ember/tp_worker.py',
+    files = [ROOT / p for p in ('ember/distributed/engine.py', 'ember/distributed/worker.py',
              'experiments/runtime_four_startup_metrics.py')]
     files += [EMBER_CONFIG, SG_COMMAND, VLLM_COMMAND,
               FOUNDRY_SOURCE / 'python/sglang/srt/utils/foundry_adapter.py',

@@ -3,17 +3,13 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
 import torch
-from ember.tp_collective import TPCollective
-from ember.execution_plan import PrefillExecutionPlan
-from ember.scheduler import ChunkPlan
+from ember.distributed.collective import Collective
+from ember.execution.execution_plan import PrefillExecutionPlan
+from ember.scheduling.scheduler import ChunkPlan
 
 
 def collective():
-    c = object.__new__(TPCollective)
-    c.prefill_borrow_reduce_output = True
-    c.borrow_reduce_output = False
-    c.fastpath = False
-    c.push = None
+    c = Collective(None, 64, dtype=torch.float32, topology=(0, 4), prefill_borrow_reduce_output=True)
     c.buffer = torch.zeros(64)
     c._reduce = lambda value:value.mul_(4)
     return c

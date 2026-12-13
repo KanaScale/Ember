@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="397" viewBox="0 0 1100 397" role="img" aria-labelledby="title desc">
+<title id="title">Ember LOAD 到首个正确请求完成</title>
+<desc id="desc">固定主机并行与提前传输。A、B、C 分别用时 11.958、10.162 和 9.670 秒。C 相对 A 服务提前 3.691 秒就绪，首次请求提前 2.288 秒完成。</desc>
+<style>
+text{font-family:"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;fill:#142D42;font-size:16px;font-variant-numeric:tabular-nums}
+.head{font-size:23px;font-weight:650}.small{font-size:14px;fill:#456072}.row{font-weight:600}.bar{font-size:15px;font-weight:600;fill:#fff}.value{font-size:17px;font-weight:650}
+</style>
+<rect width="1100" height="397" rx="10" fill="#f8fafc"/>
+<text class="head" x="31" y="41">从进程启动到首个正确请求完成</text>
+<text class="small" x="1068" y="40" text-anchor="end">Qwen3-32B BF16  ·  H20 × 4  ·  首轮 LOAD</text>
+<rect x="32" y="65" width="15" height="13" rx="2" fill="#255578"/><text x="55" y="77" class="small">进程启动至 HTTP Ready</text>
+<rect x="275" y="65" width="15" height="13" rx="2" fill="#0C847D"/><text x="298" y="77" class="small">就绪至首段非空内容</text>
+<rect x="484" y="65" width="15" height="13" rx="2" fill="#E3A14D"/><text x="507" y="77" class="small">首段内容至 32 token 完成</text>
+<text x="1068" y="77" text-anchor="end" class="small">单位为秒</text>
+<path stroke="#dbe4ec" d="M217 123 V314"/><text class="small" x="217" y="114" text-anchor="middle">0</text>
+<path stroke="#dbe4ec" d="M343 123 V314"/><text class="small" x="343" y="114" text-anchor="middle">2</text>
+<path stroke="#dbe4ec" d="M469 123 V314"/><text class="small" x="469" y="114" text-anchor="middle">4</text>
+<path stroke="#dbe4ec" d="M595 123 V314"/><text class="small" x="595" y="114" text-anchor="middle">6</text>
+<path stroke="#dbe4ec" d="M721 123 V314"/><text class="small" x="721" y="114" text-anchor="middle">8</text>
+<path stroke="#dbe4ec" d="M847 123 V314"/><text class="small" x="847" y="114" text-anchor="middle">10</text>
+<path stroke="#dbe4ec" d="M973 123 V314"/><text class="small" x="973" y="114" text-anchor="middle">12</text>
+<text class="row" x="32" y="157">A　常规预热</text>
+<rect x="217" y="135" width="736.11" height="33" fill="#255578"/>
+<rect x="953.11" y="135" width="2.19" height="33" fill="#0C847D"/>
+<rect x="955.3" y="135" width="15.08" height="33" fill="#E3A14D"/>
+<text class="bar" x="943.11" y="157" text-anchor="end">11.684</text>
+<text class="value" x="980.38" y="157">11.958</text>
+<text class="row" x="32" y="225">B　InitPlan，早等待</text>
+<rect x="217" y="203" width="538.00" height="33" fill="#255578"/>
+<rect x="755" y="203" width="86.79" height="33" fill="#0C847D"/>
+<rect x="841.79" y="203" width="15.39" height="33" fill="#E3A14D"/>
+<text class="bar" x="745.00" y="225" text-anchor="end">8.540</text>
+<text class="value" x="867.18" y="225">10.162</text>
+<text class="row" x="32" y="293">C　InitPlan，晚等待</text>
+<rect x="217" y="271" width="503.56" height="33" fill="#255578"/>
+<rect x="720.56" y="271" width="90.35" height="33" fill="#0C847D"/>
+<rect x="810.91" y="271" width="15.31" height="33" fill="#E3A14D"/>
+<text class="bar" x="710.56" y="293" text-anchor="end">7.993</text>
+<text class="value" x="836.22" y="293">9.670</text>
+<path stroke="#cbd9e1" d="M32 335 H1068"/>
+<text x="32" y="370" class="row">A → C</text>
+<text x="122" y="370">HTTP Ready 提前 3.691 秒</text><text x="414" y="370">首请求自身增加 1.403 秒</text>
+<text x="1068" y="370" text-anchor="end" class="row" style="fill:#066E65">首次完成提前 2.288 秒（19.1%）</text>
+</svg>

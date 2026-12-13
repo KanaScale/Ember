@@ -26,16 +26,16 @@ def main():
         p=diagnostic/name;s=p.read_text(encoding="utf-8")
         assert s.count(old)==1,(name,old,s.count(old))
         p.write_text(s.replace(old,new),encoding='utf-8',newline='\n')
-    patch('ember/tp_engine.py','import uuid\n','import uuid\nfrom experiments import decode_timeline as timeline\n')
-    patch('ember/tp_engine.py',"if items.get('op') != 'kv_memory':", "if items.get('op') not in ('kv_memory','timeline_start','timeline_stop'):")
-    patch('ember/tp_engine.py','        sink = queue.SimpleQueue()\n','        sink = queue.SimpleQueue()\n        timeline.bind_sink(sink, prompt)\n')
-    patch('ember/tp_engine.py','                yield list(tokens)\n','                timeline.sink_get(sink, tokens)\n                yield list(tokens)\n')
-    patch('ember/tp_worker.py', 'import json\n', 'import json\nimport os\n')
-    patch('ember/tp_worker.py', '    def reply(payload):\n',
+    patch('ember/distributed/engine.py','import uuid\n','import uuid\nfrom experiments import decode_timeline as timeline\n')
+    patch('ember/distributed/engine.py',"if items.get('op') != 'kv_memory':", "if items.get('op') not in ('kv_memory','timeline_start','timeline_stop'):")
+    patch('ember/distributed/engine.py','        sink = queue.SimpleQueue()\n','        sink = queue.SimpleQueue()\n        timeline.bind_sink(sink, prompt)\n')
+    patch('ember/distributed/engine.py','                yield list(tokens)\n','                timeline.sink_get(sink, tokens)\n                yield list(tokens)\n')
+    patch('ember/distributed/worker.py', 'import json\n', 'import json\nimport os\n')
+    patch('ember/distributed/worker.py', '    def reply(payload):\n',
           '    from experiments import decode_timeline as timeline\n'
           '    connection = timeline.install_worker(graphs, preparation, pipeline, token_relay, connection)\n'
           '    def reply(payload):\n')
-    patch('ember/tp_worker.py', '        if command["op"] == "close":\n',
+    patch('ember/distributed/worker.py', '        if command["op"] == "close":\n',
           '        if command["op"] == "timeline_start":\n'
           '            timeline.start_worker(collective.stream)\n'
           '            reply({"ok": True})\n'
@@ -69,7 +69,7 @@ def main():
             ast.parse(p.read_text(encoding="utf-8"))
             identity[mode][p.relative_to(root/mode).as_posix()]=hashlib.sha256(p.read_bytes()).hexdigest()
     changed=[p for p,h in identity['baseline'].items() if identity['diagnostic'][p]!=h]
-    assert changed==['ember/cli.py','ember/tp_engine.py','ember/tp_worker.py','experiments/three_way_metrics_server.py'],changed
+    assert changed==['ember/cli.py','ember/distributed/engine.py','ember/distributed/worker.py','experiments/three_way_metrics_server.py'],changed
     (root/'identity.json').write_text(json.dumps({'files':identity,'changed':changed,'commit':'7d187b7'},indent=2))
     with tarfile.open(root/'source.tar.gz','w:gz') as archive:
         for mode in ('baseline','diagnostic'):

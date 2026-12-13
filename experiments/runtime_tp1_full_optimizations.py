@@ -63,9 +63,9 @@ def main():
         'diff_sha256': subprocess.check_output(
             ['bash', '-lc', 'git diff | sha256sum'], cwd=root, text=True).split()[0],
         'production_sha256': subprocess.check_output(
-            ['sha256sum', 'ember/tp_contract.py', 'ember/cli.py', 'ember/tp_worker.py',
-             'ember/prefill_overlap.py', 'ember/prefill_graphs.py',
-             'ember/worker_preparation.py'], cwd=root, text=True),
+            ['sha256sum', 'ember/distributed/config.py', 'ember/cli.py', 'ember/distributed/worker.py',
+             'ember/execution/prefill_overlap.py', 'ember/graphs/prefill_graphs.py',
+             'ember/distributed/worker_preparation.py'], cwd=root, text=True),
         'archive': str(out / 'ember_modern_archive'),
     }
     (out / 'identity_before.json').write_text(json.dumps(identity, indent=2) + '\n')

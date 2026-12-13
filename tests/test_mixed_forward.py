@@ -3,11 +3,11 @@ from dataclasses import replace
 import unittest
 import torch
 
-from ember.mixed_forward import mixed_chunks
-from ember.scheduler import ChunkPlan, DeviceToken, StepPlan, TokenTask
-from ember.prefill_attention import batch_page_metadata, TorchBatchPrefill
-from ember.token_relay import TokenRelay
-from ember.kv_cache import CacheGeometry, PagedKVStore
+from ember.execution.mixed_forward import mixed_chunks
+from ember.scheduling.scheduler import ChunkPlan, DeviceToken, StepPlan, TokenTask
+from ember.execution.prefill_attention import batch_page_metadata, TorchBatchPrefill
+from ember.scheduling.token_relay import TokenRelay
+from ember.cache.kv_cache import CacheGeometry, PagedKVStore
 from ember.models.qwen3 import Qwen3Config, Qwen3ForCausalLM
 from tests.test_step_resources import make
 from tests.test_mixed_prefill_budget import config

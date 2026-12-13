@@ -2,11 +2,11 @@
 
 Ember 通过 Framework + Runtime co-design，将 CUDA Graph Persistence & Restore 作为推理框架的原生能力，目标是恢复并拓展现有框架与 Foundry 集成时受兼容性限制的性能收益。
 
-[当前状态](docs/team/status.md) · [项目架构](docs/team/project.md) · [引擎使用](docs/native-tp-engine.md) · [核心实验数据](docs/experiments/README.md) · [工作约定](AGENTS.md)
+[当前状态](docs/team/status.md) · [项目架构](docs/team/project.md) · [源码导航](docs/team/project.md#源码导航) · [引擎使用](docs/native-tp-engine.md) · [核心实验数据](docs/experiments/README.md) · [工作约定](AGENTS.md)
 
 ## 当前实现
 
-- 独立的 TP2/TP4 coordinator 和 GPU worker，不使用 SGLang Engine/ModelRunner；支持 Qwen3 Dense 与 Llama 模型适配。
+- TP 和 EP 共用 [DistributedEngine](ember/distributed/engine.py) 与 [GPU worker](ember/distributed/worker.py)，DP 管理独立副本。支持 Qwen3 Dense、Qwen3 MoE 和 Llama。
 - 模型适配、执行计划、图生命周期分离；后端声明初始化合同。native capture、Foundry SAVE、Foundry LOAD 是显式生命周期分支，LOAD 不回退 capture。
 - 固定物理 KV storage 上的动态页管理、压力回收重算、prefix cache/COW、连续批处理与真正的 batched prefill。
 - 合格 Qwen3 TP4 fused 后端自动使用 InitPlan、CPU 权重双缓冲、提前 module/exec 预热和逐图交接。Llama 等其他后端保留通用 warmup。

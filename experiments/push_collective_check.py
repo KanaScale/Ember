@@ -2,14 +2,14 @@
 import os
 import torch
 import torch.distributed as dist
-from ember.tp_collective import TPCollective
+from ember.distributed.collective import Collective
 
 
 def main():
     rank = int(os.environ['RANK'])
     torch.cuda.set_device(rank)
     dist.init_process_group('gloo')
-    c = TPCollective(dist.group.WORLD,64*5120,fastpath=True,push_reduce=True)
+    c = Collective(dist.group.WORLD,64*5120,fastpath=True,push_reduce=True)
     c.prepare()
     with torch.cuda.stream(c.stream):
         x = torch.full((1,5120),rank+1,device='cuda',dtype=torch.bfloat16)

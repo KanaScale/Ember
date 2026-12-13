@@ -41,8 +41,8 @@ def main():
     result, engine = {'passed': False, 'engine': args.engine, 'mode': args.mode}, None
     model = '/home/kanascale/models/Qwen3-32B'
     if args.engine == 'ember':
-        from ember.tp_contract import TPConfig
-        from ember.tp_engine import TensorParallelEngine
+        from ember.distributed.config import ParallelConfig
+        from ember.distributed.engine import DistributedEngine
     else:
         from sglang.srt.entrypoints.engine import Engine
         import sglang
@@ -51,7 +51,7 @@ def main():
     try:
         started = time.monotonic()
         if args.engine == 'ember':
-            config = TPConfig(model, world_size=4, mode=args.mode, archive=str(args.archive),
+            config = ParallelConfig(model, world_size=4, mode=args.mode, archive=str(args.archive),
                 max_batch=64, max_context=4096, block_size=16, num_blocks=4097,
                 auto_kv_capacity=True, decode_fastpath=True, elastic_kv=True,
                 device_memory_budget_mib=24576, operator_resources=True,
@@ -62,7 +62,7 @@ def main():
                 prefill_tail_graphs=args.prefill_tail_graphs,prefill_qkv_fusion=args.prefill_qkv_fusion,
                 prefill_kv_only=args.prefill_kv_only,coalesce_prefill=args.coalesce_prefill,
                 prefill_token_relay=args.prefill_token_relay)
-            engine = TensorParallelEngine(config, log_dir=args.out/'workers',profile=args.request_timing)
+            engine = DistributedEngine(config, log_dir=args.out/'workers',profile=args.request_timing)
         else:
             engine = Engine(model_path=model, tp_size=4, dtype='bfloat16', page_size=16,
                 context_length=4096, max_running_requests=64, max_total_tokens=262144,

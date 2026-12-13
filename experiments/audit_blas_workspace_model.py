@@ -2,19 +2,19 @@
 import json
 from pathlib import Path
 import sys
-from ember.tp_contract import TPConfig
-from ember.tp_engine import TensorParallelEngine
+from ember.distributed.config import ParallelConfig
+from ember.distributed.engine import DistributedEngine
 
 root=Path(sys.argv[1]);root.mkdir()
 runs=root.parent.parent
 engine=None
 result={'passed':False}
 try:
-    config=TPConfig('/home/kanascale/models/Qwen3-32B',world_size=4,mode='load',
+    config=ParallelConfig('/home/kanascale/models/Qwen3-32B',world_size=4,mode='load',
         archive=str(runs/'operator-resources-20261206/model/archive'),max_batch=64,max_context=4096,
         block_size=16,num_blocks=4097,auto_kv_capacity=True,decode_fastpath=True,
         elastic_kv=True,device_memory_budget_mib=24576,operator_resources=True)
-    engine=TensorParallelEngine(config,log_dir=root/'workers')
+    engine=DistributedEngine(config,log_dir=root/'workers')
     result['rank_startup']=engine.rank_startup
     result['ready']=engine._diagnostic('blas_audit',label='ready')
     assert all(r['capture_calls']==r['cuda_capture_calls']==0 for r in engine.rank_startup)

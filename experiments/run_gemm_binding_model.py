@@ -23,7 +23,7 @@ def run(root,claim,setup,overlay,adapter):
     root.mkdir(parents=True)
     worker=Path('/home/kanascale/ember-baselines/sglang-foundry-dep-b8eab/python/sglang/srt/managers/tp_worker.py')
     result=dict(all_passed=False,claim=claim,non_gemm_capture_backed=True)
-    paths=[repo/p for p in ['ember/gemm_calls.py','ember/gemm_binding.py',
+    paths=[repo/p for p in ['ember/bindings/gemm_calls.py','ember/research/gemm_binding.py',
         'experiments/bind_model_gemm_calls.py','experiments/run_gemm_binding_model.py',
         'experiments/run_sglang_foundry_tp2.py','experiments/sglang_source_preflight.py']]
     paths.extend(adapter.glob('*.so'))

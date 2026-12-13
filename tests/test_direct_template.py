@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
-from ember.direct_template import bind_memset_nodes, create, read_view, sections, split
+from ember.research.direct_template import bind_memset_nodes, create, read_view, sections, split
 from tests.test_foundry_template_archive import binary
 
 

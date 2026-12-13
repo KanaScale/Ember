@@ -4,7 +4,7 @@ import os
 from pathlib import Path
 import torch
 import torch.distributed as dist
-from ember.tp_collective import TPCollective
+from ember.distributed.collective import Collective
 from ember.models.prepared_norm import PreparedNorm
 
 
@@ -12,7 +12,7 @@ def main():
     rank = int(os.environ['LOCAL_RANK'])
     torch.cuda.set_device(rank)
     dist.init_process_group('gloo')
-    collective = TPCollective(dist.group.WORLD,192*5120,fastpath=True,
+    collective = Collective(dist.group.WORLD,192*5120,fastpath=True,
                               prefill_borrow_reduce_output=True)
     collective.prepare()
     norm = PreparedNorm(f'cuda:{rank}')

@@ -17,7 +17,7 @@ def main(output):
     bench.LEASE = LEASE
     bench.allocation()
     output.mkdir(parents=True)
-    files = [ROOT / path for path in ('ember/tp_worker.py', 'ember/models/dense_tp.py',
+    files = [ROOT / path for path in ('ember/distributed/worker.py', 'ember/models/dense_tp.py',
         'ember/models/prepared_norm.py', 'experiments/runtime_norm_import_http.py')]
     hashes = {str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in files}
     (output / 'identity.json').write_text(json.dumps({

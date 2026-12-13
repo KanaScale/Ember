@@ -9,13 +9,13 @@ def main():
     parser.add_argument('--root', type=Path, required=True)
     parser.add_argument('--variant', choices=('baseline', 'candidate'), required=True)
     args = parser.parse_args()
-    from ember.tp_contract import TPConfig
-    from ember.tp_engine import TensorParallelEngine
+    from ember.distributed.config import ParallelConfig
+    from ember.distributed.engine import DistributedEngine
     reference = json.loads((args.root/f'validation/{args.variant}-load/summary.json').read_text())
     output = args.root/'branch-full-audit'/args.variant
     output.mkdir(parents=True, exist_ok=False)
     options = {'auto_kv_capacity': True} if args.variant == 'candidate' else {}
-    engine = TensorParallelEngine(TPConfig('/home/kanascale/models/Qwen3-32B', world_size=4,
+    engine = DistributedEngine(ParallelConfig('/home/kanascale/models/Qwen3-32B', world_size=4,
         mode='load', archive=str(args.root/f'archive-{args.variant}'), max_batch=64,
         max_context=64, num_blocks=40, decode_fastpath=True, **options), log_dir=output/'workers')
     try:

@@ -2,7 +2,7 @@ import unittest
 from dataclasses import replace, asdict
 import hashlib
 import json
-from ember.gemm_calls import GemmCall, MatrixView
+from ember.bindings.gemm_calls import GemmCall, MatrixView
 
 
 class GemmCallTests(unittest.TestCase):

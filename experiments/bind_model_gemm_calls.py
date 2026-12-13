@@ -7,8 +7,8 @@ import sys
 import time
 import zlib
 
-from ember.gemm_binding import parse_call, require_mapped, replace_arguments
-from ember.gemm_calls import OperatorCall
+from ember.research.gemm_binding import parse_call, require_mapped, replace_arguments
+from ember.bindings.gemm_calls import OperatorCall
 
 _owners = []  # Library workspaces and borrowed storage must outlive restored graphs.
 

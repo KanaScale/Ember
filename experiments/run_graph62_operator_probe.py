@@ -91,7 +91,7 @@ def run(args):
             if os.environ.get('EMBER_GRAPH62_SHAPE2_PLAN') != '1':
                 raise ValueError('batch-2 attention packet requires current shape plan')
             for path in (args.isolated / 'experiments/graph62_current_attention_probe.py',
-                         args.isolated / 'ember/graph62_attention_packet.py',
+                         args.isolated / 'ember/research/graph62_attention_packet.py',
                          args.isolated / 'experiments/graph62_flashinfer_packet.cu',
                          Path(os.environ['EMBER_GRAPH62_ATTENTION_OFFSETS']),
                          Path(os.environ['EMBER_GRAPH62_PACKET_LIBRARY'])):
@@ -107,9 +107,9 @@ def run(args):
                          args.isolated / 'experiments/graph63_current_tail_lowering.py',
                          args.isolated / 'experiments/graph63_current_tail_functions.py',
                          args.isolated / 'experiments/graph63_current_full_graph.py',
-                         args.isolated / 'ember/current_v2_sections.py',
-                         args.isolated / 'ember/graph63_distributed_push.py',
-                         args.isolated / 'ember/graph8_current_memsets.py',
+                         args.isolated / 'ember/research/current_v2_sections.py',
+                         args.isolated / 'ember/research/graph63_distributed_push.py',
+                         args.isolated / 'ember/research/graph8_current_memsets.py',
                          Path(os.environ['EMBER_GRAPH62_ASSETS']) / f'norm-offsets-{graph_index}.json',
                          Path(os.environ['EMBER_GRAPH62_ASSETS']) / f'tail-offsets-{graph_index}.json'):
                 result['sources'][str(path)] = _sha(path)

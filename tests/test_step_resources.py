@@ -8,12 +8,12 @@ from unittest.mock import Mock, patch
 
 import torch
 
-from ember.step_resources import StepResources
-from ember.execution_plan import DecodeExecutionPlan, PrefillExecutionPlan
-from ember.execution_resources import ExecutionResources
-from ember.scheduler import StepPlan, TokenTask, ChunkPlan
-from ember.activation_arena import ActivationArena
-from ember.workspace_plan import attention_workspace_plan
+from ember.resources.step_resources import StepResources
+from ember.execution.execution_plan import DecodeExecutionPlan, PrefillExecutionPlan
+from ember.resources.execution_resources import ExecutionResources
+from ember.scheduling.scheduler import StepPlan, TokenTask, ChunkPlan
+from ember.resources.activation_arena import ActivationArena
+from ember.resources.workspace_plan import attention_workspace_plan
 from tests.test_activation_arena import model_for, cache_for
 from tests.test_resource_schema import scope
 
@@ -131,7 +131,7 @@ class StepResourceTests(unittest.TestCase):
         # Shared fixed fields are valid for all bucket warmups before the first fill.
         for entry in entries.values():
             self.assertTrue((entry.context_lengths == 1).all())
-        with patch('ember.resource_runtime.workspace_scope',return_value=scope()):
+        with patch('ember.resources.resource_runtime.workspace_scope',return_value=scope()):
             decode.bind_execution_resources(entries)
         for n in (4,1,2):
             cache.key.zero_(); cache.value.zero_(); reference.key.zero_(); reference.value.zero_()
@@ -170,7 +170,7 @@ class StepResourceTests(unittest.TestCase):
         decode.close_resources()
 
     def test_attention_plans_consume_staged_metadata_synchronously(self):
-        from ember.prefill_attention import PagedChunkAttention
+        from ember.execution.prefill_attention import PagedChunkAttention
         step = make()
         model,cache = model_for(),cache_for(model_for())
         decode = DecodeExecutionPlan(model,cache,max_context=12,step_resources=step)
@@ -180,6 +180,7 @@ class StepResourceTests(unittest.TestCase):
             seen.append([t.clone().tolist() for t in args])
         entry = SimpleNamespace(decode_attention=SimpleNamespace(plan=plan),last_page_host=None)
         prefill = object.__new__(PagedChunkAttention)
+        prefill.turnover = False
         prefill.torch,prefill.step_resources,prefill.wrapper = torch,step,SimpleNamespace(plan=plan)
         prefill.plan_calls = 0
         prefill.plan_seconds = prefill.metadata_seconds = prefill.tensor_seconds = prefill.wrapper_plan_seconds = 0

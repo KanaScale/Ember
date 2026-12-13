@@ -1,5 +1,5 @@
 import struct,unittest
-from ember.launch_descriptor import LaunchDescriptor, StructuredLaunchDescriptor
+from ember.bindings.launch_descriptor import LaunchDescriptor, StructuredLaunchDescriptor
 
 def wire(roles=(0,2,1,-1)):
     values=[1,123,4,1,1,32,20,1,80,1,4]

@@ -52,6 +52,6 @@
 
 ## 独立核验与未完成
 
-- 证据入口：[函数目录](../../../../ember/kernel_registry.py)、[单测](../../../../tests/test_kernel_registry.py)、[既有模板](../../../../ember/graph_template.py)、[契约](contracts.md)。
+- 证据入口：[函数目录](../../../../ember/research/kernel_registry.py)、[单测](../../../../tests/test_kernel_registry.py)、[既有模板](../../../../ember/research/graph_template.py)、[契约](contracts.md)。
 - 独立审查：Reviewer `s1_cpu_review` 复现 P2：原 close/rollback 丢失失败释放对象，普通异常修复已获其复核；其追加的 KeyboardInterrupt 取消边界也已修复并新增两项回归，已通知复查。本报告不自行背书模型正确性。
 - 未完成：生产 loader 适配、CUDA function/属性/geometry 实测、全模型旧归档禁用证明与收益验证；均不属于本任务已通过范围。

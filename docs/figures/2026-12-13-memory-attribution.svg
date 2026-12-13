@@ -1,0 +1,265 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="936pt" height="460.8pt" viewBox="0 0 936 460.8" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:date>2026-12-13T21:22:27.421711</dc:date>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.11.2, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 460.8 
+L 936 460.8 
+L 936 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g id="axes_1">
+   <g id="patch_2">
+    <path d="M 165.672 282.9312 
+L 416.52 282.9312 
+L 416.52 151.6032 
+L 165.672 151.6032 
+z
+" style="fill: #ffffff"/>
+   </g>
+   <g id="patch_3">
+    <path d="M 165.672 157.572655 
+L 373.782933 157.572655 
+L 373.782933 176.069556 
+L 165.672 176.069556 
+z
+" clip-path="url(#p3c4fbb1767)" style="fill: #087970"/>
+   </g>
+   <g id="patch_4">
+    <path d="M 165.672 191.203384 
+L 252.539733 191.203384 
+L 252.539733 209.700286 
+L 165.672 209.700286 
+z
+" clip-path="url(#p3c4fbb1767)" style="fill: #27628d"/>
+   </g>
+   <g id="patch_5">
+    <path d="M 165.672 224.834114 
+L 218.164267 224.834114 
+L 218.164267 243.331016 
+L 165.672 243.331016 
+z
+" clip-path="url(#p3c4fbb1767)" style="fill: #27628d"/>
+   </g>
+   <g id="patch_6">
+    <path d="M 165.672 258.464844 
+L 180.52255 258.464844 
+L 180.52255 276.961745 
+L 165.672 276.961745 
+z
+" clip-path="url(#p3c4fbb1767)" style="fill: #27628d"/>
+   </g>
+   <g id="matplotlib.axis_1"/>
+   <g id="matplotlib.axis_2">
+    <g id="ytick_1">
+     <g id="line2d_1"/>
+     <g id="text_1">
+      <text style="font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: end; fill: #172d43" x="156.672" y="171.000246" transform="rotate(-0 156.672 171.000246)">Attention scratch</text>
+     </g>
+    </g>
+    <g id="ytick_2">
+     <g id="line2d_2"/>
+     <g id="text_2">
+      <text style="font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: end; fill: #172d43" x="156.672" y="204.630976" transform="rotate(-0 156.672 204.630976)">Graph pools</text>
+     </g>
+    </g>
+    <g id="ytick_3">
+     <g id="line2d_3"/>
+     <g id="text_3">
+      <text style="font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: end; fill: #172d43" x="156.672" y="238.261706" transform="rotate(-0 156.672 238.261706)">Packed weights</text>
+     </g>
+    </g>
+    <g id="ytick_4">
+     <g id="line2d_4"/>
+     <g id="text_4">
+      <text style="font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: end; fill: #172d43" x="156.672" y="271.892435" transform="rotate(-0 156.672 271.892435)">cuBLAS scratch</text>
+     </g>
+    </g>
+   </g>
+   <g id="text_5">
+    <text style="font-weight: 700; font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #172d43" x="379.5896" y="169.678527" transform="rotate(-0 379.5896 169.678527)">896</text>
+   </g>
+   <g id="text_6">
+    <text style="font-weight: 700; font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #172d43" x="258.3464" y="203.309257" transform="rotate(-0 258.3464 203.309257)">374</text>
+   </g>
+   <g id="text_7">
+    <text style="font-weight: 700; font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #172d43" x="223.970933" y="236.939987" transform="rotate(-0 223.970933 236.939987)">226</text>
+   </g>
+   <g id="text_8">
+    <text style="font-weight: 700; font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #172d43" x="186.329217" y="270.570717" transform="rotate(-0 186.329217 270.570717)">64</text>
+   </g>
+  </g>
+  <g id="line2d_5">
+   <path d="M 482.04 188.4672 
+L 899.496 188.4672 
+" style="fill: none; stroke: #d6e3e8; stroke-width: 0.8; stroke-linecap: square"/>
+  </g>
+  <g id="line2d_6">
+   <path d="M 482.04 221.6448 
+L 899.496 221.6448 
+" style="fill: none; stroke: #d6e3e8; stroke-width: 0.8; stroke-linecap: square"/>
+  </g>
+  <g id="line2d_7">
+   <path d="M 482.04 254.8224 
+L 899.496 254.8224 
+" style="fill: none; stroke: #d6e3e8; stroke-width: 0.8; stroke-linecap: square"/>
+  </g>
+  <g id="line2d_8">
+   <path d="M 482.04 288 
+L 899.496 288 
+" style="fill: none; stroke: #d6e3e8; stroke-width: 0.8; stroke-linecap: square"/>
+  </g>
+  <g id="line2d_9">
+   <path d="M 482.04 321.1776 
+L 899.496 321.1776 
+" style="fill: none; stroke: #d6e3e8; stroke-width: 0.8; stroke-linecap: square"/>
+  </g>
+  <g id="line2d_10">
+   <path d="M 482.04 354.3552 
+L 899.496 354.3552 
+" style="fill: none; stroke: #d6e3e8; stroke-width: 0.8; stroke-linecap: square"/>
+  </g>
+  <g id="text_9">
+   <text style="font-weight: 700; font-size: 22px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #172d43" x="44.928" y="41.472" transform="rotate(-0 44.928 41.472)">Where the saved memory goes</text>
+  </g>
+  <g id="text_10">
+   <text style="font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #51677b" x="44.928" y="67.7376" transform="rotate(-0 44.928 67.7376)">Qwen3-32B BF16   /   4 × H20   /   128 requests, 2,048 input + 1,024 output tokens each</text>
+  </g>
+  <g id="text_11">
+   <text style="font-weight: 700; font-size: 15px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #172d43" x="44.928" y="113.8176" transform="rotate(-0 44.928 113.8176)">A    Fixed KV capacity</text>
+  </g>
+  <g id="text_12">
+   <text style="font-size: 10.5px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #51677b" x="44.928" y="135.4752" transform="rotate(-0 44.928 135.4752)">Request peak saved per GPU (MiB)</text>
+  </g>
+  <g id="text_13">
+   <text style="font-weight: 700; font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #172d43" x="44.928" y="326.2464" transform="rotate(-0 44.928 326.2464)">Activation reuse</text>
+  </g>
+  <g id="text_14">
+   <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #51677b" x="44.928" y="346.5216" transform="rotate(-0 44.928 346.5216)">13,562 MiB vs. per-layer private outputs (upper bound)</text>
+  </g>
+  <g id="text_15">
+   <text style="font-weight: 700; font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #172d43" x="44.928" y="384.3072" transform="rotate(-0 44.928 384.3072)">On-demand KV</text>
+  </g>
+  <g id="text_16">
+   <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #51677b" x="44.928" y="404.5824" transform="rotate(-0 44.928 404.5824)">5,248 MiB after trim, no reduction at full occupancy</text>
+  </g>
+  <g id="text_17">
+   <text style="font-weight: 700; font-size: 15px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #172d43" x="482.04" y="113.8176" transform="rotate(-0 482.04 113.8176)">B    Fixed 24 GiB budget per GPU</text>
+  </g>
+  <g id="text_18">
+   <text style="font-size: 10.5px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #51677b" x="482.04" y="135.4752" transform="rotate(-0 482.04 135.4752)">Only attention scratch sharing changes</text>
+  </g>
+  <g id="text_19">
+   <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #51677b" x="482.04" y="174.015647" transform="rotate(-0 482.04 174.015647)">Metric</text>
+  </g>
+  <g id="text_20">
+   <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: end; fill: #51677b" x="712.296" y="174.015647" transform="rotate(-0 712.296 174.015647)">Private</text>
+  </g>
+  <g id="text_21">
+   <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: end; fill: #51677b" x="806.832" y="174.015647" transform="rotate(-0 806.832 174.015647)">Shared</text>
+  </g>
+  <g id="text_22">
+   <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: end; fill: #51677b" x="899.496" y="174.015647" transform="rotate(-0 899.496 174.015647)">Change</text>
+  </g>
+  <g id="text_23">
+   <text style="font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #172d43" x="482.04" y="207.913852" transform="rotate(-0 482.04 207.913852)">Request peak (MiB)</text>
+  </g>
+  <g id="text_24">
+   <text style="font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: end; fill: #172d43" x="712.296" y="207.913422" transform="rotate(-0 712.296 207.913422)">24,352</text>
+  </g>
+  <g id="text_25">
+   <text style="font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: end; fill: #172d43" x="806.832" y="207.913422" transform="rotate(-0 806.832 207.913422)">24,352</text>
+  </g>
+  <g id="text_26">
+   <text style="font-weight: 700; font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: end; fill: #087970" x="899.496" y="207.913422" transform="rotate(-0 899.496 207.913422)">≈ 0</text>
+  </g>
+  <g id="text_27">
+   <text style="font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #172d43" x="482.04" y="241.091452" transform="rotate(-0 482.04 241.091452)">KV (MiB)</text>
+  </g>
+  <g id="text_28">
+   <text style="font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: end; fill: #172d43" x="712.296" y="241.091022" transform="rotate(-0 712.296 241.091022)">5,280</text>
+  </g>
+  <g id="text_29">
+   <text style="font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: end; fill: #172d43" x="806.832" y="241.091022" transform="rotate(-0 806.832 241.091022)">6,176</text>
+  </g>
+  <g id="text_30">
+   <text style="font-weight: 700; font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: end; fill: #087970" x="899.496" y="241.091022" transform="rotate(-0 899.496 241.091022)">+896</text>
+  </g>
+  <g id="text_31">
+   <text style="font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #172d43" x="482.04" y="274.269052" transform="rotate(-0 482.04 274.269052)">KV token slots</text>
+  </g>
+  <g id="text_32">
+   <text style="font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: end; fill: #172d43" x="712.296" y="274.268622" transform="rotate(-0 712.296 274.268622)">84,464</text>
+  </g>
+  <g id="text_33">
+   <text style="font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: end; fill: #172d43" x="806.832" y="274.268622" transform="rotate(-0 806.832 274.268622)">98,800</text>
+  </g>
+  <g id="text_34">
+   <text style="font-weight: 700; font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: end; fill: #087970" x="899.496" y="274.268622" transform="rotate(-0 899.496 274.268622)">+14,336</text>
+  </g>
+  <g id="text_35">
+   <text style="font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #172d43" x="482.04" y="307.446652" transform="rotate(-0 482.04 307.446652)">Modal batch</text>
+  </g>
+  <g id="text_36">
+   <text style="font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: end; fill: #172d43" x="712.296" y="307.446222" transform="rotate(-0 712.296 307.446222)">27</text>
+  </g>
+  <g id="text_37">
+   <text style="font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: end; fill: #172d43" x="806.832" y="307.446222" transform="rotate(-0 806.832 307.446222)">32</text>
+  </g>
+  <g id="text_38">
+   <text style="font-weight: 700; font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: end; fill: #087970" x="899.496" y="307.446222" transform="rotate(-0 899.496 307.446222)">+5</text>
+  </g>
+  <g id="text_39">
+   <text style="font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #172d43" x="482.04" y="340.624252" transform="rotate(-0 482.04 340.624252)">Steady token/s</text>
+  </g>
+  <g id="text_40">
+   <text style="font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: end; fill: #172d43" x="712.296" y="340.623822" transform="rotate(-0 712.296 340.623822)">1,539</text>
+  </g>
+  <g id="text_41">
+   <text style="font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: end; fill: #172d43" x="806.832" y="340.623822" transform="rotate(-0 806.832 340.623822)">1,596</text>
+  </g>
+  <g id="text_42">
+   <text style="font-weight: 700; font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: end; fill: #087970" x="899.496" y="340.623822" transform="rotate(-0 899.496 340.623822)">+3.7%</text>
+  </g>
+  <g id="text_43">
+   <text style="font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #172d43" x="482.04" y="373.801852" transform="rotate(-0 482.04 373.801852)">Batch token/s</text>
+  </g>
+  <g id="text_44">
+   <text style="font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: end; fill: #172d43" x="712.296" y="373.801422" transform="rotate(-0 712.296 373.801422)">1,398</text>
+  </g>
+  <g id="text_45">
+   <text style="font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: end; fill: #172d43" x="806.832" y="373.801422" transform="rotate(-0 806.832 373.801422)">1,585</text>
+  </g>
+  <g id="text_46">
+   <text style="font-weight: 700; font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: end; fill: #087970" x="899.496" y="373.801422" transform="rotate(-0 899.496 373.801422)">+13.3%</text>
+  </g>
+  <g id="text_47">
+   <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #51677b" x="44.928" y="439.6032" transform="rotate(-0 44.928 439.6032)">Each contrast changes one mechanism. Individual effects may overlap. Steady throughput uses the middle 65,536 output tokens.</text>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="p3c4fbb1767">
+   <rect x="165.672" y="151.6032" width="250.848" height="131.328"/>
+  </clipPath>
+ </defs>
+</svg>

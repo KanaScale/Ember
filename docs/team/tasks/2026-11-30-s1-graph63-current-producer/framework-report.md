@@ -2,7 +2,7 @@
 
 - 状态：CPU 当前 tensor 来源适配器完成；真实固定 fork 接入、无完整 capture 的资源准备和 GPU 行为未验证。
 - 结论：在调用方已准备模型、KV pool、decode buffers、共享 logits owner 和真实 owner pin 的前提下，本适配器为 graph 63 建立当前字段 accessor 与 guarded `CurrentTensorResources`。它只证明显式 CPU 对象合同与拒绝行为，不生产完整图、不调用 forward/capture，也不宣称已有可用的无 capture 初始化路径。
-- 改动：[适配器](../../../../ember/graph63_framework_resources.py)新增 `build_graph63_framework_resources` 与 `Graph63FrameworkResources`；[CPU 测试](../../../../tests/test_graph63_framework_resources.py)新增 fake owner、fused/separate KV、换代和缺项正反例。未改固定 fork、Runtime 或 canonical 文档。
+- 改动：[适配器](../../../../ember/research/graph63_framework_resources.py)新增 `build_graph63_framework_resources` 与 `Graph63FrameworkResources`；[CPU 测试](../../../../tests/test_graph63_framework_resources.py)新增 fake owner、fused/separate KV、换代和缺项正反例。未改固定 fork、Runtime 或 canonical 文档。
 - 验证：`python -m unittest tests.test_graph63_framework_resources tests.test_current_tensor_resources -q`，13 项通过；`python -m compileall -q ember/graph63_framework_resources.py tests/test_graph63_framework_resources.py` 通过。环境为本地 Windows Python，fake CPU tensor/storage；无 SSH/GPU/模型执行。
 
 ## 输入、输出与严格边界

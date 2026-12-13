@@ -1,6 +1,6 @@
 import unittest
-from ember.worker_affinity import select_worker_cpus
-from ember.tp_contract import TPConfig
+from ember.distributed.worker_affinity import select_worker_cpus
+from ember.distributed.config import ParallelConfig
 
 
 class WorkerAffinityTests(unittest.TestCase):
@@ -24,8 +24,8 @@ class WorkerAffinityTests(unittest.TestCase):
         self.assertEqual(select_worker_cpus([0]*4,[(cpu,0,0,cpu//2) for cpu in range(4)]),(None,)*4)
 
     def test_host_placement_is_not_a_gpu_archive_identity(self):
-        self.assertEqual(TPConfig('model',worker_cpu_affinity=True).compatibility(),
-                         TPConfig('model',worker_cpu_affinity=False).compatibility())
+        self.assertEqual(ParallelConfig('model',worker_cpu_affinity=True).compatibility(),
+                         ParallelConfig('model',worker_cpu_affinity=False).compatibility())
 
 
 if __name__=='__main__':unittest.main()

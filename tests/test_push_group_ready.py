@@ -3,13 +3,13 @@ from dataclasses import replace
 import struct
 import unittest
 
-from ember.binding_identity import BindingScope
-from ember.collective_binding import (COMMUNICATOR_SOURCE_SHA256, CollectiveBinding,
+from ember.bindings.binding_identity import BindingScope
+from ember.bindings.collective_binding import (COMMUNICATOR_SOURCE_SHA256, CollectiveBinding,
     CollectiveRecipe, CommunicatorResources, PeerRegion)
-from ember.gemm_calls import TensorView
-from ember.push_group_ready import (PushGraphReceipt, PushGroupReady, PushRank,
+from ember.bindings.gemm_calls import TensorView
+from ember.research.push_group_ready import (PushGraphReceipt, PushGroupReady, PushRank,
     PushWorkspaceReceipt)
-from ember.resource_manifest import Allocation, ResourceCatalog, StorageSpec
+from ember.resources.resource_manifest import Allocation, ResourceCatalog, StorageSpec
 
 
 class Owner:

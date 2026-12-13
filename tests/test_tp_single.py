@@ -5,8 +5,8 @@ from unittest.mock import patch
 import torch
 from torch.nn import functional as F
 
-from ember.tp_collective import TPCollective
-from ember.tp_contract import TPConfig
+from ember.distributed.collective import Collective
+from ember.distributed.config import ParallelConfig
 
 
 class SingleWorkerTests(unittest.TestCase):
@@ -15,17 +15,17 @@ class SingleWorkerTests(unittest.TestCase):
                        overlap_weight_loading=True, attention='flashinfer',
                        dtype='bfloat16')
         with patch.dict(os.environ, EMBER_NONFUSED_INIT_PLAN='1'):
-            save = TPConfig('model', mode='save', **options)
-            load = TPConfig('model', mode='load', **options)
+            save = ParallelConfig('model', mode='save', **options)
+            load = ParallelConfig('model', mode='load', **options)
             self.assertTrue(save.uses_init_plan)
             self.assertEqual(save.compatibility(), load.compatibility())
-            from ember.execution_backend import initialization_contract
+            from ember.execution.execution_backend import initialization_contract
             self.assertEqual(initialization_contract(load).backend, 'bf16-paged-tp1')
         with self.assertRaises(ValueError):
-            TPConfig('model', world_size=1, decode_fastpath=True, decode_fusion=True)
+            ParallelConfig('model', world_size=1, decode_fastpath=True, decode_fusion=True)
 
     def test_single_worker_collective_is_local(self):
-        collective = TPCollective.__new__(TPCollective)
+        collective = Collective.__new__(Collective)
         collective.world_size = 1
         collective.buffer = torch.empty(16)
         collective.fastpath = True
@@ -52,10 +52,10 @@ class SingleWorkerTests(unittest.TestCase):
                      coalesce_prefill=True, prefill_token_relay=True,
                      mixed_forward=True, overlap_weight_loading=True)
         with patch.dict(os.environ, EMBER_NONFUSED_INIT_PLAN='1', EMBER_PREFILL_INIT_PLAN='1'):
-            save = TPConfig('model', **flags)
-            load = TPConfig('model', **{**flags, 'mode': 'load'})
+            save = ParallelConfig('model', **flags)
+            load = ParallelConfig('model', **{**flags, 'mode': 'load'})
             self.assertEqual(save.compatibility(), load.compatibility())
-            from ember.execution_backend import initialization_contract
+            from ember.execution.execution_backend import initialization_contract
             self.assertEqual(initialization_contract(save).revision, 2)
 
 

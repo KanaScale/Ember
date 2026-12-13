@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 from experiments.graph63_representative_norm_source import _arguments
 from experiments.graph63_representative_tail_source import _offset
-from ember.graph63_activation_layout import LAYOUT_SHA256
+from ember.research.graph63_activation_layout import LAYOUT_SHA256
 
 
 def build(root, layout_path, index=25):

@@ -25,13 +25,13 @@ def main():
     result={'passed':False,'elastic':args.elastic,'mode':args.mode}
     engine=None
     try:
-        from ember.tp_contract import TPConfig
-        from ember.tp_engine import TensorParallelEngine
-        config=TPConfig(args.model,world_size=4,mode=args.mode,archive=str(args.root/'archive'),
+        from ember.distributed.config import ParallelConfig
+        from ember.distributed.engine import DistributedEngine
+        config=ParallelConfig(args.model,world_size=4,mode=args.mode,archive=str(args.root/'archive'),
             max_batch=64,max_context=4096,block_size=16,num_blocks=4097,
             auto_kv_capacity=True,decode_fastpath=True,elastic_kv=args.elastic)
         started=time.monotonic()
-        engine=TensorParallelEngine(config,log_dir=output/'workers')
+        engine=DistributedEngine(config,log_dir=output/'workers')
         result['api_startup_seconds']=time.monotonic()-started
         result['ready_monotonic']=time.monotonic()
         (output/'ready.json').write_text(json.dumps({'ready_monotonic':result['ready_monotonic']}))

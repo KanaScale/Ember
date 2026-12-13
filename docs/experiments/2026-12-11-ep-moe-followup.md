@@ -41,7 +41,7 @@ Qwen3-30B-A3B BF16/H20 GPU4–7、TP1×EP4、attention DP、每rank batch1图、
 
 ## 实现与证据
 
-生产只改[moe_route.py](../../ember/models/moe_route.py)和[execution_plan.py](../../ember/execution_plan.py)，沿用上一轮的资格判定和调用入口。`ep_decode_moe`合同v3，路由标识`top8-exact-torch32-normalized-warp1-v2`，需要新SAVE；四rank各48层合同已核对。LOAD恢复编译好的图，不新增路由搜索或capture。
+生产只改[moe_route.py](../../ember/models/moe_route.py)和[execution_plan.py](../../ember/execution/execution_plan.py)，沿用上一轮的资格判定和调用入口。`ep_decode_moe`合同v3，路由标识`top8-exact-torch32-normalized-warp1-v2`，需要新SAVE；四rank各48层合同已核对。LOAD恢复编译好的图，不新增路由搜索或capture。
 
 服务器HEAD `b95805039828cc7091abbbb8705f81e63eac64b3`，既有dirty保留。上述两份生产文件SHA256分别为`413c38a56bb3eeaac7345860554ec3ef4478e32b985eb467c9b26a11b765a5bc`、`2b15b873d7da1b684f350ffaf421f1b4358d21cce4984d2928ceb91df382ada4`。新归档`/home/kanascale/Ember/experiments/runs/ep-finalize-20261211/archive-router-normalized`，`complete.json` SHA256 `0cfc297b21f7e8358e9b6219be1cb018a1c554091d60aff5058461a0d2e12051`。
 

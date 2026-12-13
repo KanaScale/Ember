@@ -19,7 +19,7 @@ def main(output):
     output.mkdir(parents=True)
     files = [ROOT / path for path in ('ember/models/exact_cute_norm.py',
         'ember/models/prepared_norm.py', 'ember/models/dense_tp.py',
-        'ember/tp_worker.py', 'experiments/runtime_exact_cute_http.py')]
+        'ember/distributed/worker.py', 'experiments/runtime_exact_cute_http.py')]
     hashes = {str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in files}
     (output / 'identity.json').write_text(json.dumps({
         'commit': subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip(),

@@ -14,7 +14,7 @@ from benchmarks.memory import MemorySampler, summarize_memory
 from benchmarks.runner import execute, verify_lease
 from benchmarks.report import normalize
 from benchmarks.stream_audit import audit_stream
-from ember.tp_contract import TPConfig
+from ember.distributed.config import ParallelConfig
 
 
 def source_identity(cfg, archive, legacy):
@@ -55,11 +55,11 @@ def main():
     cfg['gpus'] = a.gpus
     archive = a.archive.resolve()
     contract = read(archive/'complete.json')['identity']['configuration']
-    tp = {k: v for k, v in contract.items() if k in {f.name for f in fields(TPConfig)}}
+    tp = {k: v for k, v in contract.items() if k in {f.name for f in fields(ParallelConfig)}}
     tp.update(model=cfg['model'], mode='load', archive=str(archive), prefill_token_relay=True,
               admission_window_ms=4, mixed_forward=True, batch_token_budget=2048)
     assert tp['device_memory_budget_mib'] == 24576
-    assert TPConfig(**tp).compatibility() == contract
+    assert ParallelConfig(**tp).compatibility() == contract
     out = a.output.resolve()
     out.mkdir(parents=True, exist_ok=False)
     write(out/'allocation.json', allocation)
@@ -92,7 +92,7 @@ def main():
                           ('source.patch', ['git', 'diff', '--binary'])]:
             (directory/name).write_bytes(subprocess.check_output(cmd, cwd=ROOT))
         tp['load_device_memory_budget_mib'] = budget
-        assert TPConfig(**tp).compatibility() == contract
+        assert ParallelConfig(**tp).compatibility() == contract
         write(directory/'tp-config.json', tp)
         env = legacy.environment(cfg, 'ember')
         env['CUDA_VISIBLE_DEVICES'] = ','.join(map(str, a.gpus))

@@ -31,7 +31,7 @@
 | 通信 LOAD | `foundry_tp4_pull_probe.py:140–159` 读本 rank observation、审计 archive、要求旧/新 workspace 地址一致，补回 saved input list | 当前是恢复 capture 的副作用；还不是公共通信配方直接生成当前 rank 注册状态 |
 | 当前正确性 gate | `run_gemm_binding_model.py:47–58` 比对完整输出/实际形状与配方节点数 | 有价值，但不能证明旧归档不可见；`bind_model_gemm_calls.py:112` 的 capture 计数是字面常量，不是全进程观测 |
 
-上述文件均位于 [experiments](../../../../experiments/) 或 [ember/direct_template.py](../../../../ember/direct_template.py)。行号基于本轮工作区。模板是固定模型、TP、dtype、shape 的共享结构/配方；现实现有 64 个 shape descriptor，“一个模板”不能误读为单个 CUDA Graph 无条件覆盖所有形状。
+上述文件均位于 [experiments](../../../../experiments/) 或 [ember/direct_template.py](../../../../ember/research/direct_template.py)。行号基于本轮工作区。模板是固定模型、TP、dtype、shape 的共享结构/配方；现实现有 64 个 shape descriptor，“一个模板”不能误读为单个 CUDA Graph 无条件覆盖所有形状。
 
 ## 3. 具体缺口与建议契约（均待实现）
 

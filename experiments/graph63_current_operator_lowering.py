@@ -15,16 +15,16 @@ import os
 from pathlib import Path
 import time
 
-from ember.foundry_binary_identity import identify_current_binary
-from ember.owner_validation import shared_owner_check
-from ember.gemm_binding import parse_call, require_mapped
-from ember.gemm_calls import OperatorCall
-from ember.current_v2_sections import (
+from ember.bindings.foundry_binary_identity import identify_current_binary
+from ember.bindings.owner_validation import shared_owner_check
+from ember.research.gemm_binding import parse_call, require_mapped
+from ember.bindings.gemm_calls import OperatorCall
+from ember.research.current_v2_sections import (
     CurrentCapturedKernelNode, CurrentRegisteredPullNode, current_capture_abi_identity,
 )
-from ember.graph_template import KernelVariant
-from ember.kernel_registry import CurrentKernel, KernelRegistry, KernelRequirement
-from ember.representative_graph_source import RepresentativeGraphStructure
+from ember.research.graph_template import KernelVariant
+from ember.research.kernel_registry import CurrentKernel, KernelRegistry, KernelRequirement
+from ember.research.representative_graph_source import RepresentativeGraphStructure
 
 
 @dataclass
@@ -102,7 +102,7 @@ def register_current_capture_records(capture, registry: KernelRegistry, *,
         raise ValueError('incomplete current capture registration source')
     pending = []
     if __import__('os').environ.get('EMBER_CURRENT_BATCH_BINDING') == '1':
-        from ember.batch_current_binding import CurrentCaptureBatch
+        from ember.research.batch_current_binding import CurrentCaptureBatch
         return CurrentCaptureBatch(capture, source, graph_index)
     identities = {}
     for index, record in enumerate(capture.records):
@@ -267,7 +267,7 @@ def lower_graph63_operators(model, *, recipe_path: Path,
             qualified_operator_sha256=q['files'][Path(recipe_path).name] if q else None)
     _, recipe, parsed_calls = prepared
     layout = json.loads(layout_bytes)
-    from ember.mapped_ranges import MappedRangeIndex
+    from ember.resources.mapped_ranges import MappedRangeIndex
     mapped_ranges = MappedRangeIndex(layout['live_ranges'])
     if (not isinstance(structure, RepresentativeGraphStructure)
             or (not q and graph_index not in (63, 62, 56, 25, 0))
@@ -378,7 +378,7 @@ def lower_graph63_operators(model, *, recipe_path: Path,
                                        **dict(adapter.kernel_record(int(handle)))))
             continue
         if os.environ.get('EMBER_OFFLINE_ABI_DIRECT') == '1':
-            from ember.offline_abi_program import load_native
+            from ember.research.offline_abi_program import load_native
             native = load_native(os.environ['EMBER_OFFLINE_ABI_PROGRAM'])
             record = dict(native.metadata(int(handle)))
             if os.environ.get('EMBER_OFFLINE_ABI_VERIFY') == '1':
@@ -400,7 +400,7 @@ def lower_graph63_operators(model, *, recipe_path: Path,
                 f'representative_attrs={original.function_attributes}')
         module_key = (record['binary_handle'], record['library_kernel'])
         if module_key not in current_binaries:
-            from ember.current_binary_catalog import copy_current_binary
+            from ember.bindings.current_binary_catalog import copy_current_binary
             crc64, binary = copy_current_binary(ops, *module_key, scope=scope, capture=graph)
             identity = identify_current_binary(binary,
                                                expected_foundry_crc64=crc64)
@@ -414,7 +414,7 @@ def lower_graph63_operators(model, *, recipe_path: Path,
         records.append(record)
     descriptor_state = None
     if qknorm_indexes:
-        from ember.launch_descriptor import StructuredLaunchDescriptor
+        from ember.bindings.launch_descriptor import StructuredLaunchDescriptor
         from sglang.kernels.ops.layernorm.norm import _jit_qknorm_module
         state = getattr(model, '_ember_explicit_qknorm', None)
         if state is None or state['scope'] != scope:

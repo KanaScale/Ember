@@ -4,17 +4,17 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from ember.binding_identity import BindingScope
-from ember.binding_pipeline import (CollectiveNode, CopyRecipe, EventRecipe,
+from ember.bindings.binding_identity import BindingScope
+from ember.research.binding_pipeline import (CollectiveNode, CopyRecipe, EventRecipe,
     LocalMaterialization, MemsetRecipe, OutputRecipe, ProgramTemplate,
     bind_program, collective_abi_identity, require_group_ready, read_shared_program, write_shared_program)
-from ember.binding_provenance import SourceRecord, validate_sources
-from ember.collective_binding import (COMMUNICATOR_SOURCE_SHA256, PULL_SYMBOL,
+from ember.bindings.binding_provenance import SourceRecord, validate_sources
+from ember.bindings.collective_binding import (COMMUNICATOR_SOURCE_SHA256, PULL_SYMBOL,
     CollectiveBinding, CollectiveRecipe, CommunicatorResources, PeerRegion)
-from ember.gemm_calls import TensorView
-from ember.graph_template import Argument, Edge, Field, GraphTemplate, KernelNode, KernelSpec, KernelVariant
-from ember.kernel_registry import CurrentKernel, KernelRegistry, KernelRequirement
-from ember.resource_manifest import ResourceCatalog, StorageSpec
+from ember.bindings.gemm_calls import TensorView
+from ember.research.graph_template import Argument, Edge, Field, GraphTemplate, KernelNode, KernelSpec, KernelVariant
+from ember.research.kernel_registry import CurrentKernel, KernelRegistry, KernelRequirement
+from ember.resources.resource_manifest import ResourceCatalog, StorageSpec
 from tests.test_collective_binding import Lease, Provider, Registrar
 
 

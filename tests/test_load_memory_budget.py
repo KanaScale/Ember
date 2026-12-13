@@ -1,15 +1,15 @@
 import dataclasses
 import unittest
 
-from ember.capacity_plan import physical_kv_budget
-from ember.kv_residency import KVResidencyTracker
-from ember.scheduler import Scheduler, Request
-from ember.tp_contract import TPConfig
+from ember.cache.capacity_plan import physical_kv_budget
+from ember.cache.kv_residency import KVResidencyTracker
+from ember.scheduling.scheduler import Scheduler, Request
+from ember.distributed.config import ParallelConfig
 
 
 class LoadMemoryBudgetTests(unittest.TestCase):
     def config(self, **kwargs):
-        return TPConfig('model', mode='load', archive='archive', elastic_kv=True,
+        return ParallelConfig('model', mode='load', archive='archive', elastic_kv=True,
                         decode_fastpath=True, device_memory_budget_mib=24576, **kwargs)
 
     def test_override_preserves_old_archive_identity(self):
@@ -25,7 +25,7 @@ class LoadMemoryBudgetTests(unittest.TestCase):
             kwargs = dataclasses.asdict(self.config(load_device_memory_budget_mib=32768))
             kwargs.update(changes)
             with self.assertRaises(ValueError):
-                TPConfig(**kwargs)
+                ParallelConfig(**kwargs)
 
     def test_budget_is_bounded_by_saved_virtual_capacity_and_device(self):
         plans = [{'group_bytes': 32, 'virtual_bytes': 320}] * 2

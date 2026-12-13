@@ -24,7 +24,7 @@ for relative in (
     'experiments/overlays/explicit-jit-abi/qknorm_describe.inc',
     'experiments/overlays/explicit-jit-abi/apply.py',
     'experiments/overlays/explicit-jit-abi/smoke_qknorm.py',
-    'ember/launch_descriptor.py',
+    'ember/bindings/launch_descriptor.py',
     'sglang-snapshot/python/sglang/kernels/jit/include/sgl_kernel/utils.cuh',
     'sglang-snapshot/python/sglang/kernels/jit/csrc/elementwise/qknorm.cuh',
     'sglang-snapshot/python/sglang/kernels/ops/layernorm/norm.py',

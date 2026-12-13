@@ -4,7 +4,7 @@ import struct
 import tempfile
 import unittest
 
-from ember.foundry_template_archive import join_binary, materialize, pack, split_binary
+from ember.research.foundry_template_archive import join_binary, materialize, pack, split_binary
 
 
 def binary(rank):

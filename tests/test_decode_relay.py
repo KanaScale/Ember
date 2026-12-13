@@ -6,25 +6,25 @@ import threading
 from types import SimpleNamespace
 import unittest
 
-from ember.scheduler import DeviceToken, Request, Scheduler, StepPlan, TokenTask
-from ember.token_relay import token_segments, TokenRelay
-from ember.tp_contract import TPConfig
-from ember.tp_engine import TensorParallelEngine
-from ember.worker_pipeline import WorkerPipeline
+from ember.scheduling.scheduler import DeviceToken, Request, Scheduler, StepPlan, TokenTask
+from ember.scheduling.token_relay import token_segments, TokenRelay
+from ember.distributed.config import ParallelConfig
+from ember.distributed.engine import DistributedEngine
+from ember.distributed.worker_pipeline import WorkerPipeline
 from tests.test_worker_pipeline import DelayedEvent
 
 
 class DecodeRelayTests(unittest.TestCase):
     def run_engine(self, async_decode, *, eos=None, blocks=12, fail=False, repeated=True, chunk=3, joint=False, prefill_relay=False, max_new=5, mixed_budget=0, mixed=False):
-        engine = object.__new__(TensorParallelEngine)
-        engine.config = TPConfig('unused', max_batch=2, max_context=32,
+        engine = object.__new__(DistributedEngine)
+        engine.config = ParallelConfig('unused', max_batch=2, max_context=32,
                                  decode_fastpath=async_decode, prefill_chunk_size=chunk,
                                  world_size=4 if joint else 2, operator_resources=joint,
                                  prefill_decode_overlap=joint,prefill_token_relay=prefill_relay,
                                  mixed_prefill_tokens=mixed_budget, mixed_forward=mixed)
         engine.scheduler = Scheduler(max_batch=2, max_context=32, block_size=4, num_blocks=blocks)
         engine._kv_residency, engine._pending_decode, engine._decode_ticket = None, None, 0
-        engine._ep_owner = {}
+        engine._slots = None
         engine._queue, engine._lock = queue.Queue(), threading.Lock()
         engine._futures, engine._sinks, engine._requests, engine._planned = {}, {}, {}, {}
         engine._chunk_steps, engine.profile = 0, False
@@ -198,9 +198,9 @@ class DecodeRelayTests(unittest.TestCase):
 
     def test_prefill_relay_has_no_archive_identity_change(self):
         from dataclasses import replace
-        base=TPConfig('unused',decode_fastpath=True)
+        base=ParallelConfig('unused',decode_fastpath=True)
         self.assertEqual(base.compatibility(),replace(base,prefill_token_relay=True).compatibility())
-        with self.assertRaises(ValueError):TPConfig('unused',prefill_token_relay=True)
+        with self.assertRaises(ValueError):ParallelConfig('unused',prefill_token_relay=True)
 
     def test_joint_relay_appends_prefill_outputs_without_overwriting_decode(self):
         try:

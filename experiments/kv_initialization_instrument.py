@@ -3,7 +3,7 @@ import json
 import os
 from pathlib import Path
 
-from ember.kv_vmm import KVVirtualMemory, checked
+from ember.cache.kv_vmm import KVVirtualMemory, checked
 
 _update, _zero, _report, _close = (KVVirtualMemory.update, KVVirtualMemory.zero,
                                   KVVirtualMemory.report, KVVirtualMemory.close)

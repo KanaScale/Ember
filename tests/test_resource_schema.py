@@ -5,12 +5,12 @@ import json
 import unittest
 from unittest.mock import patch
 
-from ember.binding_identity import BindingScope
-from ember.resource_manifest import Allocation, StorageSpec
-from ember.resource_schema import ResourceSpec, ResourceUse, OperationSpec, Requirement
-from ember.resource_plan import compile_plan
-from ember.resource_runtime import BoundResourceSet, CompletionToken
-from ember.workspace_plan import attention_workspace_plan
+from ember.bindings.binding_identity import BindingScope
+from ember.resources.resource_manifest import Allocation, StorageSpec
+from ember.resources.resource_schema import ResourceSpec, ResourceUse, OperationSpec, Requirement
+from ember.resources.resource_plan import compile_plan
+from ember.resources.resource_runtime import BoundResourceSet, CompletionToken
+from ember.resources.workspace_plan import attention_workspace_plan
 
 
 def resource(name='a', **kwargs):
@@ -123,7 +123,7 @@ class SchemaTests(unittest.TestCase):
                                           share_scratch=True, capabilities=('qualified',)).slots), 2)
 
     def test_init_contract_adapts_without_changing_order_or_identity(self):
-        from ember.init_contract import InitContract, InitResource
+        from ember.graphs.init_contract import InitContract, InitResource
         contract = InitContract('backend', 2, (InitResource('module', 'load'),
             InitResource('opaque', 'driver-events', ('module',))))
         identity = contract.identity()
@@ -142,15 +142,15 @@ class SchemaTests(unittest.TestCase):
                 OperationSpec('read', (ResourceUse('a','read',reads='v'),),after=('scratch',))))
 
     def test_production_sharing_requires_qualified_backend_and_execution(self):
-        from ember.workspace_plan import production_workspace_plan, QUALIFIED_SIGNATURE
+        from ember.resources.workspace_plan import production_workspace_plan, QUALIFIED_SIGNATURE
         buckets = (1, 2, 4, 8, 16, 32, 64)
-        with patch('ember.workspace_plan.qualified_backend_files', return_value=True):
+        with patch('ember.resources.workspace_plan.qualified_backend_files', return_value=True):
             self.assertEqual(len(production_workspace_plan(buckets,prefill=True,
                 signature=QUALIFIED_SIGNATURE).slots), 1)
             self.assertEqual(len(production_workspace_plan(buckets,prefill=True).slots), 8)
             self.assertEqual(len(production_workspace_plan((1,2),prefill=True,
                 signature=QUALIFIED_SIGNATURE).slots), 3)
-        with patch('ember.workspace_plan.qualified_backend_files', return_value=False):
+        with patch('ember.resources.workspace_plan.qualified_backend_files', return_value=False):
             self.assertEqual(len(production_workspace_plan(buckets,prefill=True,
                 signature=QUALIFIED_SIGNATURE).slots), 8)
 

@@ -9,7 +9,7 @@
 ## 文件与环境
 
 - `core.py`：准备数据、SHA256 manifest、三框架统一命令。
-- `ember_server.py`：直接调用 `TensorParallelEngine.generate_stream`，无 HTTP 代理跳转，不改调度/执行代码。
+- `ember_server.py`：直接调用 `DistributedEngine.generate_stream`，无 HTTP 代理跳转，不改调度/执行代码。
 - `runner.py`：真实运行只允许服务器主目录、有效 GPU 分配和独立服务；失败留证据，只清理自己创建的客户端进程组。
 - `report.py`：逐请求长度/错误校验、goodput、严格按输入身份分组。
 - `stream_audit.py`：独立检查raw SSE的非空文本、finish_reason、usage和`[DONE]`，重算首内容TTFT并核对AIPerf；HTTP200或token-ID JSON不能单独算成功。
@@ -48,7 +48,7 @@ $BENCH_PY -m benchmarks plan --prepared experiments/runs/benchmark-prepared-new/
 
 ## Ember 原生适配层
 
-独立入口接受现有 `TPConfig` JSON，直接使用当前合格 LOAD 归档和全部累计优化。配置由本次实际实验配置转换，不能从默认 TPConfig 猜测性能基线。使用已验收推理 Python 及原 Runtime/BLAS 环境，而非 benchmark 客户端 Python。
+独立入口接受现有 `ParallelConfig` JSON，直接使用当前合格 LOAD 归档和全部累计优化。配置由本次实际实验配置转换，不能从默认 ParallelConfig 猜测性能基线。使用已验收推理 Python 及原 Runtime/BLAS 环境，而非 benchmark 客户端 Python。
 
 ```bash
 # 以下为实验结束、取得有效分配之后的启动模板，本次未执行。

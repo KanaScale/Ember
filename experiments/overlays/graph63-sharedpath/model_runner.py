@@ -1766,7 +1766,7 @@ class ModelRunner:
         The startup caller supplies its TP scope and synchronous request/work
         gate. The result is diagnostic; it never enables ordinary replay.
         """
-        from ember.graph63_first_plan_owner import probe_graph63_first_plan
+        from ember.research.graph63_first_plan_owner import probe_graph63_first_plan
 
         static_runner = self.graph63_static_decode_runner
         return probe_graph63_first_plan(

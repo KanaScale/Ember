@@ -1,16 +1,16 @@
 """Numerics across slot permutations, page boundaries and bucket padding."""
 import unittest
 import torch
-from ember.tp_contract import TPConfig
+from ember.distributed.config import ParallelConfig
 
 
 class DecodeConfigTests(unittest.TestCase):
     def test_archive_identity(self):
-        self.assertNotIn('decode_fusion', TPConfig('model', decode_fastpath=True).compatibility())
-        self.assertTrue(TPConfig('model', decode_fastpath=True, decode_fusion=True).compatibility()['decode_fusion'])
+        self.assertNotIn('decode_fusion', ParallelConfig('model', decode_fastpath=True).compatibility())
+        self.assertTrue(ParallelConfig('model', decode_fastpath=True, decode_fusion=True).compatibility()['decode_fusion'])
         for values in ({'max_context':512}, {'dtype':'float32','attention':'torch'}, {'decode_fastpath':False}):
             with self.assertRaises(ValueError):
-                TPConfig('model', **({'decode_fastpath':True,'decode_fusion':True} | values))
+                ParallelConfig('model', **({'decode_fastpath':True,'decode_fusion':True} | values))
 
 
 @unittest.skipUnless(torch.cuda.is_available(), 'CUDA numerical test')

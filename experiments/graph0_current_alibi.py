@@ -1,7 +1,7 @@
 """Lower the representative's first-use alibi initialization with current tensors."""
 import time
 
-from ember.foundry_binary_identity import identify_current_binary
+from ember.bindings.foundry_binary_identity import identify_current_binary
 from experiments.graph63_current_operator_lowering import CurrentOperatorCapture
 
 

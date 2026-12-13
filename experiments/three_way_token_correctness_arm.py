@@ -23,9 +23,9 @@ def main():
     engine = None
     try:
         if args.arm == 'ember':
-            from ember.tp_contract import TPConfig
-            from ember.tp_engine import TensorParallelEngine
-            config = TPConfig(
+            from ember.distributed.config import ParallelConfig
+            from ember.distributed.engine import DistributedEngine
+            config = ParallelConfig(
                 cfg['model'], world_size=4, mode=args.mode, archive=str(args.archive),
                 max_batch=64, max_context=4096, block_size=16, num_blocks=4097,
                 auto_kv_capacity=True, decode_fastpath=True, elastic_kv=True,
@@ -37,7 +37,7 @@ def main():
                 prefill_kv_only=True, coalesce_prefill=True,
                 prefill_token_relay=True,
             )
-            engine = TensorParallelEngine(config, log_dir=args.output / 'workers')
+            engine = DistributedEngine(config, log_dir=args.output / 'workers')
             engine.tokenizer.eos_token_id = None
             assert engine.num_blocks == 16385 and engine.memory_budget['kv_group_limit'] >= 240
             engine.scheduler.configure_budget(engine._kv_residency, 240)

@@ -48,25 +48,25 @@ def main():
         del reference
         gc.collect();torch.cuda.empty_cache()
     dist.barrier()
-    from ember.tp_collective import TPCollective
-    from ember.tp_contract import TPConfig
-    from ember.model_adapter import model_adapter
+    from ember.distributed.collective import Collective
+    from ember.distributed.config import ParallelConfig
+    from ember.models.adapter import model_adapter
     from ember.models.dense import RMSNorm, Attention
     from ember.models.dense_tp import FusedRMSNorm
     import ember.models.tp_fastpath as fast
-    from ember.kv_cache import CacheGeometry, PagedKVStore
-    from ember.execution_plan import DecodeExecutionPlan, PrefillExecutionPlan
-    from ember.graph_manager import GraphManager
-    from ember.scheduler import ChunkPlan
+    from ember.cache.kv_cache import CacheGeometry, PagedKVStore
+    from ember.execution.execution_plan import DecodeExecutionPlan, PrefillExecutionPlan
+    from ember.graphs.graph_manager import GraphManager
+    from ember.scheduling.scheduler import ChunkPlan
     from experiments.native_tp_prefill_numerics import workload_check
-    config = TPConfig(args.model,world_size=4,max_batch=16,max_context=64,num_blocks=40,
+    config = ParallelConfig(args.model,world_size=4,max_batch=16,max_context=64,num_blocks=40,
                       prefill_chunk_size=128,decode_fastpath=True)
-    collective = TPCollective(dist.group.WORLD,144*2048,torch.bfloat16,
+    collective = Collective(dist.group.WORLD,144*2048,torch.bfloat16,
                               fastpath=True,gather_capacity=16*32000)
     adapter = model_adapter(config,json.loads((Path(args.model)/'config.json').read_text()))
     model = adapter.create_model(collective,torch.bfloat16,deferred=False)
     collective.prepare()
-    precise = TPCollective(dist.group.WORLD,144*2048,torch.float32,fastpath=True)
+    precise = Collective(dist.group.WORLD,144*2048,torch.float32,fastpath=True)
     precise.stream = collective.stream
     precise.prepare()
     cache = PagedKVStore(CacheGeometry(22,40,16,1,64),device='cuda',dtype=torch.bfloat16)

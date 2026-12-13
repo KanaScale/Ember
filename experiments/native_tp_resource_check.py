@@ -53,17 +53,17 @@ def audit_worker(graphs, prefill, *, poison=False):
 
 def run(args):
     import torch
-    from ember.tp_contract import TPConfig
-    from ember.tp_engine import TensorParallelEngine
+    from ember.distributed.config import ParallelConfig
+    from ember.distributed.engine import DistributedEngine
     from experiments.native_tp_llama_acceptance import precision
     fixture = json.loads((args.oracle/'fixtures.json').read_text())
     truth = torch.load(args.oracle/'fp32.pt', weights_only=True)
-    config = TPConfig(args.model, world_size=4, mode=args.mode, archive=str(args.archive),
+    config = ParallelConfig(args.model, world_size=4, mode=args.mode, archive=str(args.archive),
         max_batch=64, max_context=64, num_blocks=args.blocks, decode_fastpath=True)
     result = dict(passed=False, config=config.compatibility())
     engine = None
     try:
-        engine = TensorParallelEngine(config, log_dir=args.output/'workers', profile=True)
+        engine = DistributedEngine(config, log_dir=args.output/'workers', profile=True)
         engine.tokenizer.eos_token_id = None
         result['startup_seconds'] = engine.startup_seconds
         result['resources'] = engine._diagnostic('resource_audit', poison=False)

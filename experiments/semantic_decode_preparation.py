@@ -15,7 +15,7 @@ import os
 from pathlib import Path
 import time
 
-from ember.decode_resources import DecodeRecipe, require_replay_plan, validate_resources
+from ember.research.decode_resources import DecodeRecipe, require_replay_plan, validate_resources
 
 PINNED = {
     'flashinfer_decode': '38fecaeff6eef57b2ea48fb8fe0bc06069970999c2edf34b1487ca0fc35edae3',

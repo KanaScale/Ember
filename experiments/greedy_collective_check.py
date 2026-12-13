@@ -5,8 +5,8 @@ import os
 from pathlib import Path
 import torch
 import torch.distributed as dist
-from ember.tp_collective import TPCollective
-from ember import greedy_output as fused
+from ember.distributed.collective import Collective
+from ember.execution import greedy_output as fused
 
 
 def main():
@@ -17,8 +17,8 @@ def main():
     old = importlib.util.module_from_spec(spec);spec.loader.exec_module(old)
     spec = importlib.util.spec_from_file_location('old_collective',os.environ['BASELINE_COLLECTIVE'])
     baseline = importlib.util.module_from_spec(spec);spec.loader.exec_module(baseline)
-    wide = baseline.TPCollective(dist.group.WORLD,8,gather_capacity=64*151936)
-    narrow = TPCollective(dist.group.WORLD,8,gather_capacity=64*4*4,gather_dtype=torch.float32)
+    wide = baseline.Collective(dist.group.WORLD,8,gather_capacity=64*151936)
+    narrow = Collective(dist.group.WORLD,8,gather_capacity=64*4*4,gather_dtype=torch.float32)
     wide.prepare();narrow.prepare()
     result = []
     try:

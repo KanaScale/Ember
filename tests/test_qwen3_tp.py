@@ -10,7 +10,7 @@ import torch.distributed as dist
 import torch.multiprocessing as mp
 from safetensors.torch import save_file
 
-from ember.kv_cache import CacheGeometry, PagedKVStore
+from ember.cache.kv_cache import CacheGeometry, PagedKVStore
 from ember.models.qwen3 import Qwen3Config, load_qwen3, Qwen3ForCausalLM
 from ember.models.qwen3_tp import allocate_qwen3_tp, fill_qwen3_tp_weights, load_qwen3_tp, local_config, shard_bounds
 
@@ -42,7 +42,7 @@ def compare_rank(rank, world, directory, init_file, fastpath=False, activation_a
                            decode_fastpath=fastpath)
         arena = None
         if activation_arena:
-            from ember.activation_arena import ActivationArena
+            from ember.resources.activation_arena import ActivationArena
             from tests.test_resource_schema import scope
             arena = ActivationArena(tp, 8, scope())
         reference = load_qwen3(directory, device="cpu", dtype=torch.float32)

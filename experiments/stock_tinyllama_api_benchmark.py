@@ -20,7 +20,7 @@ def main():
     fixture=json.loads(args.fixture.read_text())
     prompt=fixture['prompts'][0]
     # Resolve the lazy import before the constructor timer, matching Ember's
-    # already-imported TensorParallelEngine constructor boundary.
+    # already-imported DistributedEngine constructor boundary.
     imported=time.perf_counter()
     from sglang.srt.entrypoints.engine import Engine
     import sglang

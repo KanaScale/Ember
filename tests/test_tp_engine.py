@@ -10,14 +10,15 @@ import time
 from types import SimpleNamespace
 import unittest
 
-from ember.tp_engine import TensorParallelEngine
-from ember.tp_contract import TPConfig
-from ember.scheduler import Request, Scheduler, StepPlan
+from ember.distributed.engine import DistributedEngine
+from ember.distributed.config import ParallelConfig
+from ember.scheduling.scheduler import Request, Scheduler, StepPlan
 
 
 class CoordinatorFailureTests(unittest.TestCase):
     def setUp(self):
-        self.engine = object.__new__(TensorParallelEngine)
+        self.engine = object.__new__(DistributedEngine)
+        self.engine._slots = None
         self.engine._kv_residency = None
         self.engine._pending_decode = None
         self.engine._decode_ticket = 0
@@ -37,7 +38,7 @@ class CoordinatorFailureTests(unittest.TestCase):
             self.engine._receive_all(0.5)
 
     def test_residency_delta_precedes_execution_and_is_sent_once(self):
-        from ember.kv_residency import KVResidencyTracker
+        from ember.cache.kv_residency import KVResidencyTracker
         engine = self.engine
         engine.config = SimpleNamespace(timeout=1, ep_attention_dp=False)
         engine.scheduler = SimpleNamespace(has_work=True)
@@ -124,14 +125,14 @@ class CoordinatorFailureTests(unittest.TestCase):
                 return value
 
         engine._queue = Replies([None, [1] * 8])
-        with patch('ember.tp_engine.time.monotonic', side_effect=[0, 0, .005, .006, .007]):
+        with patch('ember.distributed.engine.time.monotonic', side_effect=[0, 0, .005, .006, .007]):
             self.assertFalse(engine._admit_idle([1] * 8))
         self.assertEqual(admitted, [8, 8])
         self.assertEqual(engine._admission_stats['max_batch'], 16)
 
         admitted.clear()
         engine._queue = Replies([None])
-        with patch('ember.tp_engine.time.monotonic', side_effect=[0, 0, .005, .006]):
+        with patch('ember.distributed.engine.time.monotonic', side_effect=[0, 0, .005, .006]):
             self.assertFalse(engine._admit_idle([1] * 4))
         self.assertEqual(admitted, [4])
 
@@ -143,13 +144,9 @@ class CoordinatorFailureTests(unittest.TestCase):
 
     def _check_drain(self, profile, chunk_size=0, admission_window_ms=0):
         engine = self.engine
-        engine.config = SimpleNamespace(timeout=1, prefill_chunk_size=chunk_size, decode_fastpath=False,
-                                        ep_decode_relay=False, ep_attention_dp=False,
-                                        prefill_decode_overlap=False,coalesce_prefill=False,prefill_token_relay=False,
-                                        mixed_prefill_tokens=0,batch_token_budget=0,mixed_forward=False,prefill_graphs=False,mode='native',
-                                        admission_window_ms=admission_window_ms,max_batch=2)
+        engine.config = ParallelConfig('model', timeout=1, prefill_chunk_size=chunk_size,
+                                       admission_window_ms=admission_window_ms, max_batch=2)
         engine._chunk_steps = 0
-        engine._ep_owner = {}
         engine._chunk_last_request = None
         engine.profile = profile
         engine.scheduler = Scheduler(max_batch=2 if chunk_size else 1, max_context=8, block_size=4, num_blocks=3)
@@ -204,18 +201,22 @@ class BootstrapTests(unittest.TestCase):
         # themselves over inherited descriptors, then wait before importing torch.
         for _ in range(3):
             with tempfile.TemporaryDirectory() as directory:
-                engine = object.__new__(TensorParallelEngine)
-                engine.config = TPConfig("unused", world_size=4, timeout=10)
+                engine = object.__new__(DistributedEngine)
+                engine.config = ParallelConfig("unused", world_size=4, timeout=10)
                 engine._temporary = SimpleNamespace(name=directory)
                 engine.log_dir = Path(directory)
                 engine.devices = ('0', '1', '2', '3')
                 engine._processes, engine._connections, engine._logs = [], [], []
-                engine.identity = {}
+                from ember.execution.planning import GroupPlan
+                engine.identity = {'model': {'model_type': 'qwen3'}}
+                engine.group_plan = GroupPlan.resolve(engine.config, 'qwen3')
+                engine.saved_attention = None
                 sent = []
                 engine._send_all = sent.append
                 try:
                     engine._start_workers()
                     self.assertEqual(len(sent), 1)
+                    self.assertIs(sent[0]['group_plan'], engine.group_plan)
                     self.assertEqual(len(engine._connections), 4)
                     self.assertTrue(all(p.poll() is None for p in engine._processes))
                 finally:

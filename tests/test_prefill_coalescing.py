@@ -2,13 +2,13 @@
 from dataclasses import replace
 import unittest
 
-from ember.scheduler import Scheduler, Request, DeviceToken
-from ember.tp_contract import TPConfig
-from ember.prefill_graphs import graph_shapes, graph_key, PrefillGraphs
+from ember.scheduling.scheduler import Scheduler, Request, DeviceToken
+from ember.distributed.config import ParallelConfig
+from ember.graphs.prefill_graphs import graph_shapes, graph_key, PrefillGraphs
 
 
 def config():
-    return TPConfig('model',world_size=4,mode='save',archive='archive',max_batch=64,
+    return ParallelConfig('model',world_size=4,mode='save',archive='archive',max_batch=64,
         max_context=4096,decode_fastpath=True,operator_resources=True,
         worker_prepare_overlap=True,prefill_decode_overlap=True,prefill_graphs=True,
         prefill_tail_graphs=True,coalesce_prefill=True)
@@ -63,7 +63,7 @@ class PrefillCoalescingTests(unittest.TestCase):
         chunks,tables=owner.seed(512,4)
         self.assertEqual(sum(len(x.token_ids) for x in chunks),512)
         self.assertEqual(max(b for table in tables for b in table)+1,32)
-        with self.assertRaises(ValueError):TPConfig('model',coalesce_prefill=True)
+        with self.assertRaises(ValueError):ParallelConfig('model',coalesce_prefill=True)
 
 
 if __name__=='__main__':unittest.main()

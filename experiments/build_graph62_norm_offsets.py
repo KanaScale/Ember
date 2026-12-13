@@ -7,8 +7,8 @@ from pathlib import Path
 import struct
 import sys
 
-from ember.graph63_activation_layout import REGION_BASE, LAYOUT_SHA256
-from ember.graph63_missing_calls import ABI_SIZES
+from ember.research.graph63_activation_layout import REGION_BASE, LAYOUT_SHA256
+from ember.research.graph63_missing_calls import ABI_SIZES
 from experiments.graph63_representative_norm_source import _arguments, _weight_name
 
 GRAPH_SHA256 = '4b9ada287475f0e3d7ff0963a2443615c2989f4d5abb1f2a64f3fb8e60985e0c'

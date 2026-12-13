@@ -1,9 +1,9 @@
 import unittest
 from dataclasses import FrozenInstanceError, replace
 
-from ember.binding_identity import BindingScope
-from ember.gemm_calls import GemmCall, MatrixView, TensorView
-from ember.resource_manifest import Allocation, ResourceCatalog, StorageSpec
+from ember.bindings.binding_identity import BindingScope
+from ember.bindings.gemm_calls import GemmCall, MatrixView, TensorView
+from ember.resources.resource_manifest import Allocation, ResourceCatalog, StorageSpec
 
 
 def scope(rank=1, generation='fresh'):

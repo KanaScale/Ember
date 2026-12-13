@@ -37,8 +37,8 @@ def sha(path):
 def identity():
     files = [ROOT / name for name in (
         'ember/models/exact_cute_norm.py', 'ember/models/prepared_norm.py',
-        'ember/models/dense_tp.py', 'ember/tp_worker.py', 'ember/weight_pipeline.py',
-        'ember/graph_manager.py', 'ember/model_adapter.py',
+        'ember/models/dense_tp.py', 'ember/distributed/worker.py', 'ember/weights/weight_pipeline.py',
+        'ember/graphs/graph_manager.py', 'ember/models/adapter.py',
         'experiments/runtime_four_startup_metrics.py',
         'experiments/runtime_startup_switch_stability.py',
         'experiments/runs/restore-native-pipeline-20261204/runtime-v4/foundry/libfoundry_ops.so',

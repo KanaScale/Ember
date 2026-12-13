@@ -4,8 +4,8 @@ import os
 from pathlib import Path
 import time
 
-from ember.tp_contract import TPConfig
-from ember.tp_engine import TensorParallelEngine
+from ember.distributed.config import ParallelConfig
+from ember.distributed.engine import DistributedEngine
 
 
 class Tokenizer:
@@ -21,13 +21,13 @@ pure_ep = os.environ.get('EMBER_PURE_EP') == '1'
 archive = root / ('archive-pure-ep4' if pure_ep else 'archive')
 results = []
 for mode in ('save', 'load'):
-    config = TPConfig(model=str(model), world_size=4,
+    config = ParallelConfig(model=str(model), world_size=4,
                       attention_tp_size=1 if pure_ep else 0, mode=mode, archive=str(archive),
                       max_batch=2, max_context=64, block_size=16, num_blocks=32,
                       prefill_chunk_size=16, attention='flashinfer', dtype='bfloat16',
                       optimized=True, decode_fastpath=not pure_ep, worker_cpu_affinity=False)
     started = time.monotonic()
-    engine = TensorParallelEngine(config, tokenizer=Tokenizer(), log_dir=root / f'{mode}-logs')
+    engine = DistributedEngine(config, tokenizer=Tokenizer(), log_dir=root / f'{mode}-logs')
     try:
         startup = time.monotonic() - started
         tokens = engine.submit_token_ids([[1, 2, 3], [4, 5, 6]], max_new_tokens=4)

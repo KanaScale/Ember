@@ -2,7 +2,8 @@ from pathlib import Path
 from contextlib import contextmanager
 from importlib.machinery import ModuleSpec
 import sys
-from types import ModuleType
+from tempfile import TemporaryDirectory
+from types import ModuleType, SimpleNamespace
 import unittest
 from unittest.mock import Mock,patch
 import torch
@@ -24,6 +25,44 @@ def fake_modules(modules):
 
 
 class PreparedNormTests(unittest.TestCase):
+    def test_prefill_objects_checked_before_loading_and_bound_only_to_hidden_width(self):
+        from ember.models.exact_cute_norm import prefill_norm_artifacts
+        kernels = ModuleType('flashinfer.norm.kernels')
+        kernels.rmsnorm = Mock()
+        kernels.rmsnorm.get_sm_version.return_value = 90
+        kernels.rmsnorm._torch_dtype_to_str.return_value = 'bfloat16'
+        kernels.fused_add_rmsnorm = Mock()
+        modules = {name: ModuleType(name) for name in ('cutlass','cutlass.runtime','tvm_ffi')}
+        modules['cutlass'].__version__ = modules['tvm_ffi'].__version__ = '1'
+        load = modules['cutlass.runtime'].load_module = Mock()
+        modules[kernels.__name__] = kernels
+        norm = SimpleNamespace(contract={'enable_pdl': True}, run=Mock())
+        layer = SimpleNamespace(input_layernorm=SimpleNamespace(prepared=norm))
+        model = SimpleNamespace(prepared_norm=norm, config=SimpleNamespace(hidden_size=5120),
+                                model=SimpleNamespace(layers=[layer]))
+        for kernel in (kernels.rmsnorm._get_compiled_rmsnorm_kernel,
+                       kernels.fused_add_rmsnorm._get_compiled_fused_add_rmsnorm_kernel):
+            kernel.return_value.export_to_c.side_effect = lambda p, name: Path(p).write_text(name)
+        with fake_modules(modules), TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            prefill_norm_artifacts(model, root, saving=True)
+            norm.contract['enable_pdl'] = False
+            with self.assertRaisesRegex(ValueError, 'incompatible'):
+                prefill_norm_artifacts(model, root, saving=False)
+            norm.contract['enable_pdl'] = True
+            (root/'prefill-add.o').write_bytes(b'bad')
+            with self.assertRaisesRegex(ValueError, 'incompatible'):
+                prefill_norm_artifacts(model, root, saving=False)
+            load.assert_not_called()
+            (root/'prefill-add.o').write_text('ember_add')
+            prefill_norm_artifacts(model, root, saving=False)
+            x = torch.empty(13,5120)
+            layer.input_layernorm.prepared.run('out',x,'weight',1e-6)
+            norm.add(x,'residual','weight',1e-6)
+            load.return_value.ember_rms.assert_called_once_with(x,'weight','out',13,1e-6)
+            load.return_value.ember_add.assert_called_once_with(x,'residual','weight',13,1e-6)
+            norm.run.assert_not_called()
+
     def test_selection_is_frozen_and_both_backends_keep_output_and_residual(self):
         for use_cuda in (False,True):
             package=ModuleType('flashinfer');norm=ModuleType('flashinfer.norm');utils=ModuleType('flashinfer.utils')

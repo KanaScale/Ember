@@ -5,7 +5,7 @@ import struct
 import tempfile
 import unittest
 
-from ember.representative_graph_source import read_representative_graph
+from ember.research.representative_graph_source import read_representative_graph
 
 
 def binary(*, edges=((0, 1, 1, 0, 1),), flags=0x22):

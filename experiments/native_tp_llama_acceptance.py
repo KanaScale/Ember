@@ -51,8 +51,8 @@ def precision(actual, reference):
 
 def engine_check(args):
     import torch
-    from ember.tp_contract import TPConfig
-    from ember.tp_engine import TensorParallelEngine
+    from ember.distributed.config import ParallelConfig
+    from ember.distributed.engine import DistributedEngine
     fixture = json.loads((args.oracle/'fixtures.json').read_text())
     truth = torch.load(args.oracle/'fp32.pt', weights_only=True)
     result, engine = dict(passed=False, mode=args.mode), None
@@ -70,9 +70,9 @@ def engine_check(args):
             for key in values:
                 torch.testing.assert_close(values[key], saved[key], atol=0, rtol=0)
     try:
-        config = TPConfig(args.model, world_size=4, mode=args.mode, archive=args.archive,
+        config = ParallelConfig(args.model, world_size=4, mode=args.mode, archive=args.archive,
             max_batch=16, max_context=64, num_blocks=40, decode_fastpath=True)
-        engine = TensorParallelEngine(config, log_dir=args.output/'workers', profile=True)
+        engine = DistributedEngine(config, log_dir=args.output/'workers', profile=True)
         engine.tokenizer.eos_token_id = None
         result['startup_seconds'] = engine.startup_seconds
         result['configuration'] = config.compatibility()

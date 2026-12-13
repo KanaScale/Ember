@@ -5,7 +5,7 @@ The CUDA subgraph contains one embedding, one symmetric gather and one logits
 cast/softcap call; it never invokes a complete model forward.
 """
 from __future__ import annotations
-from ember.owner_validation import shared_owner_check
+from ember.bindings.owner_validation import shared_owner_check
 
 from dataclasses import dataclass
 import hashlib
@@ -13,8 +13,8 @@ import json
 from pathlib import Path
 import time
 
-from ember.foundry_binary_identity import identify_current_binary
-from ember.representative_graph_source import RepresentativeGraphStructure
+from ember.bindings.foundry_binary_identity import identify_current_binary
+from ember.research.representative_graph_source import RepresentativeGraphStructure
 
 TAIL_OFFSETS_SHA62 = 'e5dc0689001130cbd057b8aa8e17f5b8572696c76a128381c48a3153392a06f6'
 GRAPH62_SHA256 = '4b9ada287475f0e3d7ff0963a2443615c2989f4d5abb1f2a64f3fb8e60985e0c'
@@ -160,7 +160,7 @@ def lower_graph63_tail(runner, *, source_path: Path, arena, adapter, ops,
             raise ValueError(f'current {family} launch/attributes differ at node {node_id}')
         key = (record['binary_handle'], record['library_kernel'])
         if key not in binaries:
-            from ember.current_binary_catalog import copy_current_binary
+            from ember.bindings.current_binary_catalog import copy_current_binary
             crc64, binary = copy_current_binary(ops, *key, scope=arena.scope, capture=graph)
             binaries[key] = (identify_current_binary(
                 binary, expected_foundry_crc64=crc64), binary)

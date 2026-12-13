@@ -7,13 +7,13 @@ from types import MethodType
 import torch
 import torch.distributed as dist
 import triton
-from ember.tp_collective import TPCollective
+from ember.distributed.collective import Collective
 from ember.models.qwen3_tp import load_qwen3_tp
 from ember.models.decode_kernels import _prepare, _attend
-from ember.kv_cache import CacheGeometry, PagedKVStore
-from ember.graph_manager import GraphManager
-from ember.prefill_attention import PagedChunkAttention
-from ember.scheduler import StepPlan, TokenTask
+from ember.cache.kv_cache import CacheGeometry, PagedKVStore
+from ember.graphs.graph_manager import GraphManager
+from ember.execution.prefill_attention import PagedChunkAttention
+from ember.scheduling.scheduler import StepPlan, TokenTask
 
 
 def metric(x,y):
@@ -79,7 +79,7 @@ def main():
     torch.backends.cuda.matmul.allow_tf32=False;dist.init_process_group('gloo')
     args.output.mkdir(parents=True,exist_ok=True)
     data=json.loads((args.oracle/'cases.json').read_text())
-    c=TPCollective(dist.group.WORLD,64*5120,fastpath=True,gather_capacity=4*37984,push_reduce=True)
+    c=Collective(dist.group.WORLD,64*5120,fastpath=True,gather_capacity=4*37984,push_reduce=True)
     model=load_qwen3_tp('/home/kanascale/models/Qwen3-32B',c,decode_fastpath=True)
     cache=PagedKVStore(CacheGeometry(64,32,16,2,128),device='cuda',dtype=torch.bfloat16)
     c.prepare();push=c.push;chunks=PagedChunkAttention()

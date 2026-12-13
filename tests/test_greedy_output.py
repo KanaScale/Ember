@@ -1,8 +1,8 @@
 import unittest
 import torch
-from ember.greedy_output import local_candidate, select_candidates, output_contract
+from ember.execution.greedy_output import local_candidate, select_candidates, output_contract
 from ember.models.tp_fastpath import vocab_partition_width
-from ember.tp_contract import TPConfig
+from ember.distributed.config import ParallelConfig
 
 
 class GreedyOutputTests(unittest.TestCase):
@@ -41,7 +41,7 @@ class GreedyOutputTests(unittest.TestCase):
         self.assertEqual(contract['result'], 'token_ids')
         self.assertEqual(contract['tie_break'], 'lowest-global-token-id')
         with self.assertRaises(ValueError): output_contract((1 << 24) + 1, 1, 4)
-        self.assertEqual(TPConfig('model', decode_fastpath=True).compatibility()['model_execution'],
+        self.assertEqual(ParallelConfig('model', decode_fastpath=True).compatibility()['model_execution'],
                          'dense-decoder-v5-prepared-norm')
 
 

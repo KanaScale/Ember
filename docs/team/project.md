@@ -1,8 +1,27 @@
 # 项目定位与架构
 
+## 源码导航
+
+| 目录 | 职责 |
+| --- | --- |
+| [distributed](../../ember/distributed/) | 每副本一个 `DistributedEngine`，每个 rank 一个 `worker`。多副本由 `DataParallelEngine` 分发请求，组内通信由 `Collective` 执行。 |
+| [scheduling](../../ember/scheduling/) · [cache](../../ember/cache/) | 请求调度、生成与 token 传递，KV 页分配、前缀复用与显存驻留。 |
+| [models](../../ember/models/) · [execution](../../ember/execution/) | 模型适配与分片、prefill 和 decode 执行计划、注意力与采样。 |
+| [graphs](../../ember/graphs/) · [resources](../../ember/resources/) | CUDA Graph 捕获、SAVE、LOAD 与重放，资源生命周期、激活和工作区规划。 |
+| [weights](../../ember/weights/) · [kernels](../../ember/kernels/) | 权重布局、打包与传输，随包分发的 CUDA 源文件。 |
+| [bindings](../../ember/bindings/) · [research](../../ember/research/) | 资源身份与算子绑定契约，已暂停的跨 rank 图模板与探针。 |
+
+[CLI](../../ember/cli.py) 根据 `--tp-size`、`--ep-size`、`--dp-size` 创建副本和工作组。TP 与 EP 共用 [worker](../../ember/distributed/worker.py)，模型层根据并行配置选择分片方式。仅显式指定 `--legacy-single-engine` 时进入旧单卡 [Engine](../../ember/engine.py)。[接口契约](interfaces.md) 列出了旧入口与新模块的对应关系。
+
+[并行拓扑](../../ember/distributed/topology.py) 划分副本和工作组。[执行能力](../../ember/execution/capabilities.py) 把局部执行、KV 归属和通信约束提供给各计划。新优化应先检查其他并行度、分片方式和外层副本能否复用，按实际依赖选择，按受影响的配置验收。[执行计划](../../ember/execution/planning.py) 保存组内布局、通信与 EP 算子选择，LOAD 绑定到当前进程。[调度策略](../../ember/execution/policy.py) 由运行配置决定，支持在不改变捕获形状的前提下调整请求更替、合批与混合前向。见[接口契约](interfaces.md#并行执行计划)。
+
+[启动计划](../../ember/execution/startup.py) 从归档选择初始化和离线对象，从进程配置绑定传输能力。[权重索引](../../ember/weights/weight_index.py) 把已验证的 checkpoint 切片描述传给[原生传输器](../../runtime/weight_transfer/transfer.cpp)。[契约与验收](interfaces.md#启动计划)说明当前已验证的组合。
+
+## 实现进展
+
 2026-12-11 [原生 EP](../experiments/2026-12-10-native-ep.md)：Qwen3 MoE 由 Ember 自己分片专家、执行 top-k 路由并合并输出；支持 TP4+EP4 和复制注意力的 TP1+EP4，复用同一 worker、调度、权重流水与图归档。小模型正确性及真实 Qwen3-30B-A3B 的 SAVE/LOAD 服务链路已验收；实模型 LOAD Ready 10.519s、四 rank 零 capture，HF 贪心输出存在 BF16 分叉，严格数值等价待定位。
 
-2026-12-10 [原生 DP](../experiments/2026-12-10-native-dp-startup.md)：在现有 Ember TP worker、调度、KV 和图生命周期上添加独立副本层，支持一个 HTTP 服务内 DP2/DP4×TP1、并行 LOAD、独立 GPU 映射和按在途请求数分发；不引入其他推理框架。最终代码 Qwen3-32B/H20 完整累计优化 DP2/DP4 LOAD Ready9.124/11.030s，四并发输出一致、零capture；DP×TP 的通用设备分组接口已实现，GPU资格待补。
+2026-12-10 [原生 DP](../experiments/2026-12-10-native-dp-startup.md)：在现有 Ember 分布式 worker、调度、KV 和图生命周期上添加独立副本层，支持一个 HTTP 服务内 DP2/DP4×TP1、并行 LOAD、独立 GPU 映射和按在途请求数分发；不引入其他推理框架。最终代码 Qwen3-32B/H20 完整累计优化 DP2/DP4 LOAD Ready9.124/11.030s，四并发输出一致、零capture；DP×TP 的通用设备分组接口已实现，GPU资格待补。
 
 最新结果：[有界物理KV前瞻映射](../experiments/2026-12-08-kv-lookahead.md)。保留既有优化，在预算内最多提前映射4组、预览64token需求，逻辑页/chunk/图保持，复用原归档。各一次LOAD：短请求116.412→116.579（持平），C16 1452.343→1502.977（+3.49%）；稳定P99 17.191→10.333ms、全段P99 19.452→10.554ms，显存不变。诊断确认第32token处的映射前移至入场前几步，稳定段每rank新增映射1→0；全段最大仍22.929ms，主要剩余尖峰在第1→2token。53 CPU、全部输出/零capture、EOS及trim通过；最终candidate-source/candidate，五份生产增量。两个claim已释放、reserve保留，后续优先入场阶段尾延迟；边界见报告。
 
@@ -92,14 +111,14 @@ Ember 的最终目标是通过 Framework + Runtime co-design，找回 Foundry �
 
 | 层次 | 当前入口 | 职责 / 限制 |
 | --- | --- | --- |
-| 单卡旧入口 | [Engine](../../ember/engine.py)、[Scheduler](../../ember/scheduler.py)、[KV cache](../../ember/kv_cache.py)、[Qwen3](../../ember/models/qwen3.py) | `--legacy-single-engine`保留早期单卡归档与执行，默认TP1已改走下方worker引擎 |
-| 单卡图执行 | [GraphManager](../../ember/graph_manager.py)、[persistence](../../ember/persistence.py) | 物化资源，native/SAVE/LOAD，填入每步输入、plan、replay |
-| 原生 worker 引擎 | [TensorParallelEngine](../../ember/tp_engine.py)、[worker](../../ember/tp_worker.py)、[TP Qwen3](../../ember/models/qwen3_tp.py)、[通信](../../ember/tp_collective.py) | 不导入SGLang Engine/ModelRunner；TP1/TP2/TP4共用调度与SAVE/LOAD，TP1使用本地collective，部分高级流水仍限TP4；单卡启动见[验收](../experiments/2026-12-10-tp1-modern-runtime-startup.md) |
-| 原生资源合同与规划 | [resource_schema](../../ember/resource_schema.py)、[resource_plan](../../ember/resource_plan.py)、[resource_runtime](../../ember/resource_runtime.py)、[execution_resources](../../ember/execution_resources.py)、[workspace_plan](../../ember/workspace_plan.py)、[capacity_plan](../../ember/capacity_plan.py) | workspace 共槽及预算自动转 KV；权重/buffer、KV、通信及输入/staging 的别名、恢复、就绪与图租约合同 |
-| 声明式模板 | [graph_template](../../ember/graph_template.py) | 显式 ABI、KernelVariant、RankBinding、跨 rank 一致性检查；当前为 kernel 节点语义层 |
-| 直接模板加载 | [direct_template](../../ember/direct_template.py)、[C++ reader](../../experiments/direct_template_reader.inc) | 公共结构与 rank 参数分离、Runtime 直接消费；仍有 capture 依赖 |
-| 调用级绑定 | [gemm_calls](../../ember/gemm_calls.py)、[gemm_binding](../../ember/gemm_binding.py) | 调用描述、命名资源与当前 rank 绑定；目前覆盖六类算子 |
-| 当前资源与全图绑定 | [binding_pipeline](../../ember/binding_pipeline.py)、[resource_manifest](../../ember/resource_manifest.py)、[batch_current_binding](../../ember/batch_current_binding.py)、[collective_binding](../../ember/collective_binding.py) | Framework提供当前资源/调用记录，Runtime生产并持有native图；固定Qwen3-32B BF16 TP4全部64图及正常请求已验收，通用稳定全模型API仍未统一 |
+| 单卡旧入口 | [Engine](../../ember/engine.py)、[Scheduler](../../ember/scheduling/scheduler.py)、[KV cache](../../ember/cache/kv_cache.py)、[Qwen3](../../ember/models/qwen3.py) | `--legacy-single-engine`保留早期单卡归档与执行，默认TP1已改走下方worker引擎 |
+| 单卡图执行 | [GraphManager](../../ember/graphs/graph_manager.py)、[persistence](../../ember/graphs/persistence.py) | 物化资源，native/SAVE/LOAD，填入每步输入、plan、replay |
+| 原生 worker 引擎 | [DistributedEngine](../../ember/distributed/engine.py)、[worker](../../ember/distributed/worker.py)、[TP Qwen3](../../ember/models/qwen3_tp.py)、[通信](../../ember/distributed/collective.py) | 不导入SGLang Engine/ModelRunner；TP1/TP2/TP4 和 EP 共用调度与 SAVE/LOAD，TP1使用本地collective，部分高级流水仍限TP4；单卡启动见[验收](../experiments/2026-12-10-tp1-modern-runtime-startup.md) |
+| 原生资源合同与规划 | [resource_schema](../../ember/resources/resource_schema.py)、[resource_plan](../../ember/resources/resource_plan.py)、[resource_runtime](../../ember/resources/resource_runtime.py)、[execution_resources](../../ember/resources/execution_resources.py)、[workspace_plan](../../ember/resources/workspace_plan.py)、[capacity_plan](../../ember/cache/capacity_plan.py) | workspace 共槽及预算自动转 KV；权重/buffer、KV、通信及输入/staging 的别名、恢复、就绪与图租约合同 |
+| 声明式模板 | [graph_template](../../ember/research/graph_template.py) | 显式 ABI、KernelVariant、RankBinding、跨 rank 一致性检查；当前为 kernel 节点语义层 |
+| 直接模板加载 | [direct_template](../../ember/research/direct_template.py)、[C++ reader](../../experiments/direct_template_reader.inc) | 公共结构与 rank 参数分离、Runtime 直接消费；仍有 capture 依赖 |
+| 调用级绑定 | [gemm_calls](../../ember/bindings/gemm_calls.py)、[gemm_binding](../../ember/research/gemm_binding.py) | 调用描述、命名资源与当前 rank 绑定；目前覆盖六类算子 |
+| 当前资源与全图绑定 | [binding_pipeline](../../ember/research/binding_pipeline.py)、[resource_manifest](../../ember/resources/resource_manifest.py)、[batch_current_binding](../../ember/research/batch_current_binding.py)、[collective_binding](../../ember/bindings/collective_binding.py) | Framework提供当前资源/调用记录，Runtime生产并持有native图；固定Qwen3-32B BF16 TP4全部64图及正常请求已验收，通用稳定全模型API仍未统一 |
 | 成熟框架集成 | [SGLang runner](../../experiments/run_sglang_foundry_tp2.py)、[TP4 probe](../../experiments/foundry_tp4_pull_probe.py)、[绑定 runner](../../experiments/run_gemm_binding_model.py) | SGLang / Foundry fork 和 overlay 实验；历史跨 rank 模板与性能结果来自这一层，不能归给原生引擎 |
 | 研究展示 | [站点源码](../../site/ember-lab/README.md) | 展示经过核验的结果，仓库证据为准；不是实验控制面 |
 

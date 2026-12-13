@@ -11,7 +11,7 @@ import json
 from pathlib import Path
 import sys
 
-from ember.graph63_missing_calls import SOURCES, parameter_slots
+from ember.research.graph63_missing_calls import SOURCES, parameter_slots
 
 
 def _slots(node: dict, family: str) -> list[dict]:

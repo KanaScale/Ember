@@ -4,7 +4,7 @@ import unittest
 
 import torch
 
-from ember.kv_cache import CacheGeometry, PagedKVStore
+from ember.cache.kv_cache import CacheGeometry, PagedKVStore
 from ember.models.qwen3 import Qwen3Config, Qwen3ForCausalLM
 
 

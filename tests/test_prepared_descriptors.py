@@ -3,10 +3,10 @@ import unittest
 from dataclasses import replace, FrozenInstanceError
 from types import SimpleNamespace
 
-from ember.binding_identity import BindingScope, require_hash
-from ember.graph_template import KernelVariant
-from ember.kernel_registry import _variant
-from ember.mapped_ranges import MappedRangeIndex
+from ember.bindings.binding_identity import BindingScope, require_hash
+from ember.research.graph_template import KernelVariant
+from ember.research.kernel_registry import _variant
+from ember.resources.mapped_ranges import MappedRangeIndex
 from experiments.graph63_current_tail_functions import CapturedPushFunction
 
 

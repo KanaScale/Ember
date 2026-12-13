@@ -4,10 +4,10 @@ from unittest.mock import Mock, patch
 import unittest
 import torch
 
-from ember.workspace_plan import (QWEN_SIGNATURE, QWEN_LONG_SIGNATURE, QUALIFIED_SIGNATURE,
+from ember.resources.workspace_plan import (QWEN_TP2_SIGNATURE, attention_policy, QWEN_REPLICA_SIGNATURE, QWEN_SIGNATURE, QWEN_LONG_SIGNATURE, QUALIFIED_SIGNATURE,
     compact_decode_int_qualified, bind_decode_int_workspace, tensor_core_decode_qualified)
-from ember.execution_resources import ExecutionResources
-from ember.execution_plan import DecodeExecutionPlan, GraphEntry
+from ember.resources.execution_resources import ExecutionResources
+from ember.execution.execution_plan import DecodeExecutionPlan, GraphEntry
 from tests.test_resource_schema import scope
 
 
@@ -21,7 +21,7 @@ class CompactWorkspaceTests(unittest.TestCase):
         entry.decode_attention = SimpleNamespace(_int_workspace_buffer=torch.empty(128,dtype=torch.uint8))
         legacy = DecodeExecutionPlan(model,cache,max_context=4096)
         candidate = DecodeExecutionPlan(model,cache,max_context=4096)
-        with patch('ember.resource_runtime.workspace_scope',return_value=scope()):
+        with patch('ember.resources.resource_runtime.workspace_scope',return_value=scope()):
             legacy.bind_execution_resources({1:entry})
             candidate.tensor_core_decode = True
             entry.qo_indptr = torch.arange(2,dtype=torch.int32)
@@ -34,22 +34,45 @@ class CompactWorkspaceTests(unittest.TestCase):
 
     def test_tensor_core_policy_keeps_unqualified_backends_and_shapes_unchanged(self):
         buckets = (1, 2, 4, 8, 16, 32, 64)
-        with patch('ember.workspace_plan.qualified_backend_files', return_value=True):
+        with patch('ember.resources.workspace_plan.qualified_backend_files', return_value=True):
             self.assertTrue(tensor_core_decode_qualified(buckets, QWEN_LONG_SIGNATURE))
             self.assertFalse(tensor_core_decode_qualified(buckets, QWEN_SIGNATURE))
             self.assertFalse(tensor_core_decode_qualified(buckets[:-1], QWEN_LONG_SIGNATURE))
             self.assertFalse(tensor_core_decode_qualified(buckets, QUALIFIED_SIGNATURE))
-        with patch('ember.workspace_plan.qualified_backend_files', return_value=False):
+        with patch('ember.resources.workspace_plan.qualified_backend_files', return_value=False):
             self.assertFalse(tensor_core_decode_qualified(buckets, QWEN_LONG_SIGNATURE))
+
+    def test_tp2_tc_preserves_saved_simt_and_requires_exact_backend(self):
+        shape = QWEN_TP2_SIGNATURE
+        buckets = (1, 2, 4, 8, 16, 32, 64)
+        with patch('ember.resources.workspace_plan.qualified_backend_files', return_value=True):
+            self.assertTrue(tensor_core_decode_qualified(buckets, shape))
+            self.assertFalse(attention_policy(buckets, shape, 'dedicated').tensor_core)
+            self.assertFalse(tensor_core_decode_qualified(buckets, (*shape[:6], 2, *shape[7:])))
+            self.assertFalse(tensor_core_decode_qualified(buckets[:-1], shape))
+        with patch('ember.resources.workspace_plan.qualified_backend_files', return_value=False):
+            self.assertFalse(tensor_core_decode_qualified(buckets, shape))
+            with self.assertRaises(ValueError):
+                attention_policy(buckets, shape, 'dedicated-tc')
+
+    def test_replica_tc_decode_keeps_legacy_archive_and_workspace_policy(self):
+        shape = QWEN_REPLICA_SIGNATURE
+        with patch('ember.resources.workspace_plan.qualified_backend_files', return_value=True):
+            self.assertTrue(tensor_core_decode_qualified((1, 2, 4), shape))
+            self.assertFalse(tensor_core_decode_qualified((1, 2, 4), (*shape[:4], 128, *shape[5:])))
+            self.assertFalse(tensor_core_decode_qualified((1, 2), shape))
+            self.assertFalse(compact_decode_int_qualified((1, 2, 4), shape))
+        with patch('ember.resources.workspace_plan.qualified_backend_files', return_value=False):
+            self.assertFalse(tensor_core_decode_qualified((1, 2, 4), shape))
 
     def test_qualification_requires_shape_and_actual_backend(self):
         buckets = (1, 2, 4, 8, 16, 32, 64)
-        with patch('ember.workspace_plan.qualified_backend_files', return_value=True):
+        with patch('ember.resources.workspace_plan.qualified_backend_files', return_value=True):
             self.assertTrue(compact_decode_int_qualified(buckets, QWEN_SIGNATURE))
             self.assertTrue(compact_decode_int_qualified(buckets, QWEN_LONG_SIGNATURE))
             self.assertFalse(compact_decode_int_qualified(buckets[:-1], QWEN_SIGNATURE))
             self.assertFalse(compact_decode_int_qualified(buckets, QUALIFIED_SIGNATURE))
-        with patch('ember.workspace_plan.qualified_backend_files', return_value=False):
+        with patch('ember.resources.workspace_plan.qualified_backend_files', return_value=False):
             self.assertFalse(compact_decode_int_qualified(buckets, QWEN_SIGNATURE))
 
     def test_size_at_context_bound_preserves_float_and_independent_storage(self):

@@ -1,5 +1,85 @@
 # 当前状态与接续点
 
+2026-12-13 [显存归因与固定预算对照](../experiments/2026-12-13-memory-attribution.md)。Qwen3-32B TP4 固定 KV 时，attention 共槽实省 896 MiB/卡。固定 24 GiB/卡时，省下的空间增加 28 组 KV，主批量 27 → 32，C64 稳态吞吐提高 3.71%，整批提高 13.35%。五次 SAVE、十次 LOAD 均通过。消融只在显式配置时生效，默认布局与归档兼容性保持不变。GPU 已释放。
+
+2026-12-13 [高到达率外部对照](../experiments/2026-12-13-external-rate.md)。4.44、5.92、7.40 请求/秒时，Ember 默认策略严格达标 271、25、0 条，SGLang 与 vLLM 三档均为 0 条，每组 444 条。Ember 全程输出吞吐比两者中较快的一组分别高 16.3%、52.4%、58.5%。两套外部框架的请求在派发前已全部超过首词预算。GPU 已释放。
+
+2026-12-13 [积压恢复期间穿插解码步](../experiments/2026-12-13-backlog.md)。固定 4.44 请求/秒，积压后穿插纯解码步使两轮严格达标从 267 / 272 增至 308 / 309 条（每组 444 条），第 30 秒后到达的 295 条均达标。C64 稳态 1875.10 → 1875.43 token/s。5.92 请求/秒时仅多达标 3 / 7 条，基本达标减少，全程输出吞吐低约 1.3%。 `--recover-backlog` 默认关闭。GPU 已释放。
+
+2026-12-13 [固定动态 prefill 参数的到达率对照](../experiments/2026-12-13-arrival-rate.md)。Qwen3-32B TP4 固定参数，动态组在 1.48、2.96 请求/秒时全程严格达标率为 97.3%、93.7%。3.70 请求/秒时每秒完成 2.83 条严格达标请求，为实测最高值。5.92 请求/秒时仅 5.6% 达标，7.40 起两组均为零。 4.44 档后段以平均 TPOT 超时为主，7.40 起最后 171 条均在派发前超过首 token 预算。GPU 已释放。
+
+2026-12-13 [Ember 动态 prefill 与历史基线对比](../experiments/2026-12-13-p03-dynamic-prefill.md) · [交互图表](../figures/2026-12-13-p03-dynamic-prefill.html)。Qwen3-32B TP4，同一条含 444 条请求的轨迹，第 150 秒Ember / Dynamic、Ember / Old、SGLang + Foundry、SGLang、vLLM 严格达标 410 / 32 / 28 / 17 / 14 条。两版 Ember 基本达标均为 411 条。对照沿用历史外部数据。
+
+2026-12-13 [动态 prefill 默认启用](../experiments/2026-12-13-default-prefill.md)。符合条件的混合前向默认使用 512 行、TTFT 2000 ms、步耗时估计 100 ms。同归档 Qwen3-32B TP4，444 条持续到达请求严格达标 37 → 416 条。C64 稳态均值 1884.27 → 1877.47 token/s（-0.36%）。 复用原 SAVE。显式传入 `--streaming-prefill-tokens 0` 关闭，单独传入正限额保留固定策略。
+
+2026-12-13 [按首 token 截止时间调整 prefill](../experiments/2026-12-13-deadline-prefill.md)。Qwen3-32B TP4，从固定 512 改成动态限额，就绪后清空同一批 21 条请求由 8.03 秒缩短至 6.34 秒，排空后严格达标 410 → 416 / 444。C64 正反序稳态均值 1880.57 → 1879.16 token/s（-0.075%）。启动期 27 条请求出现超过 100 ms 的出词间隔。在原配置 `streaming_prefill_tokens=512` 上启用 `streaming_ttft_ms=2000`，步长估计 `streaming_step_ms=100`，作为可选策略保留在统一调度路径，当时默认关闭。仅运行时生效。GPU 4–7 本次 claim 已释放。
+
+2026-12-13 [持续到达出词停顿与混合批限额](../experiments/2026-12-13-streaming-prefill.md)。同一份 TP4 LOAD 归档下，444 条持续到达请求的严格达标数从 36 提高到 410（8.1% → 92.3%）。C64 稳态 1874.36 → 1879.85 token/s，未观察到回退。基本达标数 416 → 410，首条达标完成 12.27 → 14.06 秒。在原 TP4 配置上设置 `streaming_prefill_tokens=512`，默认 0。实验已释放 claim。
+
+2026-12-13 [P0-3 从启动到达标服务](../experiments/2026-12-13-p03-service.md)。Qwen3-32B TP4，444 条请求从进程启动起按计划到达。150 秒内 Ember、SGLang + Foundry、SGLang、vLLM 基本达标 411 / 231 / 171 / 173 条，严格达标 32 / 28 / 17 / 14 条。Ember 比 SGLang + Foundry 早 29.65 秒就绪。用同一 Ember LOAD 推迟到第 35.02 秒才放行，150 秒内基本达标数从 411 降至 245，少了 166 条，相当于两系统实测差额 180 条的 92.2%。每卡少给 KV 800 MiB 后，150 秒内基本达标数仍为 411，严格达标数从 32 变为 38。六组输出均匹配，GPU 4–7 本次 claim 已释放。
+
+2026-12-13 [统一并行优化能力](../experiments/2026-12-13-parallel-capabilities.md)。新增项目原则第 9 条。启动、注意力、资源、调度、权重和通信按执行条件复用，查询 /stats 中各 rank 的 stages.optimizations。TP4 短 TTFT 224.23 → 45.85 毫秒。DP2 新归档 capabilities-20261213/archive-dp2 每卡 H2D 减半，Ready 6.186 → 5.247 秒。TP4、TP2、EP4、DP4 和 DP2 的配对 LOAD 共 322 条逐 token 一致，稳态变化均在 ±0.5% 内。DP4 正式 Ready +72 毫秒，请求峰值约 +2 MiB。其他新布局待 GPU 验收。
+
+2026-12-13 [TP2 首请求与出词延迟](../experiments/2026-12-13-tp2-latency.md)。Qwen3-32B C32、47 GiB，提前准备图外操作并启用 TP2 Tensor Core decode。短 TTFT 189.84 → 42.42 毫秒，长 TPOT 38.95 → 30.98 毫秒，稳态 718.58 → 874.84 token/s，Ready 均值 5.130 → 5.141 秒。使用 `tp2-latency-20261213/archive-tc`。混合前向期间间隔 P99 仍约 547 毫秒。缩小预算至 512 可降低尾部但损失吞吐，保留 2048。
+
+2026-12-13 [TP2 统一启动](../experiments/2026-12-13-tp2-ready.md)。H20 Qwen3-32B 两卡，64 槽、C32、47 GiB，旧版 / 新调度关闭启动优化 / 完整版 Ready 为 12.526 / 15.827 / 5.176 秒，稳态 622.44 / 710.46 / 714.96 token/s。新归档 `tp2-ready-20261213/archive-fast`。每组 69 条逐 token 匹配，零捕获和抢占。短请求 TTFT 33 → 191 毫秒，物理 KV 上限 471 → 444 组，后续可定位首请求初始化开销。
+
+2026-12-13 [P0、P1 启动稳定性](../experiments/2026-12-13-load-stability.md)。热页缓存下单组独立 LOAD 各五次，TP4、EP4、DP4 Ready 均值 5.393 / 5.268 / 5.150 秒，变异系数 0.64% / 2.06% / 1.02%。双组同时启动一次 TP / EP 为 8.154 / 8.339 秒。TP4 新配置 5.386–5.656 秒，TP1 5.952 秒，TP2 13.243 秒。TP2 尚缺重叠权重加载和 InitPlan。七组扩展 TP4 在第 16 个 token 有大小写差异，均匹配同配置 SAVE。仅测启动和输出，未改推理代码。
+
+2026-12-13 [TP4 提前导入与 EP4 默认预处理](../experiments/2026-12-13-tp-comm-ready.md)。TP4 C64 沿用原归档，正反序 Ready 均值 5.827 → 5.273 秒，稳态 1880.24 → 1879.49 token/s。权重仅领先图交接 29–115 毫秒。EP4 C16 默认 SAVE 产出 `tp-comm-ready-20261213/archive`，LOAD 6.122 → 5.323 秒，稳态 2331.96 → 2332.89 token/s。已调整本地 EP 空闲入场窗口，最终两组均未拆批。六组输出逐 token 匹配，零抢占、零捕获。
+
+2026-12-13 [EP4 prefill 归档](../experiments/2026-12-13-ep-prefill-init.md)。Qwen3-30B-A3B C16 在同归档下 Ready 6.126 → 5.220 秒，其中 prefill 准备 0.995 → 0.371 秒，CUDA 初始化也快了 0.303 秒。稳态 2318.57 → 2328.87 token/s，两组各 48 条逐 token 一致。新 SAVE 在原 EP 配置上加 `EMBER_EP_PREFILL_AOT=1`，已验收归档 `ep-prefill-init-20261213/archive`。保留完整前向，撤回短前向和集群数复用。
+
+2026-12-13 [TP、EP、DP 统一启动](../experiments/2026-12-13-shared-ready.md)。TP4 C64、EP4 C16、DP4 C16 的 LOAD Ready 均值为 5.775 / 6.075 / 5.118 秒，稳态 1877.73 / 2330.04 / 588.87 token/s。14 组逐 token 一致，零捕获和抢占。TP4、EP4、DP4 分别用 `startup-integration-20261213/` 下的 `archive-tp-v1`、`archive-ep-late`、`archive-dp-v1`，原生库统一改用 `shared-ready-20261213/libember_transfer.so`。保留 TP 模块导入重叠和 DP 自动 NVLink。EP 的现场预热和历史吞吐波动仍待定位。
+
+2026-12-13 [DP4 默认 NVLink 和启动重叠](../experiments/2026-12-13-dp-ready.md)。Qwen3-32B DP4×TP1、C16，本轮已开启 NVLink 的对照组 Ready 5.922 → 5.220 秒，稳态 590.09 → 589.92 token/s，四次 LOAD 逐 token 一致、零捕获与抢占。启动峰值每卡增加 128 MiB，Ready 和请求峰值持平。复用 `startup-integration-20261213/archive-dp-v1`，改用 `dp-ready-20261213/libember_transfer_files.so`，符合条件时自动汇集并重叠加载。最终权重比图交接晚约 0.26 秒。
+
+2026-12-13 [DP4 NVLink 权重汇集](../experiments/2026-12-13-dp-nvlink.md)。Qwen3-32B DP4×TP1、C16，LOAD Ready 均值 8.783 → 5.719 秒，稳态 590.85 → 590.70 token/s。复用 `startup-integration-20261213/archive-dp-v1`，新库 `dp-nvlink-20261213/libember_transfer_vm.so` 配合 `EMBER_DP_WEIGHT_GATHER=1`。每卡 H2D 降至 15.26 GiB，NVLink 补齐 45.77 GiB。正反序各组 48 条逐 token 一致，零捕获、零抢占，Ready 后 NVLink 数据计数无增量。该配置推荐开启，其他配置沿用原路径。
+
+2026-12-13 [统一启动计划与 LOAD 对照](../experiments/2026-12-13-startup-integration.md)。组计划版本 3，旧归档继续可用。新 SAVE 权重索引、提前建模和原生传输接入 EP 与 DP，EP 导出 SM90 专家对象，DP 复用稠密 AOT。EP4 Ready 10.333 → 7.231 秒，DP4 紧凑 10.835 → 9.063 秒，TP4 6.455 → 6.512 秒。稳态分别 −0.22% / −0.24% / +0.14%，逐 token 一致、零捕获与抢占。推荐 h20 `experiments/runs/startup-integration-20261213/` 下的 `archive-ep-late`、`archive-dp-v1` 和原 TP4 归档。新库、开关及约束见[启动计划](interfaces.md#启动计划)。
+
+2026-12-13 [并行架构整合与 LOAD 验证](../experiments/2026-12-13-architecture.md)。统一调度策略、请求/KV 归属、通信容量和后端选择。新归档包含版本 2 执行计划，保留历史归档路径。TP4 原归档 C64 首测 / 复核 1871.3 / 1883.3 token/s，EP4 C16 2434.8，DP4 紧凑 C16 595.0，均逐 token 一致、零抢占和零 LOAD 捕获。八卡 DP2×EP4 与 DP2×(TP4+EP4) 功能验证通过。新归档位于 `experiments/runs/architecture-20261213/final-ep` 和 `final-dp`。混合组持续补入与不等宽子组仍未验收。
+
+2026-12-13 [DP4 长输入与紧凑归档](../experiments/2026-12-13-dp-turnover.md)。Qwen3-32B、DP4×TP1、C16，复用 TP 分块回收、FA2 Tensor Core decode 和 QKV 融合。紧凑组 518.2 → 589.8 token/s，平均 TTFT 4.356 → 2.393 秒，峰值 69811.69 MiB/卡，与历史 SGLang 587.7 持平。吞吐优先组 595.4 token/s。推荐 `dp-turnover-20261213/archive-compact`。四组各 48 条逐 token 一致，零抢占、零 LOAD 捕获。
+
+2026-12-13 [EP4 按请求分片 prefill 与单次归约](../experiments/2026-12-13-ep-local-prefill.md)。Qwen3-30B-A3B C16 长输入，整波合批叠加 `--ep-prefill-dp --ep-one-shot`，LOAD 2335.1 token/s，与历史 SGLang 2333.8 持平。平均 TTFT 0.622 秒，请求峰值 26131.69 MiB/卡。48 条逐 token 一致，零抢占、零 LOAD 捕获。新归档 `ep-local-prefill-20261213/archive-shot`。两项均显式启用，下一步关注异长、持续补入与前缀复用。
+
+2026-12-13 [EP4 正式接入分块与批量 prefill](../experiments/2026-12-13-ep-production.md)。Qwen3-30B-A3B C16 长输入，默认 2048 + pack 为 1685.1 token/s，8208 预算为 1947.3，整波 32768 为 2124.6，距历史 SGLang 低 9.0%。整波平均 TTFT 1.172 秒，峰值 26723.69 MiB/卡，需新 SAVE。混合前向同归档 1938.9，默认关闭。修复 owner 本地 decode KV 被跨 rank 复用的问题。最终四组各 48 条逐 token 一致，零抢占、零 LOAD 捕获。下一步拆解更替段 prefill 注意力、MoE 与归约。
+
+2026-12-12 [源码分层](project.md#源码导航)与[入口迁移](interfaces.md#分布式执行入口)完成。TP 和 EP 共用 `ember.distributed.worker`，DP 按副本复用同一引擎。88 个模块迁入子包，CLI 参数和 `ember-tp-v2` 格式保持不变。四进程 CPU 握手、配置兼容性和 wheel 检查通过。CPU 全套 673 项通过，原有 53 项失败和 19 项错误名单未变。本轮未运行 GPU 负载。
+
+2026-12-12 [TP4 正式路径与反序对照](../experiments/2026-12-12-tp-production.md)。Qwen3-32B TP4、C64、每卡 32 GiB，Ember 两轮稳态 1879.4 / 1881.3 token/s，较 SGLang 高 3.09% / 3.30%，较 vLLM 高 4.39% / 5.54%。三项策略在符合条件的 TP4 上默认开启，复用 SAVE。关闭只需 `optimize_turnover=False`。平均 TTFT 仍慢于 vLLM。115 项 CPU 测试通过，133 条输出逐 token 一致，零抢占、零 LOAD 捕获。GPU 4–7 三次 claim 均已释放。下一步验证从启动到持续服务的达标吞吐。
+
+2026-12-12 [TP4 C64 吞吐定位](../experiments/2026-12-12-tp-turnover.md)。P0-2 差距集中在请求更替。Qwen3-32B TP4、449 组 KV，同归档 LOAD 诊断中按混合查询分布选 FA2、按目标分块回收前缀并筛选物理组，稳态 1704.7 → 1887.6 token/s，平均 TTFT 10.11 → 5.54 秒，平均请求 TPOT 26.82 → 28.55 ms。133 条逐 token 一致。本轮使用实验脚本。七个 claim 已释放。
+
+2026-12-12 [P0-2 外部启动与 C64](../experiments/2026-12-12-p02-external.md)首轮完成。Qwen3-32B BF16 TP4，32 GiB/卡，Ember 热、冷权重首请求 7.631、21.015 秒，最快对应 Foundry LOAD 37.664、46.141 秒。SGLang 预取仅扩展 TP4 适用范围，按研究对照列出。Ember 热 C64 稳态 1692.4 token/s，较稳定版原生 SGLang、vLLM 低 7.1%、5.1%。后续测启动起的达标吞吐。稳定版 SGLang 指定真实 JIT 缓存路径避免重编译。h20 原始记录在 `experiments/runs/p02-20261212/`，7 次 claim 均释放，GPU 4–7 已清空。
+
+2026-12-12 [CUDA 初始化期间提前构建 TP 模型](../experiments/2026-12-12-early-meta.md)。保留显式 `EMBER_EARLY_MODEL_META=1`，Qwen3-32B BF16 TP4 完整累计 LOAD 复用原归档。最晚开始读权重提前 117 / 104 ms，Ready 一次提前 273 ms、反序晚 16 ms，均值 6.841 → 6.713 秒。C64 稳态均值 1678.10 → 1680.66 token/s，四组 133 条输出逐 token 一致，显存相同。通信提前绑定无稳定收益，已撤回。后续优先拆解传输结束时的主机资源释放和跨 rank 等待。GPU 4–7 已清空，本任务 claim 已释放。
+
+2026-12-12 [原生传输 C64 稳态验收](../experiments/2026-12-12-steady-transfer.md)。Qwen3-32B TP4、449 组 KV、128 条 2048 入 / 1024 出，稳态 1674.17 → 1677.64 token/s，整批 1692.21 → 1693.39 token/s。两组均无抢占，逐 token 一致，最满卡峰值相同。单次对照按持平解读。后续性能优化按 [AGENTS 第 8 条](../../AGENTS.md)验证稳态吞吐，发现下降先核查，确认回退则修复或撤回。
+
+2026-12-12 [原生双缓冲权重传输](../experiments/2026-12-12-native-transfer.md)。Qwen3-32B BF16 TP4 同归档反序 LOAD，最慢 rank 权重流水线 3.513 → 1.717 秒，Ready 7.403 → 7.131 秒，首个正确请求 7.862 → 7.598 秒。保留显式 `EMBER_WEIGHT_TRANSFER_LIBRARY`，复用原归档。134 项 CPU 通过，45 条全文一致，正式四组请求显存峰值相同。权重比图提交早 1.57–1.75 秒到齐，后续优先看 norm 与通信初始化依赖。首轮存在约 0.2 秒启动偏差，四项小改动已撤回，GPU 4–7 已清空并释放本次 claim。
+
+2026-12-12 [合并 TP 缓冲区与精简资源规划](../experiments/2026-12-12-packed-tp.md)。Qwen3-32B BF16 TP4 累计 LOAD，Ready 7.855 → 7.408 秒，首个正确 32 token 请求完成 8.311 → 7.886 秒。保留 `--pack-tp-buffers` 和新 SAVE，规划器直接生效。133 项 CPU 测试通过，25 条输出一致，零捕获。最终组最晚权重到齐 6.934 秒，图提交 7.152 秒，下一步拆解 CuTe 绑定和通信准备。单次热缓存，请求至首段多 19 ms，全请求峰值高 28 MiB。提前规划方案已撤回，GPU 4–7 已清空，原预约保留。
+
+2026-12-12 [图外 prefill 离线编译与权重提前传输](../experiments/2026-12-12-first-use.md)。Qwen3-32B TP4 同归档 LOAD，Ready 8.242 → 7.891 秒，首段等待 1413 → 237 ms，首个正确 32 token 请求完成 9.899 → 8.378 秒（−15.4%）。最终三组请求期峰值相同，15 条全文一致、零捕获，47 CPU 通过。保留三项显式开关及新 SAVE，见报告。提前传输后最晚权重到齐 7.305 秒、图提交 7.633 秒，下一步拆通信与执行资源准备。GPU 4–7 已清空，原预约保留。
+
+2026-12-12 [P0-1 启动消融完成](../experiments/2026-12-12-load-init-pair.md)。固定通用并行、提前 H2D 和图集，Qwen3-32B TP4 的常规恢复 → InitPlan → 延后等待，HTTP Ready 11.684 → 8.540 → 7.993 秒，首个正确 32 token 请求完成 11.958 → 10.162 → 9.670 秒（−19.1%）。两轮延后等待分别净省 0.491 / 0.600 秒，传输尾段均与图提交前准备重叠。首轮 C 的请求自身比 A 慢 1.403 秒，优先定位首段内容之前的开销。25 条全文一致，四 rank 零 LOAD capture，42 CPU 通过。实验插桩已撤回，GPU 4–7 claim 已释放，原预约保留。
+
+2026-12-12 [同归档启动流水消融](../experiments/2026-12-12-load-stage-pair.md)。Qwen3-32B TP4，阶段串行 → 完整流水，HTTP Ready 15.134 → 8.466 秒（−44.1%），首个 32 token 请求提前 6.603 秒完成。到所有 rank 开始读权重时已领先 6.012 秒。两组均保留加载器内部双缓冲，页缓存已热，输出一致、零捕获。实验补丁已归档撤下，GPU 4–7 claim 已释放，预约保留。
+
+2026-12-12 [固定 cohort 单图消融](../experiments/2026-12-12-cohort-replay.md)。同归档、193 组 KV，关闭 `2048×16` 重放后吞吐 1569.85→1571.75 token/s，仍高于同期原调度 6.68%。主要收益来自调度，首条内容仍晚约 7.7 秒。三组全文一致、零抢占、零 LOAD 捕获。计量补丁已归档并撤回，四个 claim 已释放，原预约保留。
+
+2026-12-12 [FA3 修复与主动图调度](../experiments/2026-12-12-fa3-graph-scheduling.md)。普通 FA3 同层重复比较差异从 5/8448 降到 0/8448。固定 KV 的冷 C64 下，相对仅修 FA3，按已有 `2048×16` prefill 图轮转使吞吐 1454.73→1520.76 token/s（+4.54%），流式内容间隔 P99 60.60→21.17 ms，LOAD Ready 增加 0.415 秒。纯 prefill 图命中 116 次，混合图 0/11。保留实验开关，默认关闭。
+
+2026-12-12 [Mixed Forward 实测选桶](../experiments/2026-12-12-mixed-tuned.md)。`buckets-v2` 固定 193 组 KV，冷 C64 填充 3481→602 行，峰值 −24 MiB/卡，吞吐 1479.29→1472.65 token/s（−0.45%）。新版 150 个配对回放步隐藏状态一致。普通 FA3 重复调用也能复现差异，内核原因待查。保留实验选项，默认关闭。
+
+2026-12-12 [Mixed Forward 性能分解](../experiments/2026-12-12-mixed-profile.md)。362 个真实混合步配对共省 337 ms，48 行桶贡献 246 ms。中等桶填充抵消精确命中收益。按上轮命中数估计整批省 255 ms，实测 283 ms。FA3 有 3 个 2048 行步的隐藏状态不同，最终文本一致，保留实验开关默认关闭。
+
+2026-12-12 [Mixed Forward 分桶](../experiments/2026-12-12-mixed-buckets.md) 在[单形状图](../experiments/2026-12-12-mixed-backbone.md)上增量扩展。Qwen3-32B TP4 固定 193 组 KV，冷 C64 混合批次覆盖 3.56%→85.54%，吞吐 1470.14→1474.82 token/s（+0.32%），峰值 +66 MiB/卡。两组 LOAD 的 128 条文本一致。分桶默认关闭，合成请求的跨进程 SAVE/LOAD 差异待定位。
+
+2026-12-12 [固定 KV 容量消融](../experiments/2026-12-12-kv-fixed-ablation.md)：Qwen3-32B TP4、24 GiB/卡、冷 C64、128 条 2048→1024，同归档完整累计优化 LOAD 各一次。193→168 组使物理 KV 少 800 MiB/卡，主批 32→27、吞吐 1458.38→1266.68 token/s（−13.14%），两组零抢占、全文一致、零 capture。净差集中在最后 20 条，纯 decode 有效行占比 99.69%→79.52%。验证容量与调度的联动，稳态收益和显存来源待分开验证。GPU4–7 已清空，原预约保留。
+
 2026-12-12 [实验材料收敛](../../archives/experiment-diagnostics-2026-12-12.md)：归档13份未被现行文档引用的历史记录、46个无活动依赖的一次性诊断脚本；本地/服务器11个不同版本分别保存在两份ZIP及逐文件SHA256清单中，双端互备并校验。核心EP/Runtime/固定显存报告、复现入口、生产代码、测试与runs/results保留；无GPU作业。
 
 2026-12-12 [EP 验证报告](../Ember_EP_验证报告.md)：汇总三框架并发、十六槽最终复测及 SGLang + Foundry C4 对照三表；解释累计 LOAD、EP 执行和请求接纳优化。原始实验及限定条件仍见各来源报告；本轮仅整理文档，无新 GPU 实验。

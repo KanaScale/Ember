@@ -6,10 +6,10 @@ from unittest.mock import Mock, patch
 
 import torch
 
-from ember.execution_plan import DecodeExecutionPlan
-from ember.scheduler import StepPlan, TokenTask, ChunkPlan
-from ember.tp_contract import TPConfig
-from ember.worker_preparation import WorkerPreparation
+from ember.execution.execution_plan import DecodeExecutionPlan
+from ember.scheduling.scheduler import StepPlan, TokenTask, ChunkPlan
+from ember.distributed.config import ParallelConfig
+from ember.distributed.worker_preparation import WorkerPreparation
 from tests.test_step_resources import make
 from tests.test_activation_arena import model_for, cache_for
 
@@ -20,7 +20,7 @@ class WorkerPreparationTests(unittest.TestCase):
         model = model_for()
         decode = DecodeExecutionPlan(model,cache_for(model),max_context=12,step_resources=step)
         wrapper = Mock()
-        entry = SimpleNamespace(batch=4,decode_attention=wrapper)
+        entry = SimpleNamespace(batch=4,decode_attention=wrapper,last_page_host=None)
         plan = StepPlan((TokenTask('a',7,1,5,(4,5),2,True),))
         step.device_packets['decode'].fill_(777)
         before = step.device_packets['decode'].clone()
@@ -79,11 +79,12 @@ class WorkerPreparationTests(unittest.TestCase):
 
     def test_configuration_preserves_old_archive_when_disabled(self):
         args = dict(world_size=4,mode='load',archive='/archive',operator_resources=True,decode_fastpath=True)
-        self.assertNotIn('worker_prepare_overlap',TPConfig('model',**args).compatibility())
-        self.assertTrue(TPConfig('model',worker_prepare_overlap=True,**args).compatibility()['worker_prepare_overlap'])
-        for override in ({'mode':'native'},{'prefill_chunk_size':0},{'operator_resources':False},{'world_size':2}):
+        self.assertNotIn('worker_prepare_overlap',ParallelConfig('model',**args).compatibility())
+        self.assertTrue(ParallelConfig('model',worker_prepare_overlap=True,**args).compatibility()['worker_prepare_overlap'])
+        self.assertTrue(ParallelConfig('model',worker_prepare_overlap=True,**{**args,'world_size':2}).compatibility()['worker_prepare_overlap'])
+        for override in ({'mode':'native'},{'prefill_chunk_size':0},{'operator_resources':False},{'world_size':3}):
             with self.subTest(override=override),self.assertRaises(ValueError):
-                TPConfig('model',worker_prepare_overlap=True,**{**args,**override})
+                ParallelConfig('model',worker_prepare_overlap=True,**{**args,**override})
 
 
 if __name__ == '__main__':

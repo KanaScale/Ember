@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 import sys
 
-from ember.representative_graph_source import read_representative_graph
+from ember.research.representative_graph_source import read_representative_graph
 
 REGION_BASE = 0x600000000000
 

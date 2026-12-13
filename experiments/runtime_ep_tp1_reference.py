@@ -2,8 +2,8 @@
 import json
 from pathlib import Path
 
-from ember.tp_contract import TPConfig
-from ember.tp_engine import TensorParallelEngine
+from ember.distributed.config import ParallelConfig
+from ember.distributed.engine import DistributedEngine
 
 
 class Tokenizer:
@@ -14,11 +14,11 @@ class Tokenizer:
 
 
 root = Path('/home/kanascale/Ember/experiments/runs/ep-fixture-20261210')
-config = TPConfig(model=str(root / 'model'), world_size=1, mode='native',
+config = ParallelConfig(model=str(root / 'model'), world_size=1, mode='native',
                   max_batch=2, max_context=64, block_size=16, num_blocks=32,
                   prefill_chunk_size=16, attention='flashinfer', dtype='bfloat16',
                   optimized=True, decode_fastpath=True, worker_cpu_affinity=False)
-engine = TensorParallelEngine(config, tokenizer=Tokenizer(), log_dir=root / 'tp1-logs')
+engine = DistributedEngine(config, tokenizer=Tokenizer(), log_dir=root / 'tp1-logs')
 try:
     answers = [future.result(timeout=60) for future in engine.submit_token_ids(
         [[1, 2, 3], [4, 5, 6]], max_new_tokens=4)]

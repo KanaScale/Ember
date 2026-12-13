@@ -49,10 +49,10 @@ def main(output):
         env['EMBER_MODEL_META_PREWARM'] = '1'
     if os.environ.get('EMBER_MODEL_STAGE_PROFILE') == '1':
         env['EMBER_MODEL_STAGE_PROFILE'] = '1'
-    files = [ROOT / path for path in ('ember/weight_pipeline.py', 'ember/tp_worker.py',
-             'ember/model_adapter.py', 'ember/models/dense_tp.py',
-             'ember/graph_manager.py',
-             'ember/tp_engine.py', 'ember/models/dense_tp.py', 'experiments/runtime_weight_path_probe.py')]
+    files = [ROOT / path for path in ('ember/weights/weight_pipeline.py', 'ember/distributed/worker.py',
+             'ember/models/adapter.py', 'ember/models/dense_tp.py',
+             'ember/graphs/graph_manager.py',
+             'ember/distributed/engine.py', 'ember/models/dense_tp.py', 'experiments/runtime_weight_path_probe.py')]
     identity = {'commit': subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip(),
                 'status': subprocess.check_output(['git', 'status', '--short'], text=True),
                 'diff': subprocess.check_output(['git', 'diff', '--binary'], text=True),

@@ -3,10 +3,10 @@ from dataclasses import replace
 from pathlib import Path
 import unittest
 
-from ember.binding_identity import BindingScope
-from ember.graph8_current_memsets import prepare_graph8_memsets, prepare_graph8_capture_memsets
+from ember.bindings.binding_identity import BindingScope
+from ember.research.graph8_current_memsets import prepare_graph8_memsets, prepare_graph8_capture_memsets
 import json
-from ember.representative_graph_source import read_representative_graph
+from ember.research.representative_graph_source import read_representative_graph
 
 
 ROOT = Path(__file__).resolve().parents[1] / 'experiments/results/h20-2026-12-01-all-graph-call-trace'

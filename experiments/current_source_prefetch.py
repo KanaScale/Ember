@@ -39,7 +39,7 @@ class PreparedSources:
 
 def _prepare(root, index, hashes, graph_sha, structural_sha, node_count, operator_count):
     # Imports are pure CPU. No torch/Foundry context is created on this thread.
-    from ember.representative_graph_source import read_representative_graph
+    from ember.research.representative_graph_source import read_representative_graph
     from experiments.graph63_current_operator_lowering import prepare_current_source_coverage
 
     started = time.monotonic()
@@ -68,8 +68,8 @@ def _prepare(root, index, hashes, graph_sha, structural_sha, node_count, operato
     import os
     if os.environ.get('EMBER_CURRENT_OPERAND_PREFETCH') == '1':
         from experiments.current_operand_prefetch import compile_operand_program
-        from ember.graph63_activation_layout import LAYOUT_SHA256
-        from ember.mapped_ranges import MappedRangeIndex
+        from ember.research.graph63_activation_layout import LAYOUT_SHA256
+        from ember.resources.mapped_ranges import MappedRangeIndex
         import json
         layout = Path(os.environ['EMBER_GRAPH63_SHARED_LAYOUT']).read_bytes()
         if hashlib.sha256(layout).hexdigest() != LAYOUT_SHA256:

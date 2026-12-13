@@ -40,7 +40,7 @@ def run(root,claim,budget=480,all_shapes=False,copy_calls=False,semantic_ops=Fal
             '--tp4-pull-observe','--single-save-budget',str(budget),'--concurrency','1','32','64',
             '--controlled-suite','tp4-boundary','--runs','1']
         result['implementation_sha256']={str(p.relative_to(repo)):hashlib.sha256(p.read_bytes()).hexdigest()
-            for p in (repo/'ember/gemm_calls.py',repo/'experiments/trace_model_gemm_calls.py',
+            for p in (repo/'ember/bindings/gemm_calls.py',repo/'experiments/trace_model_gemm_calls.py',
                       repo/'experiments/trace_graph63_missing_calls.py',
                       repo/'experiments/foundry_tp4_pull_probe.py',repo/'experiments/run_sglang_foundry_tp2.py',Path(__file__))}
         sys.argv=argv

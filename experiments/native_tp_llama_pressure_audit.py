@@ -3,8 +3,8 @@ import argparse
 import json
 from pathlib import Path
 import torch
-from ember.tp_contract import TPConfig
-from ember.tp_engine import TensorParallelEngine
+from ember.distributed.config import ParallelConfig
+from ember.distributed.engine import DistributedEngine
 from experiments.native_tp_llama_acceptance import precision, write
 
 
@@ -24,7 +24,7 @@ def main():
         fp32 = name == 'native_fp32'
         engine = None
         try:
-            engine = TensorParallelEngine(TPConfig(args.model, world_size=4,
+            engine = DistributedEngine(ParallelConfig(args.model, world_size=4,
                 mode='native' if fp32 else 'load', archive=None if fp32 else str(args.root/'archive'),
                 max_batch=16,max_context=64,num_blocks=40,prefill_chunk_size=128,
                 dtype='float32' if fp32 else 'bfloat16', attention='torch' if fp32 else 'flashinfer',

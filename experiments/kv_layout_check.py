@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 import torch
 from flashinfer.decode import BatchDecodeWithPagedKVCacheWrapper
-from ember.kv_cache import CacheGeometry,PagedKVStore
+from ember.cache.kv_cache import CacheGeometry,PagedKVStore
 
 
 def main():

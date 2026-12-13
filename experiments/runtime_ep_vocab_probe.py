@@ -12,7 +12,7 @@ os.environ['CUDA_VISIBLE_DEVICES']='0';sys.path.insert(0,str(ROOT))
 import torch
 from torch.nn import functional as F
 from safetensors import safe_open
-from ember.greedy_output import local_candidate,select_candidates
+from ember.execution.greedy_output import local_candidate,select_candidates
 from ember.models.tp_fastpath import vocab_partition_width
 torch.set_num_threads(1);torch.manual_seed(23)
 model=Path('/home/kanascale/models/Qwen3-30B-A3B')

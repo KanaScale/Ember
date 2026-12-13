@@ -1,6 +1,6 @@
-# 原生持久化张量并行引擎
+# 原生持久化分布式引擎
 
-`TensorParallelEngine` 使用 Ember coordinator、调度器与每 GPU 一个 worker，不启动 SGLang Engine/ModelRunner。当前支持 TP2/TP4 配置，真实模型资格以 H20、Qwen3-32B/TinyLlama-1.1B BF16 TP4 短上下文为主；完整证据见[核心实验](experiments/README.md)。
+`DistributedEngine` 负责一个副本内的调度与进程管理，每张 GPU 启动一个 `ember.distributed.worker`。TP、EP 共用这条路径，多副本由 `DataParallelEngine` 管理。参数与归档兼容性见[接口契约](team/interfaces.md)，各模型的验证结果见[核心实验](experiments/README.md)。
 
 ## 执行与所有权
 

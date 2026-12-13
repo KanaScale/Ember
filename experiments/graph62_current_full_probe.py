@@ -5,11 +5,11 @@ import hashlib
 import json
 from pathlib import Path
 
-from ember.graph62_attention_packet import (
+from ember.research.graph62_attention_packet import (
     Graph62PacketLibrary, build_graph62_attention_packets,
     load_graph62_attention_offsets,
 )
-from ember.graph63_attention_packet import prepare_graph63_alibi
+from ember.research.graph63_attention_packet import prepare_graph63_alibi
 from experiments.graph63_current_attention_lowering import (
     lower_graph63_attention, summary as attention_summary,
 )

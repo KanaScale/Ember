@@ -4,15 +4,15 @@ import unittest
 from unittest.mock import patch
 import torch
 
-from ember.prefill_attention import TorchBatchPrefill
-from ember.scheduler import ChunkPlan
-from ember.tp_contract import TPConfig
+from ember.execution.prefill_attention import TorchBatchPrefill
+from ember.scheduling.scheduler import ChunkPlan
+from ember.distributed.config import ParallelConfig
 from tests.test_activation_arena import model_for, cache_for
 
 
 class PrefillKVOnlyTests(unittest.TestCase):
     def test_requires_fused_preparation_and_new_archive(self):
-        base=TPConfig('model',world_size=4,decode_fastpath=True,operator_resources=True,
+        base=ParallelConfig('model',world_size=4,decode_fastpath=True,operator_resources=True,
                       prefill_qkv_fusion=True)
         self.assertNotIn('prefill_kv_only',base.compatibility())
         self.assertTrue(replace(base,prefill_kv_only=True).compatibility()['prefill_kv_only'])

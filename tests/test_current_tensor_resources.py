@@ -1,9 +1,9 @@
 import unittest
 from unittest.mock import patch
 
-from ember.binding_identity import BindingScope
-from ember.current_tensor_resources import CurrentTensorResources, TensorSource, _ExternalProvider
-from ember.gemm_calls import TensorView
+from ember.bindings.binding_identity import BindingScope
+from ember.bindings.current_tensor_resources import CurrentTensorResources, TensorSource, _ExternalProvider
+from ember.bindings.gemm_calls import TensorView
 
 
 def scope(generation='g1'):

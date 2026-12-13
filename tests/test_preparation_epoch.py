@@ -2,7 +2,7 @@ from contextlib import contextmanager
 from types import SimpleNamespace
 import unittest
 
-from ember.owner_validation import owner_validation_batch, shared_owner_check, prepared_descriptor
+from ember.bindings.owner_validation import owner_validation_batch, shared_owner_check, prepared_descriptor
 from experiments.current_preparation_epoch import allocation_preparation_batch
 
 
@@ -21,8 +21,8 @@ class Owner:
 
 class PreparationEpochTest(unittest.TestCase):
     def test_structure_digest_is_shared_only_within_immutable_phase(self):
-        from ember.representative_graph_source import RepresentativeGraphStructure, StructureNode
-        import ember.representative_graph_source as module
+        from ember.research.representative_graph_source import RepresentativeGraphStructure, StructureNode
+        import ember.research.representative_graph_source as module
         from unittest.mock import patch
         graph=RepresentativeGraphStructure('a'*64,(StructureNode(0,0),),(),b'')
         with patch.object(module.json,'dumps',wraps=module.json.dumps) as encode:

@@ -10,7 +10,7 @@ import json
 from pathlib import Path
 import sys
 
-from ember.representative_graph_source import read_representative_graph
+from ember.research.representative_graph_source import read_representative_graph
 
 
 def _family(node: dict) -> str:

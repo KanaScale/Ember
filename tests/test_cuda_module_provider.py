@@ -1,10 +1,10 @@
 import hashlib
 import unittest
 
-from ember.binding_identity import BindingScope
-from ember.cuda_module_provider import CudaModuleProvider
-from ember.graph_template import KernelVariant
-from ember.kernel_registry import KernelRegistry, KernelRequirement
+from ember.bindings.binding_identity import BindingScope
+from ember.research.cuda_module_provider import CudaModuleProvider
+from ember.research.graph_template import KernelVariant
+from ember.research.kernel_registry import KernelRegistry, KernelRequirement
 
 
 class Driver:

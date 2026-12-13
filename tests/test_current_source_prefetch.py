@@ -8,7 +8,7 @@ import os
 import unittest
 from unittest.mock import patch
 
-from ember.representative_graph_source import read_representative_graph
+from ember.research.representative_graph_source import read_representative_graph
 from experiments.current_graph_sources import read_source, verify_source, prepared_operator_source
 from experiments.current_source_prefetch import CurrentSourcePrefetch, _prepare
 from experiments.current_source_prefetch import (

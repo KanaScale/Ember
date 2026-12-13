@@ -4,7 +4,7 @@ import sys
 import torch
 
 from sglang.kernels.ops.layernorm.norm import _jit_qknorm_module
-from ember.launch_descriptor import StructuredLaunchDescriptor
+from ember.bindings.launch_descriptor import StructuredLaunchDescriptor
 
 q = torch.randn(1, 16, 128, device='cuda', dtype=torch.bfloat16)
 k = torch.randn(1, 2, 128, device='cuda', dtype=torch.bfloat16)

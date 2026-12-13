@@ -6,17 +6,16 @@ from unittest.mock import Mock
 import torch
 
 from ember.models.tp_fastpath import ResidualBackbone, add_norm
-from ember.reduce_norm import ReduceNorm
-from ember.tp_collective import TPCollective
-from ember.tp_contract import TPConfig
-from ember.model_adapter import validate_model_execution
+from ember.distributed.reduce_norm import ReduceNorm
+from ember.distributed.collective import Collective
+from ember.distributed.config import ParallelConfig
+from ember.models.adapter import validate_model_execution
 
 
 class ReduceNormTests(unittest.TestCase):
     def collective(self):
-        c = object.__new__(TPCollective)
+        c = Collective(None, 16, dtype=torch.float32, topology=(0, 4))
         c.buffer = torch.zeros(16)
-        c.push = None; c.fastpath = False; c.borrow_reduce_output = False
         c._reduce = lambda value: value.mul_(4)
         return c
 
@@ -63,13 +62,13 @@ class ReduceNormTests(unittest.TestCase):
         self.assertEqual(set(resources.handle.call_args.kwargs['pointers'].values()),{101,202,303})
 
     def test_new_archive_contract_and_unsupported_modes(self):
-        old=TPConfig('model',world_size=4,decode_fastpath=True)
-        new=TPConfig('model',world_size=4,decode_fastpath=True,decode_reduce_norm=True)
+        old=ParallelConfig('model',world_size=4,decode_fastpath=True)
+        new=ParallelConfig('model',world_size=4,decode_fastpath=True,decode_reduce_norm=True)
         self.assertNotIn('decode_reduce_norm',old.compatibility())
         self.assertTrue(new.compatibility()['decode_reduce_norm'])
         for kwargs in ({'world_size':2,'decode_fastpath':True},{'world_size':4},
                        {'world_size':4,'decode_fastpath':True,'decode_fusion':True}):
-            with self.assertRaises(ValueError):TPConfig('model',decode_reduce_norm=True,**kwargs)
+            with self.assertRaises(ValueError):ParallelConfig('model',decode_reduce_norm=True,**kwargs)
         with self.assertRaisesRegex(ValueError,'BF16 residuals'):
             validate_model_execution(new,{'model_type':'llama'})
 

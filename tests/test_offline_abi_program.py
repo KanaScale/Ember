@@ -3,8 +3,8 @@ import struct
 from types import SimpleNamespace
 import unittest
 
-from ember.offline_abi_program import compile_program, HEADER
-from ember.representative_graph_source import RepresentativeGraphStructure,StructureNode,StructureEdge
+from ember.research.offline_abi_program import compile_program, HEADER
+from ember.research.representative_graph_source import RepresentativeGraphStructure,StructureNode,StructureEdge
 
 
 class OfflineAbiProgramTests(unittest.TestCase):

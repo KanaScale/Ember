@@ -39,8 +39,8 @@ def main():
         q = baseline/rel
         if not q.exists() or q.read_bytes().replace(b'\r\n', b'\n') != p.read_bytes():
             differences.append(rel)
-    expected = ['ember/cli.py', 'ember/kv_vmm.py', 'ember/scheduler.py', 'ember/tp_contract.py',
-                'ember/tp_engine.py', 'ember/tp_worker.py', 'ember/worker_pipeline.py']
+    expected = ['ember/cli.py', 'ember/cache/kv_vmm.py', 'ember/scheduling/scheduler.py', 'ember/distributed/config.py',
+                'ember/distributed/engine.py', 'ember/distributed/worker.py', 'ember/distributed/worker_pipeline.py']
     assert differences == sorted(expected), differences
     binaries = [runtime/'foundry/libcuda_hook.so', runtime/'foundry/libfoundry_ops.so',
                 Path(env['EMBER_BLAS_WORKSPACE_LIBRARY'])]

@@ -3,10 +3,10 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from ember.capacity_plan import agreed_kv_capacity, plan_kv_capacity
-from ember.kv_cache import CacheGeometry, kv_resource_specs
-from ember.tp_contract import TPConfig
-from ember.workspace_plan import attention_workspace_plan, tp_workspace_plan
+from ember.cache.capacity_plan import agreed_kv_capacity, plan_kv_capacity
+from ember.cache.kv_cache import CacheGeometry, kv_resource_specs
+from ember.distributed.config import ParallelConfig
+from ember.resources.workspace_plan import attention_workspace_plan, tp_workspace_plan
 
 
 class CapacityPlanTests(unittest.TestCase):
@@ -63,16 +63,16 @@ class CapacityPlanTests(unittest.TestCase):
             agreed_kv_capacity(ranks)
 
     def test_qwen_preallocation_plan_is_backend_qualified(self):
-        config = TPConfig('model', world_size=4, max_batch=64, max_context=64, decode_fastpath=True)
+        config = ParallelConfig('model', world_size=4, max_batch=64, max_context=64, decode_fastpath=True)
         model = SimpleNamespace(num_attention_heads=16, num_key_value_heads=2, head_dim=128)
         for qualified, slots in ((True, 1), (False, 8)):
-            with patch('ember.workspace_plan.qualified_backend_files', return_value=qualified):
+            with patch('ember.resources.workspace_plan.qualified_backend_files', return_value=qualified):
                 plan = tp_workspace_plan(config, model, capability=(9, 0), torch_version='2.14.1+cu130')
                 self.assertEqual(len(plan.slots), slots)
 
     def test_auto_policy_is_persistent_identity(self):
-        fixed = TPConfig('model').compatibility()
-        auto = TPConfig('model', auto_kv_capacity=True).compatibility()
+        fixed = ParallelConfig('model').compatibility()
+        auto = ParallelConfig('model', auto_kv_capacity=True).compatibility()
         self.assertNotIn('auto_kv_capacity', fixed)
         self.assertTrue(auto['auto_kv_capacity'])
 

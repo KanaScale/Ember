@@ -6,12 +6,12 @@
 
 | 交付 | 能力 | 验证边界 |
 | --- | --- | --- |
-| [binding_identity.py](../../../../ember/binding_identity.py) | 当前 rank/group/generation/device/context/compatibility 身份 | 资源重建必须由调用方产生新 generation，不能用 PID 冒充代次 |
-| [resource_manifest.py](../../../../ember/resource_manifest.py) | 声明 storage/alias DAG，provider 分配初始化，dtype/stride/extent/对齐校验，错误回滚与释放重试 | 当前 provider 回执，不独立证明 GPU 初始化；真实 VMM/model provider 尚缺 |
-| [kernel_registry.py](../../../../ember/kernel_registry.py) | 当前函数/模块 lease，rank variant/ABI/compiler/属性匹配，拒绝错误 context，接已有 KernelSpec/RankBinding | 函数由 loader 提供；没有 CUDA loader，不用旧 hash 自动充当当前函数 |
-| [collective_binding.py](../../../../ember/collective_binding.py) | 公共输入输出配方生成当前注册列表，严格回执和失败撤销，固定 TP4 BF16 push/pull 参数生成 | 注入 registrar；真实 IPC/可见性由 provider 负责。pull 与真实 fixture 104 字节一致；push 76 字节语义字段一致，末尾 4 字节 padding 置零 |
-| [binding_pipeline.py](../../../../ember/binding_pipeline.py) | 单份 CPU 公共程序读写；计算、通信参数、memset/memcpy、逻辑 event、输出及完整边元数据解析；backend 事务、全组一致性 gate | `ember-cpu-binding-program` 是独立 CPU 配方格式，**不是 `.ert`，不供当前 Foundry C++ reader 执行**；无 CUDA event/graph 创建 |
-| [binding_provenance.py](../../../../ember/binding_provenance.py) | 来源 DAG、遗漏/未知/非代表 capture 拒绝、模板身份绑定 | 声明层验证，不是外部 I/O/capture 观测 |
+| [binding_identity.py](../../../../ember/bindings/binding_identity.py) | 当前 rank/group/generation/device/context/compatibility 身份 | 资源重建必须由调用方产生新 generation，不能用 PID 冒充代次 |
+| [resource_manifest.py](../../../../ember/resources/resource_manifest.py) | 声明 storage/alias DAG，provider 分配初始化，dtype/stride/extent/对齐校验，错误回滚与释放重试 | 当前 provider 回执，不独立证明 GPU 初始化；真实 VMM/model provider 尚缺 |
+| [kernel_registry.py](../../../../ember/research/kernel_registry.py) | 当前函数/模块 lease，rank variant/ABI/compiler/属性匹配，拒绝错误 context，接已有 KernelSpec/RankBinding | 函数由 loader 提供；没有 CUDA loader，不用旧 hash 自动充当当前函数 |
+| [collective_binding.py](../../../../ember/bindings/collective_binding.py) | 公共输入输出配方生成当前注册列表，严格回执和失败撤销，固定 TP4 BF16 push/pull 参数生成 | 注入 registrar；真实 IPC/可见性由 provider 负责。pull 与真实 fixture 104 字节一致；push 76 字节语义字段一致，末尾 4 字节 padding 置零 |
+| [binding_pipeline.py](../../../../ember/research/binding_pipeline.py) | 单份 CPU 公共程序读写；计算、通信参数、memset/memcpy、逻辑 event、输出及完整边元数据解析；backend 事务、全组一致性 gate | `ember-cpu-binding-program` 是独立 CPU 配方格式，**不是 `.ert`，不供当前 Foundry C++ reader 执行**；无 CUDA event/graph 创建 |
+| [binding_provenance.py](../../../../ember/bindings/binding_provenance.py) | 来源 DAG、遗漏/未知/非代表 capture 拒绝、模板身份绑定 | 声明层验证，不是外部 I/O/capture 观测 |
 | [S0 证据](s0-evidence.md) | 取回历史 summary/provenance/release，固定实际源码/包身份，清点 4×64 图 | 新 CPU 取证，不是重新 GPU/逐 token 验收 |
 
 CPU 集成以同一模板为四 rank 生成不同当前地址、不同 rank 函数和不同通信参数；测试覆盖正例以及缺 rank、旧资源、不同 collective 配方、同 scope 不同 catalog、pull launch 超 semaphore 容量、错误事件依赖、未知/缺来源、错误格式/identity 和失败回滚重试。

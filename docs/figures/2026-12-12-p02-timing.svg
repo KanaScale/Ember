@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1112" height="548" viewBox="0 0 1112 548" role="img" aria-labelledby="title desc">
+<title id="title">Ember 权重与图恢复时序</title><desc id="desc">同一图归档下，权重文件热时内容先就绪，冷时四个 rank 的图交接先完成。时间从进程创建前起算。</desc>
+<rect width="1112" height="548" fill="white"/>
+<g font-family="Inter, Noto Sans CJK SC, Microsoft YaHei, sans-serif" fill="#193242">
+<text x="30" y="40" fill="#193242" font-size="26" font-weight="700" text-anchor="start">同一份归档，两种就绪顺序</text>
+<text x="31" y="70" fill="#526977" font-size="16" font-weight="400" text-anchor="start">Ember   /   Qwen3-32B BF16   /   H20 × 4   /   TP4   /   各阶段取四个 rank 的最晚时刻</text>
+<line x1="173" y1="110" x2="173" y2="457" stroke="#d8e0e5" stroke-width="1"/>
+<text x="173" y="100" fill="#526977" font-size="14" font-weight="400" text-anchor="middle">0</text>
+<line x1="248" y1="110" x2="248" y2="457" stroke="#d8e0e5" stroke-width="1"/>
+<text x="248" y="100" fill="#526977" font-size="14" font-weight="400" text-anchor="middle">2</text>
+<line x1="323" y1="110" x2="323" y2="457" stroke="#d8e0e5" stroke-width="1"/>
+<text x="323" y="100" fill="#526977" font-size="14" font-weight="400" text-anchor="middle">4</text>
+<line x1="397" y1="110" x2="397" y2="457" stroke="#d8e0e5" stroke-width="1"/>
+<text x="397" y="100" fill="#526977" font-size="14" font-weight="400" text-anchor="middle">6</text>
+<line x1="472" y1="110" x2="472" y2="457" stroke="#d8e0e5" stroke-width="1"/>
+<text x="472" y="100" fill="#526977" font-size="14" font-weight="400" text-anchor="middle">8</text>
+<line x1="547" y1="110" x2="547" y2="457" stroke="#d8e0e5" stroke-width="1"/>
+<text x="547" y="100" fill="#526977" font-size="14" font-weight="400" text-anchor="middle">10</text>
+<line x1="622" y1="110" x2="622" y2="457" stroke="#d8e0e5" stroke-width="1"/>
+<text x="622" y="100" fill="#526977" font-size="14" font-weight="400" text-anchor="middle">12</text>
+<line x1="697" y1="110" x2="697" y2="457" stroke="#d8e0e5" stroke-width="1"/>
+<text x="697" y="100" fill="#526977" font-size="14" font-weight="400" text-anchor="middle">14</text>
+<line x1="771" y1="110" x2="771" y2="457" stroke="#d8e0e5" stroke-width="1"/>
+<text x="771" y="100" fill="#526977" font-size="14" font-weight="400" text-anchor="middle">16</text>
+<line x1="846" y1="110" x2="846" y2="457" stroke="#d8e0e5" stroke-width="1"/>
+<text x="846" y="100" fill="#526977" font-size="14" font-weight="400" text-anchor="middle">18</text>
+<line x1="921" y1="110" x2="921" y2="457" stroke="#d8e0e5" stroke-width="1"/>
+<text x="921" y="100" fill="#526977" font-size="14" font-weight="400" text-anchor="middle">20</text>
+<line x1="996" y1="110" x2="996" y2="457" stroke="#d8e0e5" stroke-width="1"/>
+<text x="996" y="100" fill="#526977" font-size="14" font-weight="400" text-anchor="middle">22</text>
+<text x="1023" y="100" fill="#526977" font-size="14" font-weight="400" text-anchor="start">秒</text>
+<text x="30" y="139" fill="#193242" font-size="18" font-weight="700" text-anchor="start">权重已缓存</text>
+<text x="174" y="139" fill="#a24118" font-size="17" font-weight="600" text-anchor="start">首请求完成  7.631 s</text>
+<text x="30" y="178" fill="#526977" font-size="15" font-weight="400" text-anchor="start">权重读取与传输</text>
+<line x1="302" y1="173" x2="366" y2="173" stroke="#245d99" stroke-width="9"/>
+<circle cx="302" cy="173" r="4" fill="#245d99"/>
+<circle cx="366" cy="173" r="5" fill="#245d99"/>
+<text x="377" y="178" fill="#245d99" font-size="15" font-weight="600" text-anchor="start">3.453 – 5.167</text>
+<text x="30" y="212" fill="#526977" font-size="15" font-weight="400" text-anchor="start">图提交至交接</text>
+<line x1="434" y1="207" x2="439" y2="207" stroke="#00766b" stroke-width="9"/>
+<circle cx="434" cy="207" r="4" fill="#00766b"/>
+<circle cx="439" cy="207" r="5" fill="#00766b"/>
+<text x="450" y="212" fill="#00766b" font-size="15" font-weight="600" text-anchor="start">6.969 – 7.123</text>
+<text x="30" y="246" fill="#526977" font-size="15" font-weight="400" text-anchor="start">进程至首请求完成</text>
+<line x1="173" y1="241" x2="458" y2="241" stroke="#a24118" stroke-width="3"/>
+<circle cx="173" cy="241" r="4" fill="#a24118"/>
+<circle cx="458" cy="241" r="5" fill="#a24118"/>
+<text x="469" y="246" fill="#a24118" font-size="15" font-weight="600" text-anchor="start">7.631</text>
+<text x="174" y="271" fill="#526977" font-size="15" font-weight="400" text-anchor="start">权重先就绪，图交接晚 1.956 秒。</text>
+<text x="30" y="329" fill="#193242" font-size="18" font-weight="700" text-anchor="start">权重未缓存</text>
+<text x="174" y="329" fill="#a24118" font-size="17" font-weight="600" text-anchor="start">首请求完成  21.015 s</text>
+<text x="30" y="368" fill="#526977" font-size="15" font-weight="400" text-anchor="start">权重读取与传输</text>
+<line x1="294" y1="363" x2="854" y2="363" stroke="#245d99" stroke-width="9"/>
+<circle cx="294" cy="363" r="4" fill="#245d99"/>
+<circle cx="854" cy="363" r="5" fill="#245d99"/>
+<text x="865" y="368" fill="#245d99" font-size="15" font-weight="600" text-anchor="start">3.235 – 18.202</text>
+<text x="30" y="402" fill="#526977" font-size="15" font-weight="400" text-anchor="start">图提交至交接</text>
+<line x1="393" y1="397" x2="400" y2="397" stroke="#00766b" stroke-width="9"/>
+<circle cx="393" cy="397" r="4" fill="#00766b"/>
+<circle cx="400" cy="397" r="5" fill="#00766b"/>
+<text x="411" y="402" fill="#00766b" font-size="15" font-weight="600" text-anchor="start">5.890 – 6.082</text>
+<text x="30" y="436" fill="#526977" font-size="15" font-weight="400" text-anchor="start">进程至首请求完成</text>
+<line x1="173" y1="431" x2="959" y2="431" stroke="#a24118" stroke-width="3"/>
+<circle cx="173" cy="431" r="4" fill="#a24118"/>
+<circle cx="959" cy="431" r="5" fill="#a24118"/>
+<text x="970" y="436" fill="#a24118" font-size="15" font-weight="600" text-anchor="start">21.015</text>
+<text x="174" y="461" fill="#526977" font-size="15" font-weight="400" text-anchor="start">图先交接，权重就绪晚 12.121 秒。</text>
+<line x1="30" y1="298" x2="1082" y2="298" stroke="#d8e0e5" stroke-width="1"/>
+<line x1="30" y1="488" x2="1082" y2="488" stroke="#d8e0e5" stroke-width="1"/>
+<text x="30" y="520" fill="#526977" font-size="14" font-weight="400" text-anchor="start">时间从 Popen 前起算。首请求结束以 32 个输出 token 和正确的流式结束标记为准。图交接与权重就绪的时间差不等于启动收益。</text>
+</g></svg>

@@ -5,8 +5,8 @@ from types import SimpleNamespace as N
 from concurrent.futures import Future
 from unittest.mock import patch
 
-from ember.gemm_calls import GemmCall, MatrixView, OperatorCall
-from ember.mapped_ranges import MappedRangeIndex
+from ember.bindings.gemm_calls import GemmCall, MatrixView, OperatorCall
+from ember.resources.mapped_ranges import MappedRangeIndex
 from experiments.current_operand_prefetch import (
     prepare_operands, OperandPrefetch, require_same_storage,
     deferred_view, materialize_operands, compile_operand_program,
@@ -119,7 +119,7 @@ class OperandPreparationTests(unittest.TestCase):
     def test_worker_creates_tensor_views_only_after_arena_admission(self):
         snapshot, _, _ = self.inputs()
         layout = json.dumps({'live_ranges': [[0, 256]]}).encode()
-        from ember.graph63_activation_layout import REGION_BASE, REGION_BYTES
+        from ember.research.graph63_activation_layout import REGION_BASE, REGION_BYTES
         storage = N(_cdata=7, data_ptr=lambda: 8192, nbytes=lambda: 256)
         tensor = N(untyped_storage=lambda: storage, shape=(3, 4), stride=lambda: (4, 1),
                    dtype='torch.bfloat16', device='cuda:0')

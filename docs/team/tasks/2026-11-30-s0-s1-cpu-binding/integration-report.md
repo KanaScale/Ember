@@ -2,7 +2,7 @@
 
 - 状态：完成指定 CPU 实现与测试；未接入真实 IPC registrar、模型初始化或 CUDA 执行。
 - 结论：公共通信配方现在可以从当前 ResourceCatalog 解析输入，事务式注册 pull 输入表，再生成固定 BF16 TP4 的 80-byte push / 104-byte graph-table pull 参数。生产模块不读取旧归档、observation 或保存的输入地址列表。
-- 改动：[collective_binding.py](../../../../ember/collective_binding.py)、[test_collective_binding.py](../../../../tests/test_collective_binding.py)；既有 GPU binder、probe 和合格归档保持原样。
+- 改动：[collective_binding.py](../../../../ember/bindings/collective_binding.py)、[test_collective_binding.py](../../../../tests/test_collective_binding.py)；既有 GPU binder、probe 和合格归档保持原样。
 - 验证：`python -m unittest tests.test_collective_binding tests.test_sglang_tp4_archive tests.test_sglang_tp4_observer -v`：20 项通过（新 11 项，既有 9 项）；Windows Python 3.13，纯 CPU，无 torch/CUDA 导入。
 - 资源：无 SSH、GPU 查询/预约/作业；测试使用内存 provider，没有遗留临时文件或本任务服务进程。
 

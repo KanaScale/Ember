@@ -2,11 +2,11 @@ from dataclasses import replace
 from types import SimpleNamespace
 import unittest
 
-from ember.batch_current_binding import CurrentCaptureBatch, produce_batch_current, check_push_order
-from ember.foundry_binary_identity import identify_current_binary
-from ember.representative_graph_source import RepresentativeGraphStructure, StructureNode, StructureEdge
+from ember.research.batch_current_binding import CurrentCaptureBatch, produce_batch_current, check_push_order
+from ember.bindings.foundry_binary_identity import identify_current_binary
+from ember.research.representative_graph_source import RepresentativeGraphStructure, StructureNode, StructureEdge
 from tests import test_current_v2_sections as fixtures
-from ember.current_v2_sections import CurrentMemsetNode
+from ember.research.current_v2_sections import CurrentMemsetNode
 
 
 class BatchBindingTests(unittest.TestCase):

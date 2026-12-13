@@ -16,12 +16,12 @@ def main():
     out=args.root/f'ember-{args.mode}';out.mkdir(parents=True)
     result={'passed':False,'mode':args.mode};engine=None
     try:
-        from ember.tp_engine import TensorParallelEngine
-        from ember.tp_contract import TPConfig
-        config=TPConfig('/home/kanascale/models/Qwen3-32B',world_size=4,mode=args.mode,
+        from ember.distributed.engine import DistributedEngine
+        from ember.distributed.config import ParallelConfig
+        config=ParallelConfig('/home/kanascale/models/Qwen3-32B',world_size=4,mode=args.mode,
             archive=str(args.root/'ember-archive'),max_batch=64,max_context=4096,block_size=16,
             num_blocks=4097,auto_kv_capacity=True,decode_fastpath=True,elastic_kv=True)
-        started=time.monotonic();engine=TensorParallelEngine(config,log_dir=out/'workers')
+        started=time.monotonic();engine=DistributedEngine(config,log_dir=out/'workers')
         result['api_startup_seconds']=time.monotonic()-started
         (out/'ready.json').write_text(json.dumps({'ready_monotonic':time.monotonic()}))
         result['rank_startup']=engine.rank_startup

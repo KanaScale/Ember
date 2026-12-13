@@ -7,7 +7,7 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 
-from .dense import Backbone, DenseForCausalLM
+from .dense import Backbone, CheckpointEmbedding, DenseForCausalLM
 
 
 def vocab_partition_width(vocab_size, world_size):
@@ -41,7 +41,7 @@ class ResidualBackbone(Backbone):
         super().__init__(config)
         self.residual_in_fp32 = config.residual_in_fp32
 
-    def _run(self, token_ids, method, arguments, *, kv_only=False, reduce_norm=None):
+    def _run(self, token_ids, method, arguments, *, kv_only=False, reduce_norm=None, ep_local=False):
         normalize = reduce_norm.add if reduce_norm is not None else add_norm
         if getattr(self, 'round_residual', False):
             from functools import partial
@@ -62,6 +62,8 @@ class ResidualBackbone(Backbone):
             value, residual = normalize(value, residual, layer.post_attention_layernorm, self.fused)
             if method == 'forward' and getattr(layer.mlp, 'attention_dp', False):
                 value = layer.mlp.forward_decode(value)
+            elif ep_local and getattr(layer.mlp, 'attention_dp', False):
+                value = layer.mlp(value, local_prefill=True)
             elif method != 'forward' and getattr(layer.mlp, 'eager_prefill', False):
                 value = layer.mlp.forward_prefill(value)
             else:
@@ -85,15 +87,15 @@ class ResidualBackbone(Backbone):
         return self._run(token_ids, 'prefill', (positions, slots, cache))
 
     def prefill_chunk(self, token_ids, slots, past_slots, cache, prefill_attention=None, positions=None,
-                      *, kv_only=False):
+                      *, kv_only=False, ep_local=False):
         start = past_slots.numel()
         if positions is None:
             positions = torch.arange(start, start + len(token_ids), device=token_ids.device)
         return self._run(token_ids, 'prefill_chunk',
-                         (positions, slots, past_slots, cache, prefill_attention),kv_only=kv_only)
+                         (positions, slots, past_slots, cache, prefill_attention),kv_only=kv_only, ep_local=ep_local)
 
 
-class VocabEmbedding(nn.Embedding):
+class VocabEmbedding(CheckpointEmbedding):
     def forward(self, ids):
         local = ids - self.start
         valid = (local >= 0) & (local < self.num_embeddings)
@@ -111,7 +113,7 @@ class VocabHead(nn.Linear):
         return full[..., :self.vocab_size].contiguous()
 
     def greedy(self, hidden, *, bucket_candidates=False):
-        from ..greedy_output import local_candidate, select_candidates
+        from ember.execution.greedy_output import local_candidate, select_candidates
         local = F.linear(hidden, self.weight)
         candidate = local_candidate(local, self.collective.rank * self.out_features, self.vocab_size)
         rows = candidate.shape[0]
@@ -133,7 +135,7 @@ class VocabParallelModel(DenseForCausalLM):
         return self.lm_head.greedy(hidden, bucket_candidates=bucket_candidates) if greedy else self.lm_head(hidden)
 
     def output_contract(self):
-        from ..greedy_output import output_contract
+        from ember.execution.greedy_output import output_contract
         head = self.lm_head
         return output_contract(head.vocab_size, head.out_features, head.collective.world_size)
 
@@ -176,6 +178,14 @@ class EPVocabParallelModel(VocabParallelModel):
                 cache, decode_attention=None, *, greedy=False):
         hidden = self.model(token_ids, positions, write_slots, context_slots,
                             context_lengths, cache, decode_attention)
+        return self._project_local(hidden, greedy)
+
+    def prefill_local(self, tokens, positions, slots, cache, attention, rows):
+        hidden = self.model.prefill_chunk(tokens, slots, slots[:0], cache, attention,
+                                          positions=positions, ep_local=True)
+        return self._project_local(hidden.index_select(0, rows), True)
+
+    def _project_local(self, hidden, greedy):
         collective = self.lm_head.collective
         batch = hidden.shape[0]
         gathered = collective.all_gather(hidden).flatten(0, 1)

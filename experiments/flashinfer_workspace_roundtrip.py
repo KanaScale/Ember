@@ -12,7 +12,7 @@ import os
 from pathlib import Path
 import traceback
 
-from ember.persistence import ensure_foundry_hook, prepare_foundry
+from ember.graphs.persistence import ensure_foundry_hook, prepare_foundry
 
 
 def main():

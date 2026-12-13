@@ -10,8 +10,8 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 from ember.cli import _make_handler
-from ember.tp_contract import TPConfig
-from ember.tp_engine import TensorParallelEngine
+from ember.distributed.config import ParallelConfig
+from ember.distributed.engine import DistributedEngine
 
 
 def main():
@@ -22,7 +22,7 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=False)
-    engine = TensorParallelEngine(TPConfig(args.model, world_size=4, mode="load", archive=args.archive,
+    engine = DistributedEngine(ParallelConfig(args.model, world_size=4, mode="load", archive=args.archive,
         max_batch=4, max_context=64, num_blocks=32), log_dir=args.output)
     server = ThreadingHTTPServer(("127.0.0.1", 0), _make_handler(engine))
     thread = threading.Thread(target=server.serve_forever, daemon=True)
@@ -77,7 +77,7 @@ def main():
             pass
         (args.output / "summary.json").write_text(json.dumps(result, indent=2))
     # Closing with queued and active requests must drain them, then stop all ranks.
-    draining = TensorParallelEngine(TPConfig(args.model, world_size=4, mode="load", archive=args.archive,
+    draining = DistributedEngine(ParallelConfig(args.model, world_size=4, mode="load", archive=args.archive,
         max_batch=4, max_context=64, num_blocks=32), log_dir=args.output / "drain")
     try:
         futures = draining.submit_many(["The capital of France is"] * 8, 8)

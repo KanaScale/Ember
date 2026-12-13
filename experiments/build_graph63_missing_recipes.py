@@ -8,7 +8,7 @@ import argparse
 import json
 from pathlib import Path
 
-from ember.graph63_missing_calls import bind_trace
+from ember.research.graph63_missing_calls import bind_trace
 
 
 def build(reference, old_trace, live_graph, live_trace):

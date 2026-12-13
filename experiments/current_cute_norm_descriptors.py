@@ -8,7 +8,7 @@ No warmup kernel execution or CUDA graph capture is used by this producer.
 import ctypes, hashlib, importlib, inspect, struct, time
 from pathlib import Path
 
-from ember.foundry_binary_identity import identify_current_binary
+from ember.bindings.foundry_binary_identity import identify_current_binary
 from experiments.current_norm_descriptors import CurrentNormDescriptors
 
 

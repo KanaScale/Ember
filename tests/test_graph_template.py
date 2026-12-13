@@ -2,7 +2,7 @@ from dataclasses import replace
 import json
 import unittest
 
-from ember.graph_template import Argument, DistributedGraphPlan, Edge, Field, GraphTemplate, KernelSpec, RankBinding, Resource, bind
+from ember.research.graph_template import Argument, DistributedGraphPlan, Edge, Field, GraphTemplate, KernelSpec, RankBinding, Resource, bind
 from experiments.rank_template_program import program
 
 

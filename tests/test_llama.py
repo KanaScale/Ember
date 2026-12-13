@@ -14,11 +14,11 @@ from transformers.models.llama.modeling_llama import LlamaRotaryEmbedding
 from ember.models.llama import LlamaConfig, load_llama
 from ember.models.dense_tp import allocate_dense_tp, fill_dense_tp_weights, load_dense_tp, PackedAttention
 from ember.models.rope import rope_frequencies
-from ember.kv_cache import CacheGeometry, PagedKVStore
-from ember.scheduler import ChunkPlan, PageCopy
-from ember.prefill_attention import TorchBatchPrefill
-from ember.model_adapter import model_adapter, validate_model_execution
-from ember.tp_contract import TPConfig
+from ember.cache.kv_cache import CacheGeometry, PagedKVStore
+from ember.scheduling.scheduler import ChunkPlan, PageCopy
+from ember.execution.prefill_attention import TorchBatchPrefill
+from ember.models.adapter import model_adapter, validate_model_execution
+from ember.distributed.config import ParallelConfig
 from tests.test_qwen3_tp import CPUCollective
 
 
@@ -160,7 +160,7 @@ class LlamaTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             fixture(directory)
             raw = json.loads((Path(directory)/'config.json').read_text())
-            config = TPConfig(directory, world_size=4, mode='load', archive='/archive', decode_fastpath=True)
+            config = ParallelConfig(directory, world_size=4, mode='load', archive='/archive', decode_fastpath=True)
             adapter = model_adapter(config, raw)
             self.assertIsInstance(adapter.config, LlamaConfig)
             self.assertFalse(config.uses_init_plan)

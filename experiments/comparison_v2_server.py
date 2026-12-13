@@ -62,7 +62,7 @@ def trace_engine(engine, recorder):
 
 
 def handler_for(engine, recorder):
-    from ember.scheduler import Request as EngineRequest
+    from ember.scheduling.scheduler import Request as EngineRequest
 
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
@@ -159,9 +159,9 @@ def main():
     parser.add_argument("--port", type=int, required=True)
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
-    from ember.tp_contract import TPConfig
-    from ember.tp_engine import TensorParallelEngine
-    cfg = TPConfig(
+    from ember.distributed.config import ParallelConfig
+    from ember.distributed.engine import DistributedEngine
+    cfg = ParallelConfig(
         args.model, world_size=4, mode=args.mode, archive=args.archive,
         max_batch=64, max_context=4096, block_size=16, num_blocks=4097,
         auto_kv_capacity=True, decode_fastpath=True, elastic_kv=True,
@@ -171,7 +171,7 @@ def main():
         worker_prepare_overlap=True, prefill_graphs=True,
         prefill_tail_graphs=True, prefill_qkv_fusion=True,
         prefill_kv_only=True, coalesce_prefill=True, prefill_token_relay=True)
-    engine = TensorParallelEngine(cfg, log_dir=args.output / "workers")
+    engine = DistributedEngine(cfg, log_dir=args.output / "workers")
     engine.tokenizer.eos_token_id = None
     assert engine.num_blocks == 16385 and engine.memory_budget["kv_group_limit"] >= 240
     engine.scheduler.configure_budget(engine._kv_residency, 240)

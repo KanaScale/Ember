@@ -2,8 +2,8 @@
 import random
 import unittest
 
-from ember.scheduler import Request, Scheduler
-from ember.init_contract import InitContract, InitResource
+from ember.scheduling.scheduler import Request, Scheduler
+from ember.graphs.init_contract import InitContract, InitResource
 
 
 class DynamicSchedulingTests(unittest.TestCase):

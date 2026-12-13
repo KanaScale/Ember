@@ -1,6 +1,6 @@
 import unittest
 from dataclasses import replace
-from ember.decode_resources import DecodeRecipe, require_replay_plan, validate_resources
+from ember.research.decode_resources import DecodeRecipe, require_replay_plan, validate_resources
 
 
 class DecodeResourceTests(unittest.TestCase):

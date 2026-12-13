@@ -8,15 +8,15 @@
 *.sh text eol=lf
 
 # These qualified source files must retain their exact GPU-run byte hashes.
-ember/batch_current_binding.py -text
-ember/current_binary_catalog.py -text
-ember/foundry_binary_identity.py -text
-ember/gemm_binding.py -text
-ember/gemm_calls.py -text
-ember/graph63_distributed_push.py -text
-ember/graph63_push_resources.py -text
-ember/owner_validation.py -text
-ember/representative_graph_source.py -text
+ember/research/batch_current_binding.py -text
+ember/bindings/current_binary_catalog.py -text
+ember/bindings/foundry_binary_identity.py -text
+ember/research/gemm_binding.py -text
+ember/bindings/gemm_calls.py -text
+ember/research/graph63_distributed_push.py -text
+ember/research/graph63_push_resources.py -text
+ember/bindings/owner_validation.py -text
+ember/research/representative_graph_source.py -text
 experiments/graph25_current_attention.py -text
 experiments/graph25_current_full_probe.py -text
 experiments/graph25_current_pull.py -text
@@ -65,8 +65,8 @@ experiments/results/h20-2026-12-02-batch-current-binding/local-source-hashes.jso
 experiments/results/local-2026-11-30-graph63-semantic-recipe/shared-region-layout.json -text
 
 # Preserve the exact bytes of the December 3 recovery experiment sources.
-ember/launch_descriptor.py -text
-ember/offline_abi_program.py -text
+ember/bindings/launch_descriptor.py -text
+ember/research/offline_abi_program.py -text
 experiments/build_offline_abi_program.py -text
 experiments/collect_explicit_jit_evidence.py -text
 experiments/current_attention_resources.py -text

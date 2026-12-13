@@ -7,16 +7,16 @@ import tempfile
 import unittest
 from types import SimpleNamespace
 
-from ember.binding_identity import BindingScope
-from ember.current_v2_sections import (
+from ember.bindings.binding_identity import BindingScope
+from ember.research.current_v2_sections import (
     CurrentAllocator, CurrentEventNode, CurrentGenerator, CurrentKernelNode,
 )
-from ember.graph63_framework_resources import build_graph63_framework_resources
-from ember.graph63_rank_preparation import prepare_graph63_rank
-from ember.gemm_calls import TensorView
-from ember.graph_template import Argument, Field, KernelVariant, digest
-from ember.kernel_registry import CurrentKernel, KernelRegistry, KernelRequirement
-from ember.representative_graph_source import read_representative_graph
+from ember.research.graph63_framework_resources import build_graph63_framework_resources
+from ember.research.graph63_rank_preparation import prepare_graph63_rank
+from ember.bindings.gemm_calls import TensorView
+from ember.research.graph_template import Argument, Field, KernelVariant, digest
+from ember.research.kernel_registry import CurrentKernel, KernelRegistry, KernelRequirement
+from ember.research.representative_graph_source import read_representative_graph
 from tests.test_representative_graph_source import binary
 
 

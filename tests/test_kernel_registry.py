@@ -3,9 +3,9 @@ import gc
 import unittest
 import weakref
 
-from ember.binding_identity import BindingScope
-from ember.graph_template import Argument, Field, KernelSpec, KernelVariant
-from ember.kernel_registry import CurrentKernel, KernelRegistry, KernelRequirement
+from ember.bindings.binding_identity import BindingScope
+from ember.research.graph_template import Argument, Field, KernelSpec, KernelVariant
+from ember.research.kernel_registry import CurrentKernel, KernelRegistry, KernelRequirement
 
 
 def scope(rank=1):

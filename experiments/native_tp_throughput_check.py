@@ -32,9 +32,9 @@ def compare(actual, expected, *, enforce=True):
 
 def serve(args):
     from ember.cli import _make_handler
-    from ember.tp_contract import TPConfig
-    from ember.tp_engine import TensorParallelEngine
-    engine = TensorParallelEngine(TPConfig(args.model, world_size=4, mode=args.mode,
+    from ember.distributed.config import ParallelConfig
+    from ember.distributed.engine import DistributedEngine
+    engine = DistributedEngine(ParallelConfig(args.model, world_size=4, mode=args.mode,
         archive=str(args.archive), max_batch=getattr(args, 'max_batch', 4), max_context=64, num_blocks=32,
         decode_fastpath=getattr(args, 'decode_fastpath', False),
         decode_fusion=getattr(args, 'decode_fusion', False),

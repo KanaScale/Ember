@@ -10,6 +10,7 @@ class CompletionRequest:
     stream: bool
     include_usage: bool
     ignore_eos: bool
+    continuous_usage_stats: bool = False
 
 
 def parse_completion(body, model, max_context=4096):
@@ -35,10 +36,13 @@ def parse_completion(body, model, max_context=4096):
     options = body.get('stream_options', {})
     if not isinstance(options, dict) or not isinstance(options.get('include_usage', False), bool):
         raise ValueError('Invalid stream_options')
-    if set(options) - {'include_usage'}:
+    continuous = options.get('continuous_usage_stats', False)
+    if not isinstance(continuous, bool) or (continuous and not options.get('include_usage')):
+        raise ValueError('continuous_usage_stats requires include_usage')
+    if set(options) - {'include_usage', 'continuous_usage_stats'}:
         raise ValueError('Unsupported stream_options')
     return CompletionRequest(model, prompt, count, body.get('stream', False),
-                             options.get('include_usage', False), body.get('ignore_eos', False))
+                             options.get('include_usage', False), body.get('ignore_eos', False), continuous)
 
 
 def response(request_id, model, text, *, finish_reason=None, usage=None):

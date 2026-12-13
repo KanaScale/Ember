@@ -27,7 +27,7 @@ SAVE成本独立记录：Popen→Ready12.428s，Ready显存19,221MiB/卡，每ra
 
 `DecodeExecutionPlan`沿用`ExecutionResources`新增`ep_decode_moe`合同，包含backend、tokens、确定性合并及48层tactic映射，进入资源digest并保存到每rank `ember.json`。新SAVE必需；旧attention-DP归档因执行资源身份不同不能作为新版本归档使用。InitPlan LOAD只恢复已记录的kernel图；prefill原有初始化成本保持。
 
-生产改动仅[expert_parallel.py](../../ember/models/expert_parallel.py)和[execution_plan.py](../../ember/execution_plan.py)；CPU形状/相位选择测试位于[test_expert_parallel.py](../../tests/test_expert_parallel.py)。验收入口[runtime_ep_decode_tactic_ab.py](../../experiments/runtime_ep_decode_tactic_ab.py)。当前服务器HEAD `b95805039828cc7091abbbb8705f81e63eac64b3`，既有dirty保留。本轮归档：`/home/kanascale/Ember/experiments/runs/ep-decode-tactic-20261211/archive-tile64`；后续沿本轮candidate命令与环境使用。
+生产改动仅[expert_parallel.py](../../ember/models/expert_parallel.py)和[execution_plan.py](../../ember/execution/execution_plan.py)；CPU形状/相位选择测试位于[test_expert_parallel.py](../../tests/test_expert_parallel.py)。验收入口[runtime_ep_decode_tactic_ab.py](../../experiments/runtime_ep_decode_tactic_ab.py)。当前服务器HEAD `b95805039828cc7091abbbb8705f81e63eac64b3`，既有dirty保留。本轮归档：`/home/kanascale/Ember/experiments/runs/ep-decode-tactic-20261211/archive-tile64`；后续沿本轮candidate命令与环境使用。
 
 原始证据：数据盘`experiments/runs/ep-decode-tactic-20261211/`下`baseline/`、`save/`、`candidate/`的命令、日志、profile、summary、cleanup，各阶段identity-before/after及dirty.patch，`comparison.json`、`persisted-tactic-check.json`、`cpu-final.log`、`cleanup-status.json`。SAVE后将内存合同中的tuple规范化为JSON数组，序列化产物和digest不变；候选LOAD已通过最终代码验收，阶段源码哈希分别记录。
 

@@ -2,8 +2,8 @@ from dataclasses import replace
 from types import SimpleNamespace
 import unittest
 
-from ember.binding_identity import BindingScope
-from ember.current_binary_catalog import current_binary_catalog, copy_current_binary
+from ember.bindings.binding_identity import BindingScope
+from ember.bindings.current_binary_catalog import current_binary_catalog, copy_current_binary
 
 
 class BinaryCatalogTests(unittest.TestCase):

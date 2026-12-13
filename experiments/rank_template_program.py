@@ -3,7 +3,7 @@
 Each rank reads both ranks' inputs, adds them, then applies a rank-local scale.
 It is a controlled peer-sum example, not SGLang Custom AllReduce.
 """
-from ember.graph_template import Argument, Edge, Field, GraphTemplate, KernelNode, KernelSpec, KernelVariant, digest
+from ember.research.graph_template import Argument, Edge, Field, GraphTemplate, KernelNode, KernelSpec, KernelVariant, digest
 
 
 def program(binary_sha256, elements=256):

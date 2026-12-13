@@ -16,7 +16,7 @@ import time
 import traceback
 import uuid
 
-from ember.graph_template import DistributedGraphPlan, GraphTemplate, RankBinding, Resource, bind
+from ember.research.graph_template import DistributedGraphPlan, GraphTemplate, RankBinding, Resource, bind
 
 
 def worker(rank, connection, template_path, binary, generation, generation_index):

@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 import unittest
 
-from ember.graph63_missing_calls import bind_trace, missing_nodes, offline_source_matrix
+from ember.research.graph63_missing_calls import bind_trace, missing_nodes, offline_source_matrix
 from experiments.build_graph63_missing_recipes import build
 
 

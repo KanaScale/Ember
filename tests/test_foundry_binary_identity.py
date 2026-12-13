@@ -1,7 +1,7 @@
 import hashlib
 import unittest
 
-from ember.foundry_binary_identity import foundry_crc64, identify_current_binary
+from ember.bindings.foundry_binary_identity import foundry_crc64, identify_current_binary
 
 
 class FoundryBinaryIdentityTests(unittest.TestCase):

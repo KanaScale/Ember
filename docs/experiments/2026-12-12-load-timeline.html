@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ember · 启动时间轴</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f7f8fa;color:#20334b;font-family:"Microsoft YaHei",sans-serif}main{max-width:1180px;margin:auto;padding:16px 0}
+nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 2% 6px;padding:10px 12px;background:white;border-radius:12px}
+small{margin-left:auto;color:#52647a}button{font:inherit;cursor:pointer;background:#eff3f7;color:#253e5a;border:1px solid transparent;padding:7px 15px;border-radius:8px}button[aria-pressed=true]{color:white;background:#174360}button:focus-visible{outline:3px solid #27a597}
+#plot{overflow:auto}svg{width:100%;height:auto;min-width:900px;display:block}g:hover rect{stroke:#143653;stroke-width:2}#detail{margin:0 3%;line-height:1.65;color:#27445d;font-size:15px}
+@media print{nav{display:none}svg{min-width:0}}
+</style>
+<main><nav aria-label="选择 rank"><button type="button" aria-pressed="true" data-rank="0">Rank 0</button><button type="button" aria-pressed="false" data-rank="1">Rank 1</button><button type="button" aria-pressed="false" data-rank="2">Rank 2</button><button type="button" aria-pressed="false" data-rank="3">Rank 3</button><small>选择 rank 查看实际区间。悬停在色条上可读起止时间。</small></nav>
+<div id="plot"></div><p id="detail" aria-live="polite"></p></main>
+<script>
+const data={"serial":{"ready":15.1342000560835,"first":16.508933536708355,"done":16.75180734694004,"sent":15.134338622912765,"request_s":1.617468724027276,"ttft":1.3745949137955904,"c4_tps":429.7172292773063,"peak_mib":18189.6875,"request_peak_mib":18189.6875,"samples":791,"groups":449,"engine_begin":0.24923434108495712,"engine_ready":15.12697477452457,"dispatch":[4.219632845371962,4.272150817327201],"tokenizer":[0.38626757450401783,4.219629897736013],"ranks":[{"rank":0,"cuda":[4.2716970667243,7.091762433759868],"imports":[7.091817758977413,8.294249827042222],"meta":[8.294249827042222,9.246174133382738],"build":[9.247946864925325,10.73347035702318],"weights":[10.790531653910875,12.923635574057698],"h2d_consumer_start":10.791103067807853,"weight_bytes":16382076928,"storage":[12.923713715746999,13.358216042630374],"communication":[13.358216042630374,13.867541618645191],"execution":[13.867541618645191,14.559687773697078],"bind":[14.559687773697078,14.831169798970222],"restore":[14.831169798970222,15.011189012788236],"prefill_ready":15.067458766512573,"rank_ready":15.069916799664497,"graph_weight_overlap":0},{"rank":1,"cuda":[4.271676025353372,7.092558408156037],"imports":[7.092623231932521,8.29178963135928],"meta":[8.29178963135928,9.276409438811243],"build":[9.278132259845734,10.733269774354994],"weights":[10.790035271085799,12.930330860428512],"h2d_consumer_start":10.790584561415017,"weight_bytes":16382076928,"storage":[12.930407642386854,13.278842465952039],"communication":[13.278842465952039,13.867510712705553],"execution":[13.867510712705553,14.508169960230589],"bind":[14.508169960230589,14.831191113218665],"restore":[14.831191113218665,15.05492203310132],"prefill_ready":15.067396821454167,"rank_ready":15.069791057147086,"graph_weight_overlap":0},{"rank":2,"cuda":[4.271674077026546,7.090057565830648],"imports":[7.0902021722868085,8.220214821398258],"meta":[8.220214821398258,9.180527792312205],"build":[9.182401075027883,10.761240772902966],"weights":[10.828225234523416,12.89301570598036],"h2d_consumer_start":10.828965414315462,"weight_bytes":16382076928,"storage":[12.893073434010148,13.23667471576482],"communication":[13.23667471576482,13.86754016764462],"execution":[13.86754016764462,14.609253304079175],"bind":[14.609253304079175,14.830957152880728],"restore":[14.830957152880728,14.996315985918045],"prefill_ready":15.068606551736593,"rank_ready":15.070853642188013,"graph_weight_overlap":0},{"rank":3,"cuda":[4.271685472689569,7.08577408734709],"imports":[7.085907595232129,8.221242487430573],"meta":[8.221242487430573,9.18161313701421],"build":[9.183348065242171,10.764265171252191],"weights":[10.830850451253355,12.922152294777334],"h2d_consumer_start":10.831488586962223,"weight_bytes":16382076928,"storage":[12.922207902185619,13.26031325571239],"communication":[13.26031325571239,13.868658425286412],"execution":[13.868658425286412,14.45880413427949],"bind":[14.45880413427949,14.831518234685063],"restore":[14.831518234685063,14.997995394282043],"prefill_ready":15.06855708733201,"rank_ready":15.070852940902114,"graph_weight_overlap":0}],"last_cuda_start":4.2716970667243,"last_reader_start":10.830850451253355,"last_rank_ready":15.070853642188013,"spans":[4.2716970667243,6.559153384529054,4.240003190934658,0.06334641389548779],"cache":{"files":17,"resident":65524350976,"size":65524328560}},"pipeline":{"ready":8.4655742328614,"first":9.90603432431817,"done":10.1484553553164,"sent":8.466000683605671,"request_s":1.6824546717107296,"ttft":1.4400336407124996,"c4_tps":428.66060002296615,"peak_mib":18221.6875,"request_peak_mib":18221.6875,"samples":456,"groups":449,"engine_begin":0.24375691637396812,"engine_ready":8.458871390670538,"dispatch":[0.3806808600202203,0.4318685121834278],"tokenizer":[0.43186999298632145,4.711160191334784],"ranks":[{"rank":0,"cuda":[0.4312381325289607,3.2875478388741612],"imports":[0.43191592302173376,1.5674289595335722],"meta":[1.5674289595335722,2.6633397191762924],"build":[3.2916493229568005,4.756528972648084],"weights":[4.811055342666805,8.278143956325948],"h2d_consumer_start":4.81161233317107,"weight_bytes":16382076928,"storage":[4.811679060570896,5.181122517213225],"communication":[5.181122517213225,6.338831352069974],"execution":[6.338831352069974,7.388369124382734],"bind":[7.388369124382734,7.724760682322085],"restore":[7.724760682322085,8.224006370641291],"prefill_ready":8.415356162935495,"rank_ready":8.416622150689363,"graph_weight_overlap":0.49924568831920624},{"rank":1,"cuda":[0.43131514824926853,3.2891910430043936],"imports":[0.4319318300113082,1.6250182799994946],"meta":[1.6250182799994946,2.651372430846095],"build":[3.29114459361881,4.774066254496574],"weights":[4.817502479068935,8.402153551578522],"h2d_consumer_start":4.818120636977255,"weight_bytes":16382076928,"storage":[4.818190461024642,5.202360267750919],"communication":[5.202360267750919,6.3387506371364],"execution":[6.3387506371364,7.278899137862027],"bind":[7.278899137862027,7.774732726626098],"restore":[7.774732726626098,8.270409433171153],"prefill_ready":8.414607121609151,"rank_ready":8.41654900368303,"graph_weight_overlap":0.4956767065450549},{"rank":2,"cuda":[0.4315646532922983,3.2865089057013392],"imports":[0.4319424442946911,1.695292773656547],"meta":[1.695292773656547,2.745471542701125],"build":[3.2905367240309715,4.751031592488289],"weights":[4.805384452454746,8.155944620259106],"h2d_consumer_start":4.805936774238944,"weight_bytes":16382076928,"storage":[4.806020390242338,5.159141073003411],"communication":[5.159141073003411,6.338868209160864],"execution":[6.338868209160864,7.449378615245223],"bind":[7.449378615245223,7.724982103332877],"restore":[7.724982103332877,8.163512527011335],"prefill_ready":8.415307863615453,"rank_ready":8.416595725342631,"graph_weight_overlap":0.430962516926229},{"rank":3,"cuda":[0.43145914003252983,3.2761104246601462],"imports":[0.4319561207666993,1.5760923149064183],"meta":[1.5760923149064183,2.6336551466956735],"build":[3.2782136322930455,4.773583083413541],"weights":[4.819069821387529,8.336754658259451],"h2d_consumer_start":4.819704296067357,"weight_bytes":16382076928,"storage":[4.819770100526512,5.191740864887834],"communication":[5.191740864887834,6.373695891350508],"execution":[6.373695891350508,7.466981768608093],"bind":[7.466981768608093,7.751023646444082],"restore":[7.751023646444082,8.176701243966818],"prefill_ready":8.414646294899285,"rank_ready":8.41654443833977,"graph_weight_overlap":0.4256775975227356}],"last_cuda_start":0.4315646532922983,"last_reader_start":4.819069821387529,"last_rank_ready":8.416622150689363,"spans":[0.4315646532922983,4.387505168095231,3.597552329301834,0.04895208217203617],"cache":{"files":17,"resident":65524350976,"size":65524328560}},"saved_s":{"ready":6.668625823222101,"first":6.602899212390184,"done":6.60335199162364,"request_s":-0.06498594768345356,"ttft":-0.06543872691690922},"ready_spans_saved_s":[3.840132413432002,2.171648216433823,0.6424508616328239,0.014394331723451614],"saved_pct":{"ready":44.06328579316956,"first":39.99591613660775,"done":39.41874363084672}}
+function chart(data,rank) {
+ const f=n=>n.toFixed(3), x=t=>184+t*54
+ let s='<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="756" viewBox="0 0 1180 756" role="img" aria-label="串行和流水化启动时间轴，单位秒，Rank '+rank+'"><rect width="1180" height="756" fill="#f7f8fa"/>'
+ function txt(x,y,t,size,color="#182d45",weight=400,anchor="start",font="Microsoft YaHei, Noto Sans CJK SC, sans-serif") {s+='<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" font-family="'+font+'" fill="'+color+'" font-size="'+size+'" font-weight="'+weight+'">'+t+'</text>'}
+ function rect(x,y,w,h,fill,rx=3){s+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+fill+'" rx="'+rx+'"/>'}
+ function line(ax,y,bx,by,c,style=""){s+='<line x1="'+ax+'" y1="'+y+'" x2="'+bx+'" y2="'+by+'" stroke="'+c+'" '+style+'/>'}
+ txt(32,39,'Ember   /   LOAD 启动时间轴',25,'#142d4a',700)
+ txt(32,70,'Qwen3-32B BF16    ·    H20 TP4    ·    Rank '+rank+'    ·    每卡 29 张图    ·    从服务进程启动计时，单位为秒',15,'#51657b')
+ txt(1144,40,'HTTP Ready 提前 '+f(data.saved_s.ready)+' s',22,'#007563',700,'end')
+ txt(1144,69,'首个 32 token 请求提前 '+f(data.saved_s.done)+' s 完成',15,'#51657b',400,'end')
+ for(let j=0;j<2;j++){
+  const a=j?data.pipeline:data.serial,r=a.ranks[rank],y=92+j*300
+  rect(20,y,1140,288,'#ffffff',10)
+  txt(37,y+30,j?'流水化 LOAD':'阶段串行 LOAD',16,'#142d4a',700)
+  for(let t=0;t<=17;t++) {
+    line(x(t),y+44,x(t),y+260,t%2?'#f0f3f8':'#dfe6ed')
+    if(t%2==0)txt(x(t),y+29,t,13,'#5a7089',400,'middle','Segoe UI, sans-serif')
+  }
+  const stages=[
+    ['分词器',a.tokenizer,'#476eb6'],['CUDA 初始化',r.cuda,'#4361a2'],['导入与 meta 预热',[r.imports[0],r.meta[1]],'#8f68bb'],
+    ['等待设备与建模',[r.meta[1],r.build[1]],'#6c84a4'],['权重读取与传输',r.weights,'#087f76'],
+    ['存储与通信',[r.storage[0],r.communication[1]],'#be641e'],['执行准备与绑定',[r.execution[0],r.bind[1]],'#ce8534'],
+    ['图恢复',r.restore,'#c64c3c'],['首请求 32 token',[a.sent,a.done],'#28415c']
+  ]
+  for(let i=0;i<stages.length;i++){
+    const [label,[a0,b0],color]=stages[i],cy=y+53+24*i
+    txt(39,cy+5,label,14,'#293e57')
+    line(184,cy,1102,cy,'#f1f4f7')
+    s+='<g><title>'+label+'  '+f(a0)+' – '+f(b0)+' s，历时 '+f(b0-a0)+' s</title>'
+    rect(x(a0),cy-8,x(b0)-x(a0),16,color)
+    s+='</g>'
+    txt(1142,cy+5,f(b0-a0),13,'#374e68',500,'end','Segoe UI, sans-serif')
+  }
+  line(x(a.ready),y+42,x(a.ready),y+261,'#008673','stroke-width="1.8" stroke-dasharray="4 3"')
+  txt(x(a.ready)-7,y+277,'Ready '+f(a.ready),14,'#006a5d',700,'end')
+  txt(x(a.done),y+277,f(a.done),14,'#182d45',700,'middle')
+  txt(1142,y+29,'时长',12,'#5a7089',400,'end')
+ }
+ txt(33,714,'每行对应所选 rank 的主机时间区间。分词器、HTTP Ready 与首请求为服务级测量。右侧数字为各段时长。',14,'#445974')
+ txt(33,739,'两组保留双槽权重加载和 Foundry 内部并行。权重条包含主机读取、传输及等待，重叠区间不能相加。',14,'#445974')
+ return s+'</svg>'
+}
+function selectRank(n){
+ document.querySelectorAll("button").forEach((b,i)=>b.setAttribute("aria-pressed",String(n===i)))
+ document.querySelector("#plot").innerHTML=chart(data,n)
+ const r=data.pipeline.ranks[n], pct=100*r.graph_weight_overlap/(r.restore[1]-r.restore[0])
+ document.querySelector("#detail").textContent="Rank "+n+" 的流水组在 "+r.weights[1].toFixed(3)+" 秒完成权重传输。图恢复在 "+r.restore[0].toFixed(3)+" 至 "+r.restore[1].toFixed(3)+" 秒间进行，其中 "+(r.graph_weight_overlap*1000).toFixed(1)+" 毫秒（"+pct.toFixed(1)+"%）与权重流水重叠。"
+}
+document.querySelectorAll("button").forEach((b,i)=>b.onclick=()=>selectRank(i))
+selectRank(0)
+</script></html>

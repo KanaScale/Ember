@@ -7,7 +7,7 @@ from torch.nn import functional as F
 
 from ember.models.expert_parallel import ExpertParallelMLP
 from ember.models.qwen3_moe import Qwen3MoeConfig
-from ember.tp_collective import TPCollective
+from ember.distributed.collective import Collective
 
 
 def main():
@@ -16,7 +16,7 @@ def main():
     world = dist.get_world_size()
     torch.cuda.set_device(rank)
     group = dist.new_group(ranks=list(range(world)), backend='gloo')
-    collective = TPCollective(group, capacity=4096, dtype=torch.bfloat16)
+    collective = Collective(group, capacity=4096, dtype=torch.bfloat16)
     collective.prepare()
     config = Qwen3MoeConfig.from_dict(dict(
         model_type='qwen3_moe', vocab_size=32, hidden_size=64,

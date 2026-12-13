@@ -10,7 +10,7 @@ import json
 from pathlib import Path
 import struct
 
-from ember.foundry_template_archive import binary_slots
+from ember.research.foundry_template_archive import binary_slots
 
 
 def sha(data):

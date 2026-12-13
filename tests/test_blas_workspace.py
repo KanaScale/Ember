@@ -1,8 +1,8 @@
 import unittest
 from dataclasses import replace
-from ember.blas_workspace import BLAS_BYTES,compute_workspace_plan
-from ember.workspace_plan import attention_workspace_plan
-from ember.tp_contract import TPConfig
+from ember.resources.blas_workspace import BLAS_BYTES,compute_workspace_plan
+from ember.resources.workspace_plan import attention_workspace_plan
+from ember.distributed.config import ParallelConfig
 
 
 class BlasWorkspaceTests(unittest.TestCase):
@@ -23,12 +23,13 @@ class BlasWorkspaceTests(unittest.TestCase):
             compute_workspace_plan(attention_workspace_plan((1,2),prefill=True))
 
     def test_disabled_compatibility_and_cumulative_configuration(self):
-        base=TPConfig('model',world_size=4,decode_fastpath=True,operator_resources=True)
+        base=ParallelConfig('model',world_size=4,decode_fastpath=True,operator_resources=True)
         self.assertNotIn('shared_blas_workspace',base.compatibility())
         enabled=replace(base,shared_blas_workspace=True)
         self.assertEqual({k:v for k,v in enabled.compatibility().items() if k!='shared_blas_workspace'},base.compatibility())
-        for kwargs in ({'operator_resources':False},{'world_size':2}):
-            with self.assertRaisesRegex(ValueError,'shared_blas_workspace'):replace(enabled,**kwargs)
+        self.assertTrue(replace(enabled, world_size=2).shared_blas_workspace)
+        with self.assertRaisesRegex(ValueError,'shared_blas_workspace'):
+            replace(enabled, operator_resources=False)
 
 
 if __name__=='__main__':unittest.main()

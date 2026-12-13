@@ -8,12 +8,13 @@ import torch
 
 class PreparedNorm:
     def __init__(self, device, *, exact_cute=False):
+        from .exact_cute_norm import prepare_exact_cute
         device = torch.device(device)
         if (exact_cute and os.environ.get('EMBER_EXACT_CUTE_NORM', '1') == '1'
                 and torch.cuda.get_device_capability(device) == (9, 0)
                 and os.environ.get('FLASHINFER_USE_CUDA_NORM') != '1'
                 and os.environ.get('CUTE_DSL_ARCH', 'sm_90a') == 'sm_90a'
-                and 'flashinfer' not in sys.modules):
+                and ('flashinfer' not in sys.modules or prepare_exact_cute.cache_info().currsize)):
             from .exact_cute_norm import bind_exact_cute
             self.run, self.add, self.contract = bind_exact_cute(device)
             return

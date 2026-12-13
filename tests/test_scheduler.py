@@ -1,7 +1,7 @@
 import unittest
 
-from ember.kv_cache import BlockAllocator, CacheGeometry
-from ember.scheduler import Request, Scheduler, StepPlan, next_chunk_request
+from ember.cache.kv_cache import BlockAllocator, CacheGeometry
+from ember.scheduling.scheduler import Request, Scheduler, StepPlan, next_chunk_request
 
 
 class BlockAllocatorTests(unittest.TestCase):
@@ -23,7 +23,7 @@ class SchedulerTests(unittest.TestCase):
     def test_paged_context_preserves_allocation_cow_eos_and_wire_metadata(self):
         import pickle
         from types import SimpleNamespace
-        from ember.execution_plan import DecodeExecutionPlan
+        from ember.execution.execution_plan import DecodeExecutionPlan
         dense=Scheduler(max_batch=2,max_context=64,block_size=4,num_blocks=24)
         paged=Scheduler(max_batch=2,max_context=64,block_size=4,num_blocks=24,paged_context=True)
         execution=object.__new__(DecodeExecutionPlan)

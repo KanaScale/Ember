@@ -10,11 +10,11 @@ import json
 import os
 from pathlib import Path
 
-from ember.binding_identity import BindingScope
-from ember.graph63_activation_layout import (
+from ember.bindings.binding_identity import BindingScope
+from ember.research.graph63_activation_layout import (
     REGION_BASE, REGION_BYTES, materialize_graph63_activations,
 )
-from ember.graph63_attention_packet import (
+from ember.research.graph63_attention_packet import (
     Graph63PacketLibrary, build_graph63_attention_packet,
     load_graph63_attention_offsets, prepare_graph63_alibi,
 )

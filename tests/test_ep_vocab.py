@@ -7,7 +7,7 @@ from safetensors.torch import save_file
 from ember.models.tp_fastpath import EPVocabParallelModel
 from ember.models.qwen3_moe import Qwen3MoeConfig
 from ember.models.dense_tp import checkpoint_shards
-from ember.tp_collective import TPCollective
+from ember.distributed.collective import Collective
 
 def config():
     return Qwen3MoeConfig.from_dict(dict(model_type='qwen3_moe',vocab_size=32,hidden_size=8,
@@ -50,9 +50,9 @@ def test_loader_shards_only_output_head(tmp_path):
     assert not parts['model.embed_tokens.weight'][1] and parts['lm_head.weight'][1]
 
 def test_fp32_candidate_bits_survive_bf16_gather_storage():
-    c=object.__new__(TPCollective);c.world_size=4
+    c=object.__new__(Collective);c.world_size=4
     c.gather_buffer=torch.zeros(128,dtype=torch.bfloat16)
-    c.gather_handle=SimpleNamespace(multicast_ptr=1);c.group=SimpleNamespace(group_name='test')
+    c.multicast_gather=True;c.group=SimpleNamespace(group_name='test')
     candidate=torch.tensor([[1.125,151935.,0.,0.]])
     def gather(value,group,out):
         assert out.dtype==torch.float32
@@ -64,7 +64,7 @@ def test_fp32_candidate_bits_survive_bf16_gather_storage():
 
 def test_prefill_plan_keeps_all_sharded_head_ranks_in_collective():
     from contextlib import nullcontext
-    from ember.execution_plan import PrefillExecutionPlan
+    from ember.execution.execution_plan import PrefillExecutionPlan
     for sharded in (False,True):
         for rank in range(4):
             m=SimpleNamespace(ep_vocab_shard=sharded,greedy_output=True,prefill_batch=Mock(),prefill_chunk=Mock())
@@ -72,7 +72,7 @@ def test_prefill_plan_keeps_all_sharded_head_ranks_in_collective():
             cache=SimpleNamespace(key=torch.empty(0))
             plan=PrefillExecutionPlan(m,cache,None,cfg,rank)
             chunk=SimpleNamespace(token_ids=(9,10),write_slots=(1,2),past_slots=(),start=0,sample=True)
-            with patch('torch.cuda.stream',return_value=nullcontext()),patch('ember.prefill_attention.TorchBatchPrefill'):
+            with patch('torch.cuda.stream',return_value=nullcontext()),patch('ember.execution.prefill_attention.TorchBatchPrefill'):
                 plan.batch((chunk,),((0,),))
             rows=m.prefill_batch.call_args.args[-1].tolist()
             assert rows==([1] if sharded or rank==0 else [])

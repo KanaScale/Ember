@@ -24,9 +24,9 @@ def main():
     args = parser.parse_args()
     if args.serve_ember:
         from ember.cli import _serve
-        from ember.tp_contract import TPConfig
-        from ember.tp_engine import TensorParallelEngine
-        engine = TensorParallelEngine(TPConfig('/home/kanascale/models/Qwen3-32B', world_size=4,
+        from ember.distributed.config import ParallelConfig
+        from ember.distributed.engine import DistributedEngine
+        engine = DistributedEngine(ParallelConfig('/home/kanascale/models/Qwen3-32B', world_size=4,
             mode=args.mode, archive=args.archive, max_batch=64, max_context=64, num_blocks=32),
             log_dir=args.output / 'workers')
         engine.tokenizer.eos_token_id = None

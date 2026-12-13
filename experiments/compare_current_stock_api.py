@@ -47,8 +47,8 @@ def main():
         import foundry
         result.update(sglang_path=sglang.__file__, foundry_path=foundry.__file__)
     else:
-        from ember.tp_engine import TensorParallelEngine
-        from ember.tp_contract import TPConfig
+        from ember.distributed.engine import DistributedEngine
+        from ember.distributed.config import ParallelConfig
     try:
         started = time.perf_counter()
         if args.engine == 'sglang':
@@ -60,7 +60,7 @@ def main():
                 enforce_disable_flashinfer_allreduce_fusion=True, cuda_graph_persistence=args.mode,
                 cuda_graph_persistence_config=str(args.root/'foundry.toml'), random_seed=0, log_level='info')
         else:
-            engine = TensorParallelEngine(TPConfig(model, world_size=4, mode=args.mode,
+            engine = DistributedEngine(ParallelConfig(model, world_size=4, mode=args.mode,
                 archive=str(args.root/'ember-archive'), max_batch=64, max_context=context,
                 block_size=16, num_blocks=4097 if args.long_context else 40,
                 auto_kv_capacity=True, decode_fastpath=True, elastic_kv=args.long_context,

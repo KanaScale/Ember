@@ -10,10 +10,10 @@ import json
 import os
 from pathlib import Path
 
-from ember.binding_identity import BindingScope
-from ember.graph63_activation_layout import materialize_graph63_activations
-from ember.kernel_registry import KernelRegistry
-from ember.representative_graph_source import read_representative_graph
+from ember.bindings.binding_identity import BindingScope
+from ember.research.graph63_activation_layout import materialize_graph63_activations
+from ember.research.kernel_registry import KernelRegistry
+from ember.research.representative_graph_source import read_representative_graph
 from experiments.graph63_current_native_probe import (
     _ProbeVmmLease, _begin_current_layout,
 )

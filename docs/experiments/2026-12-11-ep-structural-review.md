@@ -21,7 +21,7 @@
 | decode组织 | 多bucket与已有执行资源 | 固定每rank一请求、batch1图，空闲rank哑行 |
 | MoE边界 | dense TP不含动态专家路由 | gather全部行→各rank重复router→本地专家→AllReduce全部行→取本rank行 |
 
-直接入口：[模型构造](../../ember/models/dense_tp.py)、[TP残差执行](../../ember/models/tp_fastpath.py)、[EP通用层执行](../../ember/models/dense.py)、[MoE边界](../../ember/models/expert_parallel.py)、[资格约束](../../ember/tp_contract.py)、[模型资格](../../ember/model_adapter.py)、[attention资格](../../ember/workspace_plan.py)。
+直接入口：[模型构造](../../ember/models/dense_tp.py)、[TP残差执行](../../ember/models/tp_fastpath.py)、[EP通用层执行](../../ember/models/dense.py)、[MoE边界](../../ember/models/expert_parallel.py)、[资格约束](../../ember/distributed/config.py)、[模型资格](../../ember/models/adapter.py)、[attention资格](../../ember/resources/workspace_plan.py)。
 
 纯EP禁止`decode_fastpath`，该开关同时选择词表分片和残差执行；MoE禁止`operator_resources`，又连带挡住prefill图、准备融合及流水。这里有接口/资源布局未迁入的工程问题，并不意味着add-norm等数学操作不能用于EP。此前“完整累计配置”应解释为当前EP已支持的累计集合，不能等同于TP成熟路径的全部能力已迁入。
 

@@ -6,16 +6,16 @@ import threading
 from types import SimpleNamespace
 import unittest
 
-from ember.generation import StopTokens
-from ember.scheduler import Request, Scheduler
-from ember.tp_engine import TensorParallelEngine
+from ember.scheduling.generation import StopTokens
+from ember.scheduling.scheduler import Request, Scheduler
+from ember.distributed.engine import DistributedEngine
 
 
 class GenerationStopsTests(unittest.TestCase):
     def test_coordinator_freezes_all_generation_stops_at_admission(self):
         with tempfile.TemporaryDirectory() as directory:
             (Path(directory)/'generation_config.json').write_text('{"eos_token_id": [3, 7, 9]}')
-            engine = object.__new__(TensorParallelEngine)
+            engine = object.__new__(DistributedEngine)
             engine.tokenizer = SimpleNamespace(eos_token_id=3, encode=lambda *a, **k: [1, 2])
             engine.stop_tokens = StopTokens(directory, 3)
             engine._queue, engine._lock = queue.Queue(), threading.Lock()

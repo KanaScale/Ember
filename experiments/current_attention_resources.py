@@ -6,8 +6,8 @@ each call until its constructed graph is released.
 """
 from dataclasses import dataclass
 
-from ember.graph63_attention_packet import _tensor, _plan, _layer_scalars
-from ember.owner_validation import shared_owner_check
+from ember.research.graph63_attention_packet import _tensor, _plan, _layer_scalars
+from ember.bindings.owner_validation import shared_owner_check
 
 
 _FIELDS = ('_qo_indptr_buf', '_paged_kv_indptr_buf', '_paged_kv_indices_buf',

@@ -32,7 +32,7 @@ def main():
     for name, command in [('head.txt', ['rev-parse', 'HEAD']), ('status.txt', ['status', '--short']),
                           ('worktree.patch', ['diff', '--binary', 'HEAD'])]:
         (output / name).write_bytes(subprocess.check_output(['git', '-C', str(ROOT), *command]))
-    probe = "import json,sys,torch,ember,foundry; from ember.workspace_plan import qualified_backend_files; print(json.dumps(dict(python=sys.executable,torch=torch.__version__,ember=ember.__file__,foundry=foundry.__file__,qualified_backend_files=qualified_backend_files())))"
+    probe = "import json,sys,torch,ember,foundry; from ember.resources.workspace_plan import qualified_backend_files; print(json.dumps(dict(python=sys.executable,torch=torch.__version__,ember=ember.__file__,foundry=foundry.__file__,qualified_backend_files=qualified_backend_files())))"
     env = metrics.environment(cfg, 'ember')
     env['CUDA_VISIBLE_DEVICES'] = ''
     result = subprocess.check_output([cfg['ember_python'], '-c', probe], cwd=ROOT, env=env, text=True)

@@ -6,8 +6,8 @@ from pathlib import Path
 import shutil
 import zlib
 
-from ember.direct_template import create
-from ember.gemm_binding import erase_arguments
+from ember.research.direct_template import create
+from ember.research.gemm_binding import erase_arguments
 from experiments.prepare_foundry_direct_template import replace_once
 
 

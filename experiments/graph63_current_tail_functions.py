@@ -7,12 +7,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from ember.binding_identity import BindingScope
-from ember.collective_binding import PUSH_SYMBOL
-from ember.foundry_binary_identity import identify_current_binary
-from ember.graph63_missing_calls import ABI_SIZES
-from ember.representative_graph_source import RepresentativeGraphStructure
-from ember.owner_validation import shared_owner_check
+from ember.bindings.binding_identity import BindingScope
+from ember.bindings.collective_binding import PUSH_SYMBOL
+from ember.bindings.foundry_binary_identity import identify_current_binary
+from ember.research.graph63_missing_calls import ABI_SIZES
+from ember.research.representative_graph_source import RepresentativeGraphStructure
+from ember.bindings.owner_validation import shared_owner_check
 
 
 SYMBOLS = {

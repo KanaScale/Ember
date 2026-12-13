@@ -6,7 +6,7 @@ def check(model, cache, prefill, collective, token_lists, graphs, forced=None, d
     if forced is not None:
         return workload_check(model, cache, prefill, collective, token_lists, graphs, forced, dump)
     import torch
-    from ember.scheduler import ChunkPlan
+    from ember.scheduling.scheduler import ChunkPlan
     page = cache.geometry.block_size
     chunks, seeds, tables, all_slots = [], [], [], []
     next_block = 1
@@ -62,7 +62,7 @@ def check(model, cache, prefill, collective, token_lists, graphs, forced=None, d
 
 def workload_check(model, cache, prefill, collective, token_lists, graphs, targets, dump, *, capture_step=None):
     import torch
-    from ember.scheduler import Scheduler, Request, StepPlan
+    from ember.scheduling.scheduler import Scheduler, Request, StepPlan
     config = prefill.config
     reports = {}
     def execute(batched):

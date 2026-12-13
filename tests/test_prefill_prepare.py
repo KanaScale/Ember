@@ -4,9 +4,9 @@ from unittest.mock import Mock, patch
 import unittest
 import torch
 
-from ember.model_adapter import validate_model_execution
+from ember.models.adapter import validate_model_execution
 from ember.models.dense_tp import PackedAttention
-from ember.tp_contract import TPConfig
+from ember.distributed.config import ParallelConfig
 from tests.test_activation_arena import model_for, cache_for
 
 
@@ -31,7 +31,7 @@ class PrefillPrepareTests(unittest.TestCase):
         cache.write.assert_not_called()
 
     def test_gate_and_archive_identity(self):
-        base=TPConfig('model',world_size=4,decode_fastpath=True,operator_resources=True)
+        base=ParallelConfig('model',world_size=4,decode_fastpath=True,operator_resources=True)
         self.assertNotIn('prefill_qkv_fusion',base.compatibility())
         enabled=replace(base,prefill_qkv_fusion=True)
         self.assertTrue(enabled.compatibility()['prefill_qkv_fusion'])

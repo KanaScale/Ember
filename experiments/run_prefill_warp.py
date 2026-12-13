@@ -27,7 +27,7 @@ def main():
     versions = {name:{p.relative_to(root/name).as_posix():sha(p)
                 for p in sorted((root/name/'ember').rglob('*.py'))} for name in ('baseline','candidate')}
     changed = [p for p,h in versions['candidate'].items() if versions['baseline'].get(p)!=h]
-    expected = ['ember/model_adapter.py','ember/models/prefill_prepare.py']
+    expected = ['ember/models/adapter.py','ember/models/prefill_prepare.py']
     assert changed==expected, changed
     binaries = {str(p):sha(p) for p in sorted(runtime.rglob('*.so'))}
     blas = Path(env['EMBER_BLAS_WORKSPACE_LIBRARY']); binaries[str(blas)]=sha(blas)

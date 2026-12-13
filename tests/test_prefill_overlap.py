@@ -4,8 +4,8 @@ from types import SimpleNamespace
 from unittest.mock import Mock
 import unittest
 
-from ember.prefill_overlap import PrefillOverlap
-from ember.tp_contract import TPConfig
+from ember.execution.prefill_overlap import PrefillOverlap
+from ember.distributed.config import ParallelConfig
 
 
 class PrefillOverlapTests(unittest.TestCase):
@@ -38,11 +38,12 @@ class PrefillOverlapTests(unittest.TestCase):
         self.assertFalse(owner.armed)
 
     def test_only_qualified_private_storage_layout_is_enabled(self):
-        base=TPConfig('model',world_size=4,decode_fastpath=True,operator_resources=True)
+        base=ParallelConfig('model',world_size=4,decode_fastpath=True,operator_resources=True)
         self.assertNotIn('prefill_decode_overlap',base.compatibility())
         enabled=replace(base,prefill_decode_overlap=True)
         self.assertTrue(enabled.compatibility()['prefill_decode_overlap'])
-        for values in ({'world_size':2},{'operator_resources':False},{'prefill_chunk_size':0}):
+        self.assertTrue(replace(enabled,world_size=2).compatibility()['prefill_decode_overlap'])
+        for values in ({'world_size':3},{'operator_resources':False},{'prefill_chunk_size':0}):
             with self.assertRaises(ValueError):replace(enabled,**values)
 
 

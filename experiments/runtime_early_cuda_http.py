@@ -16,8 +16,8 @@ def main(output):
     bench.LEASE = LEASE
     bench.allocation()
     output.mkdir(parents=True)
-    files = [ROOT / path for path in ('ember/tp_worker.py', 'ember/weight_pipeline.py',
-        'ember/graph_manager.py', 'experiments/runtime_early_cuda_http.py')]
+    files = [ROOT / path for path in ('ember/distributed/worker.py', 'ember/weights/weight_pipeline.py',
+        'ember/graphs/graph_manager.py', 'experiments/runtime_early_cuda_http.py')]
     hashes = {str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in files}
     (output / 'identity.json').write_text(json.dumps({
         'commit': subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip(),

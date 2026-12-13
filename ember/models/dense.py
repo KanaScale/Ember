@@ -10,7 +10,7 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 
-from ember.kv_cache import PagedKVStore
+from ember.cache.kv_cache import PagedKVStore
 from .rope import rope_frequencies
 
 
@@ -99,7 +99,10 @@ class Attention(nn.Module):
         self.o_proj = nn.Linear(n * d, h, bias=False)
         self.q_norm = RMSNorm(d, config.rms_norm_eps) if config.qk_norm else nn.Identity()
         self.k_norm = RMSNorm(d, config.rms_norm_eps) if config.qk_norm else nn.Identity()
-        frequencies = rope_frequencies(config)
+        # LOAD binds real FP32 frequencies after to_empty. Meta arithmetic here
+        # only constructs a discarded value and can import the compiler stack.
+        frequencies = (torch.empty((config.head_dim + 1) // 2, dtype=torch.float32)
+                       if self.q_proj.weight.is_meta else rope_frequencies(config))
         self.register_buffer("inv_freq", frequencies, persistent=False)
 
     def _qkv(self, x):
@@ -243,10 +246,16 @@ class DecoderLayer(nn.Module):
                     else self.mlp(hidden))
 
 
+class CheckpointEmbedding(nn.Embedding):
+    def reset_parameters(self):
+        if not self.weight.is_meta:
+            super().reset_parameters()
+
+
 class Backbone(nn.Module):
     def __init__(self, config: DenseConfig):
         super().__init__()
-        self.embed_tokens = nn.Embedding(config.vocab_size, config.hidden_size)
+        self.embed_tokens = CheckpointEmbedding(config.vocab_size, config.hidden_size)
         self.layers = nn.ModuleList(DecoderLayer(config) for _ in range(config.num_hidden_layers))
         self.norm = RMSNorm(config.hidden_size, config.rms_norm_eps)
 

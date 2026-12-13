@@ -14,8 +14,8 @@ def main(output):
     assert Path.cwd().resolve() == ROOT.resolve()
     allocation()
     output.mkdir(parents=True)
-    files = [ROOT / name for name in ('ember/tp_worker.py', 'ember/weight_pipeline.py',
-        'ember/graph_manager.py', 'ember/model_adapter.py', 'ember/models/dense_tp.py',
+    files = [ROOT / name for name in ('ember/distributed/worker.py', 'ember/weights/weight_pipeline.py',
+        'ember/graphs/graph_manager.py', 'ember/models/adapter.py', 'ember/models/dense_tp.py',
         'experiments/runtime_phase_threads_http.py')]
     hashes = {str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in files}
     (output / 'identity.json').write_text(json.dumps({

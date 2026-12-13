@@ -3,7 +3,7 @@
 import unittest
 from types import SimpleNamespace
 
-from ember.graph_manager import GraphManager
+from ember.graphs.graph_manager import GraphManager
 
 
 class GraphTimingTests(unittest.TestCase):
@@ -21,7 +21,7 @@ class GraphTimingTests(unittest.TestCase):
         manager.materialize({})
         self.assertEqual(events, ["warmup", "capture"])
         self.assertEqual(set(manager.materialize_seconds), {
-            "warmup", "native_capture", "total_graph_materialize",
+            "execution_bind", "warmup", "native_capture", "total_graph_materialize",
         })
         self.assertTrue(all(value >= 0 for value in manager.materialize_seconds.values()))
 

@@ -33,7 +33,8 @@ class FakeEngine:
         self.stop_tokens = SimpleNamespace(resolve=lambda eos: (99,) if eos is not None else ())
         self.drained = False
 
-    def generate_stream(self, prompt, count, *, prompt_token_ids=None):
+    def generate_stream(self, prompt, count, *, prompt_token_ids=None, arrival_ns=None):
+        self.arrival_ns = arrival_ns
         self.prompt_token_ids = prompt_token_ids
         ids = list('你 hi'.encode()) + [99]
         for i in range(1, min(count, len(ids)) + 1): yield ids[:i]
@@ -57,20 +58,41 @@ class ProtocolTests(unittest.TestCase):
     def test_rejects_unsupported_features(self):
         for override in ({'temperature': .5}, {'n': 2}, {'max_tokens': True}, {'prompt': []},
                          {'stop': 'x'}, {'logprobs': 2}, {'stream': 'true'}, {'stream_options': []},
+                         {'stream_options': {'continuous_usage_stats': True}},
+                         {'stream_options': {'continuous_usage_stats': 1, 'include_usage': True}},
                          {'presence_penalty': 1}, {'model': 'bad'}):
             with self.subTest(override=override), self.assertRaises(ValueError):
                 parse_completion({'model': 'test', 'prompt': 'hello', **override}, 'test')
 
+    def test_upstream_arrival_uses_host_clock(self):
+        with native_server() as server:
+            for arrival, status in [('123', 200), ('-1', 400), (str(10**30), 400)]:
+                c = http.client.HTTPConnection('127.0.0.1', server.server_port, timeout=3)
+                c.request('POST', '/v1/completions',
+                          json.dumps({'model': 'test', 'prompt': 'prompt', 'max_tokens': 7}),
+                          {'Content-Type': 'application/json', 'X-Ember-Arrival-Ns': arrival})
+                response = c.getresponse()
+                self.assertEqual(response.status, status)
+                response.read()
+                c.close()
+                self.assertEqual(server.engine.arrival_ns, 123)
+
     def test_native_unicode_usage_finish_and_nonstream_match(self):
         with native_server() as server:
-            def call(stream):
+            def call(stream, continuous=False):
                 c = http.client.HTTPConnection('127.0.0.1', server.server_port, timeout=3)
                 c.request('POST', '/v1/completions', json.dumps({'model': 'test', 'prompt': 'prompt',
-                    'max_tokens': 7, 'stream': stream, 'stream_options': {'include_usage': True}}),
+                    'max_tokens': 7, 'stream': stream, 'stream_options': {'include_usage': True,
+                        'continuous_usage_stats': continuous}}),
                     {'Content-Type': 'application/json'})
                 r = c.getresponse(); self.assertEqual(r.status, 200)
                 data = r.read(); c.close(); return data.decode()
+            server.token_records = []
             sse = call(True)
+            record, = server.token_records
+            self.assertEqual(record['token_ids'], list('你 hi'.encode()) + [99])
+            self.assertEqual(len(record['perf_ns']), 7)
+            self.assertEqual(record['perf_ns'], sorted(record['perf_ns']))
             packets = [json.loads(line[6:]) for line in sse.splitlines() if line.startswith('data: {')]
             text = ''.join(c['text'] for p in packets for c in p['choices'])
             self.assertEqual(text, '你 hi')
@@ -78,7 +100,11 @@ class ProtocolTests(unittest.TestCase):
             self.assertTrue(sse.endswith('data: [DONE]\n\n'))
             self.assertEqual(packets[-2]['choices'][0]['finish_reason'], 'stop')
             self.assertEqual(packets[-1]['usage']['completion_tokens'], 7)
+            self.assertNotIn('usage', packets[0])
             self.assertEqual(json.loads(call(False))['choices'][0]['text'], text)
+            counts = [json.loads(s[6:])['usage']['completion_tokens']
+                      for s in call(True, True).splitlines() if s.startswith('data: {')]
+            self.assertEqual(counts, [3, 4, 5, 6, 7, 7])
             self.assertTrue(server.engine.drained)
             self.assertEqual(server.engine.prompt_token_ids, list(b'prompt'))
 
@@ -88,6 +114,24 @@ class ProtocolTests(unittest.TestCase):
             c.request('POST', '/v1/completions', json.dumps({'model': 'test', 'prompt': 'p', 'ignore_eos': True}))
             r = c.getresponse(); self.assertEqual(r.status, 400); r.read(); c.close()
             self.assertFalse(server.engine.drained)
+
+
+    def test_steady_window_counts_tokens_and_in_flight_requests(self):
+        from experiments.load_init_ablation.steady import window
+        requests = {k: dict(start=0, end=10**10, text_sha256=k) for k in 'ab'}
+        records = [dict(prompt_sha256=k, text_sha256=k, token_ids=[1,2,3,4],
+                        perf_ns=[n * 10**9 for n in range(i, 9, 2)])
+                   for i,k in enumerate('ab', 1)]
+        result = window(records, requests, 4)
+        self.assertEqual(result['steady_tokens'], 4)
+        self.assertEqual(result['steady_seconds'], 4)
+        self.assertEqual(result['steady_tps'], 1)
+        self.assertEqual(result['mean_concurrency'], 2)
+        with self.assertRaises(AssertionError):
+            window([records[0], records[0]], requests, 4)
+        records[0]['perf_ns'].pop()
+        with self.assertRaises(AssertionError):
+            window(records, requests, 4)
 
 
 class PreparedTests(unittest.TestCase):

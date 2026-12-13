@@ -12,16 +12,16 @@ from pathlib import Path
 import sys
 import time
 
-from ember.binding_identity import BindingScope
-from ember.graph63_activation_layout import (
+from ember.bindings.binding_identity import BindingScope
+from ember.research.graph63_activation_layout import (
     REGION_BASE, REGION_BYTES, materialize_graph63_activations,
 )
-from ember.graph63_attention_packet import (
+from ember.research.graph63_attention_packet import (
     Graph63PacketLibrary, build_graph63_attention_packet,
     load_graph63_attention_offsets, prepare_graph63_alibi,
 )
-from ember.representative_graph_source import read_representative_graph
-from ember.kernel_registry import KernelRegistry
+from ember.research.representative_graph_source import read_representative_graph
+from ember.research.kernel_registry import KernelRegistry
 from experiments.graph63_current_operator_lowering import (
     lower_graph63_operators, register_current_operator_capture,
     register_current_capture_records,
@@ -350,7 +350,7 @@ def run(runner, parallel):
         unchecked = os.environ.get('EMBER_GRAPH63_SKIP_SECTION_LIVE_CHECKS') == '1'
         result['section_live_checks_skipped'] = unchecked
         if unchecked:
-            from ember.current_v2_sections import ValidatedCurrentV2Sections
+            from ember.research.current_v2_sections import ValidatedCurrentV2Sections
 
             def _skip_section_live_check(self):
                 return None

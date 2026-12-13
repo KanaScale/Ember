@@ -25,7 +25,7 @@ def run(root, claim, phase):
     os.environ['EMBER_FOUNDRY_BINARY_AUDIT']='1'
     result = dict(phase=phase, claim=claim, all_passed=False, arms=[],
         implementation_sha256={str(p.relative_to(repo)):hashlib.sha256(p.read_bytes()).hexdigest()
-            for p in [repo/'ember/decode_resources.py', repo/'experiments/semantic_decode_preparation.py',
+            for p in [repo/'ember/research/decode_resources.py', repo/'experiments/semantic_decode_preparation.py',
                       repo/'experiments/foundry_tp4_pull_probe.py', Path(__file__)]})
     root.mkdir(exist_ok=True, parents=True)
     summary_path=root/f'{phase}-summary.json'

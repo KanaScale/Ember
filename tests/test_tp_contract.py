@@ -5,18 +5,18 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from ember.tp_contract import TPConfig, Lifecycle, commit_archive, model_identity, validate_archive
+from ember.distributed.config import ParallelConfig, Lifecycle, commit_archive, model_identity, validate_archive
 
 
 class TPContractTests(unittest.TestCase):
     def test_init_plan_is_automatic_only_for_qualified_persistent_execution(self):
         base = dict(world_size=4, mode='load', archive='/archive', decode_fastpath=True, decode_fusion=True)
-        load = TPConfig('model', **base)
+        load = ParallelConfig('model', **base)
         self.assertTrue(load.uses_init_plan)
         self.assertEqual(load.compatibility()['restore_protocol'], 'backend-init-plan-v3-batch-prefill')
-        self.assertEqual(load.compatibility(), TPConfig('model', **{**base, 'mode': 'save'}).compatibility())
+        self.assertEqual(load.compatibility(), ParallelConfig('model', **{**base, 'mode': 'save'}).compatibility())
         for override in ({'world_size': 2}, {'mode': 'native'}, {'decode_fusion': False}, {'attention': 'torch'}):
-            config = TPConfig('model', **{**base, **override})
+            config = ParallelConfig('model', **{**base, **override})
             self.assertFalse(config.uses_init_plan)
             self.assertNotIn('restore_protocol', config.compatibility())
 
@@ -24,41 +24,41 @@ class TPContractTests(unittest.TestCase):
         base = dict(world_size=4, mode='load', archive='/archive',
                     decode_fastpath=True, decode_fusion=False)
         with patch.dict(os.environ, EMBER_NONFUSED_INIT_PLAN='1'):
-            load = TPConfig('model', **base)
+            load = ParallelConfig('model', **base)
             self.assertTrue(load.uses_init_plan)
             self.assertEqual(load.compatibility(),
-                             TPConfig('model', **{**base, 'mode': 'save'}).compatibility())
+                             ParallelConfig('model', **{**base, 'mode': 'save'}).compatibility())
             self.assertEqual(load.compatibility()['restore_protocol'],
                              'backend-init-plan-v3-batch-prefill')
-            from ember.execution_backend import initialization_contract
+            from ember.execution.execution_backend import initialization_contract
             self.assertEqual(initialization_contract(load).identity()['backend'], 'bf16-paged-tp')
-            self.assertTrue(TPConfig('model', **{**base, 'overlap_weight_loading': True}).uses_init_plan)
-            self.assertFalse(TPConfig('model', **{**base, 'mode': 'native'}).uses_init_plan)
-            self.assertFalse(TPConfig('model', **{**base, 'world_size': 2}).uses_init_plan)
+            self.assertTrue(ParallelConfig('model', **{**base, 'overlap_weight_loading': True}).uses_init_plan)
+            self.assertFalse(ParallelConfig('model', **{**base, 'mode': 'native'}).uses_init_plan)
+            self.assertFalse(ParallelConfig('model', **{**base, 'world_size': 2}).uses_init_plan)
 
     def test_prefill_init_plan_uses_a_new_contract_revision(self):
-        from ember.execution_backend import initialization_contract
+        from ember.execution.execution_backend import initialization_contract
         base = dict(world_size=4, mode='load', archive='/archive', decode_fastpath=True,
                     operator_resources=True, prefill_graphs=True,
                     worker_prepare_overlap=True, prefill_decode_overlap=True)
         with patch.dict(os.environ, EMBER_NONFUSED_INIT_PLAN='1', EMBER_PREFILL_INIT_PLAN='1'):
-            self.assertEqual(initialization_contract(TPConfig('model', **base)).revision, 2)
-            self.assertEqual(initialization_contract(TPConfig('model', **{**base, 'mode': 'save'})).revision, 2)
+            self.assertEqual(initialization_contract(ParallelConfig('model', **base)).revision, 2)
+            self.assertEqual(initialization_contract(ParallelConfig('model', **{**base, 'mode': 'save'})).revision, 2)
         with patch.dict(os.environ, EMBER_NONFUSED_INIT_PLAN='1', EMBER_PREFILL_INIT_PLAN='0'):
-            self.assertEqual(initialization_contract(TPConfig('model', **base)).revision, 1)
+            self.assertEqual(initialization_contract(ParallelConfig('model', **base)).revision, 1)
 
     def test_retired_restore_options_are_not_silently_accepted(self):
         for option in ('restore_pipeline', 'restore_pipeline_prewarm', 'restore_prepared',
                        'restore_retained', 'restore_source_graph', 'restore_before_weights',
                        'restore_warmup_first'):
             with self.subTest(option=option), self.assertRaises(TypeError):
-                TPConfig('model', **{option: True})
+                ParallelConfig('model', **{option: True})
 
     def test_rejects_unsupported_and_incomplete_configuration(self):
         for kwargs in ({"world_size": 3}, {"mode": "load"}, {"max_batch": 0}, {"num_blocks": 1},
                        {"dtype": "float32"}, {"dtype": "float16"}):
             with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
-                TPConfig("model", **kwargs)
+                ParallelConfig("model", **kwargs)
 
     def test_no_execution_before_group_ready_and_no_reactivation(self):
         state = Lifecycle()

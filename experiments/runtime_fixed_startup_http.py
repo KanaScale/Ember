@@ -43,7 +43,7 @@ def main(output):
     load_path.write_text(json.dumps(load_config, indent=2))
     files = [ROOT / name for name in ('ember/models/exact_cute_norm.py',
         'ember/models/prepared_norm.py', 'ember/models/dense_tp.py',
-        'ember/tp_worker.py', 'ember/graph_manager.py',
+        'ember/distributed/worker.py', 'ember/graphs/graph_manager.py',
         'experiments/runtime_fixed_startup_http.py')]
     hashes = {str(path): sha(path) for path in files}
     (output / 'identity.json').write_text(json.dumps({

@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import torch
 
-from ember.greedy_output import local_candidate, select_candidates
+from ember.execution.greedy_output import local_candidate, select_candidates
 from ember.models.tp_fastpath import vocab_partition_width
 
 
@@ -45,7 +45,7 @@ def main():
         local = torch.randn(rows,37984,device='cuda',dtype=torch.bfloat16)
         candidates = torch.stack([old.local_candidate(local,r*37984,151936) for r in range(4)])
         for stage in ('local','select'):
-            for name,module in [('torch',old),('fused',__import__('ember.greedy_output',fromlist=['']))]:
+            for name,module in [('torch',old),('fused',__import__('ember.execution.greedy_output',fromlist=['']))]:
                 fn = (lambda:module.local_candidate(local,0,151936)) if stage=='local' else (lambda:module.select_candidates(candidates))
                 # Warm once, then capture the isolated reduction; replay has no Python launch gaps.
                 fn();torch.cuda.synchronize()

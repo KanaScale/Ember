@@ -12,13 +12,13 @@
 
 | 方案结论 | 直接核对的源码 | 审查结果及限制 |
 | --- | --- | --- |
-| 生产链依赖所有 rank 旧图，不能只审计 LOAD | [direct_template.py](../../../../ember/direct_template.py) `create()`：要求四 rank 图集合、逐 rank 读 `.cugraph`，复制非 graph 辅助文件 | 确认。W1 和 S2/S3 将生产、派生材料和加载一起审计，足以排除仅改文件后缀的表面免 capture |
-| 六类替换不能代表全绑定 | [gemm_binding.py](../../../../ember/gemm_binding.py) `replace_arguments()`；[bind_model_gemm_calls.py](../../../../experiments/bind_model_gemm_calls.py) `prepare()` | 确认：基于旧 `.erb` 改参数；函数身份、输出及未覆盖参数仍需独立来源。方案没有宣称已实现 |
+| 生产链依赖所有 rank 旧图，不能只审计 LOAD | [direct_template.py](../../../../ember/research/direct_template.py) `create()`：要求四 rank 图集合、逐 rank 读 `.cugraph`，复制非 graph 辅助文件 | 确认。W1 和 S2/S3 将生产、派生材料和加载一起审计，足以排除仅改文件后缀的表面免 capture |
+| 六类替换不能代表全绑定 | [gemm_binding.py](../../../../ember/research/gemm_binding.py) `replace_arguments()`；[bind_model_gemm_calls.py](../../../../experiments/bind_model_gemm_calls.py) `prepare()` | 确认：基于旧 `.erb` 改参数；函数身份、输出及未覆盖参数仍需独立来源。方案没有宣称已实现 |
 | 当前有 lowering capture，零 full-model 数不是观测结果 | [bind_model_gemm_calls.py](../../../../experiments/bind_model_gemm_calls.py) 第 64–90、111–113 行 | 确认：每 shape 将已覆盖调用放入新 CUDA Graph；统计中的两个零为常量。第 5 节要求范围计数与独立访问/capture 观测，避免循环自证 |
 | 当前通信是恢复 capture 副作用 | [foundry_tp4_pull_probe.py](../../../../experiments/foundry_tp4_pull_probe.py) `tp4_scope()` 的 LOAD 分支，第 140–173 行 | 确认：读取 observation、校验旧 workspace、恢复 saved calls 并检查表项。W5 把输入列表改为公共配方与当前资源解析，且保留原生 IPC/VMM 注册责任 |
 | 一次遍历受限，不能直接代表全 DAG 语义 | [gemm_resource_view.cpp](../../../../experiments/gemm_resource_view.cpp) `ordered_nodes()`、`kernel_record()` | 确认：唯一 ready 节点、仅 kernel/memset 与首个 event-record；边数据已查询但未作语义匹配，执行属性只提取 cluster。方案要求 call provenance 与子图/跨调用依赖映射，而非猜枚举顺序 |
 | 现有模型 gate 不证明独立性或所有 shape 实际执行 | [run_gemm_binding_model.py](../../../../experiments/run_gemm_binding_model.py) 第 47–58 行 | 确认：比较完整 arm/shape 和 recipe 节点计数，但不观测文件旁路。S3 已分离 64 shape 构建覆盖与 serving 执行覆盖，并要求补齐缺项 |
-| 生命周期须比地址和 PID 更强 | [bind_model_gemm_calls.py](../../../../experiments/bind_model_gemm_calls.py) 第 13、28–36、106 行；[gemm_calls.py](../../../../ember/gemm_calls.py) `resolve_views()` | 确认：资源 generation 为 PID，局部捕获对象以 `_owners` 保活。方案已承认限制并要求真实资源代次、view/storage 关系及 teardown |
+| 生命周期须比地址和 PID 更强 | [bind_model_gemm_calls.py](../../../../experiments/bind_model_gemm_calls.py) 第 13、28–36、106 行；[gemm_calls.py](../../../../ember/bindings/gemm_calls.py) `resolve_views()` | 确认：资源 generation 为 PID，局部捕获对象以 `_owners` 保活。方案已承认限制并要求真实资源代次、view/storage 关系及 teardown |
 
 历史六类完整模型输出和 15 秒绑定结果只核对了 [checkpoint](../../../experiments/2026-11-30-operator-binding-checkpoint.md)，未获得服务器原始 summary；没有把它当成本轮新验证。远端 overlay、driver、构建与当前工作区是否完全对应仍未知，S0/S2 的版本冻结保留了这一缺口。
 

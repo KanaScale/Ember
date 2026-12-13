@@ -21,10 +21,10 @@ def main():
     args.output.mkdir(parents=True, exist_ok=True)
 
     from ember.cli import _make_handler
-    from ember.tp_contract import TPConfig
-    from ember.tp_engine import TensorParallelEngine
+    from ember.distributed.config import ParallelConfig
+    from ember.distributed.engine import DistributedEngine
 
-    config = TPConfig(
+    config = ParallelConfig(
         args.model, world_size=4, mode=args.mode, archive=args.archive,
         max_batch=64, max_context=4096, block_size=16, num_blocks=4097,
         auto_kv_capacity=True, decode_fastpath=True, elastic_kv=True,
@@ -36,7 +36,7 @@ def main():
         prefill_kv_only=True, coalesce_prefill=True,
         prefill_token_relay=True,
     )
-    engine = TensorParallelEngine(config, log_dir=args.output / 'workers')
+    engine = DistributedEngine(config, log_dir=args.output / 'workers')
     engine.tokenizer.eos_token_id = None  # Fixed-length comparison with SG ignore_eos.
     assert engine.num_blocks == 16385 and engine.memory_budget['kv_group_limit'] >= 240
     engine.scheduler.configure_budget(engine._kv_residency, 240)

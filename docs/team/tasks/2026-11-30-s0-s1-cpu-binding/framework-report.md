@@ -3,7 +3,7 @@
 - 状态：本任务范围 CPU 实现及验证完成，待主 Agent 集成与独立 Reviewer 审查；GPU 暂停。
 - 版本：`D:\Ember`，`feature/cross-rank-graph-template` / `7d20f76` 加既有 dirty/未跟踪成果。新增文件，不改旧 binder、capture 路径或默认 GPU 行为。
 - 结论：资源规格先声明，再由当前 provider 分配、初始化并原子发布。显式 alias、实际 provider scope 回执、dtype/strided extent、生命周期失效和异常回滚均有 CPU 验证；这不证明真实模型物化或 CUDA 初始化成功。
-- 改动：[resource_manifest.py](../../../../ember/resource_manifest.py)、[test_resource_manifest.py](../../../../tests/test_resource_manifest.py)。仅这两个实现/测试文件及本报告由本任务写入。
+- 改动：[resource_manifest.py](../../../../ember/resources/resource_manifest.py)、[test_resource_manifest.py](../../../../tests/test_resource_manifest.py)。仅这两个实现/测试文件及本报告由本任务写入。
 - 验证：`python -m unittest tests.test_resource_manifest tests.test_gemm_calls tests.test_decode_resources -v`，Python 3.13，本地 CPU，24 项通过（新模块 16、原有 GemmCall 3、decode resources 5）。没有 GPU、SSH、编译、模型或性能实验。
 - 资源清理：测试仅使用确定性 CPU provider；无 GPU 预约或后台作业。测试中的 lease 释放/失败重试行为均有检查。
 

@@ -184,8 +184,8 @@ def run(mode):
 
 
 def identity():
-    paths = ['ember/dp_engine.py', 'ember/tp_engine.py', 'ember/cli.py',
-             'ember/tp_contract.py', 'ember/prefill_graphs.py']
+    paths = ['ember/distributed/dp_engine.py', 'ember/distributed/engine.py', 'ember/cli.py',
+             'ember/distributed/config.py', 'ember/graphs/prefill_graphs.py']
     return {'commit': subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
             'status': subprocess.check_output(['git','status','--short'],cwd=ROOT,text=True),
             'diff_sha256': subprocess.check_output(['bash','-lc','git diff | sha256sum'],cwd=ROOT,text=True).split()[0],

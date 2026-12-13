@@ -13,13 +13,13 @@ def main():
     parser.add_argument('--reference', type=Path)
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=False)
-    from ember.tp_contract import TPConfig
-    from ember.tp_engine import TensorParallelEngine
+    from ember.distributed.config import ParallelConfig
+    from ember.distributed.engine import DistributedEngine
     from experiments.compare_native_engines import PROMPTS
     from experiments.native_tp_throughput_check import compare
     result, engine = {'passed': False}, None
     try:
-        engine = TensorParallelEngine(TPConfig(args.model, world_size=4, mode=args.mode,
+        engine = DistributedEngine(ParallelConfig(args.model, world_size=4, mode=args.mode,
             archive=str(args.archive), max_batch=64, max_context=64, num_blocks=40,
             decode_fastpath=True, decode_fusion=True), log_dir=args.output/'workers')
         engine.tokenizer.eos_token_id = None

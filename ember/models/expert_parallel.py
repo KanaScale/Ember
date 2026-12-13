@@ -12,7 +12,9 @@ from torch.nn import functional as F
 
 
 class ExpertParallelMLP(nn.Module):
-    def __init__(self, config, collective, *, fused_moe=False, attention_dp=False):
+    def __init__(self, config, collective, *, fused_moe=False, attention_dp=False, expert_options=None):
+        from ember.execution.planning import ExpertOptions
+        expert_options = expert_options or ExpertOptions.resolve(attention_dp, fused_moe)
         super().__init__()
         if config.num_experts % collective.world_size:
             raise ValueError('num_experts must be divisible by EP size')
@@ -33,8 +35,7 @@ class ExpertParallelMLP(nn.Module):
                 (collective.world_size, config.hidden_size, config.moe_intermediate_size,
                  self.num_experts, self.top_k) == (4, 2048, 768, 128, 8)):
             self.decode_tactic = (64, ((64, 64), 1), ((64, 64), (1, 1), False))
-        self.small_decode = (self.decode_tactic is not None and
-                             os.environ.get('EMBER_EP_SMALL_EXPERTS', '0') == '1')
+        self.small_decode = self.decode_tactic is not None and expert_options.small_decode
         self.eager_prefill = fused_moe and os.environ.get('EMBER_EP_EAGER_PREFILL') == '1'
         self.gate = nn.Linear(config.hidden_size, config.num_experts, bias=False)
         self.experts = nn.Module()
@@ -45,9 +46,11 @@ class ExpertParallelMLP(nn.Module):
         self.experts.register_parameter('down_proj', nn.Parameter(torch.empty(
             self.expert_count, config.hidden_size, config.moe_intermediate_size)))
 
-    def forward(self, x, *, tactic=None):
+    def forward(self, x, *, tactic=None, local_prefill=False):
         shape = x.shape
         tokens = x.reshape(-1, shape[-1])
+        if local_prefill:
+            tokens = self.collective.gather_expert_input(tokens)
         if tactic is not None and self.norm_topk_prob:
             from .moe_route import route_top8
             scores, experts = route_top8(self.gate(tokens), from_logits=True)
@@ -69,6 +72,8 @@ class ExpertParallelMLP(nn.Module):
                 self.experts.down_proj, num_experts=self.num_experts, top_k=self.top_k,
                 num_local_experts=self.expert_count, local_expert_offset=self.expert_start,
                 use_fused_finalize=False, tactic=tactic)
+            if local_prefill:
+                return self.collective.scatter_prefill(output).reshape(shape)
             return self.collective.all_reduce(output).reshape(shape)
         local = experts - self.expert_start
         weights = (scores * ((local >= 0) & (local < self.expert_count))).to(tokens.dtype)
@@ -90,8 +95,12 @@ class ExpertParallelMLP(nn.Module):
         return self.collective.all_reduce(output).reshape(shape)
 
     def forward_decode(self, x):
-        gathered = self.collective.all_gather(x.reshape(-1, x.shape[-1]))
-        complete = self.forward(gathered.flatten(0, 1), tactic=self.decode_tactic)
+        rows = x.reshape(-1, x.shape[-1])
+        if getattr(self.collective, 'ep_one_shot', False):
+            gathered = self.collective.gather_expert_input(rows)
+        else:
+            gathered = self.collective.all_gather(rows).flatten(0, 1)
+        complete = self.forward(gathered, tactic=self.decode_tactic)
         return complete.reshape(self.collective.world_size, *x.shape)[self.collective.rank]
 
     def forward_prefill(self, x):

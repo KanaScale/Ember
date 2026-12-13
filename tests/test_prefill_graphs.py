@@ -8,12 +8,12 @@ from unittest.mock import Mock, patch
 
 import torch
 
-from ember.execution_plan import PrefillExecutionPlan
-from ember.graph_manager import GraphManager
-from ember.prefill_graphs import PrefillGraphs, graph_key, graph_shapes
-from ember.prefill_attention import batch_page_metadata
-from ember.scheduler import ChunkPlan
-from ember.tp_contract import TPConfig
+from ember.execution.execution_plan import PrefillExecutionPlan
+from ember.graphs.graph_manager import GraphManager
+from ember.graphs.prefill_graphs import PrefillGraphs, graph_key, graph_shapes
+from ember.execution.prefill_attention import batch_page_metadata
+from ember.scheduling.scheduler import ChunkPlan
+from ember.distributed.config import ParallelConfig
 from tests.test_step_resources import make
 
 
@@ -59,7 +59,7 @@ class PrefillGraphTests(unittest.TestCase):
         p=object.__new__(PrefillExecutionPlan)
         p.stream=Mock();p.output_scope=nullcontext;p.step_resources=step
         p.model=Mock();p.config=SimpleNamespace(decode_fastpath=True);p.rank=0
-        p.graphs=Mock();p.greedy_output=True
+        p.graphs=Mock();p.greedy_output=True;p.distributed_output=False
         attention=SimpleNamespace(graph_entry=object())
         chunks=(chunk(3),);packet=step.prepare_prefill(chunks,sample=True)
         ready=object()
@@ -95,7 +95,7 @@ class PrefillGraphTests(unittest.TestCase):
         self.assertEqual(events,['reset','resource-unpin','arena-unpin','step-unpin'])
 
     def test_requires_cumulative_preparation_and_independent_execution_storage(self):
-        base=TPConfig('model',world_size=4,mode='load',archive='/archive',decode_fastpath=True,
+        base=ParallelConfig('model',world_size=4,mode='load',archive='/archive',decode_fastpath=True,
             operator_resources=True,worker_prepare_overlap=True,prefill_decode_overlap=True)
         self.assertNotIn('prefill_graphs',base.compatibility())
         enabled=replace(base,prefill_graphs=True)
@@ -111,8 +111,8 @@ class PrefillGraphTests(unittest.TestCase):
             self.assertIsNone(graph_key((chunk(16,True),)+(chunk(16),)*(batch-1),shapes))
         self.assertIsNone(graph_key(tuple(chunk(n) for n in (65,4,4,4,3)),shapes))
         self.assertEqual(graph_key(tuple(chunk(n) for n in (64,4,4,4,4)),shapes),(80,5))
-        with self.assertRaises(ValueError):TPConfig('model',prefill_tail_graphs=True)
-        self.assertNotIn('prefill_tail_graphs',TPConfig('model').compatibility())
+        with self.assertRaises(ValueError):ParallelConfig('model',prefill_tail_graphs=True)
+        self.assertNotIn('prefill_tail_graphs',ParallelConfig('model').compatibility())
 
 
 if __name__=='__main__':unittest.main()

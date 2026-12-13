@@ -12,7 +12,7 @@ import json
 from pathlib import Path
 import struct
 
-from ember.graph63_activation_layout import (
+from ember.research.graph63_activation_layout import (
     FINAL_OFFSET, LAYOUT_SHA256, REGION_BASE, START_OFFSET,
 )
 

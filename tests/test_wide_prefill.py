@@ -1,8 +1,8 @@
 from dataclasses import replace
 import unittest
 from tests.test_mixed_prefill_budget import config, mixed_scheduler
-from ember.scheduler import Scheduler,Request
-from ember.prefill_shapes import graph_shapes,graph_key
+from ember.scheduling.scheduler import Scheduler,Request
+from ember.execution.prefill_shapes import graph_shapes,graph_key
 
 
 class WidePrefillTests(unittest.TestCase):

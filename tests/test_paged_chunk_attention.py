@@ -2,7 +2,7 @@
 
 import unittest
 
-from ember.prefill_attention import chunk_page_metadata
+from ember.execution.prefill_attention import chunk_page_metadata
 
 
 class ChunkPageMetadataTests(unittest.TestCase):

@@ -4,13 +4,13 @@ from pathlib import Path
 import torch
 import torch.distributed as dist
 from flashinfer.norm import fused_add_rmsnorm
-from ember.tp_collective import TPCollective
+from ember.distributed.collective import Collective
 
 
 def main():
     rank=int(os.environ['LOCAL_RANK']);torch.cuda.set_device(rank)
     dist.init_process_group('gloo')
-    c=TPCollective(dist.group.WORLD,192*5120)
+    c=Collective(dist.group.WORLD,192*5120)
     c.prepare()
     checks=[]
     try:

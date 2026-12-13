@@ -3,7 +3,7 @@ import json
 import sys
 from pathlib import Path
 import torch
-from ember.kv_cache import CacheGeometry, PagedKVStore
+from ember.cache.kv_cache import CacheGeometry, PagedKVStore
 
 
 def main():
@@ -37,7 +37,7 @@ def main():
     torch.testing.assert_close(output,torch.full_like(output,7),rtol=0,atol=0)
     assert pointers==(cache.key.data_ptr(),cache.value.data_ptr())
     # COW uses strided layer planes; copy between independently mapped groups.
-    from ember.scheduler import PageCopy
+    from ember.scheduling.scheduler import PageCopy
     vmm.update({'commit':[2],'release':[]})
     cache.copy_pages((PageCopy(group,2*group,2),))
     for tensor in (cache.key,cache.value):

@@ -4,10 +4,10 @@ import queue
 import unittest
 from types import SimpleNamespace
 
-from ember.scheduler import Request, Scheduler
-from ember.tp_contract import TPConfig
-from ember.tp_engine import TensorParallelEngine
-from ember.worker_pipeline import WorkerPipeline
+from ember.scheduling.scheduler import Request, Scheduler
+from ember.distributed.config import ParallelConfig
+from ember.distributed.engine import DistributedEngine
+from ember.distributed.worker_pipeline import WorkerPipeline
 
 
 class DelayedEvent:
@@ -48,15 +48,16 @@ class WorkerPipelineTests(unittest.TestCase):
         self.assertEqual(gate.fences, 0)
 
     def test_prefill_pipeline_has_no_configuration_switch(self):
-        self.assertNotIn('overlap_schedule', TPConfig('unused').compatibility())
+        self.assertNotIn('overlap_schedule', ParallelConfig('unused').compatibility())
         with self.assertRaises(TypeError):
-            TPConfig('unused', overlap_schedule=False)
+            ParallelConfig('unused', overlap_schedule=False)
 
     def run_engine(self, overlap, *, fail=False, blocks=9, repeated=True, track_releases=False):
-        engine = object.__new__(TensorParallelEngine)
-        engine.config = TPConfig('unused', max_batch=2, max_context=24,
+        engine = object.__new__(DistributedEngine)
+        engine.config = ParallelConfig('unused', max_batch=2, max_context=24,
                                  prefill_chunk_size=3)
         engine.scheduler = Scheduler(max_batch=2, max_context=24, block_size=4, num_blocks=blocks)
+        engine._slots = None
         engine._kv_residency = None
         engine._pending_decode = None
         engine._decode_ticket = 0

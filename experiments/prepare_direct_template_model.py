@@ -6,7 +6,7 @@ from pathlib import Path
 import shutil
 import time
 
-from ember.direct_template import create
+from ember.research.direct_template import create
 from experiments.inspect_sglang_tp4_archive import inspect_rank
 from experiments.prepare_foundry_direct_template import replace_once
 
@@ -24,7 +24,7 @@ def prepare(source, output, build, baseline, direct):
     ops.write_text(text)
     check = direct / 'foundry/integration/sglang/archive_check.py'
     text = replace_once(check.read_text(), 'def _load(path: str):\n',
-        'def _load(path: str):\n    if path.endswith(".ert"):\n        from ember.direct_template import read_view\n        return read_view(path)\n')
+        'def _load(path: str):\n    if path.endswith(".ert"):\n        from ember.research.direct_template import read_view\n        return read_view(path)\n')
     text = replace_once(text, 'sorted(glob.glob(os.path.join(rank_dir, "graph_*.cugraph")))',
         'sorted(glob.glob(os.path.join(rank_dir, "graph_*.cugraph")) + glob.glob(os.path.join(rank_dir, "graph_*.ert")))')
     check.write_text(text)

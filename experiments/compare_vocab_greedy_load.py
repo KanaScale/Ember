@@ -20,9 +20,9 @@ def main():
     args.out.mkdir(parents=True)
     result, engine = {'passed': False}, None
     try:
-        from ember.tp_engine import TensorParallelEngine
-        from ember.tp_contract import TPConfig
-        cfg = TPConfig('/home/kanascale/models/Qwen3-32B', world_size=4, mode='load',
+        from ember.distributed.engine import DistributedEngine
+        from ember.distributed.config import ParallelConfig
+        cfg = ParallelConfig('/home/kanascale/models/Qwen3-32B', world_size=4, mode='load',
             archive=str(args.archive), max_batch=64, max_context=4096,
             block_size=16, num_blocks=4097, auto_kv_capacity=True, decode_fastpath=True,
             elastic_kv=True, device_memory_budget_mib=24576)
@@ -36,7 +36,7 @@ def main():
             from dataclasses import replace
             cfg = replace(cfg, shared_blas_workspace=True)
         started = time.monotonic()
-        engine = TensorParallelEngine(cfg, log_dir=args.out / 'workers')
+        engine = DistributedEngine(cfg, log_dir=args.out / 'workers')
         ready = time.monotonic()
         (args.out / 'ready.json').write_text(json.dumps({'ready_monotonic': ready}))
         result.update(api_startup_seconds=ready-started, configuration=cfg.compatibility(),

@@ -5,8 +5,8 @@ from pathlib import Path
 import struct
 import sys
 
-from ember.graph63_activation_layout import LAYOUT_SHA256
-from ember.graph63_missing_calls import ABI_SIZES
+from ember.research.graph63_activation_layout import LAYOUT_SHA256
+from ember.research.graph63_missing_calls import ABI_SIZES
 from experiments.build_selected_semantic_recipes import build as build_recipe
 from experiments.graph63_representative_norm_source import _arguments, _weight_name
 from experiments.graph63_representative_tail_source import _offset

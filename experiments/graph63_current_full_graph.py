@@ -7,21 +7,21 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from ember.binding_identity import BindingScope
-from ember.binding_pipeline import collective_abi_identity
-from ember.collective_binding import CollectiveBinding, CollectiveRecipe, PUSH_SYMBOL
-from ember.current_v2_sections import (
+from ember.bindings.binding_identity import BindingScope
+from ember.research.binding_pipeline import collective_abi_identity
+from ember.bindings.collective_binding import CollectiveBinding, CollectiveRecipe, PUSH_SYMBOL
+from ember.research.current_v2_sections import (
     CURRENT_OWNER_DEDUPED_SO_SHA256, CURRENT_MEMSET_SO_SHA256, CurrentAllocator, CurrentEventNode,
     CurrentOutput, CurrentPushNode, CurrentV2SingleGraph, PushCallNodeSpec,
 )
-from ember.gemm_calls import TensorView
-from ember.graph63_activation_layout import REGION_BASE, REGION_BYTES
-from ember.graph8_current_memsets import prepare_graph8_capture_memsets
-from ember.graph63_distributed_push import DistributedPushReady
-from ember.graph63_push_resources import current_graph63_push_resources
-from ember.graph_template import KernelVariant
-from ember.kernel_registry import CurrentKernel, KernelRequirement
-from ember.resource_manifest import Allocation, ResourceCatalog, StorageSpec
+from ember.bindings.gemm_calls import TensorView
+from ember.research.graph63_activation_layout import REGION_BASE, REGION_BYTES
+from ember.research.graph8_current_memsets import prepare_graph8_capture_memsets
+from ember.research.graph63_distributed_push import DistributedPushReady
+from ember.research.graph63_push_resources import current_graph63_push_resources
+from ember.research.graph_template import KernelVariant
+from ember.research.kernel_registry import CurrentKernel, KernelRequirement
+from ember.resources.resource_manifest import Allocation, ResourceCatalog, StorageSpec
 
 
 @dataclass
@@ -141,7 +141,7 @@ def produce_graph63_current_rank(*, scope, runner, structure, arena, registry,
     push_function = tail_functions['push']
     if push_function.symbol != PUSH_SYMBOL:
         raise ValueError('current push symbol changed')
-    from ember.batch_current_binding import CurrentCaptureBatch, produce_batch_current
+    from ember.research.batch_current_binding import CurrentCaptureBatch, produce_batch_current
     if isinstance(current_nodes, CurrentCaptureBatch):
         output_view = TensorView('output.logits', 0, (batch_size, 151936), (151936, 1), 'float32')
         cursor = REGION_BASE + ops.get_current_alloc_offset()

@@ -5,8 +5,8 @@ from unittest.mock import Mock, patch
 
 import torch
 
-from ember.graph_manager import GraphManager
-from ember.scheduler import StepPlan, TokenTask
+from ember.graphs.graph_manager import GraphManager
+from ember.scheduling.scheduler import StepPlan, TokenTask
 
 
 class GraphSamplingTests(unittest.TestCase):

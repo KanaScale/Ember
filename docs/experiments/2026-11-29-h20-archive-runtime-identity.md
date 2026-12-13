@@ -26,6 +26,6 @@ H20、Qwen3-1.7B BF16、FlashInfer 0.7.4、Foundry 8ebf121 下，格式 2 SAVE �
 
 隐藏 GPU 后直接调用 `prepare_foundry()` 的三个真实负例均提前拒绝：改动指纹、同名旧 rc5、旧格式 1 归档；拒绝点 `sys.modules` 中没有 Torch 或 Foundry，尚未导入归档 CUDA binary。有效归档本体未被改动，篡改负例只复制元数据到新目录。
 
-服务器 CPU 回归共 **76 项，75 通过、1 项跳过**。新增四项检查覆盖两种库布局、路径迁移、同版本文件变化、歧义 extension、缺失/旧格式和拒绝发生在二进制导入前。记录见 [结果目录](../../experiments/results/h20-2026-11-29-runtime-identity/)，实现见 [`persistence.py`](../../ember/persistence.py) 和 [`test_archive_runtime_identity.py`](../../tests/test_archive_runtime_identity.py)。
+服务器 CPU 回归共 **76 项，75 通过、1 项跳过**。新增四项检查覆盖两种库布局、路径迁移、同版本文件变化、歧义 extension、缺失/旧格式和拒绝发生在二进制导入前。记录见 [结果目录](../../experiments/results/h20-2026-11-29-runtime-identity/)，实现见 [`persistence.py`](../../ember/graphs/persistence.py) 和 [`test_archive_runtime_identity.py`](../../tests/test_archive_runtime_identity.py)。
 
 GPU 4 claims（北京时间）：失败首次 `c_09a7470f18c44381aad2f31b57b13828` **19:10:50–19:11:10**；通过的第二次 `c_b9f96ab3fdcf40c7b6feaa19d97c061a` **19:16:39–19:17:21**。进程结束、GPU 监测为空后均释放。服务器原始目录为 `experiments/runs/ember-runtime-identity-2026-11-29a` 与 `...29b`。

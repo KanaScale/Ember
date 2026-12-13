@@ -8,20 +8,20 @@ import struct
 import tempfile
 import unittest
 
-from ember.binding_identity import BindingScope
-from ember.current_v2_sections import (
+from ember.bindings.binding_identity import BindingScope
+from ember.research.current_v2_sections import (
     CurrentAllocator, CurrentEventNode, CurrentGenerator, CurrentOutput,
     CurrentV2SingleGraph,
 )
-from ember.graph63_current_parameters import (
+from ember.research.graph63_current_parameters import (
     CurrentCompiledCall, CurrentResourceSlice, NORM_SOURCE_SHA256,
     build_current_parameter_block,
 )
-from ember.gemm_calls import TensorView
-from ember.graph_template import Argument, Field, KernelVariant, digest
-from ember.kernel_registry import CurrentKernel, KernelRegistry, KernelRequirement
-from ember.resource_manifest import Allocation, ResourceCatalog, StorageSpec
-from ember.representative_graph_source import read_representative_graph
+from ember.bindings.gemm_calls import TensorView
+from ember.research.graph_template import Argument, Field, KernelVariant, digest
+from ember.research.kernel_registry import CurrentKernel, KernelRegistry, KernelRequirement
+from ember.resources.resource_manifest import Allocation, ResourceCatalog, StorageSpec
+from ember.research.representative_graph_source import read_representative_graph
 from tests.test_representative_graph_source import binary as tiny_graph_binary
 
 

@@ -1,14 +1,14 @@
 import json
 import unittest
-from ember.kv_residency import KVResidencyPlan, KVResidencyTracker
-from ember.kv_cache import BlockAllocator
-from ember.scheduler import Scheduler, Request
-from ember.tp_contract import TPConfig
+from ember.cache.kv_residency import KVResidencyPlan, KVResidencyTracker
+from ember.cache.kv_cache import BlockAllocator
+from ember.scheduling.scheduler import Scheduler, Request
+from ember.distributed.config import ParallelConfig
 
 
 class KVResidencyTests(unittest.TestCase):
     def test_physical_lookahead_does_not_allocate_and_obeys_budget(self):
-        from ember.kv_page_pool import PackedFreePages
+        from ember.cache.kv_page_pool import PackedFreePages
         p=PackedFreePages(101,8,max_groups=3)
         before=(p.free.copy(),p.count,p.partial,p.empty,p.live_groups)
         self.assertEqual(p.lookahead_groups(7),())
@@ -85,7 +85,7 @@ class KVResidencyTests(unittest.TestCase):
 
     def test_packed_pool_matches_free_set_through_random_turnover(self):
         import random
-        from ember.kv_page_pool import PackedFreePages
+        from ember.cache.kv_page_pool import PackedFreePages
         rng=random.Random(17);pool=PackedFreePages(101,8)
         free=set(range(1,101));owned=set()
         for _ in range(1000):
@@ -154,13 +154,13 @@ class KVResidencyTests(unittest.TestCase):
         self.assertIsNone(tracker.take())
 
     def test_opt_in_and_archive_identity(self):
-        self.assertNotIn('elastic_kv',TPConfig('model').compatibility())
-        self.assertTrue(TPConfig('model',world_size=4,decode_fastpath=True,elastic_kv=True).compatibility()['elastic_kv'])
-        with self.assertRaises(ValueError):TPConfig('model',elastic_kv=True)
+        self.assertNotIn('elastic_kv',ParallelConfig('model').compatibility())
+        self.assertTrue(ParallelConfig('model',world_size=4,decode_fastpath=True,elastic_kv=True).compatibility()['elastic_kv'])
+        with self.assertRaises(ValueError):ParallelConfig('model',elastic_kv=True)
 
     def test_accounting_separates_reserved_addresses_from_backing(self):
         import torch
-        from ember.execution_resources import ExecutionResources
+        from ember.resources.execution_resources import ExecutionResources
         from tests.test_resource_schema import scope
         storage=torch.empty(1024,dtype=torch.uint8)
         resources=ExecutionResources(scope())

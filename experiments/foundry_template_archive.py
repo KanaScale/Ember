@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import time
 
-from ember.foundry_template_archive import pack, materialize
+from ember.research.foundry_template_archive import pack, materialize
 
 
 def main():

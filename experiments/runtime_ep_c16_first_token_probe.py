@@ -15,16 +15,16 @@ CLAIM = 'c_5b92712512944cc2a0aad41d0dad8c4d'
 
 def child():
     import torch
-    from ember.tp_contract import TPConfig
-    from ember.tp_engine import TensorParallelEngine
+    from ember.distributed.config import ParallelConfig
+    from ember.distributed.engine import DistributedEngine
 
-    config = TPConfig(model=str(benchmark.measure.MODEL), world_size=4,
+    config = ParallelConfig(model=str(benchmark.measure.MODEL), world_size=4,
         attention_tp_size=1, mode='load', archive=str(ARCHIVE), max_batch=16,
         max_context=4096, block_size=16, num_blocks=1025,
         prefill_chunk_size=128, dtype='bfloat16', attention='flashinfer',
         timeout=1200, overlap_weight_loading=True, ep_fused_moe=True,
         ep_attention_dp=True, ep_decode_relay=True, admission_window_ms=5)
-    engine = TensorParallelEngine(config, log_dir=OUT / 'workers')
+    engine = DistributedEngine(config, log_dir=OUT / 'workers')
     try:
         prompt = benchmark.measure.PROMPTS[9 % 4] + ' Case 16-9.'
         tokens = engine.tokenizer.encode(prompt, add_special_tokens=True)

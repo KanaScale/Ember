@@ -4,7 +4,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from ember.binding_identity import BindingScope
+from ember.bindings.binding_identity import BindingScope
 from experiments.graph25_current_pull import CurrentPullCapture
 from experiments.graph63_current_operator_lowering import CurrentOperatorCapture
 

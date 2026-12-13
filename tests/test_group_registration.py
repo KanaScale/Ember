@@ -3,14 +3,14 @@
 from dataclasses import replace
 import unittest
 
-from ember.binding_identity import BindingScope
-from ember.collective_binding import (
+from ember.bindings.binding_identity import BindingScope
+from ember.bindings.collective_binding import (
     COMMUNICATOR_SOURCE_SHA256, CollectiveRecipe, CommunicatorResources,
     PeerRegion, RegistrationReceipt,
 )
-from ember.gemm_calls import TensorView
-from ember.group_registration import GroupRegistration, RankRegistration
-from ember.resource_manifest import Allocation, ResourceCatalog, StorageSpec
+from ember.bindings.gemm_calls import TensorView
+from ember.research.group_registration import GroupRegistration, RankRegistration
+from ember.resources.resource_manifest import Allocation, ResourceCatalog, StorageSpec
 
 
 class Owner:

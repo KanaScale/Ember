@@ -8,7 +8,7 @@ from pathlib import Path
 def worker_diagnosis(command, rank, graphs, cache, collective, prefill):
     import torch
     import torch.distributed as dist
-    from ember.scheduler import ChunkPlan, StepPlan, TokenTask
+    from ember.scheduling.scheduler import ChunkPlan, StepPlan, TokenTask
     tokens, continuation = command['tokens'], command['continuation']
     page = cache.geometry.block_size
     slots = tuple(range(page, page + len(tokens)))
@@ -63,14 +63,14 @@ def main():
     parser.add_argument('--nsight', action='store_true')
     parser.add_argument('--decode-fusion', action='store_true')
     args = parser.parse_args()
-    from ember.tp_contract import TPConfig
-    from ember.tp_engine import TensorParallelEngine
+    from ember.distributed.config import ParallelConfig
+    from ember.distributed.engine import DistributedEngine
     from experiments.compare_native_engines import PROMPTS
     args.output.mkdir(parents=True)
     baseline = json.loads(args.reference.read_text())
     arm = next(a for a in baseline['arms'] if a['label']=='candidate-load')
     continuation = arm['warmup']['requests'][0]['tokens'][:8]
-    engine = TensorParallelEngine(TPConfig('/home/kanascale/models/Qwen3-32B', world_size=4,
+    engine = DistributedEngine(ParallelConfig('/home/kanascale/models/Qwen3-32B', world_size=4,
              mode='load', archive=args.archive, max_batch=64, max_context=64, num_blocks=32,
              decode_fastpath=True, decode_fusion=args.decode_fusion), log_dir=args.output/'workers')
     try:

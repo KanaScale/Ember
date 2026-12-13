@@ -9,8 +9,8 @@ if sys.argv[1:]!=['child']:
     env=measure.environment('ember');env['EMBER_EP_EAGER_PREFILL']='0'
     os.execve(measure.PYTHON,[measure.PYTHON,__file__,'child'],env)
 import torch
-from ember.tp_contract import TPConfig
-from ember.tp_engine import TensorParallelEngine
+from ember.distributed.config import ParallelConfig
+from ember.distributed.engine import DistributedEngine
 reference=json.loads((ROOT/'experiments/runs/ep-real-qwen3-30b-a3b-20261211/hf_reference.json').read_text())
 context=reference['prompt_ids']+reference['generated_ids'][:13]
 values={}
@@ -18,11 +18,11 @@ for label,archive,enabled in [
 
  ('candidate',OUT/'archive-tp-reuse-exact','1')]:
     os.environ['EMBER_EP_EXECUTION_FUSION']=enabled
-    config=TPConfig(model=str(measure.MODEL),world_size=4,attention_tp_size=1,mode='load',
+    config=ParallelConfig(model=str(measure.MODEL),world_size=4,attention_tp_size=1,mode='load',
         archive=str(archive),max_batch=4,max_context=4096,block_size=16,num_blocks=1025,
         prefill_chunk_size=128,dtype='bfloat16',attention='flashinfer',timeout=1200,
         overlap_weight_loading=True,ep_fused_moe=True,ep_attention_dp=True,ep_decode_relay=True)
-    engine=TensorParallelEngine(config,log_dir=OUT/('teacher-exact-'+label))
+    engine=DistributedEngine(config,log_dir=OUT/('teacher-exact-'+label))
     try:
         replies=engine.teacher_logits(context,prefill_chunk_size=128)
         values[label]=torch.tensor(replies[0]['logits'])

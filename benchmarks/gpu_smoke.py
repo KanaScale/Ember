@@ -70,7 +70,7 @@ def main(default_scenario='short_decode', purpose='protocol-smoke-only'):
     signal.signal(signal.SIGTERM, stop)
     sys.path.insert(0, str(ROOT/'experiments'))
     import three_way_metrics as legacy
-    from ember.tp_contract import TPConfig
+    from ember.distributed.config import ParallelConfig
     cfg = read(args.comparison_config)
     if args.gpus not in ([0,1,2,3], [4,5,6,7]):
         parser.error('Use one complete TP4 GPU group: 0-3 or 4-7')
@@ -93,14 +93,14 @@ def main(default_scenario='short_decode', purpose='protocol-smoke-only'):
     archive=args.ember_archive.resolve() if args.ember_archive else source/'ember-archive'
     if args.ember_archive:
         contract=read(archive/'complete.json')['identity']['configuration']
-    tp = {k:v for k,v in contract.items() if k in {f.name for f in fields(TPConfig)}}
+    tp = {k:v for k,v in contract.items() if k in {f.name for f in fields(ParallelConfig)}}
     tp.update(model=cfg['model'], mode='load', archive=str(archive), prefill_token_relay=True)
     tp['mixed_prefill_tokens'] = args.ember_mixed_prefill_tokens
     tp['batch_token_budget'] = args.ember_batch_token_budget
     tp['mixed_forward'] = args.ember_mixed_forward
     tp['admission_window_ms'] = args.ember_admission_window_ms
-    if TPConfig(**tp).compatibility() != contract:
-        raise ValueError('Reconstructed TPConfig differs from qualified archive contract')
+    if ParallelConfig(**tp).compatibility() != contract:
+        raise ValueError('Reconstructed ParallelConfig differs from qualified archive contract')
     write(out/'ember-tp.json', tp)
     suite = read(ROOT/'benchmarks/configs/core.json')
     suite['gpus'] = args.gpus

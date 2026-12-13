@@ -5,8 +5,8 @@ import json
 from pathlib import Path
 import time
 
-from ember.tp_contract import TPConfig
-from ember.tp_engine import TensorParallelEngine
+from ember.distributed.config import ParallelConfig
+from ember.distributed.engine import DistributedEngine
 
 
 def main():
@@ -20,13 +20,13 @@ def main():
     parser.add_argument("--attention", default="flashinfer")
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=False)
-    config = TPConfig(args.model, world_size=args.tp, mode=args.mode, archive=args.archive,
+    config = ParallelConfig(args.model, world_size=args.tp, mode=args.mode, archive=args.archive,
                       max_batch=4, max_context=64, num_blocks=32, attention=args.attention)
     result = {"config": asdict(config), "passed": False}
     engine = None
     try:
         begin = time.perf_counter()
-        engine = TensorParallelEngine(config, log_dir=args.output)
+        engine = DistributedEngine(config, log_dir=args.output)
         result["startup_seconds"] = time.perf_counter() - begin
         result["identity"] = engine.identity
         if args.mode != "eager":

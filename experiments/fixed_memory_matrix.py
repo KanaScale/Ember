@@ -18,7 +18,7 @@ from benchmarks.memory import MemorySampler, summarize_memory
 from benchmarks.report import normalize
 from benchmarks.stream_audit import audit_stream
 from benchmarks.upstream import native_environment, verify_latest
-from ember.tp_contract import TPConfig
+from ember.distributed.config import ParallelConfig
 from experiments.kv_capacity_probe import source_identity
 
 GPUS = [0, 1, 2, 3]
@@ -94,10 +94,10 @@ def main():
     assert read(out/'suite.json') == suite
     write(out/'upstream-versions-run.json', verify_latest(upstream,['vllm','sglang']))
     contract = read(archive/'complete.json')['identity']['configuration']
-    tp = {k:v for k,v in contract.items() if k in {f.name for f in fields(TPConfig)}}
+    tp = {k:v for k,v in contract.items() if k in {f.name for f in fields(ParallelConfig)}}
     tp.update(model=cfg['model'],mode='load',archive=str(archive),prefill_token_relay=True,
               admission_window_ms=4,mixed_forward=True,batch_token_budget=2048)
-    assert TPConfig(**tp).compatibility() == contract
+    assert ParallelConfig(**tp).compatibility() == contract
     def identity():
         value=source_identity(cfg,archive,legacy)
         value['source']['experiments/fixed_memory_matrix.py']=digest(Path(__file__))
@@ -141,7 +141,7 @@ def main():
         url=suite['targets'][arm]['url'];port=url.rsplit(':',1)[1]
         if arm=='ember':
             tp['load_device_memory_budget_mib']=int(parameter)
-            assert TPConfig(**tp).compatibility()==contract
+            assert ParallelConfig(**tp).compatibility()==contract
             write(directory/'tp-config.json',tp)
             env=legacy.environment(cfg,'ember')
             cmd=[cfg['ember_python'],'-m','benchmarks.ember_server','--config',str(directory/'tp-config.json'),

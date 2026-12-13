@@ -2,11 +2,11 @@
 import unittest
 import torch
 
-from ember.kv_cache import CacheGeometry, PagedKVStore
+from ember.cache.kv_cache import CacheGeometry, PagedKVStore
 from ember.models.qwen3 import Qwen3Config, Qwen3ForCausalLM
 from ember.models.tp_fastpath import ResidualBackbone
-from ember.prefill_attention import TorchBatchPrefill, batch_page_metadata
-from ember.scheduler import ChunkPlan, PageCopy
+from ember.execution.prefill_attention import TorchBatchPrefill, batch_page_metadata
+from ember.scheduling.scheduler import ChunkPlan, PageCopy
 
 
 class BatchedPrefillTests(unittest.TestCase):

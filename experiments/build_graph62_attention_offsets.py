@@ -10,7 +10,7 @@ import json
 from pathlib import Path
 import sys
 
-from ember.graph63_activation_layout import LAYOUT_SHA256
+from ember.research.graph63_activation_layout import LAYOUT_SHA256
 from experiments.build_graph63_activation_views import _pointer, _view
 
 

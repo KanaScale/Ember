@@ -5,8 +5,8 @@ import json
 import time
 import struct
 
-from ember.foundry_binary_identity import identify_current_binary
-from ember.owner_validation import shared_owner_check
+from ember.bindings.foundry_binary_identity import identify_current_binary
+from ember.bindings.owner_validation import shared_owner_check
 from experiments.graph63_current_operator_lowering import CurrentOperatorCapture
 
 
@@ -128,7 +128,7 @@ def lower_current_pull(runner, *, source_path, scope, arena, adapter, ops, struc
             raise ValueError('current pull packet has wrong output/rank/table row')
         key = record['binary_handle'], record['library_kernel']
         if key not in binaries:
-            from ember.current_binary_catalog import copy_current_binary
+            from ember.bindings.current_binary_catalog import copy_current_binary
             crc, binary = copy_current_binary(ops, *key, scope=scope, capture=graph)
             binaries[key] = identify_current_binary(binary, expected_foundry_crc64=crc), binary
         identity, binary = binaries[key]

@@ -6,10 +6,10 @@ from unittest.mock import Mock, patch
 import sys
 import unittest
 
-from ember.graph_manager import GraphManager
-from ember.init_contract import InitContract, InitResource, BoundInitPlan
+from ember.graphs.graph_manager import GraphManager
+from ember.graphs.init_contract import InitContract, InitResource, BoundInitPlan
 CONTRACT = InitContract('test-backend', 1, (InitResource('workspace', 'rebuild'),))
-from ember.restore_init import configure_runtime, record_initialization, restore_initialization
+from ember.graphs.restore_init import configure_runtime, record_initialization, restore_initialization
 
 
 class RestorePipelineTests(unittest.TestCase):
@@ -29,9 +29,9 @@ class RestorePipelineTests(unittest.TestCase):
         weights = SimpleNamespace(close=Mock())
         foundry = SimpleNamespace(graph=SimpleNamespace(), preallocate_cublas_workspaces=lambda: None)
         with patch.dict(sys.modules, foundry=foundry), patch('torch.cuda.stream', return_value=nullcontext()), \
-                patch('ember.graph_manager.validate_ember_archive_runtime',
+                patch('ember.graphs.graph_manager.validate_ember_archive_runtime',
                       return_value={'compatibility': {'rank': 0}, 'restore_init_plan': {}}) as validate, \
-                patch('ember.restore_init.restore_initialization') as initialize:
+                patch('ember.graphs.restore_init.restore_initialization') as initialize:
             with self.assertRaisesRegex(ValueError, 'configuration differ'):
                 manager._materialize_pipeline({'rank': 1}, weights)
         validate.assert_called_once()
@@ -42,7 +42,7 @@ class RestorePipelineTests(unittest.TestCase):
         ops = SimpleNamespace(get_current_alloc_offset=lambda: 100, native_record_begin=Mock(),
             native_record_abort=Mock(), init_record_end=Mock(return_value='{"events":{"events":[]},"end_offset":200}'),
             init_record_replay=Mock())
-        with patch('ember.restore_init.torch', SimpleNamespace(ops=SimpleNamespace(foundry=ops))):
+        with patch('ember.graphs.restore_init.torch', SimpleNamespace(ops=SimpleNamespace(foundry=ops))):
             plan = record_initialization(Mock(), CONTRACT)
             self.assertEqual(plan['memory']['start_offset'], 100)
             self.assertEqual(plan['memory']['end_offset'], 200)
@@ -54,7 +54,7 @@ class RestorePipelineTests(unittest.TestCase):
     def test_init_record_failure_closes_hook_window(self):
         ops = SimpleNamespace(get_current_alloc_offset=lambda: 100, native_record_begin=Mock(),
                               native_record_abort=Mock(), init_record_end=Mock())
-        with patch('ember.restore_init.torch', SimpleNamespace(ops=SimpleNamespace(foundry=ops))), \
+        with patch('ember.graphs.restore_init.torch', SimpleNamespace(ops=SimpleNamespace(foundry=ops))), \
                 self.assertRaisesRegex(RuntimeError, 'warmup failed'):
             record_initialization(Mock(side_effect=RuntimeError('warmup failed')), CONTRACT)
         ops.native_record_abort.assert_called_once()
@@ -79,8 +79,8 @@ class RestorePipelineTests(unittest.TestCase):
         foundry = SimpleNamespace(graph=SimpleNamespace(), preallocate_cublas_workspaces=lambda: None)
         record = {'compatibility': {}, 'restore_init_plan': {'memory': 'actual-events'}}
         with patch.dict(sys.modules, foundry=foundry), patch('torch.cuda.stream', return_value=nullcontext()), \
-                patch('ember.graph_manager.validate_ember_archive_runtime', return_value=record), \
-                patch('ember.restore_init.restore_initialization', side_effect=lambda p, c: order.append('init-replay')):
+                patch('ember.graphs.graph_manager.validate_ember_archive_runtime', return_value=record), \
+                patch('ember.graphs.restore_init.restore_initialization', side_effect=lambda p, c: order.append('init-replay')):
             manager.init_plan.reset = lambda: order.append('reset-state')
             manager._materialize_pipeline({}, weights)
         self.assertEqual(order, ['init-replay', 'reset-state', 'start-cpu', 'start-build',
@@ -99,9 +99,9 @@ class RestorePipelineTests(unittest.TestCase):
         weights = SimpleNamespace(start=Mock(), consume=Mock(), close=Mock(), metrics={})
         foundry = SimpleNamespace(graph=SimpleNamespace(), preallocate_cublas_workspaces=lambda: None)
         with patch.dict(sys.modules, foundry=foundry), patch('torch.cuda.stream', return_value=nullcontext()), \
-                patch('ember.graph_manager.validate_ember_archive_runtime', return_value={
+                patch('ember.graphs.graph_manager.validate_ember_archive_runtime', return_value={
                     'compatibility': {}, 'restore_init_plan': {}}), \
-                patch('ember.restore_init.restore_initialization'), self.assertRaisesRegex(RuntimeError, 'build failed'):
+                patch('ember.graphs.restore_init.restore_initialization'), self.assertRaisesRegex(RuntimeError, 'build failed'):
             manager._materialize_pipeline({}, weights)
         weights.close.assert_called_once()
         weights.consume.assert_not_called()
@@ -119,8 +119,8 @@ class RestorePipelineTests(unittest.TestCase):
         foundry = SimpleNamespace(graph=SimpleNamespace())
         record = {'compatibility': {}, 'restore_init_plan': {}}
         with patch.dict(sys.modules, foundry=foundry), \
-                patch('ember.graph_manager.validate_ember_archive_runtime', return_value=record), \
-                patch('ember.restore_init.restore_initialization'):
+                patch('ember.graphs.graph_manager.validate_ember_archive_runtime', return_value=record), \
+                patch('ember.graphs.restore_init.restore_initialization'):
             manager._materialize_pipeline({}, weights)
         weights.start.assert_not_called()
         weights.consume.assert_called_once()
@@ -135,16 +135,18 @@ class RestorePipelineTests(unittest.TestCase):
         manager._restore_started = 0.0
         manager._start_restore_foundry = lambda *args, **kwargs: object()
         manager._finish_restore_foundry = lambda pending: order.append('handover')
+        manager.prime_eager = lambda: order.append('prime')
+        manager.prime_after_restore = True
         weights = SimpleNamespace(started=True, transfer_thread=object(),
             finish_transfer=lambda: order.append('join-h2d'),
             consume=Mock(), close=Mock(), metrics={})
         foundry = SimpleNamespace(graph=SimpleNamespace())
         with patch.dict(sys.modules, foundry=foundry), \
-                patch('ember.graph_manager.validate_ember_archive_runtime',
+                patch('ember.graphs.graph_manager.validate_ember_archive_runtime',
                       return_value={'compatibility': {}, 'restore_init_plan': {}}), \
-                patch('ember.restore_init.restore_initialization'):
+                patch('ember.graphs.restore_init.restore_initialization'):
             manager._materialize_pipeline({}, weights)
-        self.assertEqual(order, ['handover', 'join-h2d'])
+        self.assertEqual(order, ['handover', 'prime', 'join-h2d'])
         weights.consume.assert_not_called()
         weights.close.assert_called_once()
 
@@ -159,7 +161,7 @@ class RestorePipelineTests(unittest.TestCase):
             InitResource('scratch', 'clear', ('handle',)),))
         ops = SimpleNamespace(get_current_alloc_offset=lambda: 0, native_record_begin=Mock(),
             init_record_end=Mock(return_value='{"events":[],"end_offset":64}'), init_record_replay=Mock())
-        with patch('ember.restore_init.torch', SimpleNamespace(ops=SimpleNamespace(foundry=ops))):
+        with patch('ember.graphs.restore_init.torch', SimpleNamespace(ops=SimpleNamespace(foundry=ops))):
             saved = json.loads(json.dumps(record_initialization(Mock(), other)))
             with self.assertRaisesRegex(ValueError, 'incompatible'):
                 restore_initialization(saved, CONTRACT)

@@ -27,7 +27,7 @@ def main():
     versions = {name:{p.relative_to(root/name).as_posix():sha(p)
                 for p in sorted((root/name/'ember').rglob('*.py'))} for name in ('baseline','candidate')}
     changed = [p for p,h in versions['candidate'].items() if versions['baseline'].get(p)!=h]
-    expected = ['ember/cli.py', 'ember/graph_manager.py', 'ember/prefill_graphs.py', 'ember/scheduler.py', 'ember/tp_contract.py', 'ember/tp_engine.py', 'ember/tp_worker.py']
+    expected = ['ember/cli.py', 'ember/graphs/graph_manager.py', 'ember/graphs/prefill_graphs.py', 'ember/scheduling/scheduler.py', 'ember/distributed/config.py', 'ember/distributed/engine.py', 'ember/distributed/worker.py']
     assert changed==expected, changed
     binaries = {str(p):sha(p) for p in sorted(runtime.rglob('*.so'))}
     blas = Path(env['EMBER_BLAS_WORKSPACE_LIBRARY']); binaries[str(blas)]=sha(blas)

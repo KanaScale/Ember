@@ -41,7 +41,7 @@ def main():
     (OUT / 'identity.json').write_text(json.dumps({
         'before': before, 'after': after,
         'extra_sources': {name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest()
-                          for name in ('ember/tp_engine.py', 'ember/scheduler.py',
+                          for name in ('ember/distributed/engine.py', 'ember/scheduling/scheduler.py',
                                        'experiments/runtime_ep_attention_dp_comparison.py')},
     }, indent=2, ensure_ascii=False) + '\n')
     assert before['commit'] == after['commit']

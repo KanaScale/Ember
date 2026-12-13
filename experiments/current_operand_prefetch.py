@@ -14,10 +14,10 @@ from pathlib import Path
 import sys
 import time
 
-from ember.gemm_calls import OperatorCall
-from ember.gemm_binding import require_mapped
-from ember.graph63_activation_layout import REGION_BASE, REGION_BYTES, LAYOUT_SHA256
-from ember.mapped_ranges import MappedRangeIndex
+from ember.bindings.gemm_calls import OperatorCall
+from ember.research.gemm_binding import require_mapped
+from ember.research.graph63_activation_layout import REGION_BASE, REGION_BYTES, LAYOUT_SHA256
+from ember.resources.mapped_ranges import MappedRangeIndex
 
 
 def storage_snapshot(model):

@@ -4,7 +4,7 @@ import unittest
 
 import torch
 
-from ember.execution_resources import ExecutionResources
+from ember.resources.execution_resources import ExecutionResources
 from tests.test_resource_schema import scope
 
 

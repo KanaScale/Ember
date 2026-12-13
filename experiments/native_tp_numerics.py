@@ -4,8 +4,8 @@ import json
 from pathlib import Path
 import torch
 
-from ember.tp_contract import TPConfig
-from ember.tp_engine import TensorParallelEngine
+from ember.distributed.config import ParallelConfig
+from ember.distributed.engine import DistributedEngine
 
 
 def main():
@@ -22,12 +22,12 @@ def main():
     engine = None
     try:
         if args.tp > 1:
-            engine = TensorParallelEngine(TPConfig(args.model, world_size=args.tp, mode="native",
+            engine = DistributedEngine(ParallelConfig(args.model, world_size=args.tp, mode="native",
                 max_batch=4, max_context=64, num_blocks=32, dtype=args.dtype,
                 attention="torch" if args.dtype == "float32" else "flashinfer"), log_dir=args.output)
         else:
             from ember.models.qwen3 import load_qwen3
-            from ember.kv_cache import CacheGeometry, PagedKVStore
+            from ember.cache.kv_cache import CacheGeometry, PagedKVStore
             model = load_qwen3(args.model)
             c = model.config
             kv = PagedKVStore(CacheGeometry(c.num_hidden_layers, 32, 16, c.num_key_value_heads, c.head_dim),

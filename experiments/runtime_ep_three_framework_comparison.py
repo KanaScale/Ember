@@ -33,10 +33,10 @@ PROMPTS = (
 )
 FIRST_PROMPT = 'Explain CUDA Graph persistence for inference in one sentence.'
 SOURCES = (
-    'ember/cli.py', 'ember/model_adapter.py', 'ember/models/qwen3_moe.py',
+    'ember/cli.py', 'ember/models/adapter.py', 'ember/models/qwen3_moe.py',
     'ember/models/expert_parallel.py', 'ember/models/dense_tp.py',
-    'ember/tp_contract.py', 'ember/tp_collective.py', 'ember/tp_worker.py',
-    'ember/execution_plan.py', 'ember/graph_manager.py',
+    'ember/distributed/config.py', 'ember/distributed/collective.py', 'ember/distributed/worker.py',
+    'ember/execution/execution_plan.py', 'ember/graphs/graph_manager.py',
     'experiments/runtime_ep_three_framework_comparison.py',
 )
 

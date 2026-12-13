@@ -92,9 +92,9 @@ def stop(process):
 
 def serve_ember(args):
     from ember.cli import _serve
-    from ember.tp_contract import TPConfig
-    from ember.tp_engine import TensorParallelEngine
-    engine=TensorParallelEngine(TPConfig(args.model,world_size=4,mode=args.mode,archive=args.archive,
+    from ember.distributed.config import ParallelConfig
+    from ember.distributed.engine import DistributedEngine
+    engine=DistributedEngine(ParallelConfig(args.model,world_size=4,mode=args.mode,archive=args.archive,
         max_batch=4,max_context=64,num_blocks=32,attention='flashinfer'),log_dir=args.output/'workers')
     engine.tokenizer.eos_token_id=None  # Benchmark-only fixed length, matching ignore_eos.
     (args.output/'startup.json').write_text(json.dumps(engine.profile_report(),indent=2))

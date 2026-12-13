@@ -3,8 +3,8 @@ import unittest
 import weakref
 from unittest.mock import patch
 
-from ember.execution_resources import ExecutionResources
-from ember.graph_memory import GraphMemory, _BorrowedCUDAStorage
+from ember.resources.execution_resources import ExecutionResources
+from ember.graphs.graph_memory import GraphMemory, _BorrowedCUDAStorage
 from tests.test_resource_schema import scope
 
 

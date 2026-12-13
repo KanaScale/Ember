@@ -3,7 +3,7 @@ import json
 import os
 from pathlib import Path
 import torch
-from ember.blas_workspace import BlasWorkspace,BLAS_BYTES
+from ember.resources.blas_workspace import BlasWorkspace,BLAS_BYTES
 
 torch.cuda.set_device(0)
 torch.ops.load_library(os.environ['EMBER_BLAS_AUDIT_LIBRARY'])

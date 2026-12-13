@@ -1,8 +1,8 @@
 import unittest
 from types import SimpleNamespace
 
-from ember.binding_identity import BindingScope
-from ember.graph63_push_resources import current_graph63_push_resources
+from ember.bindings.binding_identity import BindingScope
+from ember.research.graph63_push_resources import current_graph63_push_resources
 
 
 class Storage:
@@ -72,9 +72,9 @@ def setup():
 
 class Graph63PushResourcesTests(unittest.TestCase):
     def test_preparation_owner_snapshot_expires_at_phase_end(self):
-        from ember.owner_validation import owner_validation_batch
+        from ember.bindings.owner_validation import owner_validation_batch
         from unittest.mock import patch
-        import ember.graph63_push_resources as module
+        import ember.research.graph63_push_resources as module
         scope, comm, workspace, epoch = setup()
         current, _ = current_graph63_push_resources(scope, comm,
             no_active_work=lambda: None, synchronize=lambda: None)

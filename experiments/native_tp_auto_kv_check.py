@@ -15,17 +15,17 @@ def main():
     parser.add_argument('--baseline', type=Path)
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=False)
-    from ember.tp_contract import TPConfig
-    from ember.tp_engine import TensorParallelEngine
+    from ember.distributed.config import ParallelConfig
+    from ember.distributed.engine import DistributedEngine
     from experiments.compare_native_engines import PROMPTS
     from experiments.native_tp_throughput_check import compare
     options = {'auto_kv_capacity': True} if args.auto else {}
-    config = TPConfig('/home/kanascale/models/Qwen3-32B', world_size=4, mode=args.mode,
+    config = ParallelConfig('/home/kanascale/models/Qwen3-32B', world_size=4, mode=args.mode,
         archive=args.archive, max_batch=64, max_context=64, num_blocks=40,
         decode_fastpath=True, **options)
     result, engine = {'passed': False, 'config': config.compatibility()}, None
     try:
-        engine = TensorParallelEngine(config, log_dir=args.output/'workers', profile=True)
+        engine = DistributedEngine(config, log_dir=args.output/'workers', profile=True)
         engine.tokenizer.eos_token_id = None
         result['startup_seconds'] = engine.startup_seconds
         result['rank_startup'] = engine.rank_startup

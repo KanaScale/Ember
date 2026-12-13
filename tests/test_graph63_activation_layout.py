@@ -3,8 +3,8 @@
 from pathlib import Path
 import unittest
 
-from ember.binding_identity import BindingScope
-from ember.graph63_activation_layout import (
+from ember.bindings.binding_identity import BindingScope
+from ember.research.graph63_activation_layout import (
     FINAL_OFFSET, REGION_BASE, REGION_BYTES, START_OFFSET, Graph63ActivationArena,
     materialize_graph63_activations,
 )

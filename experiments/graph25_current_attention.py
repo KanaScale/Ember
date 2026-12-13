@@ -3,8 +3,8 @@ from dataclasses import dataclass
 import hashlib
 import json
 
-from ember.graph63_attention_packet import _current_tensors, _layer_scalars, _plan
-from ember.owner_validation import shared_owner_check
+from ember.research.graph63_attention_packet import _current_tensors, _layer_scalars, _plan
+from ember.bindings.owner_validation import shared_owner_check
 
 
 @dataclass

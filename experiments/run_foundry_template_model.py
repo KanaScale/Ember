@@ -15,7 +15,7 @@ import subprocess
 import sys
 import time
 
-from ember.foundry_template_archive import materialize
+from ember.research.foundry_template_archive import materialize
 from experiments.analyze_sglang_controlled_suite import read_arm
 
 

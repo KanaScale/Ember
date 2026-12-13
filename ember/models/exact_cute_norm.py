@@ -6,6 +6,9 @@ import importlib.util
 import os
 from pathlib import Path
 import sys
+import json
+from copy import copy
+from functools import cache
 from types import ModuleType
 
 import torch
@@ -24,15 +27,10 @@ def _package(name, path):
         setattr(sys.modules[name.rpartition('.')[0]], name.rpartition('.')[-1], module)
 
 
-def bind_exact_cute(device):
+@cache
+def prepare_exact_cute():
     if 'flashinfer' in sys.modules:
         raise RuntimeError('exact CuTe norm must bind before FlashInfer imports')
-    if os.environ.get('FLASHINFER_USE_CUDA_NORM') == '1':
-        raise RuntimeError('exact CuTe norm requires CuTe backend selection')
-    device = torch.device(device)
-    capability = torch.cuda.get_device_capability(device)
-    if capability != (9, 0):
-        raise RuntimeError('exact CuTe norm is qualified only for H20')
     root = Path(importlib.util.find_spec('flashinfer').origin).parent
     for name, path in (
         ('flashinfer', root),
@@ -43,6 +41,34 @@ def bind_exact_cute(device):
         _package(name, path)
     rms = importlib.import_module('flashinfer.norm.kernels.rmsnorm')
     fused = importlib.import_module('flashinfer.norm.kernels.fused_add_rmsnorm')
+    return root, rms, fused
+
+
+def preload_tp_backend(*, communication=True):
+    """Import the SM90 host bindings without probing CUDA on the default device."""
+    prepare_exact_cute()
+    # The exact norm contract only supports SM90. Device capability and the
+    # archived JIT target are checked when binding on the selected rank.
+    infer_arch = 'FLASHINFER_CUDA_ARCH_LIST' not in os.environ
+    if infer_arch:
+        os.environ['FLASHINFER_CUDA_ARCH_LIST'] = '9.0a'
+    try:
+        if communication:
+            import flashinfer.comm
+        from flashinfer.decode import BatchDecodeWithPagedKVCacheWrapper
+    finally:
+        if infer_arch:
+            del os.environ['FLASHINFER_CUDA_ARCH_LIST']
+
+
+def bind_exact_cute(device):
+    if os.environ.get('FLASHINFER_USE_CUDA_NORM') == '1':
+        raise RuntimeError('exact CuTe norm requires CuTe backend selection')
+    device = torch.device(device)
+    capability = torch.cuda.get_device_capability(device)
+    if capability != (9, 0):
+        raise RuntimeError('exact CuTe norm is qualified only for H20')
+    root, rms, fused = prepare_exact_cute()
     from flashinfer.utils import device_support_pdl
     pdl = device_support_pdl(device)
     contract = {'version': 2, 'backend': 'cute-dsl', 'enable_pdl': pdl,
@@ -57,3 +83,47 @@ def bind_exact_cute(device):
     add = lambda x, r, w, eps: fused.fused_add_rmsnorm_cute(x, r, w, eps,
         weight_bias=0.0, enable_pdl=pdl)
     return run, add, contract
+
+
+def prefill_norm_artifacts(model, archive, *, saving, rms_only=False):
+    """Export symbolic-row CuTe norms. EP uses Ember's residual kernel."""
+    import cutlass
+    import tvm_ffi
+
+    norm = model.prepared_norm
+    width = model.config.hidden_size
+    contract = dict(format='ember-cute-prefill-v1', width=width, dtype='bfloat16',
+                    norm=norm.contract, cutlass=cutlass.__version__, tvm_ffi=tvm_ffi.__version__)
+    manifest = archive / 'prefill-norm.json'
+    rms_path, add_path = archive / 'prefill-rms.o', archive / 'prefill-add.o'
+    paths = (rms_path,) if rms_only else (rms_path, add_path)
+    if rms_only:
+        contract['format'] = 'ember-cute-prefill-rms-v1'
+    if saving:
+        from flashinfer.norm.kernels import rmsnorm, fused_add_rmsnorm
+        # Same cache keys as the FlashInfer wrappers used by the SAVE forward.
+        args = (rmsnorm._torch_dtype_to_str(torch.bfloat16), width, 0.0,
+                norm.contract['enable_pdl'], rmsnorm.get_sm_version())
+        rms = rmsnorm._get_compiled_rmsnorm_kernel(*args, contiguous=True)
+        rms.export_to_c(str(rms_path), 'ember_rms')
+        if not rms_only:
+            add = fused_add_rmsnorm._get_compiled_fused_add_rmsnorm_kernel(*args, contiguous=True)
+            add.export_to_c(str(add_path), 'ember_add')
+    contract['sha256'] = {p.name: hashlib.sha256(p.read_bytes()).hexdigest()
+                          for p in paths}
+    if saving:
+        manifest.write_text(json.dumps(contract))
+        return
+    if json.loads(manifest.read_text()) != contract:
+        raise ValueError('incompatible prefill norm objects; create a new SAVE')
+    from cutlass.runtime import load_module
+    rms = load_module(str(rms_path), enable_tvm_ffi=True).ember_rms
+    # Only the first input norm consumes a standalone hidden-width matrix.
+    # Q/K norms retain the original width-128 dispatch. The residual path
+    # always consumes contiguous hidden-width matrices in ResidualBackbone.
+    first = copy(norm)
+    first.run = lambda out, x, w, eps: rms(x, w, out, x.shape[0], eps)
+    if not rms_only:
+        add = load_module(str(add_path), enable_tvm_ffi=True).ember_add
+        norm.add = first.add = lambda x, r, w, eps: add(x, r, w, x.shape[0], eps)
+    model.model.layers[0].input_layernorm.prepared = first

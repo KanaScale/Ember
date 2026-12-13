@@ -3,11 +3,11 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock
 
-from ember.graph_manager import GraphManager
-from ember.resource_schema import ResourceSpec
-from ember.resource_manifest import StorageSpec
-from ember.resource_plan import compile_plan
-from ember.resource_runtime import BoundResourceSet
+from ember.graphs.graph_manager import GraphManager
+from ember.resources.resource_schema import ResourceSpec
+from ember.resources.resource_manifest import StorageSpec
+from ember.resources.resource_plan import compile_plan
+from ember.resources.resource_runtime import BoundResourceSet
 from tests.test_resource_schema import Provider, scope
 
 

@@ -5,7 +5,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from ember.persistence import prepare_foundry
+from ember.graphs.persistence import prepare_foundry
 
 
 class FoundryBootstrapTests(unittest.TestCase):

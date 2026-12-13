@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from ember.binding_identity import BindingScope
+from ember.bindings.binding_identity import BindingScope
 from experiments.current_cute_norm_descriptors import CurrentCuTeLibrary
 from experiments.current_norm_descriptors import CurrentNormDescriptors
 

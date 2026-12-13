@@ -9,7 +9,7 @@ from pathlib import Path
 
 def worker_diagnosis(command,rank,graphs,cache,collective,prefill):
     import torch
-    from ember.scheduler import ChunkPlan,StepPlan,TokenTask
+    from ember.scheduling.scheduler import ChunkPlan,StepPlan,TokenTask
     case=command['case'];tokens=case['tokens'];start=case['start'];page=cache.geometry.block_size
     entry=graphs.entries[1]
     with torch.cuda.stream(collective.stream),torch.inference_mode():
@@ -28,15 +28,15 @@ def worker_diagnosis(command,rank,graphs,cache,collective,prefill):
 
 def main():
     import torch
-    from ember.tp_contract import TPConfig
-    from ember.tp_engine import TensorParallelEngine
+    from ember.distributed.config import ParallelConfig
+    from ember.distributed.engine import DistributedEngine
     p=argparse.ArgumentParser();p.add_argument('--root',type=Path,required=True);args=p.parse_args()
     root=args.root.resolve();cases=json.loads((root/'oracle/cases.json').read_text())
     reports={}
     for label,archive,fusion in (
         ('legacy',root.parent/'fastpath-gpu-20261204/results/candidate-archive',False),
         ('full',root.parent/'decode-bottlenecks-20261204/results/candidate-archive',True)):
-        engine=TensorParallelEngine(TPConfig('/home/kanascale/models/Qwen3-32B',world_size=4,mode='load',
+        engine=DistributedEngine(ParallelConfig('/home/kanascale/models/Qwen3-32B',world_size=4,mode='load',
             archive=str(archive),max_batch=64,max_context=64,num_blocks=32,decode_fastpath=True,
             decode_fusion=fusion),log_dir=root/f'restore-{label}-workers')
         try:

@@ -13,18 +13,18 @@ if sys.argv[1:] != ['child']:
     os.execve(PYTHON, [PYTHON, __file__, 'child'], env)
 
 import torch
-from ember.tp_contract import TPConfig
-from ember.tp_engine import TensorParallelEngine
+from ember.distributed.config import ParallelConfig
+from ember.distributed.engine import DistributedEngine
 
 
 reference = json.loads((OUT / 'hf_reference.json').read_text())
 ep_logits = json.loads((OUT / 'teacher_logits.json').read_text())
 context = reference['prompt_ids'] + reference['generated_ids'][:13]
-config = TPConfig(model=str(MODEL), world_size=1, mode='eager',
+config = ParallelConfig(model=str(MODEL), world_size=1, mode='eager',
                   max_batch=4, max_context=4096, block_size=16,
                   num_blocks=1025, prefill_chunk_size=128,
                   dtype='bfloat16', attention='flashinfer', timeout=1200)
-engine = TensorParallelEngine(config, log_dir=OUT / 'single-expert-workers')
+engine = DistributedEngine(config, log_dir=OUT / 'single-expert-workers')
 try:
     answer = engine.generate(PROMPT, 16)
     result = {'generated_ids': answer['token_ids'], 'contexts': {}}

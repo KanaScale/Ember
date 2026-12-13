@@ -28,14 +28,14 @@ def gpu_memory():
 
 
 def child(config_path, output):
-    from ember.tp_contract import TPConfig
-    from ember.tp_engine import TensorParallelEngine
+    from ember.distributed.config import ParallelConfig
+    from ember.distributed.engine import DistributedEngine
 
-    config = TPConfig(**json.loads(config_path.read_text()))
+    config = ParallelConfig(**json.loads(config_path.read_text()))
     engine = None
     result = {'mode': config.mode, 'passed': False}
     try:
-        engine = TensorParallelEngine(config)
+        engine = DistributedEngine(config)
         ready = time.perf_counter()
         write(output / 'ready.json', {'ready_monotonic': ready})
         result['rank_startup'] = engine.rank_startup
@@ -87,9 +87,9 @@ def main(output, claim, phase='decode', *, cleanup=True):
             env['EMBER_PREFILL_INIT_PLAN'] = '1'
     else:
         assert phase == 'decode'
-    files = [ROOT / item for item in ('ember/execution_backend.py', 'ember/graph_manager.py',
-             'ember/tp_worker.py', 'ember/tp_engine.py', 'ember/tp_contract.py', 'ember/execution_plan.py',
-             'ember/weight_pipeline.py', 'ember/packed_weights.py',
+    files = [ROOT / item for item in ('ember/execution/execution_backend.py', 'ember/graphs/graph_manager.py',
+             'ember/distributed/worker.py', 'ember/distributed/engine.py', 'ember/distributed/config.py', 'ember/execution/execution_plan.py',
+             'ember/weights/weight_pipeline.py', 'ember/weights/packed_weights.py',
              'experiments/runtime_startup_pipeline_gpu.py')]
     files += sorted(RUNTIME.rglob('*.so'))
     files += [Path(env['EMBER_BLAS_WORKSPACE_LIBRARY'])]

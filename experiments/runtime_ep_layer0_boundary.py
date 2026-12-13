@@ -21,19 +21,19 @@ if sys.argv[1:] != ['child']:
 
 import torch
 from transformers import AutoModelForCausalLM
-from ember.tp_contract import TPConfig
-from ember.tp_engine import TensorParallelEngine
+from ember.distributed.config import ParallelConfig
+from ember.distributed.engine import DistributedEngine
 
 
 reference = json.loads((BASE / 'hf_reference.json').read_text())
 context = reference['prompt_ids'] + reference['generated_ids'][:13]
-config = TPConfig(model=str(MODEL), world_size=4, attention_tp_size=1,
+config = ParallelConfig(model=str(MODEL), world_size=4, attention_tp_size=1,
                   mode='load', archive=str(ARCHIVE), max_batch=4,
                   max_context=4096, block_size=16, num_blocks=1025,
                   prefill_chunk_size=128, dtype='bfloat16',
                   attention='flashinfer', timeout=1200,
                   overlap_weight_loading=True, ep_fused_moe=True)
-engine = TensorParallelEngine(config, log_dir=OUT / 'workers')
+engine = DistributedEngine(config, log_dir=OUT / 'workers')
 try:
     replies = engine.teacher_logits(context, prefill_chunk_size=128)
     ember_top1 = max(range(len(replies[0]['logits'])), key=replies[0]['logits'].__getitem__)

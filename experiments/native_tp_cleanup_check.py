@@ -18,9 +18,9 @@ from experiments.compare_native_engines import PROMPTS, wave, stop
 
 def serve(args):
     from ember.cli import _make_handler
-    from ember.tp_contract import TPConfig
-    from ember.tp_engine import TensorParallelEngine
-    engine = TensorParallelEngine(TPConfig(args.model, world_size=4, mode=args.mode,
+    from ember.distributed.config import ParallelConfig
+    from ember.distributed.engine import DistributedEngine
+    engine = DistributedEngine(ParallelConfig(args.model, world_size=4, mode=args.mode,
         archive=str(args.archive), max_batch=4, max_context=64, num_blocks=32),
         log_dir=args.output / 'workers')
     engine.tokenizer.eos_token_id = None

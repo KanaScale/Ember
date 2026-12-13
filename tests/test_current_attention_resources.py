@@ -6,8 +6,8 @@ from unittest.mock import patch
 
 from tests import test_graph63_attention_packet as fixtures
 from tests.test_graph63_attention_packet import Tensor
-from ember.graph63_attention_packet import _current_tensors
-from ember.owner_validation import owner_validation_batch
+from ember.research.graph63_attention_packet import _current_tensors
+from ember.bindings.owner_validation import owner_validation_batch
 from experiments.current_attention_resources import prepare_attention_batch
 
 

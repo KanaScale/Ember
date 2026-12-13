@@ -18,7 +18,7 @@ def main():
     assert any(a['state']=='active' and set(a['active_gpu_ids'])>={'4','5','6','7'} and datetime.fromisoformat(a['start'])<=now<datetime.fromisoformat(a['end']) for a in state['my_allocations'])
     import torch
     from flashinfer.decode import BatchDecodeWithPagedKVCacheWrapper
-    from ember.workspace_plan import bind_decode_int_workspace, PreparedDecodePlanner
+    from ember.resources.workspace_plan import bind_decode_int_workspace, PreparedDecodePlanner
     torch.manual_seed(19)
     rows=[]
     for batch in (1,16):

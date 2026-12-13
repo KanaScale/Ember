@@ -5,11 +5,11 @@ from types import SimpleNamespace
 import json
 import unittest
 
-from ember.activation_plan import dense_activation_plan
-from ember.resource_schema import ResourceSpec, ResourceUse, OperationSpec
-from ember.resource_manifest import StorageSpec
-from ember.resource_plan import compile_plan, storage_report
-from ember.tp_contract import TPConfig
+from ember.resources.activation_plan import dense_activation_plan
+from ember.resources.resource_schema import ResourceSpec, ResourceUse, OperationSpec
+from ember.resources.resource_manifest import StorageSpec
+from ember.resources.resource_plan import compile_plan, storage_report
+from ember.distributed.config import ParallelConfig
 
 
 def transient(name, size=64, **changes):
@@ -49,6 +49,23 @@ class ActivationPlanTests(unittest.TestCase):
         ops += [OperationSpec('read'+n, (ResourceUse(n, 'read', reads='v'),), after=('write'+n,)) for n in ('a','b')]
         self.assertEqual(len(compile_plan(resources, ops, share_transients=True, capabilities=('out',)).slots), 2)
 
+    def test_all_readers_must_finish_before_next_producer(self):
+        def writer(name, after):
+            return OperationSpec(name, (ResourceUse(name, 'discard_write', produces='v'),), after=after)
+        readers = [OperationSpec(n, (ResourceUse('a', 'read', reads='v'),), after=('a',))
+                   for n in ('left', 'right')]
+        for after, expected in [(('left',), 2), (('left', 'right'), 1)]:
+            ops = (writer('b', after), *readers, writer('a', ()))
+            for names in ('ab', 'ba'):
+                plan = compile_plan([transient(n) for n in names], ops,
+                                    share_transients=True, capabilities=('out',))
+                self.assertEqual(len(plan.slots), expected)
+
+    def test_unknown_parent_and_cycle_rejected(self):
+        for parent in ('missing', 'child'):
+            with self.assertRaises(ValueError):
+                compile_plan((), [OperationSpec('child', after=(parent,))])
+
     def test_capability_owner_and_alias_boundaries(self):
         plan = interval_plan(((0,1),(2,3)))
         self.assertEqual(len(plan.slots), 1)
@@ -86,13 +103,13 @@ class ActivationPlanTests(unittest.TestCase):
         self.assertEqual(plan.digest, dense_activation_plan(config, 192, 'bfloat16').digest)
 
     def test_cumulative_configuration_identity(self):
-        base = TPConfig('model', world_size=4, decode_fastpath=True, decode_fusion=True,
+        base = ParallelConfig('model', world_size=4, decode_fastpath=True, decode_fusion=True,
                         auto_kv_capacity=True, borrow_reduce_output=True)
         candidate = replace(base, activation_arena=True)
         self.assertEqual({k:v for k,v in candidate.compatibility().items() if k != 'activation_arena'},
                          base.compatibility())
         with self.assertRaisesRegex(ValueError, 'packed'):
-            TPConfig('model', optimized=False, activation_arena=True)
+            ParallelConfig('model', optimized=False, activation_arena=True)
 
 
 if __name__ == '__main__':

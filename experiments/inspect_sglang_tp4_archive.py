@@ -44,7 +44,7 @@ def inspect_rank(rank_dir, binary=False):
     samples = []
     for graph in graphs:
         if direct or binary:
-            from ember.direct_template import kernel_records
+            from ember.research.direct_template import kernel_records
             nodes = kernel_records(graph)
         else:
             nodes = json.loads(graph.read_text())['nodes']

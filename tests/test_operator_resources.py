@@ -5,15 +5,15 @@ import json
 import unittest
 from unittest.mock import Mock, patch
 import torch
-from ember.activation_plan import dense_activation_plan
-from ember.activation_arena import ActivationArena, ArenaNorm, ArenaAttention
+from ember.resources.activation_plan import dense_activation_plan
+from ember.resources.activation_arena import ActivationArena, ArenaNorm, ArenaAttention
 from ember.models.dense import RMSNorm
 from ember.models.dense_tp import FusedRMSNorm
-from ember.execution_plan import DecodeExecutionPlan
-from ember.prefill_attention import TorchBatchPrefill, PagedChunkAttention
-from ember.scheduler import ChunkPlan
-from ember.tp_contract import TPConfig
-from ember.workspace_plan import attention_workspace_plan
+from ember.execution.execution_plan import DecodeExecutionPlan
+from ember.execution.prefill_attention import TorchBatchPrefill, PagedChunkAttention
+from ember.scheduling.scheduler import ChunkPlan
+from ember.distributed.config import ParallelConfig
+from ember.resources.workspace_plan import attention_workspace_plan
 from tests.test_activation_arena import model_for, cache_for
 from tests.test_resource_schema import scope
 
@@ -105,11 +105,11 @@ class OperatorResourceTests(unittest.TestCase):
     def test_contract_and_graph_leases_share_the_existing_execution_path(self):
         model = prepared_model()
         arena = ActivationArena(model,8,scope(),operator_resources=True)
-        from ember.step_resources import StepResources
+        from ember.resources.step_resources import StepResources
         step = StepResources(8,8,8,4,scope(),device='cpu')
         execution = DecodeExecutionPlan(model,cache_for(model),max_context=8,
             activation_arena=arena,step_resources=step,workspace_plan=attention_workspace_plan(()))
-        with patch('ember.resource_runtime.workspace_scope',return_value=scope()):
+        with patch('ember.resources.resource_runtime.workspace_scope',return_value=scope()):
             execution.bind_execution_resources({})
         contract = execution.resources.description()['contracts']['operator_resources']
         self.assertEqual(set(contract['outputs']),set(arena.tensors))
@@ -129,7 +129,7 @@ class OperatorResourceTests(unittest.TestCase):
         backend.wrapper.run.assert_called_once_with(q,('k','v'),out=out)
 
     def test_default_identity_is_preserved_and_operator_mode_requires_new_save(self):
-        base = TPConfig('model',world_size=4,decode_fastpath=True)
+        base = ParallelConfig('model',world_size=4,decode_fastpath=True)
         enabled = replace(base,operator_resources=True)
         self.assertNotIn('operator_resources',base.compatibility())
         self.assertTrue(enabled.compatibility()['operator_resources'])

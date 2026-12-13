@@ -17,8 +17,8 @@ def install_worker_trace(rank):
     if rank != 0:
         return
     import torch
-    from ember.graph_manager import GraphManager
-    from ember.execution_plan import PrefillExecutionPlan
+    from ember.graphs.graph_manager import GraphManager
+    from ember.execution.execution_plan import PrefillExecutionPlan
     events = TRACE_EVENTS
     execute, batch = GraphManager.execute, PrefillExecutionPlan.batch
     def traced_execute(self, plan, **kwargs):
@@ -52,10 +52,10 @@ def main():
     args=p.parse_args()
     args.output.mkdir()
     os.environ['EMBER_TRACE_OUTPUT']=str(args.output)
-    from ember.tp_engine import TensorParallelEngine
-    from ember.tp_contract import TPConfig
+    from ember.distributed.engine import DistributedEngine
+    from ember.distributed.config import ParallelConfig
     fixture=json.loads((args.oracle/'fixtures.json').read_text())
-    engine=TensorParallelEngine(TPConfig(args.model,world_size=4,mode='load',archive=args.archive,
+    engine=DistributedEngine(ParallelConfig(args.model,world_size=4,mode='load',archive=args.archive,
         max_batch=16,max_context=64,num_blocks=40,decode_fastpath=True),log_dir=args.output/'workers')
     engine.tokenizer.eos_token_id=None
     requests=[]

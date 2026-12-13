@@ -1,10 +1,10 @@
 import unittest
 from types import SimpleNamespace
 
-from ember.graph63_first_plan_owner import (
+from ember.research.graph63_first_plan_owner import (
     Graph63FirstPlanOwnerManager, probe_graph63_first_plan,
 )
-from ember.graph63_framework_resources import build_graph63_framework_resources
+from ember.research.graph63_framework_resources import build_graph63_framework_resources
 from tests.test_graph63_framework_resources import fixture, scope
 
 

@@ -13,12 +13,28 @@ from safetensors.torch import save_file
 
 from ember.models.qwen3 import Qwen3Config, Qwen3ForCausalLM
 from ember.models.qwen3_tp import allocate_qwen3_tp, checkpoint_shards, load_qwen3_tp
-from ember.weight_pipeline import WeightPipeline
-from ember.packed_weights import read_rank_weights, write_rank_weights
-from ember.tp_contract import TPConfig
+from ember.weights.weight_pipeline import WeightPipeline
+from ember.weights.packed_weights import read_rank_weights, write_rank_weights
+from ember.distributed.config import ParallelConfig
 
 
 class WeightPipelineTests(unittest.TestCase):
+    def test_native_views_describe_tp_stride_offsets_and_vocab_tail(self):
+        from ember.weights.native_weights import describe
+        source = torch.zeros((9, 32), dtype=torch.bfloat16)[:, 8:16]
+        target = torch.zeros((16, 8), dtype=source.dtype)[2:]
+        entry = describe(source, target, True, 32)
+        self.assertEqual((entry.src, entry.dst), (source.data_ptr(), target.data_ptr()))
+        self.assertEqual((entry.rows, entry.width, entry.pitch, entry.padding), (9, 16, 64, 80))
+        self.assertEqual(describe(source[:0], target, True, 32).padding, target.nbytes)
+        self.assertEqual(describe(source[0], target[0], False, 32).width, 2)
+        for src, dst, pad, capacity in [
+                (source, target, False, 32), (source, target[:7], True, 32),
+                (source.float(), target, True, 32), (source[:, ::2], target[:, :4], True, 32),
+                (source, target, True, 15)]:
+            with self.assertRaises(ValueError):
+                describe(src, dst, pad, capacity)
+
     def test_rank_packed_weights_match_checkpoint_shards_and_reject_changed_source(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
@@ -48,11 +64,12 @@ class WeightPipelineTests(unittest.TestCase):
 
     def test_non_fused_pipeline_is_explicit_and_preserves_disabled_archive(self):
         from dataclasses import replace
-        base=TPConfig('model',world_size=4,decode_fastpath=True,mode='save',archive='/a')
+        base=ParallelConfig('model',world_size=4,decode_fastpath=True,mode='save',archive='/a')
         self.assertNotIn('overlap_weight_loading',base.compatibility())
         enabled=replace(base,overlap_weight_loading=True)
         self.assertEqual(enabled.compatibility(),replace(enabled,mode='load').compatibility())
-        for values in ({'world_size':2},{'decode_fastpath':False},{'decode_fusion':True},{'mode':'native'}):
+        self.assertTrue(replace(enabled,world_size=2).compatibility()['overlap_weight_loading'])
+        for values in ({'world_size':3},{'decode_fastpath':False},{'decode_fusion':True},{'mode':'native'}):
             with self.assertRaises(ValueError):replace(enabled,**values)
 
     def test_packed_tied_padded_rank_shards_match_sequential_loader(self):

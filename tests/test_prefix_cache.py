@@ -1,6 +1,6 @@
 import unittest
 
-from ember.scheduler import Request, Scheduler
+from ember.scheduling.scheduler import Request, Scheduler
 
 
 class PrefixOwnershipTests(unittest.TestCase):
@@ -24,7 +24,7 @@ class PrefixOwnershipTests(unittest.TestCase):
         self.assertEqual(sum(scheduler.blocks.references),0)
 
     def test_refresh_preserves_causal_kv_under_pressure_and_divergence(self):
-        from ember.kv_residency import KVResidencyTracker
+        from ember.cache.kv_residency import KVResidencyTracker
         scheduler = Scheduler(max_batch=4,max_context=20,block_size=4,num_blocks=7)
         tracker=KVResidencyTracker(2)
         scheduler.blocks.configure_residency(tracker)

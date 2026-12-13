@@ -2,9 +2,9 @@ import copy
 import struct
 import unittest
 
-from ember.direct_template import container, sections
-from ember.gemm_binding import erase_arguments, parse_call, replace_arguments, require_mapped
-from ember.gemm_calls import CopyCall, GemmCall, MatrixView, OperatorCall, TensorView
+from ember.research.direct_template import container, sections
+from ember.research.gemm_binding import erase_arguments, parse_call, replace_arguments, require_mapped
+from ember.bindings.gemm_calls import CopyCall, GemmCall, MatrixView, OperatorCall, TensorView
 
 
 class GemmBindingTests(unittest.TestCase):

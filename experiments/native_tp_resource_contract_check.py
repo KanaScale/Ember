@@ -14,18 +14,18 @@ def main():
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=False)
     import torch
-    from ember.tp_contract import TPConfig
-    from ember.tp_engine import TensorParallelEngine
+    from ember.distributed.config import ParallelConfig
+    from ember.distributed.engine import DistributedEngine
     from experiments.native_tp_llama_acceptance import precision
     oracle = Path('/home/kanascale/Ember/experiments/runs/tinyllama-20261205/job/oracle')
     fixture = json.loads((oracle/'fixtures.json').read_text())
     truth = torch.load(oracle/'fp32.pt', weights_only=True)
-    config = TPConfig('/home/kanascale/models/TinyLlama-1.1B-Chat-v1.0', world_size=4,
+    config = ParallelConfig('/home/kanascale/models/TinyLlama-1.1B-Chat-v1.0', world_size=4,
         mode=args.mode, archive=args.archive, max_batch=64, max_context=64, num_blocks=40,
         decode_fastpath=True)
     result, engine = {'passed': False, 'config': config.compatibility()}, None
     try:
-        engine = TensorParallelEngine(config, log_dir=args.output/'workers')
+        engine = DistributedEngine(config, log_dir=args.output/'workers')
         engine.tokenizer.eos_token_id = None
         result['startup_seconds'] = engine.startup_seconds
         result['resources'] = engine._diagnostic('resource_audit', poison=False)

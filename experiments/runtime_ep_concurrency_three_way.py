@@ -42,7 +42,7 @@ def identity():
     state = measure.identity()
     extra = ('ember/models/expert_parallel.py', 'ember/models/small_moe.py',
              'ember/models/moe_route.py', 'ember/models/tp_fastpath.py',
-             'ember/scheduler.py', 'ember/token_relay.py', 'ember/tp_engine.py',
+             'ember/scheduling/scheduler.py', 'ember/scheduling/token_relay.py', 'ember/distributed/engine.py',
              'experiments/runtime_ep_concurrency_three_way.py')
     state['extra_sources'] = {name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest()
                               for name in extra}

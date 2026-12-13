@@ -8,8 +8,8 @@ import unittest
 from unittest.mock import Mock, patch
 
 import torch
-from ember.graph_manager import GraphManager
-from ember.workspace_plan import attention_workspace_plan
+from ember.graphs.graph_manager import GraphManager
+from ember.resources.workspace_plan import attention_workspace_plan
 
 
 class RestoreOrderingTests(unittest.TestCase):
@@ -73,7 +73,7 @@ class RestoreOrderingTests(unittest.TestCase):
             ops=SimpleNamespace(preallocate_ranges=mapping),
             CUDAGraph=SimpleNamespace(start_graph_builds=start, finish_one_graph_load=finish))
         with patch.dict(sys.modules, foundry=foundry), patch('torch.cuda.stream', return_value=nullcontext()), \
-                patch('ember.graph_manager.validate_ember_archive_runtime', return_value=record):
+                patch('ember.graphs.graph_manager.validate_ember_archive_runtime', return_value=record):
             manager.materialize({})
         self.assertEqual(state['cursor'], 1000)
         self.assertEqual(warmup_order, [1, 2, 4])

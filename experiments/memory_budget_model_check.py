@@ -20,14 +20,14 @@ def main():
     candidate=args.root.name=='candidate';engine=None
     result={'passed':False,'candidate':candidate,'mode':args.mode}
     try:
-        from ember.tp_engine import TensorParallelEngine
-        from ember.tp_contract import TPConfig
+        from ember.distributed.engine import DistributedEngine
+        from ember.distributed.config import ParallelConfig
         extra={'device_memory_budget_mib':24576} if candidate else {}
-        cfg=TPConfig('/home/kanascale/models/Qwen3-32B',world_size=4,mode=args.mode,
+        cfg=ParallelConfig('/home/kanascale/models/Qwen3-32B',world_size=4,mode=args.mode,
             archive=str(args.root/'ember-archive'),max_batch=64,max_context=4096,
             block_size=16,num_blocks=4097,auto_kv_capacity=True,decode_fastpath=True,
             elastic_kv=True,**extra)
-        start=time.monotonic();engine=TensorParallelEngine(cfg,log_dir=out/'workers')
+        start=time.monotonic();engine=DistributedEngine(cfg,log_dir=out/'workers')
         result['api_startup_seconds']=time.monotonic()-start
         (out/'ready.json').write_text(json.dumps({'ready_monotonic':time.monotonic()}))
         result['rank_startup']=engine.rank_startup;result['configuration']=cfg.compatibility()

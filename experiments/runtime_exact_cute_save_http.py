@@ -33,8 +33,8 @@ def main(output):
     load_path = output / 'exact-load-config.json'
     load_path.write_text(json.dumps(load_config, indent=2))
     files = [ROOT / name for name in ('ember/models/exact_cute_norm.py',
-        'ember/models/prepared_norm.py', 'ember/models/dense_tp.py', 'ember/tp_worker.py',
-        'ember/graph_manager.py', 'experiments/runtime_exact_cute_save_http.py')]
+        'ember/models/prepared_norm.py', 'ember/models/dense_tp.py', 'ember/distributed/worker.py',
+        'ember/graphs/graph_manager.py', 'experiments/runtime_exact_cute_save_http.py')]
     hashes = {str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in files}
     (output / 'identity.json').write_text(json.dumps({
         'commit': subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip(),

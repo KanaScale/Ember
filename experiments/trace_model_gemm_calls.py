@@ -9,7 +9,7 @@ import json
 import os
 from pathlib import Path
 
-from ember.gemm_calls import CopyCall, GemmCall, MatrixView, OperatorCall, SGLANG_OPERATORS, TensorView
+from ember.bindings.gemm_calls import CopyCall, GemmCall, MatrixView, OperatorCall, SGLANG_OPERATORS, TensorView
 
 
 def cuda(api, name, *args):

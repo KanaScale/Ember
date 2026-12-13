@@ -11,12 +11,12 @@ import time
 def worker(rank, rendezvous, out):
     import torch
     import torch.distributed as dist
-    from ember.tp_collective import TPCollective
+    from ember.distributed.collective import Collective
     torch.cuda.set_device(rank)
     torch.set_num_threads(1)
     dist.init_process_group('gloo', init_method=rendezvous, rank=rank, world_size=4,
                             timeout=timedelta(seconds=90))
-    c = TPCollective(dist.group.WORLD, 129*5120, fastpath=True,
+    c = Collective(dist.group.WORLD, 129*5120, fastpath=True,
                      prefill_borrow_reduce_output=True, prefill_tp_pipeline=True)
     c.prepare()
     result = {'rank':rank, 'shape':[128,6400,5120]}

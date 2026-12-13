@@ -5,9 +5,9 @@ from pathlib import Path
 import unittest
 from types import SimpleNamespace
 
-from ember.binding_identity import BindingScope
-from ember.foundry_binary_identity import identify_current_binary
-from ember.kernel_registry import KernelRegistry
+from ember.bindings.binding_identity import BindingScope
+from ember.bindings.foundry_binary_identity import identify_current_binary
+from ember.research.kernel_registry import KernelRegistry
 from experiments.graph63_current_operator_lowering import (
     CurrentOperatorCapture, register_current_capture_records,
     register_current_operator_capture,

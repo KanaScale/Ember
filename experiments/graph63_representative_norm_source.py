@@ -11,11 +11,11 @@ import json
 from pathlib import Path
 import struct
 
-from ember.graph63_activation_layout import (
+from ember.research.graph63_activation_layout import (
     REGION_BASE, START_OFFSET, FINAL_OFFSET, LAYOUT_SHA256,
 )
-from ember.graph63_missing_calls import ABI_SIZES
-from ember.representative_graph_source import read_representative_graph
+from ember.research.graph63_missing_calls import ABI_SIZES
+from ember.research.representative_graph_source import read_representative_graph
 
 
 REPRESENTATIVE_SHA256 = '24faad855e88b3e85188fcf7e232a05704f156c034b2a0a14d167342110d08ef'

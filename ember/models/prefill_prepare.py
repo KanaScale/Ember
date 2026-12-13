@@ -10,7 +10,8 @@ from .residual_norm import cute_row_sum
 def _prepare(QKV, QW, KW, POS, SLOT, Q, KEY, VALUE,
              HQ: tl.constexpr, HK: tl.constexpr, D: tl.constexpr,
              EPS: tl.constexpr, THETA: tl.constexpr, STRIDE: tl.constexpr,
-             KEY_STRIDE: tl.constexpr, VALUE_STRIDE: tl.constexpr, KV_ONLY: tl.constexpr, EXACT_CUTE: tl.constexpr):
+             KEY_STRIDE: tl.constexpr, VALUE_STRIDE: tl.constexpr, KV_ONLY: tl.constexpr, EXACT_CUTE: tl.constexpr,
+             PADDED: tl.constexpr):
     row, head = tl.program_id(0), tl.program_id(1)+(HQ if KV_ONLY else 0)
     d = tl.arange(0, D)
     is_q = head < HQ
@@ -38,17 +39,22 @@ def _prepare(QKV, QW, KW, POS, SLOT, Q, KEY, VALUE,
         tl.store(Q+(row*HQ+local_head)*D+d,rotated)
     else:
         slot = tl.load(SLOT+row)
+        # The packet's zeroed suffix owns no KV page. Keep all padded rows
+        # out of the cache, including the reserved decode padding page.
+        if PADDED:
+            if slot == 0:
+                return
         tl.store(KEY+slot*KEY_STRIDE+local_head*D+d,rotated)
         v = tl.load(QKV+row*STRIDE+(HQ+HK+local_head)*D+d)
         tl.store(VALUE+slot*VALUE_STRIDE+local_head*D+d,v)
 
 
 def prepare_prefill(qkv, q_weight, k_weight, positions, slots, key, value,
-                    num_heads, num_kv_heads, head_dim, eps, rope_theta, *, kv_only=False, exact_cute=False):
+                    num_heads, num_kv_heads, head_dim, eps, rope_theta, *, kv_only=False, exact_cute=False, padded=False):
     shape = (0,) if kv_only else (qkv.shape[0],num_heads,head_dim)
     q = torch.empty(shape,device=qkv.device,dtype=qkv.dtype)
     _prepare[(qkv.shape[0],num_kv_heads if kv_only else num_heads+num_kv_heads)](
         qkv,q_weight,k_weight,positions,slots,q,key,value,num_heads,num_kv_heads,
-        head_dim,eps,rope_theta,qkv.stride(0),key.stride(0),value.stride(0),kv_only,exact_cute,
+        head_dim,eps,rope_theta,qkv.stride(0),key.stride(0),value.stride(0),kv_only,exact_cute,padded,
         num_warps=4,enable_fp_fusion=False)
     return q

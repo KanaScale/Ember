@@ -12,10 +12,10 @@
 
 | 项目 | 本轮实际改动 | 尚未闭环 |
 | --- | --- | --- |
-| Framework owner | [一次性 owner manager](../../ember/graph63_first_plan_owner.py)持静态 model/pool/buffers/backend 与 workspace 快照，检查 scope/epoch、当前配置、请求门禁并在首次 plan 窗口拒绝走 `before_mutation` 的写入；成功 lease 可被 tensor 目录消费 | 固定 fork 的所有结构性 mutator 尚未统一接 gate；不是 graph/replay/output 全生命周期租约 |
+| Framework owner | [一次性 owner manager](../../ember/research/graph63_first_plan_owner.py)持静态 model/pool/buffers/backend 与 workspace 快照，检查 scope/epoch、当前配置、请求门禁并在首次 plan 窗口拒绝走 `before_mutation` 的写入；成功 lease 可被 tensor 目录消费 | 固定 fork 的所有结构性 mutator 尚未统一接 gate；不是 graph/replay/output 全生命周期租约 |
 | FlashInfer 首次 plan | opt-in 专属 workspace 在任何 warmup 前 `torch.zeros`、记录并同步完成事件；候选 probe 核当前 receipt、在 owner 窗口调用首次 plan 和 fast replan；`ModelRunner.prepare_graph63_first_plan` 暴露显式调用 | 尚未在正常 startup 调用；设备执行、排他、FlashInfer 真实 plan 及失败后 worker 停用未 GPU 验证。返回 `graph_ready=False` 诊断 |
-| rank 专属函数 | [当前 CUDA module provider](../../ember/cuda_module_provider.py)从调用方当前 binary bytes 核本 rank SHA256，检查 CUcontext/device，加载 module、按 symbol 取函数，交 `KernelRegistry` 持有并支持失败回滚重试；接口依据 [NVIDIA Driver API](https://docs.nvidia.com/cuda/cuda-driver-api/cuda_driver_api/group__CUDA__MODULE.html) | 未从真实 SGLang 当前 compiler 取得 1,095 节点函数，也未接 Foundry 当前函数 registrar；不支持 `CUlibrary`/NVSHMEM 特殊装载 |
-| graph 63 push 通信 | 固定 fork symmetric workspace 在零化和 TP barrier 后发布 finalize 对象回执；[当前 push adapter](../../ember/graph63_push_resources.py)读取四 peer slot、epoch、phase、owner、空 pull 表，交给既有 `PushGroupReady` 的输入契约 | 未做实际 GPU peer 读回和跨进程 Ready；Framework `no_active_work` 与完整通信 close gate 尚需接入。graph 63 的 push 不产生 pull 注册行 |
+| rank 专属函数 | [当前 CUDA module provider](../../ember/research/cuda_module_provider.py)从调用方当前 binary bytes 核本 rank SHA256，检查 CUcontext/device，加载 module、按 symbol 取函数，交 `KernelRegistry` 持有并支持失败回滚重试；接口依据 [NVIDIA Driver API](https://docs.nvidia.com/cuda/cuda-driver-api/cuda_driver_api/group__CUDA__MODULE.html) | 未从真实 SGLang 当前 compiler 取得 1,095 节点函数，也未接 Foundry 当前函数 registrar；不支持 `CUlibrary`/NVSHMEM 特殊装载 |
+| graph 63 push 通信 | 固定 fork symmetric workspace 在零化和 TP barrier 后发布 finalize 对象回执；[当前 push adapter](../../ember/research/graph63_push_resources.py)读取四 peer slot、epoch、phase、owner、空 pull 表，交给既有 `PushGroupReady` 的输入契约 | 未做实际 GPU peer 读回和跨进程 Ready；Framework `no_active_work` 与完整通信 close gate 尚需接入。graph 63 的 push 不产生 pull 注册行 |
 | native 图构建 | 只读核合格 v2 完整源码；现有 C++ host [严格内存预检](../../experiments/current_v2_native_host_preflight.cpp)仍可消费 11 sections | **没有实现 native 构图入口。** 旧函数查询缺项 `abort()`，不能接新 producer；目标 rank 1,095 节点当前 ABI/参数尚未覆盖，不能伪造可执行图 |
 
 ## CPU 验收与复评

@@ -14,8 +14,8 @@ sys.path.insert(0,str(ROOT))
 import torch
 from types import SimpleNamespace
 from flashinfer.decode import BatchDecodeWithPagedKVCacheWrapper
-from ember.execution_plan import DecodeExecutionPlan,GraphEntry
-from ember.workspace_plan import qualified_backend_files
+from ember.execution.execution_plan import DecodeExecutionPlan,GraphEntry
+from ember.resources.workspace_plan import qualified_backend_files
 assert qualified_backend_files()
 torch.set_num_threads(1);torch.manual_seed(19)
 q=torch.randn(1,32,128,device='cuda',dtype=torch.bfloat16)

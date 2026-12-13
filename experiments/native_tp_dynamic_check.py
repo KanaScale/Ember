@@ -3,8 +3,8 @@ import argparse
 import json
 from pathlib import Path
 
-from ember.tp_contract import TPConfig
-from ember.tp_engine import TensorParallelEngine
+from ember.distributed.config import ParallelConfig
+from ember.distributed.engine import DistributedEngine
 from experiments.compare_native_engines import PROMPTS
 
 
@@ -19,7 +19,7 @@ def main():
     result = {'passed': False, 'requests': 16, 'max_new_tokens': 32}
     engine = None
     try:
-        engine = TensorParallelEngine(TPConfig(args.model, world_size=4, mode='load',
+        engine = DistributedEngine(ParallelConfig(args.model, world_size=4, mode='load',
             archive=args.archive, max_batch=64, max_context=64, num_blocks=32,
             decode_fastpath=True, decode_fusion=True), log_dir=args.output/'workers')
         engine.tokenizer.eos_token_id = None

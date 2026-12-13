@@ -5,15 +5,15 @@ from pathlib import Path
 from types import SimpleNamespace
 import unittest
 
-from ember.binding_identity import BindingScope
-from ember.graph63_activation_layout import (
+from ember.bindings.binding_identity import BindingScope
+from ember.research.graph63_activation_layout import (
     REGION_BASE, REGION_BYTES, START_OFFSET, Graph63ActivationArena,
 )
-from ember.graph63_attention_packet import (
+from ember.research.graph63_attention_packet import (
     ACTIVATION_VIEWS_SHA256, Graph63AttentionOffsets, Graph63FlashinferInput,
     build_graph63_attention_packet, load_graph63_attention_offsets,
 )
-from ember.graph63_first_plan_owner import ProbedGraph63FirstPlan
+from ember.research.graph63_first_plan_owner import ProbedGraph63FirstPlan
 
 
 class Storage:

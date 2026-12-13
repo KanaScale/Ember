@@ -8,7 +8,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from ember.persistence import foundry_runtime_identity, prepare_foundry, validate_ember_archive_runtime
+from ember.graphs.persistence import foundry_runtime_identity, prepare_foundry, validate_ember_archive_runtime
 
 
 class ArchiveIdentityTest(unittest.TestCase):
@@ -20,7 +20,7 @@ class ArchiveIdentityTest(unittest.TestCase):
 
     def test_current_loader_layout_includes_python_and_native_library(self):
         with tempfile.TemporaryDirectory() as d, patch(
-                'ember.persistence.importlib.metadata.version', return_value='0.1.0rc5'):
+                'ember.graphs.persistence.importlib.metadata.version', return_value='0.1.0rc5'):
             root = self.package(Path(d) / 'foundry')
             (root / 'ops.abi3.so').rename(root / 'libfoundry_ops.so')
             (root / 'ops.py').write_text('loader wrapper')
@@ -33,7 +33,7 @@ class ArchiveIdentityTest(unittest.TestCase):
 
     def test_location_independent_but_same_version_binary_change_is_detected(self):
         with tempfile.TemporaryDirectory() as d, patch(
-                'ember.persistence.importlib.metadata.version', return_value='0.1.0rc5'):
+                'ember.graphs.persistence.importlib.metadata.version', return_value='0.1.0rc5'):
             root = Path(d)
             a = self.package(root / 'a')
             b = root / 'b'
@@ -53,7 +53,7 @@ class ArchiveIdentityTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
             self.assertIsNone(validate_ember_archive_runtime(root, required=False))
-            with patch('ember.persistence.foundry_runtime_identity') as identify:
+            with patch('ember.graphs.persistence.foundry_runtime_identity') as identify:
                 for record in ({'format_version': 1}, {'format_version': 2},
                                {'format_version': 9, 'runtime_identity': {}}):
                     (root / 'ember.json').write_text(json.dumps(record))
@@ -71,10 +71,10 @@ class ArchiveIdentityTest(unittest.TestCase):
             saved = {'schema_version': 1, 'foundry_version': '0.1.0rc5', 'files': {'ops.abi3.so': 'old'}}
             record = {'format_version': 2, 'runtime_identity': saved}
             (root / 'ember.json').write_text(json.dumps(record))
-            with patch('ember.persistence.foundry_runtime_identity', return_value=saved):
+            with patch('ember.graphs.persistence.foundry_runtime_identity', return_value=saved):
                 self.assertEqual(validate_ember_archive_runtime(root), record)
             current = {**saved, 'files': {'ops.abi3.so': 'new'}}
-            with patch('ember.persistence.foundry_runtime_identity', return_value=current), patch.dict(
+            with patch('ember.graphs.persistence.foundry_runtime_identity', return_value=current), patch.dict(
                     sys.modules, {'foundry': fake, 'torch': SimpleNamespace()}):
                 with self.assertRaisesRegex(ValueError, 'Foundry build differs'):
                     prepare_foundry('load', str(root), 4096, '1GB')

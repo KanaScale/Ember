@@ -6,13 +6,53 @@ from unittest.mock import Mock, patch
 import numpy as np
 import torch
 
-from ember.execution_plan import DecodeExecutionPlan, GraphEntry, pack_step_inputs
-from ember.scheduler import StepPlan, TokenTask
-from ember.tp_collective import TPCollective
-from ember.tp_contract import TPConfig
+from ember.execution.execution_plan import DecodeExecutionPlan, GraphEntry, pack_step_inputs
+from ember.scheduling.scheduler import StepPlan, TokenTask
+from ember.distributed.collective import Collective
+from ember.distributed.config import ParallelConfig
 
 
 class DecodeFastpathTests(unittest.TestCase):
+    def test_packed_collective_uses_one_rendezvous_and_disjoint_aligned_views(self):
+        from contextlib import ExitStack, nullcontext
+        with ExitStack() as stack:
+            def mock(name, **kwargs):
+                return stack.enter_context(patch('ember.distributed.collective.' + name, **kwargs))
+            mock('dist.get_rank', return_value=0)
+            mock('dist.get_world_size', return_value=4)
+            mock('dist.barrier')
+            mock('torch.cuda.Stream')
+            mock('torch.cuda.stream', return_value=nullcontext())
+            mock('torch.cuda.synchronize')
+            mock('symm.empty', side_effect=lambda n, dtype, device: torch.empty(n, dtype=dtype))
+            rendezvous = mock('symm.rendezvous', return_value=SimpleNamespace(multicast_ptr=1))
+            mock('torch.ops.symm_mem.one_shot_all_reduce')
+            c = Collective(SimpleNamespace(group_name='test'), 33, fastpath=True,
+                             gather_capacity=64, gather_dtype=torch.float32, pack_gather=True)
+            with patch.object(c, '_reduce'), patch.object(c, 'all_gather'), \
+                    patch('torch.zeros', return_value=None):
+                c.prepare()
+            rendezvous.assert_called_once()
+            self.assertIs(c.handle, c.gather_handle)
+            self.assertEqual(c.buffer.numel(), 33)
+            self.assertEqual(c.gather_buffer.dtype, torch.float32)
+            self.assertEqual(c.gather_buffer.numel(), 64)
+            self.assertEqual(c.gather_buffer.data_ptr() - c.buffer.data_ptr(), 80)
+            c.buffer.fill_(1)
+            c.gather_buffer.fill_(2)
+            self.assertTrue((c.buffer == 1).all())
+
+    def test_packed_collective_changes_archive_identity(self):
+        from dataclasses import replace
+        base = ParallelConfig('model', world_size=4, decode_fastpath=True, mode='save', archive='/test')
+        packed = replace(base, pack_tp_buffers=True)
+        self.assertNotIn('pack_tp_buffers', base.compatibility())
+        self.assertTrue(packed.compatibility()['pack_tp_buffers'])
+        self.assertEqual(packed.compatibility(), replace(packed, mode='load').compatibility())
+        for override in ({'world_size':2}, {'decode_fastpath':False}, {'decode_fusion':True}):
+            with self.assertRaises(ValueError):
+                replace(packed, **override)
+
     def test_packed_inputs_reset_padding_and_skip_dense_context(self):
         array = np.full(4 * (4 + 8), 777, dtype=np.int64)
         plan = StepPlan((TokenTask('r', 9, 2, 18, (16, 17, 18), 3, True),))
@@ -41,12 +81,8 @@ class DecodeFastpathTests(unittest.TestCase):
         self.assertEqual(device[0].item(), 9)
 
     def test_direct_row_projection_owns_independent_reduction_output(self):
-        collective = object.__new__(TPCollective)
-        collective.world_size = 4
-        collective.push = None
+        collective = Collective(None, 64, topology=(0, 4))
         collective.buffer = torch.zeros(64)
-        collective.fastpath = False
-        collective.borrow_reduce_output = False
         collective._reduce = lambda value: value.mul_(4)
         x = torch.arange(12, dtype=torch.float32).reshape(3,4)
         weight = torch.arange(20, dtype=torch.float32).reshape(5,4)
@@ -75,11 +111,7 @@ class DecodeFastpathTests(unittest.TestCase):
 
     def test_borrowed_rows_preserve_residual_across_buffer_reuse(self):
         def run(borrow):
-            collective = object.__new__(TPCollective)
-            collective.world_size = 4
-            collective.push = None
-            collective.fastpath = False
-            collective.borrow_reduce_output = borrow
+            collective = Collective(None, 64, topology=(0, 4), borrow_reduce_output=borrow)
             collective.buffer = torch.zeros(64)
             collective._reduce = lambda value: value.mul_(4)
             residual = collective.all_reduce(torch.arange(15).float().view(3, 5) / 16)
@@ -100,21 +132,19 @@ class DecodeFastpathTests(unittest.TestCase):
             torch.testing.assert_close(actual, expected, rtol=0, atol=0)
 
     def test_borrowed_output_changes_archive_and_requires_tp4_fastpath(self):
-        old = TPConfig('model', world_size=4, decode_fastpath=True).compatibility()
-        new = TPConfig('model', world_size=4, decode_fastpath=True,
+        old = ParallelConfig('model', world_size=4, decode_fastpath=True).compatibility()
+        new = ParallelConfig('model', world_size=4, decode_fastpath=True,
                        borrow_reduce_output=True).compatibility()
         self.assertNotIn('borrow_reduce_output', old)
         self.assertTrue(new['borrow_reduce_output'])
         for kwargs in ({'world_size': 4}, {'world_size': 2, 'decode_fastpath': True}):
             with self.assertRaises(ValueError):
-                TPConfig('model', borrow_reduce_output=True, **kwargs)
+                ParallelConfig('model', borrow_reduce_output=True, **kwargs)
 
     def test_multicast_gather_uses_same_dim_rank_major_output(self):
-        collective = object.__new__(TPCollective)
-        collective.world_size = 4
-        collective.world_size = 4
+        collective = Collective(None, 64, topology=(0, 4), gather_capacity=64)
         collective.gather_buffer = torch.zeros(4 * 2 * 8)
-        collective.gather_handle = SimpleNamespace(multicast_ptr=1)
+        collective.multicast_gather = True
         collective.group = SimpleNamespace(group_name='test')
         value = torch.arange(16, dtype=torch.float32).view(2,8)
         def gather(local, group, out):
@@ -129,12 +159,12 @@ class DecodeFastpathTests(unittest.TestCase):
         torch.testing.assert_close(result[3], value + 3)
 
     def test_fastpath_changes_archive_execution_identity(self):
-        old = TPConfig('model').compatibility()
-        new = TPConfig('model', decode_fastpath=True).compatibility()
+        old = ParallelConfig('model').compatibility()
+        new = ParallelConfig('model', decode_fastpath=True).compatibility()
         self.assertNotIn('decode_fastpath', old)
         self.assertNotEqual(old, new)
         with self.assertRaises(ValueError):
-            TPConfig('model', optimized=False, decode_fastpath=True)
+            ParallelConfig('model', optimized=False, decode_fastpath=True)
 
     def test_attention_plan_reuses_only_identical_page_table(self):
         manager = object.__new__(DecodeExecutionPlan)

@@ -1,10 +1,10 @@
 import unittest
 
-from ember.capacity_plan import physical_kv_budget
-from ember.kv_page_pool import PackedFreePages
-from ember.kv_residency import KVResidencyTracker
-from ember.scheduler import Scheduler, Request
-from ember.tp_contract import TPConfig
+from ember.cache.capacity_plan import physical_kv_budget
+from ember.cache.kv_page_pool import PackedFreePages
+from ember.cache.kv_residency import KVResidencyTracker
+from ember.scheduling.scheduler import Scheduler, Request
+from ember.distributed.config import ParallelConfig
 
 
 class MemoryBudgetTests(unittest.TestCase):
@@ -125,7 +125,7 @@ class MemoryBudgetTests(unittest.TestCase):
         self.assertEqual(s.prefix.match((5,100,101,102,9))[0],4)
 
     def test_budget_is_explicit_and_persistent(self):
-        self.assertNotIn('device_memory_budget_mib',TPConfig('model').compatibility())
-        with self.assertRaises(ValueError):TPConfig('model',device_memory_budget_mib=100)
-        c=TPConfig('model',elastic_kv=True,decode_fastpath=True,device_memory_budget_mib=20000)
+        self.assertNotIn('device_memory_budget_mib',ParallelConfig('model').compatibility())
+        with self.assertRaises(ValueError):ParallelConfig('model',device_memory_budget_mib=100)
+        c=ParallelConfig('model',elastic_kv=True,decode_fastpath=True,device_memory_budget_mib=20000)
         self.assertEqual(c.compatibility()['device_memory_budget_mib'],20000)

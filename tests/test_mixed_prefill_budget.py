@@ -2,14 +2,14 @@
 from dataclasses import replace
 import unittest
 
-from ember.prefill_shapes import graph_key, graph_shapes
-from ember.scheduler import DeviceToken, Request, Scheduler
-from ember.scheduling_profile import SchedulingProfile
-from ember.tp_contract import TPConfig
+from ember.execution.prefill_shapes import graph_key, graph_shapes
+from ember.scheduling.scheduler import DeviceToken, Request, Scheduler
+from ember.scheduling.scheduling_profile import SchedulingProfile
+from ember.distributed.config import ParallelConfig
 
 
 def config():
-    return TPConfig('model', world_size=4, mode='load', archive='archive', max_batch=64,
+    return ParallelConfig('model', world_size=4, mode='load', archive='archive', max_batch=64,
                     max_context=4096, decode_fastpath=True, operator_resources=True,
                     worker_prepare_overlap=True, prefill_decode_overlap=True,
                     prefill_graphs=True, prefill_tail_graphs=True, coalesce_prefill=True)
@@ -73,7 +73,7 @@ class MixedPrefillBudgetTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 replace(original, mixed_prefill_tokens=budget)
         with self.assertRaisesRegex(ValueError, 'independent'):
-            TPConfig('model', mixed_prefill_tokens=128)
+            ParallelConfig('model', mixed_prefill_tokens=128)
 
     def test_profile_distinguishes_shape_miss_sampling_and_eligible(self):
         p = SchedulingProfile(config())

@@ -9,8 +9,8 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from ember.binding_identity import BindingScope
-from ember.current_v2_sections import (
+from ember.bindings.binding_identity import BindingScope
+from ember.research.current_v2_sections import (
     CurrentAllocator, CurrentAttentionNode, CurrentCapturedKernelNode, CurrentRegisteredPullNode,
     CurrentEventNode, CurrentGenerator, CurrentKernelNode, CurrentMemsetNode,
     CurrentOutput, CurrentPushNode, CurrentV2SingleGraph, PushCallNodeSpec,
@@ -18,23 +18,23 @@ from ember.current_v2_sections import (
     CANDIDATE_V2_NATIVE_SO_SHA256,
     current_capture_abi_identity,
 )
-from ember.current_v2_graph_set import CurrentBucketGraph, CurrentV2GraphSet
-from ember.graph63_attention_packet import (
+from ember.research.current_v2_graph_set import CurrentBucketGraph, CurrentV2GraphSet
+from ember.research.graph63_attention_packet import (
     CurrentGraph63AttentionPacket, Graph63PacketLibrary,
 )
-from ember.binding_pipeline import collective_abi_identity
-from ember.collective_binding import PUSH_SYMBOL, PULL_SYMBOL
-from ember.gemm_calls import TensorView
-from ember.graph_template import Argument, Field, KernelVariant, digest
-from ember.kernel_registry import CurrentKernel, KernelRegistry, KernelRequirement
-from ember.representative_graph_source import (
+from ember.research.binding_pipeline import collective_abi_identity
+from ember.bindings.collective_binding import PUSH_SYMBOL, PULL_SYMBOL
+from ember.bindings.gemm_calls import TensorView
+from ember.research.graph_template import Argument, Field, KernelVariant, digest
+from ember.research.kernel_registry import CurrentKernel, KernelRegistry, KernelRequirement
+from ember.research.representative_graph_source import (
     RepresentativeGraphStructure, StructureEdge, StructureNode,
     read_representative_graph,
 )
-from ember.resource_manifest import Allocation, ResourceCatalog, StorageSpec
+from ember.resources.resource_manifest import Allocation, ResourceCatalog, StorageSpec
 from tests.test_representative_graph_source import binary
 from tests import test_push_group_ready as push_fixture
-from ember.push_group_ready import PushGroupReady
+from ember.research.push_group_ready import PushGroupReady
 
 
 class Provider:

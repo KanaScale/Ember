@@ -6,7 +6,7 @@ import argparse
 import json
 from pathlib import Path
 
-from ember.persistence import ensure_foundry_hook, prepare_foundry
+from ember.graphs.persistence import ensure_foundry_hook, prepare_foundry
 
 BASE_PROMPT = "The capital of France is"
 GROUPS = [

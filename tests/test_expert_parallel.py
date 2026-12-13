@@ -8,10 +8,10 @@ from safetensors.torch import save_file
 from ember.models.dense_tp import RowParallelLinear, build_tp_model, checkpoint_shards
 from ember.models.expert_parallel import ExpertParallelMLP
 from ember.models.qwen3_moe import Qwen3MoeConfig
-from ember.model_adapter import validate_model_execution
-from ember.tp_contract import TPConfig
-from ember.tp_engine import TensorParallelEngine
-from ember.scheduler import StepPlan, TokenTask
+from ember.models.adapter import validate_model_execution
+from ember.distributed.config import ParallelConfig
+from ember.distributed.engine import DistributedEngine
+from ember.scheduling.scheduler import StepPlan, TokenTask
 
 
 class LocalCollective:
@@ -82,6 +82,8 @@ def test_moe_layer_selection_and_checkpoint_layout(tmp_path):
     save_file(tensors, tmp_path / 'model.safetensors')
     shards = list(checkpoint_shards(tmp_path, owner, LocalCollective(1)))
     assert len(shards) == 7  # Router plus two local experts x three projections.
+    assert owner.model.layers[0].mlp.expert_start == 2
+    assert owner.model.layers[0].mlp.expert_count == 2
     bank = torch.empty_like(owner.model.layers[0].mlp.experts.gate_up_proj)
     for target, rows, value, _ in shards:
         if target.endswith('.experts.gate_up_proj'):
@@ -143,7 +145,7 @@ def test_fused_ep_prefill_matches_unpacked_bf16_path():
 
 
 def test_fused_ep_archive_identity_and_model_gate():
-    base = TPConfig(model='unused', world_size=4, attention_tp_size=1,
+    base = ParallelConfig(model='unused', world_size=4, attention_tp_size=1,
                     mode='save', archive='/archive')
     fused = replace(base, ep_fused_moe=True)
     assert 'ep_fused_moe' not in base.compatibility()
@@ -157,7 +159,7 @@ def test_fused_ep_archive_identity_and_model_gate():
 
 
 def test_expert_aware_layout_required():
-    runtime = TPConfig(model='unused', world_size=4, activation_arena=True)
+    runtime = ParallelConfig(model='unused', world_size=4, activation_arena=True)
     with pytest.raises(ValueError, match='expert-aware'):
         validate_model_execution(runtime, {'model_type': 'qwen3_moe'})
 
@@ -169,12 +171,13 @@ def test_pure_ep_keeps_attention_replicated():
     assert model.model.layers[0].self_attn.qkv_proj.out_features == 16
     assert not isinstance(model.model.layers[0].self_attn.o_proj, RowParallelLinear)
     assert model.model.layers[0].mlp.expert_count == 2
-    runtime = TPConfig(model='unused', world_size=2, attention_tp_size=1)
+    runtime = ParallelConfig(model='unused', world_size=2, attention_tp_size=1)
     validate_model_execution(runtime, {'model_type': 'qwen3_moe'})
 
 
 def test_cli_pure_ep_worker_geometry(tmp_path, monkeypatch):
-    from ember import cli, tp_engine
+    from ember import cli
+    from ember.distributed import engine as distributed_engine
     (tmp_path / 'config.json').write_text(json.dumps({'model_type': 'qwen3_moe'}))
     seen = {}
 
@@ -182,7 +185,7 @@ def test_cli_pure_ep_worker_geometry(tmp_path, monkeypatch):
         def __init__(self, config, **kwargs):
             seen['config'] = config
 
-    monkeypatch.setattr(tp_engine, 'TensorParallelEngine', Engine)
+    monkeypatch.setattr(distributed_engine, 'DistributedEngine', Engine)
     monkeypatch.setattr(cli, '_serve', lambda *args: None)
     cli.main(['--model', str(tmp_path), '--tp-size', '1', '--ep-size', '4'])
     assert seen['config'].world_size == 4
@@ -196,23 +199,23 @@ def test_cli_pure_ep_worker_geometry(tmp_path, monkeypatch):
 
 def test_pure_ep_init_plan_and_weight_pipeline_contract(monkeypatch):
     monkeypatch.setenv('EMBER_NONFUSED_INIT_PLAN', '1')
-    from ember.execution_backend import initialization_contract
+    from ember.execution.execution_backend import initialization_contract
     base = dict(world_size=4, attention_tp_size=1, mode='save', archive='/archive',
                 attention='flashinfer', overlap_weight_loading=True)
-    save = TPConfig(model='unused', **base)
-    load = TPConfig(model='unused', **{**base, 'mode': 'load'})
+    save = ParallelConfig(model='unused', **base)
+    load = ParallelConfig(model='unused', **{**base, 'mode': 'load'})
     assert save.uses_init_plan and load.uses_init_plan
     assert initialization_contract(save).backend == 'bf16-paged-ep4'
     assert save.compatibility() == load.compatibility()
     validate_model_execution(save, {'model_type': 'qwen3_moe'})
-    assert not TPConfig(model='unused', **{**base, 'mode': 'native',
+    assert not ParallelConfig(model='unused', **{**base, 'mode': 'native',
                                           'overlap_weight_loading': False}).uses_init_plan
     monkeypatch.setenv('EMBER_NONFUSED_INIT_PLAN', '0')
     assert not save.uses_init_plan
 
 
 def test_ep_attention_dp_archive_and_rank_ownership():
-    base = TPConfig(model='unused', world_size=4, attention_tp_size=1,
+    base = ParallelConfig(model='unused', world_size=4, attention_tp_size=1,
                     max_batch=4, mode='save', archive='/archive')
     dp = replace(base, ep_attention_dp=True)
     assert 'ep_attention_dp' not in base.compatibility()
@@ -232,13 +235,13 @@ def test_ep_attention_dp_archive_and_rank_ownership():
         def send(self, command):
             self.commands.append(command)
 
-    engine = TensorParallelEngine.__new__(TensorParallelEngine)
+    engine = DistributedEngine.__new__(DistributedEngine)
     engine.config = dp
     engine._connections = [Connection() for _ in range(4)]
     engine._kv_residency = None
     engine._pending_decode = None
-    engine._ep_owner = {}
-    engine._ep_dummies = (TokenTask('__ep_idle_0__', 0, 0, 0, (0,), 1, False, (0,)),)
+    from ember.distributed.layout import GroupLayout, RequestSlots
+    engine._slots = RequestSlots(GroupLayout.resolve(dp, 'qwen3_moe'), 128, 16)
     engine._receive_all = lambda timeout: [{'samples': {}} for _ in range(4)]
     tasks = tuple(TokenTask(str(i), i, 0, i, (i,), 1, True, (0,)) for i in range(4))
     engine._rpc('execute', plan=StepPlan(tasks))
@@ -252,9 +255,7 @@ def test_ep_attention_dp_archive_and_rank_ownership():
         '__ep_idle_0__', '__ep_idle_0__', '2', '__ep_idle_0__']
 
     engine.config = replace(dp, max_batch=16)
-    engine._ep_owner = {}
-    engine._ep_dummies = tuple(TokenTask(f'__ep_idle_{row}__', 0, 0, row,
-                                        (row,), 1, False, (row,)) for row in range(4))
+    engine._slots = RequestSlots(GroupLayout.resolve(engine.config, 'qwen3_moe'), 128, 16)
     larger = tuple(TokenTask(str(i), i, 0, i, (i,), 1, True, (0,)) for i in range(16))
     engine._rpc('execute', plan=StepPlan(larger[:4]))
     assert [len(c.commands[-1]['plan'].tasks) for c in engine._connections] == [1] * 4

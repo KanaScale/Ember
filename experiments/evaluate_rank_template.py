@@ -17,7 +17,7 @@ import time
 from experiments.audit_rank_archive_structure import read_dag
 
 
-from ember.captured_template import encode, factor, bind
+from ember.research.captured_template import encode, factor, bind
 
 
 def evaluate(archive: Path, compression='gzip'):

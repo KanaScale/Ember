@@ -15,11 +15,11 @@ from pathlib import Path
 import torch
 from transformers import AutoTokenizer
 
-from .graph_manager import GraphManager, Mode
-from .kv_cache import CacheGeometry, PagedKVStore
-from .models.qwen3 import Qwen3Config, load_qwen3
-from .scheduler import Request, Scheduler, StepPlan, next_chunk_request
-from .generation import StopTokens
+from ember.graphs.graph_manager import GraphManager, Mode
+from ember.cache.kv_cache import CacheGeometry, PagedKVStore
+from ember.models.qwen3 import Qwen3Config, load_qwen3
+from ember.scheduling.scheduler import Request, Scheduler, StepPlan, next_chunk_request
+from ember.scheduling.generation import StopTokens
 
 
 class Engine:
@@ -105,7 +105,7 @@ class Engine:
         materialized = time.perf_counter()
         self.chunk_attention = None
         if chunk_attention_backend == "flashinfer":
-            from .prefill_attention import PagedChunkAttention
+            from ember.execution.prefill_attention import PagedChunkAttention
 
             self.chunk_attention = PagedChunkAttention()
         self.graphs.execution.resources.publish_ready()

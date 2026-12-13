@@ -42,11 +42,11 @@ def main():
         ember=precision(values['batch'][i], truth[i,:1])) for i in range(32)]
     del model
     torch.cuda.empty_cache()
-    from ember.tp_engine import TensorParallelEngine
-    from ember.tp_contract import TPConfig
+    from ember.distributed.engine import DistributedEngine
+    from ember.distributed.config import ParallelConfig
     engine = None
     try:
-        engine = TensorParallelEngine(TPConfig(args.model, world_size=4, mode='native',
+        engine = DistributedEngine(ParallelConfig(args.model, world_size=4, mode='native',
             max_batch=1, max_context=64, num_blocks=8, attention='torch', dtype='float32',
             optimized=False, prefill_chunk_size=0), log_dir=args.output/'workers')
         report['tp4_fp32'] = []

@@ -1,0 +1,267 @@
+// One LOAD submission for mapped CPU shards and two reusable pinned slots.
+#include <cuda_runtime_api.h>
+#include <algorithm>
+#include <chrono>
+#include <cstring>
+#include <unistd.h>
+
+struct FileSpan { int fd; size_t offset; };
+
+struct Shard {
+    const char *src;
+    char *dst;
+    size_t rows, width, pitch, padding;
+};
+
+struct Stats {
+    size_t bytes, chunks;
+    double fill, wait, submit;
+};
+
+using Clock = std::chrono::steady_clock;
+static double elapsed(Clock::time_point start) {
+    return std::chrono::duration<double>(Clock::now() - start).count();
+}
+
+static int transfer(const Shard *shards, size_t count, char *slot0,
+                              char *slot1, size_t capacity, int threads,
+                              cudaStream_t stream, Stats *stats, const char *const *gates,
+                              const FileSpan *files = nullptr, const FileSpan *partners = nullptr) {
+    cudaError_t error = cudaSuccess;
+    int read_error = 0;
+    for (size_t i = 0; i < count && error == cudaSuccess && !read_error; ++i) {
+        const Shard &s = shards[i];
+        const size_t step = capacity / s.width;
+        for (size_t row = 0; row < s.rows; row += step) {
+            auto start = Clock::now();
+            const size_t rows = std::min(step, s.rows - row);
+            const size_t bytes = rows * s.width;
+            char *host = (stats->chunks & 1) ? slot1 : slot0;
+            if (files) {
+                const auto &src = files[i];
+                // Tile contiguous views (including 2-byte norm rows). Preserve
+                // column splits and the two interleaved expert halves exactly.
+                const bool flat = s.width == s.pitch;
+                const size_t unit = flat ? 65536 : s.width;
+                #pragma omp parallel for schedule(static) num_threads(threads) if(bytes >= 65536) reduction(|:read_error)
+                for (size_t pos = 0; pos < bytes; pos += unit) {
+                    const size_t off = row * s.pitch + (flat ? pos : pos / unit * s.pitch);
+                    const size_t n = flat ? std::min(unit, bytes - pos) : std::min(unit, s.pitch);
+                    read_error |= pread(src.fd, host + pos, n, src.offset + off) != ssize_t(n);
+                    if (partners && s.width > s.pitch) {
+                        const auto &gate = partners[i];
+                        read_error |= pread(gate.fd, host + pos + n, n, gate.offset + off) != ssize_t(n);
+                    }
+                }
+                if (read_error) break;
+            } else {
+                const char *gate = gates ? gates[i] : nullptr;
+                #pragma omp parallel for schedule(static) num_threads(threads) if(bytes >= 65536)
+                for (size_t r = 0; r < rows; ++r) {
+                    char *out = host + r * s.width;
+                    const size_t offset = (row + r) * s.pitch;
+                    std::memcpy(out, s.src + offset, gate ? s.pitch : s.width);
+                    if (gate) std::memcpy(out + s.pitch, gate + offset, s.pitch);
+                }
+            }
+            stats->fill += elapsed(start);
+
+            // Fill the alternate slot during the previous H2D. Finish it before
+            // submitting this copy, so its slot is free on the next iteration.
+            start = Clock::now();
+            if (stats->chunks) error = cudaStreamSynchronize(stream);
+            stats->wait += elapsed(start);
+            if (error != cudaSuccess) break;
+            start = Clock::now();
+            error = cudaMemcpyAsync(s.dst + row * s.width, host, bytes, cudaMemcpyHostToDevice, stream);
+            stats->submit += elapsed(start);
+            if (error != cudaSuccess) break;
+            stats->bytes += bytes;
+            ++stats->chunks;
+        }
+        if (error == cudaSuccess && s.padding)
+            error = cudaMemsetAsync(s.dst + s.rows * s.width, 0, s.padding, stream);
+    }
+    // Keep both slots and all shard owners alive through the last DMA, also
+    // when a later enqueue failed. Never synchronize unrelated streams.
+    auto start = Clock::now();
+    cudaError_t done = cudaStreamSynchronize(stream);
+    stats->wait += elapsed(start);
+    if (read_error) return -2;
+    return error == cudaSuccess ? done : error;
+}
+
+extern "C" int ember_transfer(const Shard *shards, size_t count, char *a, char *b,
+                              size_t capacity, int threads, cudaStream_t stream, Stats *stats) {
+    return transfer(shards, count, a, b, capacity, threads, stream, stats, nullptr);
+}
+
+extern "C" int ember_transfer_pairs(const Shard *shards, size_t count, char *a, char *b,
+                                    size_t capacity, int threads, cudaStream_t stream,
+                                    Stats *stats, const char *const *gates) {
+    return transfer(shards, count, a, b, capacity, threads, stream, stats, gates);
+}
+
+extern "C" int ember_transfer_files(const Shard *shards, size_t count, char *a, char *b,
+                                    size_t capacity, int threads, cudaStream_t stream, Stats *stats,
+                                    const FileSpan *files, const FileSpan *partners) {
+    return transfer(shards, count, a, b, capacity, threads, stream, stats, nullptr, files, partners);
+}
+
+// Startup-only DP AllGather. Share only two scratch slots, never the restored
+// model allocations. Both virtual mappings and physical pages retire at Ready.
+#ifdef EMBER_DP_GATHER
+#include <cuda.h>
+#include <thread>
+
+extern "C" int ember_map_slots(int *fd, size_t bytes, CUdeviceptr *address) {
+    CUdevice device;
+    CUresult rc = cuCtxGetDevice(&device);
+    if (rc != CUDA_SUCCESS) return rc;
+    CUmemGenericAllocationHandle allocation;
+    const bool owner = *fd < 0;
+    CUmemAllocationProp prop{};
+    prop.type = CU_MEM_ALLOCATION_TYPE_PINNED;
+    prop.location = {CU_MEM_LOCATION_TYPE_DEVICE, device};
+    prop.requestedHandleTypes = CU_MEM_HANDLE_TYPE_POSIX_FILE_DESCRIPTOR;
+    if (owner) {
+        rc = cuMemCreate(&allocation, bytes, &prop, 0);
+    } else {
+        rc = cuMemImportFromShareableHandle(&allocation,
+            reinterpret_cast<void *>(static_cast<intptr_t>(*fd)), prop.requestedHandleTypes);
+    }
+    if (rc != CUDA_SUCCESS) return rc;
+    CUdeviceptr base = 0;
+    rc = cuMemAddressReserve(&base, bytes, 0, 0, 0);
+    if (rc == CUDA_SUCCESS) rc = cuMemMap(base, bytes, 0, allocation, 0);
+    if (rc == CUDA_SUCCESS) {
+        CUmemAccessDesc access{};
+        access.location = prop.location;
+        access.flags = owner ? CU_MEM_ACCESS_FLAGS_PROT_READWRITE : CU_MEM_ACCESS_FLAGS_PROT_READ;
+        rc = cuMemSetAccess(base, bytes, &access, 1);
+        if (rc == CUDA_SUCCESS && owner)
+            rc = cuMemExportToShareableHandle(fd, allocation, prop.requestedHandleTypes, 0);
+        if (rc != CUDA_SUCCESS) cuMemUnmap(base, bytes);
+    }
+    cuMemRelease(allocation);
+    if (rc != CUDA_SUCCESS && base) cuMemAddressFree(base, bytes);
+    *address = base;
+    return rc;
+}
+
+extern "C" int ember_unmap_slots(CUdeviceptr address, size_t bytes) {
+    CUresult rc = cuMemUnmap(address, bytes);
+    return rc == CUDA_SUCCESS ? cuMemAddressFree(address, bytes) : rc;
+}
+
+struct alignas(64) Progress { int round; };
+
+// A rank publishes round N only after the DMA for N and all its reads of N-1
+// are complete. Once every rank has published N, slot N-1 is safe to refill.
+static bool rendezvous(Progress *progress, int rank, int size, int round) {
+    __atomic_store_n(&progress[rank].round, round, __ATOMIC_RELEASE);
+    const auto begin = Clock::now();
+    for (int peer = 0; peer < size; ++peer) {
+        int value;
+        while ((value = __atomic_load_n(&progress[peer].round, __ATOMIC_ACQUIRE)) < round) {
+            if (value < 0 || elapsed(begin) > 30) return false;
+            std::this_thread::yield();
+        }
+    }
+    return true;
+}
+
+static int gather(const Shard *shards, size_t count, char *a, char *b,
+                  size_t capacity, int threads, cudaStream_t stream, Stats *stats,
+                  const FileSpan *files, char **slots, int rank, int size,
+                  Progress *progress, double *peer_wait) {
+    cudaError_t rc = cudaSuccess;
+    int round = 0;
+    bool ok = true;
+    int read_error = 0;
+    size_t pending = 0, slot = 0, stride = 0;
+    char *dst = nullptr;
+    auto publish = [&] {
+        auto begin = Clock::now();
+        rc = cudaStreamSynchronize(stream);
+        stats->wait += elapsed(begin);
+        if (rc != cudaSuccess) return;
+        begin = Clock::now();
+        ok = rendezvous(progress, rank, size, ++round);
+        *peer_wait += elapsed(begin);
+        if (!ok) return;
+        begin = Clock::now();
+        for (int k = 0; k < size; ++k) {
+            const int peer = (rank + k) % size;
+            rc = cudaMemcpyAsync(dst + peer * stride, slots[peer] + slot, pending,
+                                 cudaMemcpyDeviceToDevice, stream);
+            if (rc != cudaSuccess) break;
+        }
+        stats->submit += elapsed(begin);
+        pending = 0;
+    };
+    for (size_t i = 0; i < count && ok && rc == cudaSuccess; ++i) {
+        const Shard &s = shards[i];
+        const size_t stripe = s.rows * s.width / size;
+        for (size_t start = 0; start < stripe; start += capacity) {
+            const size_t bytes = std::min(capacity, stripe - start);
+            const size_t offset = (stats->chunks & 1) * capacity;
+            char *host = offset ? b : a;
+            const size_t source = rank * stripe + start;
+            auto begin = Clock::now();
+            constexpr size_t tile = 65536;
+            #pragma omp parallel for schedule(static) num_threads(threads) if(bytes > tile) reduction(|:read_error)
+            for (size_t k = 0; k < bytes; k += tile) {
+                const size_t n = std::min(tile, bytes - k);
+                if (files) {
+                    const auto &file = files[i];
+                    read_error |= pread(file.fd, host + k, n, file.offset + source + k) != ssize_t(n);
+                } else {
+                    std::memcpy(host + k, s.src + source + k, n);
+                }
+            }
+            if (read_error) { ok = false; break; }
+            stats->fill += elapsed(begin);
+            // The other host slot can fill during DMA. Only publish() advances
+            // the peer round, so no device slot is reused before all readers exit.
+            if (pending) publish();
+            if (!ok || rc != cudaSuccess) break;
+            begin = Clock::now();
+            rc = cudaMemcpyAsync(slots[rank] + offset, host, bytes, cudaMemcpyHostToDevice, stream);
+            stats->submit += elapsed(begin);
+            if (rc != cudaSuccess) break;
+            stats->bytes += bytes;
+            ++stats->chunks;
+            pending = bytes;
+            stride = stripe;
+            slot = offset;
+            dst = s.dst + start;
+            if (!files) publish();
+            if (!ok || rc != cudaSuccess) break;
+        }
+    }
+    if (pending && ok && rc == cudaSuccess) publish();
+    cudaError_t done = cudaStreamSynchronize(stream);
+    if (rc == cudaSuccess) rc = done;
+    if (ok && rc == cudaSuccess) ok = rendezvous(progress, rank, size, ++round);
+    if (!ok || rc != cudaSuccess) __atomic_store_n(&progress[rank].round, -1, __ATOMIC_RELEASE);
+    if (read_error) return -2;
+    return ok ? int(rc) : -1;
+}
+
+// Retain the original ABI for previously deployed loaders.
+extern "C" int ember_dp_transfer(const Shard *shards, size_t count, char *a, char *b,
+                                 size_t capacity, int threads, cudaStream_t stream, Stats *stats,
+                                 char **slots, int rank, int size, Progress *progress, double *wait) {
+    return gather(shards, count, a, b, capacity, threads, stream, stats,
+                  nullptr, slots, rank, size, progress, wait);
+}
+
+extern "C" int ember_dp_transfer_files(const Shard *shards, size_t count, char *a, char *b,
+                                       size_t capacity, int threads, cudaStream_t stream, Stats *stats,
+                                       const FileSpan *files, char **slots, int rank, int size,
+                                       Progress *progress, double *wait) {
+    return gather(shards, count, a, b, capacity, threads, stream, stats,
+                  files, slots, rank, size, progress, wait);
+}
+#endif

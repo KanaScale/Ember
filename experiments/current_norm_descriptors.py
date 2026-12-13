@@ -3,9 +3,9 @@ from dataclasses import dataclass
 from functools import lru_cache
 import os,time
 
-from ember.launch_descriptor import LaunchDescriptor
-from ember.owner_validation import shared_owner_check
-from ember.foundry_binary_identity import identify_current_binary
+from ember.bindings.launch_descriptor import LaunchDescriptor
+from ember.bindings.owner_validation import shared_owner_check
+from ember.bindings.foundry_binary_identity import identify_current_binary
 
 
 @lru_cache(maxsize=2)

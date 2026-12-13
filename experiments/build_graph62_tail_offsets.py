@@ -8,7 +8,7 @@ from pathlib import Path
 import struct
 import sys
 
-from ember.graph63_activation_layout import LAYOUT_SHA256
+from ember.research.graph63_activation_layout import LAYOUT_SHA256
 from experiments.graph63_representative_norm_source import _arguments
 from experiments.graph63_representative_tail_source import _offset
 

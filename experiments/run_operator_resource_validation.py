@@ -38,7 +38,7 @@ signal.signal(signal.SIGTERM,lambda *_: (_ for _ in ()).throw(KeyboardInterrupt(
 try:
     write('scheduler-before.json',allocation())
     write('identity.json',{'source_sha256':digest(root/'source-v2.tar.gz'),
-        'probe_worker_sha256':digest(source/'ember/tp_worker.py'),
+        'probe_worker_sha256':digest(source/'ember/distributed/worker.py'),
         'fixture_sha256':digest(fixture),'benchmark':False,
         'runtime':{str(p.relative_to(runtime)):digest(p) for p in runtime.rglob('*')
                    if p.is_file() and p.suffix in ('.py','.so')}})

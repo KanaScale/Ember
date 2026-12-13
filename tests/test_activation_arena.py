@@ -9,9 +9,9 @@ from unittest.mock import patch
 import torch
 import torch.multiprocessing as mp
 
-from ember.activation_arena import ActivationArena, ArenaLinear
-from ember.execution_resources import ExecutionResources
-from ember.kv_cache import CacheGeometry, PagedKVStore
+from ember.resources.activation_arena import ActivationArena, ArenaLinear
+from ember.resources.execution_resources import ExecutionResources
+from ember.cache.kv_cache import CacheGeometry, PagedKVStore
 from ember.models.dense_tp import build_tp_model
 from ember.models.qwen3 import Qwen3Config, Qwen3ForCausalLM
 from ember.models.llama import LlamaConfig
@@ -107,8 +107,8 @@ class ActivationArenaTests(unittest.TestCase):
 
     @torch.inference_mode()
     def test_batched_prefill_uses_the_same_arena(self):
-        from ember.scheduler import ChunkPlan
-        from ember.prefill_attention import TorchBatchPrefill
+        from ember.scheduling.scheduler import ChunkPlan
+        from ember.execution.prefill_attention import TorchBatchPrefill
         baseline = model_for()
         candidate = copy.deepcopy(baseline)
         arena = ActivationArena(candidate,8,scope())
@@ -170,13 +170,13 @@ class ActivationArenaTests(unittest.TestCase):
         self.assertNotEqual(*contracts)
 
     def test_execution_plan_pins_arena_and_releases_after_graphs(self):
-        from ember.execution_plan import DecodeExecutionPlan
-        from ember.workspace_plan import attention_workspace_plan
+        from ember.execution.execution_plan import DecodeExecutionPlan
+        from ember.resources.workspace_plan import attention_workspace_plan
         model = model_for()
         arena = ActivationArena(model, 8, scope())
         execution = DecodeExecutionPlan(model, cache_for(model), max_context=8,
             activation_arena=arena, workspace_plan=attention_workspace_plan(()))
-        with patch('ember.resource_runtime.workspace_scope', return_value=scope()):
+        with patch('ember.resources.resource_runtime.workspace_scope', return_value=scope()):
             execution.bind_execution_resources({})
         execution.pin_graph_resources(1)
         self.assertTrue(arena.bound.graph_is_pinned('1'))
