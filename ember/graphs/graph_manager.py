@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import inspect
 import json
+import os
 import time
 from pathlib import Path
 from typing import Literal
@@ -16,6 +17,7 @@ import torch
 
 from ember.cache.kv_cache import PagedKVStore
 from ember.scheduling.scheduler import StepPlan
+from ember.execution.decode_buckets import DecodeBuckets
 from ember.execution.execution_plan import DecodeExecutionPlan, GraphEntry, pack_step_inputs
 from .persistence import foundry_runtime_identity, validate_ember_archive_runtime
 
@@ -23,15 +25,17 @@ Mode = Literal["eager", "native", "save", "load"]
 
 
 class GraphManager:
+    archive_snapshot = None
     prime_eager = None
     prime_after_restore = False
+    defer_weights = False
 
     def __init__(
         self, model: object, cache: PagedKVStore, *, max_batch: int,
         max_context: int, mode: Mode, archive: str | Path | None = None,
         attention_backend: str = "torch", profile: bool = False, input_staging: bool = False,
         native_decode: bool = False,
-        init_plan=None, execution=None,
+        init_plan=None, execution=None, decode_plan=None,
     ):
         if mode not in ("eager", "native", "save", "load"):
             raise ValueError(f"unknown graph mode: {mode}")
@@ -63,21 +67,14 @@ class GraphManager:
         self.graph_replay_buckets: dict[int, int] = {}
         self.eager_batch_sizes: dict[int, int] = {}
         self.execute_records: list[dict] = []
-        buckets = []
-        batch = 1
-        while batch < max_batch:
-            buckets.append(batch)
-            batch *= 2
-        buckets.append(batch)
-        self.execution.prepare_resources(buckets)
+        plan = decode_plan or DecodeBuckets.resolve(max_batch)
+        self.bucket_rows = plan.lookup
+        self.execution.prepare_resources(plan.sizes)
         if mode == "eager" and attention_backend == "torch":
             return
         self.capture_stream = torch.cuda.Stream()
-        batch = 1
-        while batch < max_batch:
+        for batch in plan.sizes:
             self.entries[batch] = self._allocate(batch)
-            batch *= 2
-        self.entries[batch] = self._allocate(batch)
 
     @property
     def plan_calls(self):
@@ -113,13 +110,43 @@ class GraphManager:
 
     def materialize(self, compatibility: dict, *, weight_pipeline=None) -> None:
         bind_started = time.perf_counter()
-        self.execution.bind_execution_resources(self.entries)
+        record = None
+        saved_plan = None
+        if self.mode == 'load':
+            record = (self.archive_snapshot.consume(self.archive) if self.archive_snapshot is not None
+                      else validate_ember_archive_runtime(self.archive))
+            self.materialize_seconds['metadata_read'] = time.perf_counter() - bind_started
+            if os.environ.get('EMBER_LOAD_BINDINGS', '1') == '1':
+                saved_plan = record['execution_resources'].get('plan')
+            bind_started = time.perf_counter()
+        profile = os.environ.get('EMBER_MODEL_STAGE_PROFILE') == '1'
+        if profile:
+            import gc
+            pauses = []
+            def observe(phase, info):
+                pauses.append((phase, info['generation'], time.perf_counter()))
+            gc.callbacks.append(observe)
+        try:
+            if saved_plan is None:
+                self.execution.bind_execution_resources(self.entries)
+            else:
+                self.execution.bind_execution_resources(self.entries, saved_plan=saved_plan)
+        finally:
+            if profile:
+                gc.callbacks.remove(observe)
         self.materialize_seconds['execution_bind'] = time.perf_counter() - bind_started
-        compatibility = {**compatibility, 'resource_plan': self.execution.workspace_plan.digest,
-                         'execution_resources': self.execution.resources.digest}
+        if profile:
+            self.materialize_seconds['bind_gc_seconds'] = sum(
+                b[2]-a[2] for a,b in zip(pauses, pauses[1:]) if a[0]=='start' and b[0]=='stop')
+            self.materialize_seconds['bind_full_gc'] = sum(
+                event == 'stop' and gen == 2 for event,gen,_ in pauses)
+        if self.mode in ('save', 'load'):
+            self.materialize_seconds['execution_binding_source'] = 'archive' if saved_plan is not None else 'compiled'
+            compatibility = {**compatibility, 'resource_plan': self.execution.workspace_plan.digest,
+                             'execution_resources': self.execution.resources.digest}
         if self.mode == "eager":
             return
-        self._materialize(compatibility, weight_pipeline=weight_pipeline)
+        self._materialize(compatibility, weight_pipeline=weight_pipeline, record=record)
         for bucket, entry in self.entries.items():
             # Restore/InitPlan may have overwritten mutable attention workspace.
             entry.attention_metadata_key = None
@@ -128,9 +155,9 @@ class GraphManager:
         if self.prefill_graphs is not None:
             self.prefill_graphs.pin(self.execution.resources)
 
-    def _materialize(self, compatibility: dict, *, weight_pipeline=None) -> None:
+    def _materialize(self, compatibility: dict, *, weight_pipeline=None, record=None) -> None:
         if getattr(self, 'init_plan', False):
-            return self._materialize_pipeline(compatibility, weight_pipeline)
+            return self._materialize_pipeline(compatibility, weight_pipeline, record=record)
         started = time.perf_counter()
         if self.mode in ("save", "load"):
             import foundry
@@ -140,7 +167,7 @@ class GraphManager:
                 foundry.preallocate_cublas_workspaces()
             self.materialize_seconds["cublas_workspace"] = time.perf_counter() - stage_started
         if self.mode == "load":
-            pending = self._start_restore_foundry(compatibility)
+            pending = self._start_restore_foundry(compatibility, record=record)
         stage_started = time.perf_counter()
         self._warmup()
         self.materialize_seconds["warmup"] = time.perf_counter() - stage_started
@@ -172,9 +199,11 @@ class GraphManager:
     def _prime_eager(self):
         begin = time.perf_counter()
         self.prime_eager()
-        self.materialize_seconds['prime_eager'] = time.perf_counter() - begin
+        end = time.perf_counter()
+        self.materialize_seconds['prime_eager'] = end - begin
+        self.materialize_seconds['prime_done_monotonic'] = end
 
-    def _materialize_pipeline(self, compatibility, weights):
+    def _materialize_pipeline(self, compatibility, weights, *, record=None):
         import foundry
         from .restore_init import record_initialization, restore_initialization
 
@@ -182,6 +211,8 @@ class GraphManager:
         foundry.graph.default_capture_stream = self.capture_stream
         self.init_plan.prepare()
         self.materialize_seconds['cublas_workspace'] = time.perf_counter() - started
+        if self.defer_weights and (self.mode != 'load' or weights is not None):
+            raise ValueError('deferred image restoration must not have a weight pipeline')
         # Allocate pinned slots before this call; producer never submits CUDA work.
         try:
             if self.mode == 'save':
@@ -194,8 +225,8 @@ class GraphManager:
                 self.materialize_seconds['warmup_forward_calls'] = len(self.entries)
             else:
                 stage = time.perf_counter()
-                record = validate_ember_archive_runtime(self.archive)
-                self.materialize_seconds['metadata_read'] = time.perf_counter() - stage
+                if record is None:
+                    record = validate_ember_archive_runtime(self.archive)
                 if record['compatibility'] != compatibility:
                     raise ValueError('archive and current Ember configuration differ')
                 self.restore_init_plan = record['restore_init_plan']
@@ -211,7 +242,7 @@ class GraphManager:
                 # Final execs, not disposable prewarm graphs. Finish each graph
                 # as its own future becomes ready, in SAVE allocator order.
                 # CPU production may already be running from worker setup.
-                if not getattr(weights, 'started', False):
+                if not self.defer_weights and not getattr(weights, 'started', False):
                     weights.start()
                 pending = self._start_restore_foundry(compatibility, record=record)
                 self.materialize_seconds['restore_submit_monotonic'] = self._restore_started
@@ -222,14 +253,18 @@ class GraphManager:
                 if self.prime_eager is not None and self.prime_after_restore:
                     self._prime_eager()
                 # All execs can be materialized without reading any weight value.
-                if getattr(weights, 'transfer_thread', None) is None:
+                if self.defer_weights:
+                    self.materialize_seconds['weights_deferred'] = True
+                elif getattr(weights, 'transfer_thread', None) is None:
                     weights.consume()
                 else:
                     weights.finish_transfer()
                     self.materialize_seconds['transfer_join_monotonic'] = time.perf_counter()
         finally:
-            weights.close()
-        self.materialize_seconds['weight_pipeline'] = dict(weights.metrics)
+            if weights is not None:
+                weights.close()
+        if weights is not None:
+            self.materialize_seconds['weight_pipeline'] = dict(weights.metrics)
         self.materialize_seconds['total_graph_materialize'] = time.perf_counter() - started
 
     def _capture_native(self) -> None:
@@ -317,14 +352,10 @@ class GraphManager:
         self.materialize_seconds["metadata_write"] = time.perf_counter() - stage_started
         foundry.stop_allocation_region()
 
-    def _start_restore_foundry(self, compatibility: dict, *, record=None):
+    def _start_restore_foundry(self, compatibility: dict, *, record):
         import foundry
 
         assert self.archive is not None
-        stage_started = time.perf_counter()
-        if record is None:
-            record = validate_ember_archive_runtime(self.archive)
-            self.materialize_seconds["metadata_read"] = time.perf_counter() - stage_started
         if record["compatibility"] != compatibility:
             raise ValueError("archive and current Ember configuration differ")
         if record.get('resource_plan') != self.execution.workspace_plan.description():
@@ -392,7 +423,7 @@ class GraphManager:
         foundry.stop_allocation_region()
 
     def prepare(self, plan):
-        entry = self.entries[1 << (len(plan.tasks)-1).bit_length()]
+        entry = self.entries[self.bucket_rows[len(plan.tasks)]]
         return self.execution.prepare(entry,plan)
 
     def execute(self, plan: StepPlan, *, use_graph: bool, sample: bool = True,
@@ -404,8 +435,7 @@ class GraphManager:
         started = time.perf_counter() if self.profile else 0.0
         plan_before = self.plan_seconds
         if use_graph and (self.mode != "eager" or self.attention_backend == "flashinfer"):
-            size = 1 << (len(plan.tasks) - 1).bit_length()
-            entry = self.entries[size]
+            entry = self.entries[self.bucket_rows[len(plan.tasks)]]
         else:
             entry = self._allocate(len(plan.tasks), decode_bucket=False)
         # The worker drains before input reuse. A relay leaves completion to

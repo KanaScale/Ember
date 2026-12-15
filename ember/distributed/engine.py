@@ -30,11 +30,127 @@ from ember.scheduling.generation import StopTokens
 from ember.models.adapter import validate_model_execution
 
 
-class DistributedEngine:
+def _model_identity(config):
+    identity = {"configuration": config.compatibility(), "model": model_identity(config.model)}
+    validate_model_execution(config, identity['model'])
+    return identity
+
+
+def _load_plan(config, identity):
+    return GroupPlan.restore(config, identity, validate_archive(config.archive, identity))
+
+
+class _WorkerGroup:
+    """Lifecycle of a set of rank processes, independent of request scheduling."""
+
+    def _spawn_workers(self, mode, width, timeout):
+        if os.name != "posix":
+            raise RuntimeError("Distributed workers require Linux inherited control descriptors")
+        rendezvous = "file://" + (Path(self._temporary.name) / "rendezvous").as_posix()
+        env = os.environ.copy()
+        env.update(EMBER_TP_PARENT=str(os.getpid()), PYTHONUNBUFFERED="1",
+                   CUDA_VISIBLE_DEVICES=",".join(self.devices))
+        env.setdefault("OMP_NUM_THREADS", "1")
+        if mode in ("save", "load"):
+            spec = importlib.util.find_spec("foundry")
+            if spec is None or spec.origin is None:
+                raise RuntimeError("Foundry is required for SAVE/LOAD")
+            hook = Path(spec.origin).parent / "libcuda_hook.so"
+            if not hook.is_file():
+                raise RuntimeError("Foundry driver hook missing")
+            env["LD_PRELOAD"] = str(hook) + (":" + env["LD_PRELOAD"] if env.get("LD_PRELOAD") else "")
+            env["FOUNDRY_MODE"] = mode
+        else:
+            if "foundry" in env.get("LD_PRELOAD", "").lower():
+                raise ValueError("native/eager coordinator must run without a Foundry preload")
+            env.pop("FOUNDRY_MODE", None)
+        module = "ember.distributed.worker"
+        if mode == 'load' and env.get('EMBER_NATIVE_LOAD') == '1':
+            if not env.get('EMBER_WEIGHT_TRANSFER_LIBRARY') or env.get('EMBER_EARLY_CUDA_INIT', '1') != '1':
+                raise ValueError('native LOAD requires the transfer library and early CUDA')
+            module = "ember.distributed.bootstrap"
+        for rank in range(width):
+            log = (self.log_dir / f"rank_{rank}.log").open("w", encoding="utf-8")
+            self._logs.append(log)
+            parent, child = Pipe(duplex=True)
+            try:
+                process = subprocess.Popen([sys.executable, "-m", module, "--rank", str(rank),
+                                            "--control-fd", str(child.fileno())],
+                                           env=env, stdout=log, stderr=subprocess.STDOUT,
+                                           start_new_session=True, pass_fds=(child.fileno(),))
+            except BaseException:
+                parent.close()
+                raise
+            finally:
+                child.close()
+            self._processes.append(process)
+            self._connections.append(parent)
+        # Private inherited descriptors identify the children; no TCP listener,
+        # authentication handshake or accept backlog participates in startup.
+        hellos = self._receive_all(timeout)
+        if any(hello.get("pid") != process.pid for hello, process in zip(hellos, self._processes)):
+            raise RuntimeError("invalid worker identity")
+        return rendezvous
+
+    def _send_all(self, command):
+        for connection in self._connections:
+            connection.send(command)
+
+    def _receive_all(self, timeout):
+        deadline = time.monotonic() + timeout
+        responses = {}
+        pending = {connection: rank for rank, connection in enumerate(self._connections)}
+        while pending:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise TimeoutError(f"Distributed group timed out; logs: {self.log_dir}")
+            ready = wait(pending, timeout=min(remaining, 0.1))
+            for connection in ready:
+                rank = pending.pop(connection)
+                reply = connection.recv()
+                if reply.get("error"):
+                    raise RuntimeError(f"Distributed rank {rank} failed:\n{reply['error']}")
+                responses[rank] = reply
+            if not ready:
+                for rank in pending.values():
+                    if self._processes[rank].poll() is not None:
+                        raise RuntimeError(f"Distributed rank {rank} exited; see {self.log_dir / f'rank_{rank}.log'}")
+        return [responses[r] for r in range(len(self._connections))]
+
+    def _stop_workers(self):
+        for process in self._processes:
+            if process.poll() is None:
+                try:
+                    if os.name == "posix":
+                        os.killpg(process.pid, signal.SIGTERM)
+                    else:
+                        process.terminate()
+                except ProcessLookupError:
+                    pass
+        for process in self._processes:
+            try:
+                process.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                if os.name == "posix":
+                    os.killpg(process.pid, signal.SIGKILL)
+                else:
+                    process.kill()
+                process.wait(timeout=5)
+        for connection in self._connections:
+            connection.close()
+        for log in self._logs:
+            log.close()
+
+
+class DistributedEngine(_WorkerGroup):
     replica_group = None
+    _resident = parked = None
+    _park_on_close = False
 
     def __init__(self, config: ParallelConfig, *, tokenizer=None, log_dir=None, profile=False,
-                 devices=None, cpu_plan=None, tokenizer_class_future=None, replica_group=None):
+                 devices=None, cpu_plan=None, tokenizer_class_future=None, replica_group=None, _resident=None):
+        self._resident = _resident
+        self._park_on_close = _resident is not None
         self.replica_group = replica_group
         self.config = config
         self.profile = profile
@@ -65,18 +181,19 @@ class DistributedEngine:
             visible = os.environ.get("CUDA_VISIBLE_DEVICES", "").split(",")
             self.devices, = ParallelTopology.from_config(config).device_groups(visible, self.devices)
             self.worker_cpu_plan = {'rank_cpus':[None]*config.world_size,'bound':False}
-            if config.worker_cpu_affinity:
+            # Only commit_ready consumes the CPU choices. Keep the topology
+            # query out of the dependency chain leading to the first DMA.
+            late_affinity = (config.mode == 'load' and config.worker_cpu_affinity and cpu_plan is None
+                             and os.environ.get('EMBER_NATIVE_LOAD') == '1')
+            if config.worker_cpu_affinity and not late_affinity:
                 if cpu_plan is None:
                     from .worker_affinity import plan_worker_cpus
                     cpu_plan = plan_worker_cpus(self.devices)
                 self.worker_cpu_plan = cpu_plan
-            self.identity = {"configuration": config.compatibility(),
-                             "model": model_identity(config.model)}
-            validate_model_execution(config, self.identity['model'])
+            self.identity = _model_identity(config)
             self.saved_attention = None
             if config.mode == "load":
-                record = validate_archive(config.archive, self.identity)
-                self.group_plan, self.saved_attention = GroupPlan.restore(config, self.identity, record)
+                self.group_plan, self.saved_attention = _load_plan(config, self.identity)
             else:
                 model = self.identity['model']
                 self.group_plan = GroupPlan.resolve(config, model['model_type'], model=model)
@@ -108,7 +225,23 @@ class DistributedEngine:
             self.startup_stages['workers_dispatched_seconds'] = time.perf_counter() - started
             if tokenizer_overlap:
                 prepare_tokenizer()
+            if late_affinity:
+                from .worker_affinity import host_topology, placement
+                begin = time.perf_counter()
+                key = (self.devices, os.sched_getaffinity(0))
+                cached = getattr(_resident, '_affinity', None)
+                if cached is not None and cached[0] == key:
+                    topology = None
+                    self.worker_cpu_plan = cached[1]
+                    self.startup_stages['affinity_cached'] = True
+                else:
+                    topology = host_topology()
+                self.startup_stages['affinity_after_dispatch'] = time.perf_counter() - begin
             self.rank_startup = self._receive_all(config.timeout)
+            if late_affinity and topology is not None:
+                self.worker_cpu_plan = placement([r['gpu_node'] for r in self.rank_startup], topology)
+                if _resident is not None:
+                    _resident._affinity = key, self.worker_cpu_plan
             self.startup_stages['receipts_seconds'] = time.perf_counter() - started
             self.startup_stages['coordinator_torch_loaded'] = 'torch' in sys.modules
             if any(reply.get("state") != "graphs_ready" for reply in self.rank_startup):
@@ -116,7 +249,7 @@ class DistributedEngine:
             self.attention_profile = agreed_attention(self.rank_startup)
             from ember.cache.capacity_plan import agreed_kv_capacity
             self.num_blocks = agreed_kv_capacity(self.rank_startup)
-            self._slots = (RequestSlots(self.layout, self.num_blocks, config.block_size)
+            self._slots = (RequestSlots(self.layout, self.num_blocks, config.block_size, config.decode_plan)
                            if self.layout.private_rows else None)
             self.scheduler = Scheduler(max_batch=config.max_batch, max_context=config.max_context,
                                        block_size=config.block_size,
@@ -146,7 +279,12 @@ class DistributedEngine:
                         [r['budget_snapshot'] for r in self.rank_startup],
                         (config.load_device_memory_budget_mib or config.device_memory_budget_mib)*1024**2,
                         fixed_groups=config.load_kv_groups)
-                    self.scheduler.configure_budget(self._kv_residency,self.memory_budget['kv_group_limit'])
+                    self.scheduler.configure_budget(self._kv_residency,self.memory_budget['kv_group_limit'],
+                                                    lifetime=config.lifetime_admission)
+                    if config.guard_decode_cost:
+                        from ember.scheduling.lifetime import decode_boundaries
+                        self.scheduler.decode_boundaries = decode_boundaries(
+                            config.decode_plan.lookup,[r['stages']['live_kv_slots'] for r in self.rank_startup])
                 else:
                     self.scheduler.blocks.configure_residency(self._kv_residency)
             # Graphs may restore incrementally, but publish executable buckets
@@ -154,7 +292,11 @@ class DistributedEngine:
             self.bucket_ready_ranks = {}
             if config.uses_init_plan:
                 for reply in self.rank_startup:
-                    for bucket in reply['graph_materialize'].get('bucket_restored_seconds', {}):
+                    if reply['graph_materialize'].get('execution_binding_source') == 'resident':
+                        buckets = reply['stages']['decode_buckets']
+                    else:
+                        buckets = reply['graph_materialize'].get('bucket_restored_seconds', {})
+                    for bucket in buckets:
                         self.bucket_ready_ranks.setdefault(int(bucket), []).append(reply['rank'])
             if config.mode == "save":
                 commit_archive(config.archive, self.identity, self.rank_startup,
@@ -177,75 +319,13 @@ class DistributedEngine:
             raise
 
     def _start_workers(self):
-        if os.name != "posix":
-            raise RuntimeError("Distributed workers require Linux inherited control descriptors")
-        rendezvous = "file://" + (Path(self._temporary.name) / "rendezvous").as_posix()
-        env = os.environ.copy()
-        env.update(EMBER_TP_PARENT=str(os.getpid()), PYTHONUNBUFFERED="1",
-                   CUDA_VISIBLE_DEVICES=",".join(self.devices))
-        env.setdefault("OMP_NUM_THREADS", "1")
-        if self.config.mode in ("save", "load"):
-            spec = importlib.util.find_spec("foundry")
-            if spec is None or spec.origin is None:
-                raise RuntimeError("Foundry is required for SAVE/LOAD")
-            hook = Path(spec.origin).parent / "libcuda_hook.so"
-            if not hook.is_file():
-                raise RuntimeError("Foundry driver hook missing")
-            env["LD_PRELOAD"] = str(hook) + (":" + env["LD_PRELOAD"] if env.get("LD_PRELOAD") else "")
-            env["FOUNDRY_MODE"] = self.config.mode
+        if self._resident is None:
+            rendezvous = self._spawn_workers(self.config.mode, self.config.world_size, self.config.timeout)
         else:
-            if "foundry" in env.get("LD_PRELOAD", "").lower():
-                raise ValueError("native/eager coordinator must run without a Foundry preload")
-            env.pop("FOUNDRY_MODE", None)
-        for rank in range(self.config.world_size):
-            log = (self.log_dir / f"rank_{rank}.log").open("w", encoding="utf-8")
-            self._logs.append(log)
-            parent, child = Pipe(duplex=True)
-            try:
-                process = subprocess.Popen([sys.executable, "-m", "ember.distributed.worker", "--rank", str(rank),
-                                            "--control-fd", str(child.fileno())],
-                                           env=env, stdout=log, stderr=subprocess.STDOUT,
-                                           start_new_session=True, pass_fds=(child.fileno(),))
-            except BaseException:
-                parent.close()
-                raise
-            finally:
-                child.close()
-            self._processes.append(process)
-            self._connections.append(parent)
-        # Private inherited descriptors identify the children; no TCP listener,
-        # authentication handshake or accept backlog participates in startup.
-        hellos = self._receive_all(self.config.timeout)
-        if any(hello.get("pid") != process.pid for hello, process in zip(hellos, self._processes)):
-            raise RuntimeError("invalid worker identity")
+            rendezvous = self._resident._acquire(self)
         self._send_all({"config": asdict(self.config), "identity": self.identity, "rendezvous": rendezvous,
                         "group_plan": self.group_plan, "saved_attention": self.saved_attention,
                         "replica_group": self.replica_group})
-
-    def _send_all(self, command):
-        for connection in self._connections:
-            connection.send(command)
-
-    def _receive_all(self, timeout):
-        deadline = time.monotonic() + timeout
-        responses = {}
-        pending = {connection: rank for rank, connection in enumerate(self._connections)}
-        while pending:
-            remaining = deadline - time.monotonic()
-            if remaining <= 0:
-                raise TimeoutError(f"Distributed group timed out; logs: {self.log_dir}")
-            ready = wait(pending, timeout=min(remaining, 0.1))
-            for connection in ready:
-                rank = pending.pop(connection)
-                reply = connection.recv()
-                if reply.get("error"):
-                    raise RuntimeError(f"Distributed rank {rank} failed:\n{reply['error']}")
-                responses[rank] = reply
-            if not ready:
-                for rank in pending.values():
-                    if self._processes[rank].poll() is not None:
-                        raise RuntimeError(f"Distributed rank {rank} exited; see {self.log_dir / f'rank_{rank}.log'}")
-        return [responses[r] for r in range(len(self._connections))]
 
     def _rpc(self, op, **kwargs):
         # One outstanding RPC. An accepted prefill may still submit/run kernels;
@@ -526,13 +606,19 @@ class DistributedEngine:
                     if delta is not None:
                         self._rpc('kv_residency', kv_residency=delta)
             self.rank_final = self._rpc("stats")
-            self._send_all({"op": "close"})
-            self._receive_all(self.config.timeout)
+            park = self._park_on_close and all(r.get('resident', {}).get('weight') for r in self.rank_startup)
+            self._send_all({"op": "park" if park else "close"})
+            replies = self._receive_all(self.config.timeout)
+            if park:
+                if not all(r.get('state') == 'parked' for r in replies):
+                    raise RuntimeError('incomplete resident group park')
+                self.parked = replies
             self.state = "closed"
         except BaseException as exc:
             self._fail(exc)
         finally:
-            self._stop_workers()
+            if self.parked is None:
+                self._stop_workers()
 
     def _execute_step(self, plan):
         if self.config.schedule.decode_relay and all(t.sample for t in plan.tasks):
@@ -611,30 +697,6 @@ class DistributedEngine:
             if not future.done():
                 future.set_exception(exc)
 
-    def _stop_workers(self):
-        for process in self._processes:
-            if process.poll() is None:
-                try:
-                    if os.name == "posix":
-                        os.killpg(process.pid, signal.SIGTERM)
-                    else:
-                        process.terminate()
-                except ProcessLookupError:
-                    pass
-        for process in self._processes:
-            try:
-                process.wait(timeout=5)
-            except subprocess.TimeoutExpired:
-                if os.name == "posix":
-                    os.killpg(process.pid, signal.SIGKILL)
-                else:
-                    process.kill()
-                process.wait(timeout=5)
-        for connection in self._connections:
-            connection.close()
-        for log in self._logs:
-            log.close()
-
     def execution_stats(self):
         return {"state": self.state, "world_size": self.config.world_size,
                 "layout": asdict(self.layout),
@@ -651,6 +713,10 @@ class DistributedEngine:
                 "prefix_hit_tokens": self.scheduler.prefix.hit_tokens,
                 "cow_copies": self.scheduler.cow_copies,
                 "admission_deferrals": self.scheduler.admission_deferrals,
+                "lifetime_admission": self.scheduler.lifetime_admission,
+                "lifetime_admissions": self.scheduler.lifetime_admissions,
+                "decode_cost_boundaries": self.scheduler.decode_boundaries,
+                "decode_cost_deferrals": self.scheduler.cost_deferrals,
                 "admission_coalescing": getattr(self, '_admission_stats', {}),
                 "reclaimed_kv_groups": self.scheduler.prefix.reclaimed_groups,
                 "memory_budget": self.memory_budget,

@@ -1,5 +1,5 @@
 """Conservative preparation-time validation and whole-slot scratch planning."""
-from dataclasses import asdict, dataclass, replace
+from dataclasses import dataclass, replace
 from graphlib import TopologicalSorter
 
 from ember.bindings.binding_identity import identity, require_text
@@ -18,8 +18,22 @@ class ResourcePlan:
 
     def description(self):
         return {**describe(self.resources, self.operations), 'plan_version': 1,
-                'strategy': self.strategy, 'slots': [asdict(s) for s in self.slots],
+                'strategy': self.strategy, 'slots': [vars(s).copy() for s in self.slots],
                 'bindings': [list(b) for b in self.bindings]}
+
+    @classmethod
+    def from_image(cls, saved):
+        """Decode a checksummed SAVE plan without solving liveness or slot sharing again."""
+        from .resource_schema import Requirement, ResourceUse
+        if saved['version'] != 1 or saved['plan_version'] != 1:
+            raise ValueError('unsupported image resource schema')
+        resources = tuple(ResourceSpec(**{**r, 'storage': StorageSpec(**r['storage']) if r['storage'] else None})
+                          for r in saved['resources'])
+        operations = tuple(OperationSpec(o['id'], tuple(ResourceUse(**u) for u in o['uses']),
+                                         tuple(o['after']), tuple(Requirement(**r) for r in o['requires']),
+                                         o['serial_domain']) for o in saved['operations'])
+        return cls(resources, operations, tuple(StorageSpec(**s) for s in saved['slots']),
+                   tuple(map(tuple, saved['bindings'])), saved['strategy'])
 
     @property
     def digest(self):

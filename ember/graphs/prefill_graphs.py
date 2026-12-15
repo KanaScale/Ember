@@ -44,14 +44,17 @@ class PrefillGraphEntry:
 
 
 class PrefillGraphs:
-    def __init__(self, prefill, overlap, mode):
+    def __init__(self, prefill, overlap, mode, *, saved_layouts=None):
         if not qualified_backend_files() or torch.cuda.get_device_capability() != (9,0):
             raise ValueError('prefill graphs require the audited H20 backend')
         self.prefill,self.overlap = prefill,overlap
         self.shapes = graph_shapes(prefill.config)
+        if saved_layouts is not None and (mode != 'load' or len(saved_layouts) != 2 * len(self.shapes)):
+            raise ValueError('saved prefill layouts require the complete LOAD slot set')
         self.shared_pool = prefill.config.memory_isolation != 'graphs'
         self.pool = torch.cuda.graph_pool_handle() if mode=='save' and self.shared_pool else None
         self.entries,self.by_shape,self.next_slot = [],{},{}
+        self.first_index = len(prefill.config.decode_plan.sizes)
         self.replays = self.tokens = 0
         self.mixed_pair=[]
         self.row_buckets={}
@@ -69,18 +72,9 @@ class PrefillGraphs:
                     paged_kv_indices_buf=torch.empty(batch*((prefill.config.max_context+prefill.config.block_size-1)//prefill.config.block_size),dtype=torch.int32,device='cuda'),
                     paged_kv_last_page_len_buf=torch.empty(batch,dtype=torch.int32,device='cuda')))
                 chunks,tables=self.seed(rows,batch)
-                index=(prefill.config.max_batch-1).bit_length()+1+len(self.entries)
+                index=self.first_index+len(self.entries)
                 entry=PrefillGraphEntry(f'graph_{index}_prefill_{rows}_{batch}_{slot}',(rows,batch),attention,chunks,tables)
-                self.plan(entry,chunks,tables)
-                backend='fa2' if (rows+batch-1)//batch<=64 else 'fa3'
-                if attention.wrapper._backend!=backend:
-                    raise ValueError('prefill graphs require unchanged auto backend selection')
-                layout=tuple(attention.wrapper._plan_info)
-                long_chunks,long_tables=self.seed(rows,batch,long_context=True)
-                self.plan(entry,long_chunks,long_tables)
-                if tuple(attention.wrapper._plan_info)!=layout:
-                    raise ValueError('prefill planner changed captured kernel parameters')
-                self.plan(entry,chunks,tables)
+                self._bind_slot(entry, saved_layouts)
                 attention.graph_entry=entry
                 entries.append(entry);self.entries.append(entry)
             self.by_shape[(rows,batch)]=entries
@@ -93,13 +87,32 @@ class PrefillGraphs:
             max(block for e in self.entries for table in e.tables for block in table)+1)
         torch.cuda.synchronize()
 
+    def _bind_slot(self, entry, saved_layouts):
+        # Always create the process-local module and device plan. SAVE established
+        # that extending context to the limit leaves the captured arguments fixed.
+        rows, batch = entry.shape
+        self.plan(entry, entry.chunks, entry.tables)
+        wrapper = entry.attention.wrapper
+        backend = 'fa2' if (rows + batch - 1) // batch <= 64 else 'fa3'
+        if wrapper._backend != backend:
+            raise ValueError('prefill graphs require unchanged auto backend selection')
+        layout = list(wrapper._plan_info)
+        if saved_layouts is not None:
+            if saved_layouts.get(entry.name) != layout:
+                raise ValueError('live prefill layout differs from SAVE')
+            return
+        self.plan(entry, *self.seed(rows, batch, long_context=True))
+        if list(wrapper._plan_info) != layout:
+            raise ValueError('prefill planner changed captured kernel parameters')
+        self.plan(entry, entry.chunks, entry.tables)
+
     def prepare_mixed(self):
         p=self.prefill
         # Reuse the two WorkerPreparation slots, including their integer workspace.
         pair=[p.attention,PagedChunkAttention(workspace=self.overlap.workspace,step_resources=self.overlap.step)]
         chunks,tables=self.seed(62,32,mixed=True)
         for slot,attention in enumerate(pair):
-            index=(p.config.max_batch-1).bit_length()+1+len(self.entries)
+            index=self.first_index+len(self.entries)
             entry=PrefillGraphEntry(f'graph_{index}_prefill_62_32_{slot}',(62,32),attention,chunks,tables,mixed=True)
             self.plan(entry,chunks,tables)
             w=attention.wrapper
@@ -131,7 +144,7 @@ class PrefillGraphs:
             return a
 
         def add(rows,slot,attention,backend):
-            index=(p.config.max_batch-1).bit_length()+1+len(self.entries)
+            index=self.first_index+len(self.entries)
             # The 16-request seed gives FA3 a query longer than 64. Its
             # metadata carries 32 descriptors, independent of the live batch.
             chunks,tables=self.seed(rows,16 if backend=='fa3' else 32,split=backend=='fa2')

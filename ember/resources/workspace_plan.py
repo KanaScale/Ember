@@ -8,6 +8,7 @@ from .resource_schema import ResourceSpec, ResourceUse, OperationSpec
 from .resource_plan import compile_plan
 from dataclasses import dataclass
 from functools import lru_cache
+from ember.execution.decode_buckets import power_of_two_buckets
 
 WORKSPACE_BYTES = 128 * 1024 * 1024
 CAPABILITY = 'flashinfer-float-scratch-serial-v1'
@@ -84,7 +85,6 @@ class AttentionPolicy:
 
 
 _DEFAULT = AttentionPolicy('dedicated')
-_B64 = (1, 2, 4, 8, 16, 32, 64)
 # An operator sees local heads, rows and strides. Replica count and the
 # sharding that produced these tensors do not participate in qualification.
 # Scratch sharing and the decode kernel have separate lifetimes.
@@ -96,14 +96,17 @@ _TC = {s[1:] for s in (QWEN_LONG_SIGNATURE, QWEN_TP2_SIGNATURE, QWEN_REPLICA_SIG
 def attention_policy(buckets, signature, saved=None):
     # Never upgrade a restored SIMT graph to a different kernel or scratch ABI.
     local = signature[1:] if signature else ()
+    # Scratch and FA2 are prepared per shape. Intermediate rows do not
+    # increase the maximum extent or change the serial execution domain.
+    covered = (bool(local and buckets) and buckets[-1] == local[0]
+               and set(power_of_two_buckets(local[0])).issubset(buckets))
     if saved == _DEFAULT.name:
-        if local == QWEN_TP2_SIGNATURE[1:] and tuple(buckets) == _B64 and qualified_backend_files():
+        if local == QWEN_TP2_SIGNATURE[1:] and covered and qualified_backend_files():
             return AttentionPolicy('dedicated', prime_during_build=True)
         return _DEFAULT
     policy = _DEFAULT
-    if local in _SERIAL or local in _TC:
-        expected = _B64 if local[0] == 64 else (1, 2, 4)
-        if tuple(buckets) == expected and qualified_backend_files():
+    if covered and (local in _SERIAL or local in _TC):
+        if qualified_backend_files():
             share, compact, tc = local in _SERIAL, local in _COMPACT, local in _TC
             name = ('shared' if share else 'dedicated') + ('-compact' if compact else '') + ('-tc' if tc else '')
             # Only these layouts have demonstrated enough allocator headroom
@@ -147,21 +150,19 @@ def bind_decode_int_workspace(wrapper, *, batch, max_context, num_qo_heads,
         torch.empty(int_bytes, dtype=torch.uint8, device=wrapper.device))
 
 
-def plan_attention(config, local_model, *, capability, torch_version, saved=None):
+def plan_attention(config, local_model, *, capability, torch_version, saved=None, workspace=None):
     """Plan before KV allocation; the execution plan consumes this same object."""
-    bucket = 1
-    buckets = []
-    while bucket < config.max_batch:
-        buckets.append(bucket)
-        bucket *= 2
-    buckets.append(bucket)
+    # Existing owner-KV archives reserved workspace for the global batch.
+    buckets = config.decode_plan.sizes
+    if config.ep_attention_dp and buckets == power_of_two_buckets(config.ep_local_batch):
+        buckets = power_of_two_buckets(config.max_batch)
     decode = buckets if config.attention == 'flashinfer' and not config.decode_fusion else ()
     signature = (config.world_size, config.max_batch, config.max_context, config.block_size,
         config.prefill_chunk_size, local_model.num_attention_heads, local_model.num_key_value_heads,
         local_model.head_dim, f'torch.{config.dtype}', config.decode_fastpath, capability, torch_version)
     policy = attention_policy(decode, signature, saved)
     prefill = bool(config.prefill_chunk_size) and config.attention == 'flashinfer'
-    return policy, policy.workspace(decode, prefill)
+    return policy, workspace if workspace is not None else policy.workspace(decode, prefill)
 
 
 def tp_workspace_plan(config, local_model, *, capability, torch_version):

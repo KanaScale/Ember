@@ -1,0 +1,221 @@
+--- a/ember/graphs/graph_manager.py
++++ b/ember/graphs/graph_manager.py
+@@ -29,6 +29,7 @@
+     prime_eager = None
+     prime_after_restore = False
+     defer_weights = False
++    _early_build = None
+ 
+     def __init__(
+         self, model: object, cache: PagedKVStore, *, max_batch: int,
+@@ -329,9 +330,52 @@
+         self.materialize_seconds["metadata_write"] = time.perf_counter() - stage_started
+         foundry.stop_allocation_region()
+ 
++    def begin_prefill_restore(self, compatibility, config, primary, prefill):
++        """Bind the archived graph sequence once both sets of peer mappings exist.
++
++        Only instantiate here. No generator, allocator replay, output binding or
++        graph launch can precede the full live-resource check below.
++        """
++        import foundry
++        from ember.execution.prefill_shapes import graph_shapes
++
++        self.archive_snapshot.verify()
++        record = self.archive_snapshot.record
++        if any(record['compatibility'].get(k) != v for k, v in compatibility.items()):
++            raise ValueError('early graph build differs from SAVE configuration')
++        for prefix, group in (('', primary), ('prefill:', prefill)):
++            if any(record['resources'].get(prefix + k) != v for k, v in group.pointers().items()):
++                raise ValueError('collective addresses differ before graph build')
++        plan = record['execution_resources']['contracts']['prefill_graphs']
++        names = self._decode_names()
++        first = len(names)
++        shapes = graph_shapes(config)
++        for rows, batch in shapes:
++            for slot in range(2):
++                names.append(f'graph_{len(names)}_prefill_{rows}_{batch}_{slot}')
++        if (plan['version'] != 1 or plan['slots'] != 2 or plan['shapes'] != list(map(list, shapes))
++                or set(names[first:]) != set(plan['plan_layouts'])
++                or set(record['buffers']) != {str(k) for k in self.entries}):
++            raise ValueError('graph sequence differs from SAVE')
++        foundry.graph.default_capture_stream = self.capture_stream
++        cursor = foundry.get_current_alloc_offset()
++        pending = self._submit_restore(names, record)
++        self._early_build = names, pending
++        if foundry.get_current_alloc_offset() != cursor:
++            raise RuntimeError('early graph build moved the allocation cursor')
++        self.materialize_seconds['early_build_cursor'] = cursor
++
++    def drain_early_build(self):
++        if self._early_build is not None:
++            # Runtime v4 joins all builder threads when reading this property.
++            _, pending = self._early_build
++            self._early_build = None
++            _ = pending.build_seconds
++
++    def _decode_names(self):
++        return [f'graph_{i}_decode_{entry.batch}' for i, entry in enumerate(self.entries.values())]
++
+     def _start_restore_foundry(self, compatibility: dict, *, record):
+-        import foundry
+-
+         assert self.archive is not None
+         if record["compatibility"] != compatibility:
+             raise ValueError("archive and current Ember configuration differ")
+@@ -344,6 +388,19 @@
+             raise RuntimeError("static input addresses differ from SAVE")
+         if self._resource_pointers() != record["resources"]:
+             raise RuntimeError("model or KV cache addresses differ from SAVE")
++        names = self._decode_names()
++        if self.prefill_graphs is not None:
++            names.extend(entry.name for entry in self.prefill_graphs.entries)
++        if self._early_build is not None:
++            planned, pending = self._early_build
++            if planned != names:
++                raise ValueError('early graph sequence differs from live bindings')
++            self.materialize_seconds['build_before_bind_seconds'] = time.perf_counter() - self._restore_started
++            return pending
++        return self._submit_restore(names, record)
++
++    def _submit_restore(self, names, record):
++        import foundry
+         final = int(record["final_alloc_offset"])
+         stage_started = time.perf_counter()
+         current = foundry.get_current_alloc_offset()
+@@ -360,12 +417,7 @@
+             if not mapped:
+                 raise RuntimeError("could not map the saved Foundry allocation range")
+         self.materialize_seconds["address_mapping"] = time.perf_counter() - stage_started
+-        paths = [
+-            str(self.archive / f"graph_{index}_decode_{entry.batch}.json")
+-            for index, entry in enumerate(self.entries.values())
+-        ]
+-        if self.prefill_graphs is not None:
+-            paths += [str(self.archive/(e.name+'.json')) for e in self.prefill_graphs.entries]
++        paths = [str(self.archive / (name + '.json')) for name in names]
+         self._restore_started = time.perf_counter()
+         pending = foundry.CUDAGraph.start_graph_builds(paths)
+         self.materialize_seconds["graph_build_submit"] = time.perf_counter() - self._restore_started
+@@ -396,6 +448,7 @@
+         # Runtime build duration includes its synchronous parse and background
+         # work, but excludes the overlapping framework warmup. Do not sum these.
+         self.materialize_seconds["graph_build"] = pending.build_seconds
++        self._early_build = None
+         self.materialize_seconds["graph_restore_window"] = time.perf_counter() - self._restore_started
+         foundry.stop_allocation_region()
+ 
+--- a/ember/distributed/worker.py
++++ b/ember/distributed/worker.py
+@@ -480,7 +480,10 @@
+             overlap = PrefillOverlap(model, collective, activation_arena, config, bucket, capacity,
+                                      saved=init['prefill'] if bind_comm else None, record=record_comm)
+             stages['prefill_collective_prepare'] = overlap.collective.prepare_seconds
+             stages['prefill_peer_monotonic'] = time.perf_counter()
++            if startup.early_graph_build(config):
++                cleanup.callback(graphs.drain_early_build)
++                graphs.begin_prefill_restore(compatibility, config, collective, overlap.collective)
+         prefill_model = model.private_prefill(overlap) if image is not None else model
+         prefill = PrefillExecutionPlan(prefill_model, cache, overlap.stream if overlap else collective.stream, config, rank,
+                                       workspace=overlap.workspace if overlap else prefill_workspace,
+--- a/ember/execution/startup.py
++++ b/ember/execution/startup.py
+@@ -97,6 +97,13 @@
+     early_backend: bool
+     prime_prefill: bool
+ 
++    def early_graph_build(self, config):
++        # Only the ordinary two-slot prefill contract fixes all suffix names.
++        # Mixed *forward* remains supported. Extra captured backbones add entries.
++        return (config.mode == 'load' and self.artifacts.prefill_init and self.transfer
++                and config.prefill_graphs and config.prefill_decode_overlap
++                and not config.mixed_backbone and enabled('EARLY_GRAPH_BUILD'))
++
+     def weight_restore(self, config, transfers, rank, replica_group, *, image=False):
+         """LOAD-only ablation. No change to SAVE or the request execution plan."""
+         mode = os.environ.get('EMBER_WEIGHT_RESTORE', 'root' if image else 'model')
+--- /dev/null
++++ b/tests/test_early_graph_build.py
+@@ -0,0 +1,82 @@
++"""Submit once at the peer boundary. All live checks stay before handover."""
++from pathlib import Path
++import sys
++from types import SimpleNamespace as Obj
++from unittest.mock import Mock
++
++import pytest
++
++from ember.execution.startup import StartupPlan
++from ember.graphs.graph_manager import GraphManager
++
++
++def fixture(monkeypatch):
++    g = object.__new__(GraphManager)
++    g.archive = Path('/archive')
++    g.capture_stream = object()
++    g.materialize_seconds = {}
++    g.entries = {1: Obj(batch=1, pointers=lambda: {'tokens': 7})}
++    names = ['graph_1_prefill_16_1_0', 'graph_2_prefill_16_1_1',
++             'graph_3_prefill_24_2_0', 'graph_4_prefill_24_2_1']
++    plan = dict(version=1, slots=2, shapes=[[16,1],[24,2]],
++                plan_layouts={n: [0, 1] for n in names})
++    saved = dict(contracts={'prefill_graphs': plan})
++    cfg = Obj(prefill_chunk_size=16, max_batch=8, coalesce_prefill=False,
++              prefill_tail_graphs=False, mixed_backbone='', mode='load',
++              prefill_graphs=True, prefill_decode_overlap=True)
++    g.execution = Obj(workspace_plan=Obj(description=lambda: {}),
++                      resources=Obj(description=lambda: saved))
++    addresses = {'tp:buffer': 1, 'prefill:tp:buffer': 2}
++    g._resource_pointers = lambda: addresses
++    record = dict(resources=addresses, compatibility={'rank': 0}, resource_plan={},
++                  final_alloc_offset=512, execution_resources=saved, buffers={'1': {'tokens': 7}})
++    g.archive_snapshot = Obj(record=record, verify=Mock())
++    groups = [Obj(pointers=lambda i=i: {'tp:buffer': i}) for i in (1, 2)]
++    loader = Obj(start_graph_builds=Mock(return_value=Obj(build_seconds=.03)),
++                 finish_one_graph_load=Mock())
++    runtime = Obj(graph=Obj(), get_current_alloc_offset=lambda: 128,
++                  ops=Obj(preallocate_ranges=Mock(return_value=True)), CUDAGraph=loader)
++    monkeypatch.setitem(sys.modules, 'foundry', runtime)
++    return g, cfg, groups, names, runtime
++
++
++def test_submit_before_planning_and_retain_live_guards(monkeypatch):
++    g, cfg, groups, names, runtime = fixture(monkeypatch)
++    record = g.archive_snapshot.record
++    g.begin_prefill_restore({'rank': 0}, cfg, *groups)
++    api = runtime.CUDAGraph
++    runtime.ops.preallocate_ranges.assert_called_once_with([(128,384)],512)
++    api.start_graph_builds.assert_called_once_with(
++        ['/archive/'+n+'.json' for n in ['graph_0_decode_1', *names]])
++    api.finish_one_graph_load.assert_not_called()
++    g.prefill_graphs = Obj(entries=[Obj(name=n) for n in names[::-1]])
++    with pytest.raises(ValueError, match='sequence'):
++        g._start_restore_foundry({'rank': 0}, record=record)
++    g.prefill_graphs.entries.reverse()
++    with pytest.raises(RuntimeError, match='addresses'):
++        g._start_restore_foundry({'rank': 0}, record={**record, 'resources': {}})
++    assert g._start_restore_foundry({'rank': 0}, record=record) is api.start_graph_builds.return_value
++    assert api.start_graph_builds.call_count == 1
++    g.drain_early_build()
++    assert g._early_build is None
++
++
++def test_requires_live_peers_and_saved_shapes(monkeypatch):
++    g, cfg, groups, names, runtime = fixture(monkeypatch)
++    with pytest.raises(ValueError, match='collective'):
++        g.begin_prefill_restore({'rank': 0}, cfg, *groups[::-1])
++    cfg.prefill_chunk_size = 32
++    with pytest.raises(ValueError, match='sequence'):
++        g.begin_prefill_restore({'rank': 0}, cfg, *groups)
++    runtime.CUDAGraph.start_graph_builds.assert_not_called()
++
++
++def test_only_load_with_archived_prefill(monkeypatch):
++    _, cfg, _, _, _ = fixture(monkeypatch)
++    startup = Obj(artifacts=Obj(prefill_init=True), transfer=True)
++    monkeypatch.setenv('EMBER_EARLY_GRAPH_BUILD','1')
++    assert StartupPlan.early_graph_build(startup, cfg)
++    cfg.mixed_backbone = 'buckets-v2'
++    assert not StartupPlan.early_graph_build(startup, cfg)
++    cfg.mixed_backbone, cfg.mode = '', 'save'
++    assert not StartupPlan.early_graph_build(startup, cfg)

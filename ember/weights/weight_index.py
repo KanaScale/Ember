@@ -1,9 +1,8 @@
 """SAVE resolves checkpoint views to byte ranges. LOAD only binds file and parameter bases."""
 from hashlib import sha256
 import json
+import time
 from pathlib import Path
-
-import torch
 
 from .packed_weights import _source
 
@@ -16,6 +15,7 @@ class WeightIndex:
     """Record the same validated views consumed by the SAVE weight pipeline."""
     def __init__(self, model, source, rank, width):
         self.params = dict(model.named_parameters())
+        self.layout = getattr(model, 'weight_layout', None)
         self.source = _source(source)
         self.schema = _schema(model, rank, width)
         self.ops = []
@@ -23,6 +23,7 @@ class WeightIndex:
         self.file = None
 
     def add(self, path, key, bounds, name, rows, tensor, pad):
+        import torch
         if path != self.file:
             with path.open('rb') as f:
                 size = int.from_bytes(f.read(8), 'little')
@@ -70,15 +71,96 @@ class WeightIndex:
         data = json.dumps([1, self.schema, self.source, self.ops], separators=(',', ':')).encode()
         (archive / 'weight-index.json').write_bytes(data)
         from .replica_gather import stripe_unit
-        return dict(sha256=sha256(data).hexdigest(), descriptors=len(self.ops), bytes=len(data),
+        info = dict(sha256=sha256(data).hexdigest(), descriptors=len(self.ops), bytes=len(data),
                     stripe_unit=stripe_unit(self.ops))
+        if self.layout is not None:
+            from .weight_transfer import write_plan
+            start = time.perf_counter()
+            info['transfer'] = write_plan(archive, self.layout, self)
+            info['transfer']['seconds'] = time.perf_counter() - start
+        return info
 
 
 class IndexedWeights:
-    def __init__(self, archive, source, model, rank, width, expected):
+    def __init__(self, archive, source, model, rank, width, expected, transfer_sha256=None):
         self.archive, self.source = archive, Path(source)
         self.model, self.rank, self.width = model, rank, width
         self.expected = expected
+        self.transfer_sha256 = transfer_sha256
+        self.timings = {}
+        self.host_plan = None
+
+    def _read(self, name, expected):
+        start = time.perf_counter()
+        data = (self.archive / name).read_bytes()
+        if sha256(data).hexdigest() != expected:
+            raise ValueError(f'{name} checksum differs from SAVE')
+        self.timings['index_read'] = time.perf_counter() - start
+        return data
+
+    def _open_files(self, source):
+        start = time.perf_counter()
+        if source != _source(self.source):
+            raise ValueError('weight index differs from checkpoint')
+        self.timings['source_check'] = time.perf_counter() - start
+        start = time.perf_counter()
+        self._readers = []
+        files = {}
+        for name, size, _ in source['shards']:
+            reader = (self.source / name).open('rb', buffering=0)
+            self._readers.append(reader)
+            files[name] = (reader.fileno(), size)
+        self.timings['file_open'] = time.perf_counter() - start
+        return files
+
+    def _read_plan(self, capacity, views):
+        from .weight_transfer import READ
+        data = self._read('weight-transfer.bin', self.transfer_sha256)
+        header, _, records = data.partition(b'\n')
+        version, rank, width, source, saved, slot, descriptors = json.loads(header)
+        if ((version, rank, width, slot) != (1, self.rank, self.width, capacity)
+                or saved != views or not records or len(records) % READ.size):
+            raise ValueError('weight transfer plan differs from packed layout or slot')
+        return records, len(records) // READ.size, descriptors, source
+
+    def _file_table(self, source):
+        from .native_weights import FileSpan
+        try:
+            files = self._open_files(source)
+        except BaseException:
+            self.close()
+            raise
+        return (FileSpan * len(files))(*(FileSpan(*f) for f in files.values()))
+
+    def prepare_host(self, capacity, views):
+        """Verified descriptors and open files only. No GPU, parameters or model."""
+        records, count, descriptors, source = self._read_plan(capacity, views)
+        self.host_plan = (records, count, descriptors, self._file_table(source), capacity, views)
+        self.timings['files_ready_monotonic'] = time.perf_counter()
+
+    def bind_plan(self, capacity, params, layout=None):
+        if layout is None:
+            layout = self.model.weight_layout
+        if self.host_plan is None:
+            records, count, descriptors, source = self._read_plan(capacity, layout.views)
+        else:
+            records, count, descriptors, table, slot, views = self.host_plan
+            if slot != capacity or views != layout.views:
+                raise ValueError('prebound weight layout differs from SAVE')
+        start = time.perf_counter()
+        storage, offset = layout.bound.bind('weights.storage')
+        base = storage.data_ptr() + offset
+        if params is not None:
+            for name, param in params.items():
+                view = layout.views[name]
+                if (param.data_ptr() != base + view['offset'] or not param.is_contiguous()
+                        or list(param.shape) != view['shape'] or str(param.dtype) != view['dtype']):
+                    raise ValueError('live parameter differs from packed weight view')
+        self.timings['layout_check'] = time.perf_counter() - start
+        if self.host_plan is None:
+            table = self._file_table(source)
+            self.timings['files_ready_monotonic'] = time.perf_counter()
+        return records, count, base, storage.nbytes - offset, table, descriptors
 
     def bind(self, capacity):
         entries, gates, _ = self._bind(capacity, file_reads=False)
@@ -88,33 +170,33 @@ class IndexedWeights:
         return self._bind(capacity, file_reads=True)
 
     def close(self):
+        self.host_plan = None
         for file in getattr(self, '_readers', ()):
             file.close()
 
     def _bind(self, capacity, *, file_reads):
         from .native_weights import FileSpan, Shard
         import ctypes as ct
-        data = (self.archive / 'weight-index.json').read_bytes()
-        if sha256(data).hexdigest() != self.expected:
-            raise ValueError('weight index checksum differs from SAVE')
+        data = self._read('weight-index.json', self.expected)
+        start = time.perf_counter()
         version, schema, source, ops = json.loads(data)
-        if version != 1 or schema != _schema(self.model, self.rank, self.width) or source != _source(self.source):
-            raise ValueError('weight index differs from model or checkpoint')
+        if version != 1 or schema != _schema(self.model, self.rank, self.width):
+            raise ValueError('weight index differs from model')
+        self.timings['layout_check'] = time.perf_counter() - start
         spans = None
         if file_reads:
             # Keep descriptors alive through the final native transfer. The
             # pipeline closes them on both successful and failed consumption.
             spans = (FileSpan * len(ops))()
-            self._readers = []
-            files = {}
-            for name, size, _ in source['shards']:
-                reader = (self.source / name).open('rb', buffering=0)
-                self._readers.append(reader)
-                files[name] = (reader.fileno(), size)
+            files = self._open_files(source)
         else:
+            if source != _source(self.source):
+                raise ValueError('weight index differs from checkpoint')
+            import torch
             self.files = {name: torch.from_file(str(self.source / name), size=size, dtype=torch.uint8)
                           for name, size, _ in source['shards']}
             files = {name: (buf.data_ptr(), buf.nbytes) for name, buf in self.files.items()}
+        descriptor_start = time.perf_counter()
         params = dict(self.model.named_parameters())
         entries = (Shard * len(ops))()
         gates = ((FileSpan if file_reads else ct.c_void_p) * len(ops))()
@@ -136,4 +218,5 @@ class IndexedWeights:
                 spans[i] = FileSpan(base, start)
             entries[i] = Shard(None if file_reads else base + start,
                                param.data_ptr() + offset, n, width, pitch, pad)
+        self.timings['descriptors'] = time.perf_counter() - descriptor_start
         return entries, gates if paired else None, spans

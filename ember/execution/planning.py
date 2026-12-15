@@ -78,6 +78,8 @@ class GroupPlan:
     experts: ExpertOptions
     startup: StartupArtifacts
     weight_indices: tuple = ()
+    weight_transfers: tuple = ()
+    images: tuple = ()
 
     @classmethod
     def resolve(cls, config, model_type, *, model=None):
@@ -94,10 +96,21 @@ class GroupPlan:
         group = asdict(self)
         group['weight_indices'] = list(self.weight_indices)
         if self.startup.weight_index:
-            group['weight_indices'] = [rank['stages']['weight_index']['sha256']
-                                       for rank in sorted(ranks, key=lambda x: x['rank'])]
+            indices = [rank['stages']['weight_index'] for rank in sorted(ranks, key=lambda x: x['rank'])]
+            group['weight_indices'] = [index['sha256'] for index in indices]
+            group['weight_transfers'] = [index.get('transfer', {}).get('sha256') for index in indices]
             if len(group['weight_indices']) != self.layout.width:
                 raise ValueError('missing rank weight index')
+        if not any(group['weight_transfers']):
+            del group['weight_transfers']
+        images = [r['stages'].get('execution_image', {}).get('sha256')
+                  for r in sorted(ranks, key=lambda r: r['rank']) if 'stages' in r]
+        if any(images):
+            if len(images) != self.layout.width or not all(images) or not all(group.get('weight_transfers', ())):
+                raise ValueError('incomplete execution image')
+            group['images'] = images
+        else:
+            del group['images']
         payload = dict(version=3, group=group, attention=attention)
         return dict(payload=payload, sha256=_digest(identity, payload))
 
@@ -118,7 +131,13 @@ class GroupPlan:
         plan = cls(GroupLayout(**group['layout']), CommunicationPlan(**group['communication']),
                    ExpertOptions(**group['experts']),
                    StartupArtifacts(**group['startup']) if payload['version'] == 3
-                   else StartupArtifacts.resolve(config), tuple(group.get('weight_indices', ())))
+                   else StartupArtifacts.resolve(config), tuple(group.get('weight_indices', ())),
+                   tuple(group.get('weight_transfers', ())), tuple(group.get('images', ())))
+        if plan.images and (len(plan.images) != plan.layout.width or not all(plan.images)
+                            or not plan.weight_transfers or not all(plan.weight_transfers)):
+            raise ValueError('incomplete execution image')
+        if plan.weight_transfers and len(plan.weight_transfers) != plan.layout.width:
+            raise ValueError('weight transfer plan count differs from group width')
         if plan.startup.weight_index and len(plan.weight_indices) != plan.layout.width:
             raise ValueError('weight index requires a new SAVE')
         if plan.startup.moe_aot and payload['version'] == 2:

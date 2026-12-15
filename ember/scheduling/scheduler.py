@@ -14,6 +14,7 @@ from time import perf_counter_ns
 from ember.cache.kv_cache import BlockAllocator
 from ember.cache.prefix_cache import PrefixCache
 from .generation import token_tuple
+from .lifetime import crosses_boundary, lifetime_fits
 
 
 @dataclass(frozen=True)
@@ -139,6 +140,10 @@ class Scheduler:
         self._prefix_generation = 0
         self.preemptions = 0
         self.admission_deferrals = 0
+        self.lifetime_admission = False
+        self.lifetime_admissions = 0
+        self.decode_boundaries = {}
+        self.cost_deferrals = 0
         self._relay_ticket = -1
         self.graph_stats = None
         self._cohort = False
@@ -194,9 +199,10 @@ class Scheduler:
             self.graph_stats['extra_tokens'] += min(available, want) - original
         return available
 
-    def configure_budget(self, tracker, max_groups):
+    def configure_budget(self, tracker, max_groups, *, lifetime=False):
         self.blocks.configure_residency(tracker,max_groups)
         self.prefix.enable_group_reclamation()
+        self.lifetime_admission = lifetime
 
     def _admission_fits(self, request, matched, shared):
         required = ceil(request.capacity_tokens/self.block_size)
@@ -207,7 +213,19 @@ class Scheduler:
         required -= len(completed)-len(set(completed))
         # One transient source page can overlap its COW destination before completion.
         required += bool(self._active)
-        return required <= self.blocks.physical_capacity
+        capacity = self.blocks.physical_capacity
+        if required <= capacity:
+            return True
+        if not self.lifetime_admission:
+            return False
+        boundary = self.decode_boundaries.get(len(self._active))
+        if boundary is not None and crosses_boundary(boundary,self._active.values(),request,self.block_size):
+            self.cost_deferrals += 1
+            return False
+        if lifetime_fits(self._active.values(),request,self.block_size,capacity):
+            self.lifetime_admissions += 1
+            return True
+        return False
 
     def _evict_prefix(self):
         if self.prefix.groups is not None and self.prefix.evict_physical_group():

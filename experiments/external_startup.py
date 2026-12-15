@@ -200,9 +200,20 @@ async def stream(client,url,prompt,n, *, prompt_tokens=2048, arrival_ns=None):
     return dict(sent=sent,first=first,done=t,usage=usage,counts=chunks,text=''.join(pieces))
 
 
-async def batch(url,prompts,n,c):
+async def batch(url,prompts,n,c,*,stagger_ms=0):
     limit=asyncio.Semaphore(c)
     async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=300)) as client:
+        if stagger_ms:
+            start = clock()
+            pending = iter(range(c,len(prompts)))
+            rows = [None]*len(prompts)
+            async def worker(i):
+                await asyncio.sleep(max(0,(start+i*stagger_ms*1_000_000-clock())/1e9))
+                while i is not None:
+                    rows[i] = await stream(client,url,prompts[i],n)
+                    i = next(pending,None)
+            await asyncio.gather(*(worker(i) for i in range(min(c,len(prompts)))))
+            return rows
         async def one(p):
             async with limit:
                 return await stream(client,url,p,n)
@@ -242,9 +253,11 @@ def verify_log(arm,save,path):
         assert 'cuda-graph persistence disabled' not in log
     if arm=='F':
         rs=read(path/'evidence/startup.json')['execution']['rank_startup']
+        from ember.distributed.config import ParallelConfig
+        expected = set(ParallelConfig(**read(path/'config.json')).decode_plan.sizes)
         assert len(rs)==4 and all(not (r['capture_calls'] or r['cuda_capture_calls']) and
             'early_model_meta' in r['stages'] and r['stages']['weight_pipeline']['native_descriptors']==707
-            and len(r['graph_materialize']['bucket_restored_seconds'])==7 for r in rs)
+            and set(map(int,r['graph_materialize']['bucket_restored_seconds']))==expected for r in rs)
 
 
 def preload(a):
@@ -391,7 +404,8 @@ def run(a):
                         time.sleep(0.01)
                 result['batch_start_ns'] = clock()
                 print('C64',result['four_matches'],flush=True)
-                rows=asyncio.run(batch(url,prompts,1024,64))
+                result['stagger_ms']=getattr(a,'stagger_ms',0)
+                rows=asyncio.run(batch(url,prompts,1024,64,stagger_ms=result['stagger_ms']))
                 write(path/'stream.json',rows)
                 result.update(summarize(rows))
                 result['reference_matches']=sum(r['text']==reference[p] for p,r in zip(prompts,rows))

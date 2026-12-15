@@ -46,7 +46,7 @@ def foundry_runtime_identity(package_dir: Path | None = None) -> dict:
             'files': hashes}
 
 
-def validate_ember_archive_runtime(archive: Path, *, required: bool = True) -> dict | None:
+def validate_ember_archive_runtime(archive: Path, *, required: bool = True, digest=None) -> dict | None:
     """Reject an incompatible Ember archive before importing its CUDA binaries.
 
     Non-Ember experiment archives may omit ember.json. Legacy Ember archives
@@ -56,7 +56,10 @@ def validate_ember_archive_runtime(archive: Path, *, required: bool = True) -> d
     path = archive / 'ember.json'
     if not required and not path.exists():
         return None
-    record = json.loads(path.read_text())
+    raw = path.read_bytes()
+    if digest is not None and hashlib.sha256(raw).hexdigest() != digest:
+        raise ValueError('execution image rank archive checksum mismatch')
+    record = json.loads(raw)
     if record.get('format_version') != 2 or not isinstance(record.get('runtime_identity'), dict):
         raise ValueError('Ember archive lacks a verified runtime identity; create a new SAVE '
                          'directory with this runtime, or use the original code/environment')
@@ -64,6 +67,33 @@ def validate_ember_archive_runtime(archive: Path, *, required: bool = True) -> d
         raise ValueError('Foundry build differs from the Ember SAVE runtime; use the matching '
                          'build or create a new SAVE directory')
     return record
+
+
+class RankArchive:
+    """One verified snapshot per worker startup; never shared across LOADs."""
+    def __init__(self, path):
+        self.path = Path(path)
+        self.record = None
+
+    def _stamp(self):
+        stat = (self.path / 'ember.json').stat()
+        return stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns
+
+    def verify(self, *, digest=None):
+        if self.record is not None:
+            if self.stamp != self._stamp():
+                raise ValueError('rank archive changed during LOAD')
+            return
+        self.stamp = self._stamp()
+        self.record = (validate_ember_archive_runtime(self.path, digest=digest) if digest is not None
+                       else validate_ember_archive_runtime(self.path))
+        self.verified_at = time.perf_counter()
+
+    def consume(self, path):
+        if Path(path) != self.path or self.record is None or self.stamp != self._stamp():
+            raise ValueError('rank archive changed during LOAD')
+        record, self.record = self.record, None
+        return record
 
 
 def ensure_foundry_hook(mode: str, module: str) -> None:
@@ -87,14 +117,19 @@ def ensure_foundry_hook(mode: str, module: str) -> None:
 
 
 def prepare_foundry(mode: str, archive: str | None, base_addr: int, region_size: str,
-                    *, require_ember_archive: bool = True) -> dict[str, float]:
+                    *, require_ember_archive: bool = True, snapshot=None) -> dict[str, float]:
     """Prepare Foundry and return stage timings from the post-hook process."""
     if mode not in ("save", "load"):
         return {}
     identity_started = time.perf_counter()
     if mode == 'load':
         assert archive is not None
-        validate_ember_archive_runtime(Path(archive), required=require_ember_archive)
+        if snapshot is not None:
+            if snapshot.path != Path(archive):
+                raise ValueError('wrong rank archive')
+            snapshot.verify()
+        else:
+            validate_ember_archive_runtime(Path(archive), required=require_ember_archive)
     identity_seconds = time.perf_counter() - identity_started
     import foundry
     import torch

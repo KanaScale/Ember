@@ -48,10 +48,27 @@ def profile(layout, saving, fixed):
     return cfg, command
 
 
-def save(path,layout,claim):
-    cfg,command = profile(layout,True,0)
+def save(path,layout,claim,*,prepared=None,sources=()):
+    cfg,command = prepared or profile(layout,True,0)
     archive = Path(cfg['archive'])
-    assert layout in LAYOUTS and not archive.exists()
+    assert (prepared or layout in LAYOUTS) and not archive.exists()
+    return run_child(path,claim,cfg,command,sources)
+
+
+def run_child(path,claim,cfg,command,sources):
+    cost = run_process(path,claim,cfg,command,sources)
+    archive = Path(cfg['archive'])
+    result, ref = read(path/'summary.json'),read(SAVE/'summary.json')
+    assert result['passed'] and len(result['graph_checks'])==4
+    assert all(result[k]==ref[k] for k in ('tokens','first_tokens'))
+    write(path/'archive.json',init.inventory(archive))
+    cost['bytes'] = sum(f.stat().st_size for f in archive.rglob('*') if f.is_file())
+    write(path/'cost.json',cost)
+    print(cfg['mode'],archive.name,cost,flush=True)
+
+
+def run_process(path,claim,cfg,command,sources):
+    archive = Path(cfg['archive'])
     path.mkdir()
     write(path/'config.json',cfg)
     cmd = command['argv'][:-2]+[str(path/'config.json'),str(path)]
@@ -62,7 +79,9 @@ def save(path,layout,claim):
     write(path/'command.json',dict(argv=cmd,env=flags,cpu=sorted(os.sched_getaffinity(0))))
     def identity():
         stamp = kv.identity(bench.MODEL)
-        for f in (Path(__file__),Path(bench.__file__),path/'config.json',path/'command.json',
+        if cfg['mode']=='load':
+            stamp['archive'] = init.inventory(archive)
+        for f in (Path(__file__),Path(bench.__file__),path/'config.json',path/'command.json',*sources,
                   kv.ROOT/'experiments/runtime_startup_pipeline_gpu.py',kv.BLAS,
                   Path(flags['EMBER_WEIGHT_TRANSFER_LIBRARY']),bench.BASE/'shards.sha256'):
             stamp['sha256'][str(f)] = kv.digest(f)
@@ -92,25 +111,19 @@ def save(path,layout,claim):
         after = identity()
         write(path/'after.json',after)
         assert before==after and not remaining and not sampler.errors
-    result, ref = read(path/'summary.json'),read(SAVE/'summary.json')
-    assert result['passed'] and len(result['graph_checks'])==4
-    assert all(result[k]==ref[k] for k in ('tokens','first_tokens'))
-    write(path/'archive.json',init.inventory(archive))
-    cost = dict(seconds=seconds, bytes=sum(f.stat().st_size for f in archive.rglob('*') if f.is_file()),
+    return dict(seconds=seconds,
                 peak_mib=max(d['used_bytes'] for row in sampler.rows for d in row['devices'].values())/MIB)
-    write(path/'cost.json',cost)
-    print('SAVED',layout,cost,flush=True)
 
 
-def load(path,layout,claim,fixed):
-    cfg,command = profile(layout,False,fixed)
-    spec = BASE/('profile-'+path.name)
+def load(path,layout,claim,fixed,*,prepared=None,sources=(),limit_mib=None,stagger_ms=0):
+    cfg,command = prepared or profile(layout,False,fixed)
+    spec = path.parent/('profile-'+path.name)
     spec.mkdir()
     write(spec/'command.json',command)
     write(spec/'config.json',cfg)
     bench.run(argparse.Namespace(arm='F',claim=claim,name=path,save=False,check=False,cold=False,
-                                 probe=False,ember_profile=spec,measure_residency=True,
-                                 evidence_sources=[Path(__file__),path/'command.json']))
+                                   probe=False,ember_profile=spec,measure_residency=True,stagger_ms=stagger_ms,
+                                 evidence_sources=[Path(__file__),path/'command.json',*sources]))
     result = read(path/'summary.json')
     assert read(path/'config.json')==cfg
     assert result['first_matches'] and result['four_matches']==4 and result['reference_matches']==128
@@ -118,7 +131,7 @@ def load(path,layout,claim,fixed):
     execution = read(path/'evidence/final.json')['execution']
     group_count = execution['memory_budget']['kv_group_limit']
     assert not fixed or group_count==fixed
-    assert result['request_mib'] <= (40960 if fixed else 24576)
+    assert result['request_mib'] <= (limit_mib if limit_mib is not None else (40960 if fixed else 24576))
     idle = read(path/'evidence/residency.json')
     expected = group_count if layout=='kv' else 1
     assert all(r['kv_residency']['resident_bytes']==expected*32*MIB for r in idle['after'])

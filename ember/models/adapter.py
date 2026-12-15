@@ -26,7 +26,8 @@ class DenseTPAdapter:
                 fused_kernels=self.options.optimized and dtype == torch.bfloat16,
                 **self._structure())
 
-    def create_model(self, collective, dtype, *, deferred, on_storage=None, meta_model=None):
+    def create_model(self, collective, dtype, *, deferred, on_storage=None, meta_model=None,
+                     weight_layout=None, image_layout=False):
         from .dense_tp import allocate_dense_tp, load_dense_tp
         c = self.options
         if c.ep_fused_moe:
@@ -35,7 +36,8 @@ class DenseTPAdapter:
                 raise ValueError('EP fused MoE requires SM90')
         kwargs = dict(dtype=dtype, weight_packing=c.weight_packing, **self._structure())
         model = (allocate_dense_tp(self.config, collective, on_storage=on_storage, meta_model=meta_model,
-                                   prefill_aot=self.plan.startup.prefill_aot, **kwargs) if deferred else
+                                   prefill_aot=self.plan.startup.prefill_aot, weight_layout=weight_layout,
+                                   image_layout=image_layout, **kwargs) if deferred else
                  load_dense_tp(c.model, self.config, collective, **kwargs))
         if c.decode_fusion:
             for layer in model.model.layers:

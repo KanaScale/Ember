@@ -228,7 +228,7 @@ def build_tp_model(config, collective, *, optimized=True, fused_kernels=False,
 def allocate_dense_tp(config, collective, *, device="cuda", dtype=torch.bfloat16, optimized=True,
                       decode_fastpath=False, weight_packing=False, attention_tp_size=None,
                       ep_fused_moe=False, ep_attention_dp=False, on_storage=None, meta_model=None,
-                      expert_options=None, prefill_aot=False):
+                      expert_options=None, prefill_aot=False, weight_layout=None, image_layout=False):
     """Publish stable parameters before binding operators and RoPE buffers."""
     profile = os.environ.get('EMBER_MODEL_STAGE_PROFILE') == '1'
     if profile:
@@ -251,11 +251,18 @@ def allocate_dense_tp(config, collective, *, device="cuda", dtype=torch.bfloat16
         from ember.resources.resource_runtime import workspace_scope
         if config.tie_word_embeddings:
             model.lm_head.weight = model.model.embed_tokens.weight
-        model.weight_layout = WeightLayout(model, workspace_scope(), device)
+        if weight_layout is None:
+            model.weight_layout = WeightLayout(model, workspace_scope(), device)
+        else:
+            weight_layout.attach(model)
+            model.weight_layout = weight_layout
         # Only buffers remain meta. Parameter views already own their final storage.
         for module in model.modules():
             for name, buffer in module._buffers.items():
-                if buffer is not None:
+                if image_layout and name == 'inv_freq':
+                    # Both image entry points use fused QK/RoPE with scalar theta.
+                    module._buffers[name] = None
+                elif buffer is not None:
                     module._buffers[name] = torch.empty_like(buffer, device=device)
     else:
         model = model.to_empty(device=device)
@@ -279,8 +286,9 @@ def allocate_dense_tp(config, collective, *, device="cuda", dtype=torch.bfloat16
                 module.prepared = model.prepared_norm
     if profile:
         norm_done = time.perf_counter()
-    for layer in model.model.layers:
-        layer.self_attn.inv_freq = rope_frequencies(config, device=device)
+    if not image_layout:
+        for layer in model.model.layers:
+            layer.self_attn.inv_freq = rope_frequencies(config, device=device)
     model = model.eval()
     if profile:
         done = time.perf_counter()

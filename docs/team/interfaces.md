@@ -4,6 +4,8 @@
 
 ## 分布式执行入口
 
+[执行资源绑定](../experiments/2026-12-14-resource-bind.md)。SAVE 沿用 rank 归档 v2 的 `execution_resources.plan`。LOAD 默认消费 dedicated 根槽和直接别名绑定表，按当前张量与句柄核对偏移、地址、资源摘要和生命周期。每个 worker 只在一次 LOAD 内传递已校验快照。设 `EMBER_LOAD_BINDINGS=0` 对照在线编译，查看 `rank_startup[].graph_materialize.execution_binding_source` 的 `archive` / `compiled`。首次 Runtime 校验见 `stages.runtime.archive_runtime_check`。
+
 | 原入口 | 当前入口 |
 | --- | --- |
 | `ember.tp_engine.TensorParallelEngine` | `ember.distributed.engine.DistributedEngine` |
@@ -13,6 +15,34 @@
 | `ember.dp_engine.DataParallelEngine` | `ember.distributed.dp_engine.DataParallelEngine` |
 
 表中旧入口保留为兼容转发。其他内部模块按[源码导航](project.md#源码导航)导入。工作组仍使用 `EMBER_TP_PARENT` 监督父进程，归档仍使用 `ember-tp-v2`。CLI 参数、配置字段及 TP 专属模型符号保持原名。
+
+## Decode 图桶
+
+[生命周期与执行成本](../experiments/2026-12-14-lifetime-service.md)使用 `--lifetime-admission`，或在 LOAD 使用隐含前者的 `--guard-decode-cost`。直接构造 ParallelConfig 时，后者需要同时启用 `lifetime_admission=True`、`guard_decode_cost=True`。两者均从归档身份排除。要求有物理预算、pack 调度、全 Decode 预算、混合前向与单轮 token 回传，不支持 owner relay。保护模式按实际归档查表，开启 `EMBER_DECODE_LIVE_KV=1` 且绑定 FA2 计划时还检查各 rank 分段槽位，否则仅检查换图。查看 `lifetime_admissions`、`decode_cost_boundaries`、`decode_cost_deferrals`。最后一项是因成本边界推迟的判断次数，可能重复同一请求。
+
+[平均 TTFT 约束](../experiments/2026-12-14-ttft-drain.md)在 `experiments.decode_bucket_density` 的 save 阶段加 `--joint --mean-ttft-ms auto` 或指定正数毫秒。auto 取初选图桶配合自动 KV 容量的预测平均值。候选按含排空的整批吞吐排名，超限方案不可选，无可行解时报错。`joint.json` 保存上限、可行数量、各候选的 `mean_ttft_ms` 和 `drain_ms`。LOAD 仅传 `--joint`。
+
+[容量与图桶联合规划](../experiments/2026-12-14-joint-decode.md)使用 `experiments.decode_bucket_density --joint`。save 读取单一请求形状，写 `save/timing.json`、`memory-plan.json`、`joint.json`。布局改变时再生成 `archive-joint` 并复核物理容量。baseline 按初选归档自动绑定，candidate 使用 `winner.kv_groups` 与对应归档。LOAD 沿用实测容量校验，服务不运行搜索。
+
+[SAVE 后复算](../experiments/2026-12-14-non-kv-prediction.md)使用实验驱动 `--schema`。在首次 LOAD 前写 `memory-plan.json`，记录逐卡非 KV、组数、复算分布和 `layout_matches`。两组共用原 SAVE 归档，baseline 固定初选组数，candidate 由 LOAD 实测绑定。复算结果用于校验，不覆盖归档。
+
+[首次部署预测](../experiments/2026-12-14-decode-forecast.md)使用实验驱动 `--forecast`。独立探测配置提供每卡内部 `budget_mib` 及 `workload`，包含请求数、并发、循环输入输出长度对与运行时预留。选桶结果的 `decode_buckets` 用于 SAVE 和 LOAD，`profile.kv_groups` 仅在 LOAD 通过 `load_kv_groups` 绑定。服务不运行模拟器。
+
+[直接探测](../experiments/2026-12-14-gemm-probe.md)使用 `experiments.decode_bucket_density --direct`。实验驱动在 `save` 内先运行独立 GPU 子进程，读取七桶历史负载和模型配置，写 `probe/samples.json`、`probe/selection.json`。最终 SAVE 使用选定的 `decode_buckets`。服务沿用现有归档及 `EMBER_DECODE_LIVE_KV=1`，无需再次探测。仅实验入口启用。
+
+[按 GEMM 选桶](../experiments/2026-12-14-decode-gemm.md)由实验入口 `experiments.decode_bucket_density --gemm` 在最终 SAVE 前离线执行。先用同配置历史 LOAD 和稠密归档生成 `probes.json`，用有效行 KV 规划校准，按 `selection.json` 的 `decode_buckets` 生成新归档。LOAD 复用原布局入口且开启 `EMBER_DECODE_LIVE_KV=1`。边界与计时只用于离线决策。
+
+LOAD 设置 `EMBER_DECODE_LIVE_KV=1` 启用[有效行分段](../../ember/execution/live_kv.py)，默认关闭。同一布局兼容既有归档。依据各 rank 已验收的 FA2 Tensor Core 配置、每行一个 query tile、固定容量和 merge 布局绑定。仅纯 Decode 末尾补齐时，按本地任务前缀的实际页数更新计划，填充行零分段。满桶、SIMT、无 split 工作区及混合前向沿用原路径。EP 显式占位任务仍属于任务表，DP 副本独立选择。每 rank 的 `stages.live_kv_buckets` 和 `rank_final.live_kv_plans` 记录可用桶与实际命中次数。[TP4 配对验收](../experiments/2026-12-14-decode-live-kv.md)覆盖 B40 服务，其他配置待验证。
+
+[离线选桶实验](../experiments/2026-12-13-decode-auto.md)可从历史 LOAD 统计、目标预算和单张图成本估计生成 `decode_buckets`，复用原 SAVE/LOAD 合同。服务进程无需读取历史轨迹。
+
+worker 引擎用 [DecodeBuckets](../../ember/execution/decode_buckets.py) 统一规划每个 rank 的行数。配置 `ParallelConfig.decode_buckets` 或 `--decode-buckets 1 2 4 8 16 32 36 64` 可增加中间图。列表严格递增，须包含原有全部二次幂并以原最大桶结束，保留混合采样使用的候选归约形状。EP 本地 KV 按各 rank 最大占用槽位选取相同的局部桶。DP 各副本独立选图。准备与执行查同一张表，prefill 图编号从实际 decode 图数量开始。各 rank 的 `stages.decode_buckets` 记录已准备形状，`graph_replay_buckets` 记录重放次数。
+
+设置 `--decode-buckets step4` 或 `ParallelConfig(decode_buckets="step4", ...)` 可按局部容量生成 1、2、4 及后续每四行一档的图，保留原最大桶。局部上限 64 时共 18 张，实际批量最多填充 3 行。归档记录展开后的列表，等价的显式列表和预设可互相加载。
+
+每个 rank 的局部行数上限为 64 时，新建执行计划和 SAVE 默认使用[十桶](../experiments/2026-12-14-default-buckets.md) `1 2 4 8 16 24 32 40 48 64`。其他上限默认仍按二次幂向上取整。离线选桶从必需的二次幂布局开始搜索。
+
+局部上限 64 时，LOAD 省略图桶参数会读取归档布局。旧归档缺少 `decode_buckets` 字段表示七桶，新十桶归档显式记录完整列表。显式参数仍须与归档一致。旧模型要使用新布局，需重新 SAVE 到新归档路径。显式指定 `--decode-buckets 1 2 4 8 16 32 64` 可继续生成七桶归档。
 
 ## 并行执行计划
 
@@ -40,6 +70,8 @@
 [StartupArtifacts 和 StartupPlan](../../ember/execution/startup.py) 分开处理归档能力和进程级选项。版本 3 的 `GroupPlan` 保存 prefill 初始化方式、CuTe / FlashInfer 离线对象选择和每个 rank 权重索引的摘要。LOAD 从归档恢复这些选择，再绑定本进程的 CUDA、模型存储和传输库。保留版本 2 及更早无计划归档的原启动流程。
 
 - SAVE 和 LOAD 均保留 `EMBER_NONFUSED_INIT_PLAN=1`、`--overlap-weight-loading` 和原并行配置。新 SAVE 选择 `EMBER_WEIGHT_INDEX=1`，按原 checkpoint 分片生成 [weight-index.json](../../ember/weights/weight_index.py)。LOAD 校验模型参数、源清单、索引摘要和传输范围。各副本按需映射原始权重，共享文件页，各自持有两块固定大小的主机中转缓冲区。
+- 索引与紧凑权重布局同时启用时，SAVE 为各 rank 写入 [weight-transfer.bin](../../ember/weights/weight_transfer.py)，组计划的可选 `weight_transfers` 保存摘要。记录相对字节偏移、源步幅、配对、补零与合并拷贝边界。LOAD 先校验摘要、源、视图、槽容量和实际地址，再绑定本进程文件与存储。选中计划后校验失败直接报错。旧归档、旧库、映射读取、DP 条带汇集或 `EMBER_WEIGHT_TRANSFER_PLAN=0` 使用原路径。
+- 索引直接读文件且 CUDA 初始化仍在推进时，默认提前做一次全代回收，可用 `EMBER_EARLY_WEIGHT_GC=0` 关闭。实际选择见 `stages.weight_gc` 和 `weight_pipeline.transfer_plan`。绑定时间包含线程启动前的预绑定，`total_seconds` 覆盖整段流水线。[同归档对照](../experiments/2026-12-15-weight-transfer-plan.md)。
 - LOAD 使用 `EMBER_EARLY_CUDA_INIT=1`、`EMBER_EARLY_MODEL_META=1`、`EMBER_WEIGHT_TRANSFER_OVERLAP=1`、`EMBER_WEIGHT_ON_STORAGE=1` 和 `EMBER_WEIGHT_TRANSFER_LIBRARY`。模型在 meta 设备构建，最终参数存储就绪时启动传输。工作组完成图交接后等待传输线程和最后一次 DMA，再发布 Ready。
 - 稠密模型使用 `EMBER_PREFILL_INIT_PLAN=1`、`EMBER_PREFILL_AOT=1` 和 `EMBER_FLASHINFER_AOT=1`。EP 的图外专家前向使用 `EMBER_MOE_AOT=1`。在 SAVE 的实际预热后导出 [SM90 专家对象](../../ember/execution/moe_aot.py)，LOAD 在原预热边界之前绑定。两条路径均沿用原 decode 图协议。
 - `rank_startup[].stages` 的 `startup_plan` 报告选择，`weight_pipeline.indexed` 表示实际走索引传输，`native_descriptors` 记录传输描述符数，`moe_objects` 记录专家对象数。见[验收与构建命令](../experiments/2026-12-13-startup-integration.md)。
@@ -47,6 +79,28 @@
 当前索引路径验证了 BF16 连续目标、TP 行列切片、词表补齐和 EP 32 行交错。启用索引时关闭 `EMBER_PACKED_WEIGHTS`。新 EP 索引传输需要含 `ember_transfer_pairs` 的库。旧库保留原有稠密接口。原 checkpoint 核对配置摘要、分片名、大小和修改时间，不包含全权重内容哈希。
 
 ### LOAD 主机准备与通信初始化
+
+[Native LOAD N0–N3](../experiments/2026-12-15-native-bootstrap.md) 使用同一份固定地址权重执行镜像。LOAD 进程启动前设 `EMBER_NATIVE_LOAD=1` 和 `EMBER_WEIGHT_TRANSFER_LIBRARY`。h20 已验证库位于 `experiments/runs/native-bootstrap-20261215/libember_transfer-v2.so`，在[原构建命令](../experiments/2026-12-13-dp-nvlink.md)上增加 `-pthread -DEMBER_NATIVE_LOAD`。保持 `EMBER_EARLY_CUDA_INIT=1`、`EMBER_EXECUTION_IMAGE=1`、`EMBER_WEIGHT_RESTORE=root`、索引直读、传输重叠与原生计划。SAVE 需有 `EMBER_RESIDENT_WEIGHTS=1` 的 VMM 布局。默认关闭。无合格归档或库时显式开启会报错。
+
+- [Bootstrap](../../ember/distributed/bootstrap.py) 在同一 Worker 内保留主上下文。冷启动在 torch 导入前提交任务，映射随上下文启动，后端导入完成后允许密集读取。常驻首次和重载直接放行。预恢复请求仍不读取权重。新任务使用已校验描述符与每 rank 的 `EMBER_WEIGHT_CPU_THREADS`。原生地址由 WeightVMM 接管，停放只撤销物理映射，退出先等传输和图租约结束再释放地址。
+- [传输回执](../../ember/weights/native_load.py) 的 `native_bootstrap`、`before_torch`、`mapped_monotonic`、`admit_monotonic`、`first_h2d_monotonic`、`adopt_monotonic` 和 `data_ready_monotonic` 区分提交、映射、放行、拷贝、接管和数据就绪。原生 `total_seconds` 从开始映射算起，含等待放行。开 `EMBER_MODEL_STAGE_PROFILE=1` 可查看 `graph_materialize.bind_gc_seconds` 与 `bind_full_gc`。
+
+[无权重预恢复](../experiments/2026-12-15-prepared-image.md)使用 `ResidentRuntime.prepare_image(config)` 将带 VMM 权重的执行镜像直接恢复到未激活状态。相同配置的 `load()` 首次激活才读取分片并发布 Ready。SAVE 设 `EMBER_RESIDENT_SCRATCH=1` 后，激活区和浮点工作区可在停放时撤销物理映射。独立缓冲区通信使用 `EMBER_IMAGE_STARTUP=operators`，打包通信可用 `full`。
+
+[Resident Runtime](../experiments/2026-12-15-resident-runtime.md) 由服务进程持有，在模型选择前调用 `prepare()`。`load(config)` 返回新的 `DistributedEngine`。SAVE 在执行镜像上启用 `EMBER_RESIDENT_WEIGHTS=1` 后，`unload()` 可排空服务、释放 KV 和权重物理页，保留虚拟地址与图。再次 LOAD 仅在配置、模型身份和归档计划匹配时复用。`close()` 释放所有组。
+
+[通信与图外内核](../experiments/2026-12-15-image-startup.md)在上述镜像上增加 `EMBER_IMAGE_STARTUP`，缺省为 `off`。SAVE 设为 `full` 编译两组对称内存的布局和分配边界，并为每个 rank 生成 QKV、仅 KV、局部候选和全局选词的四个 cubin。LOAD 设为 `full` 启用两项，`comm` 或 `operators` 只启用一项，`off` 用于同归档对照。记录见 `stages.image_startup`、`collective_prepare`、`prefill_collective_prepare`、`image_kernels` 和 `image_kernel_bind`。
+
+通信路径要求打包的 BF16 行缓冲区与 FP32 候选区，按 SAVE 的布局和游标恢复分配效果，使用本进程新建的组、映射和信号区。静态内核要求匹配的 PyTorch CUDA 启动接口、设备能力、源码、张量步长与二进制摘要。显式启用时缺少合格计划或核对失败将停止启动。
+
+[执行镜像 v1](../experiments/2026-12-15-execution-image.md)覆盖已取得 tensor-core 注意力资格的稠密 Qwen3 BF16 TP 路径。按上述索引、AOT 和通信配置启用权重打包、算子资源、QKV 融合和独立 prefill 流。SAVE 另设 `EMBER_EXECUTION_IMAGE=1`，生成每 rank 的 `execution-image.json`，组计划的 `images` 按 rank 保存其 SHA-256。缺省 SAVE 继续生成原归档。
+
+- 镜像归档 LOAD 自动直绑，可显式设 `EMBER_EXECUTION_IMAGE=1` 要求镜像，设为 `0` 可在同归档构造模型做消融。直绑默认使用 `root` 传输和已保存的 prefill 布局，主机准备独立于 `EMBER_EARLY_MODEL_META`。保留原生库、重叠与索引要求。记录见 `stages.execution_image`、`image_read`、`image_bound_monotonic` 和 `startup_plan.early_meta`。
+- 旧归档沿用原入口。显式要求镜像但缺失、rank 摘要或传输身份不符、图形状和后端不合格时停止恢复。额外 mixed backbone、EP 和副本权重汇集尚未接入。
+
+[P0-4 prefill 布局复用](../experiments/2026-12-15-graph-handover.md)由 `EMBER_SAVED_PREFILL_PLANS=1` 显式开启。合格 LOAD 从 `execution_resources.contracts.prefill_graphs.plan_layouts` 读取普通双槽预热布局。每槽绑定一次现场计划，核对后端与归档参数，错位拒绝启动。保留 SAVE 长短布局验证、通信映射和原图交接顺序。`stages.prefill_plan_source` 和 `prefill_plan_calls` 记录实际来源和调用数。额外 mixed backbone 沿用原流程，普通 mixed forward 可使用。
+
+[Native LOAD 消融入口](../experiments/2026-12-15-native-load.md)使用 `EMBER_WEIGHT_RESTORE=model|host|layout|root`。`model` 默认按原回调传输。`host` 提前校验 RankArchive 并预绑定文件，`layout` 再从 `weight_layout` 恢复紧凑根和视图，`root` 进一步在根就绪后发起传输。后两者的传输器只借用最终存储。沿用现有归档、地址、别名、租约及全组 Ready 检查。各 rank 的 `stages.weight_restore` 记录实际选择和原因。要求原生索引直读、合并计划、紧凑 BF16 和传输重叠。旧库、无计划或副本汇集保留原路径。选中后验证失败停止 LOAD。新库可选 `ember_planned_clock` 报告读取派发、首笔 H2D 提交及最后流同步的单调时间。
 
 [统一策略](../../ember/execution/startup.py) 将 LOAD 主机准备跟 DP 汇集分开。保留 `EMBER_EARLY_MODEL_META=1` 和已验证的 AOT 归档时，worker 在 CUDA 初始化期间导入符号形状、CuTe、TVM FFI 和 Jinja2。控制器根据 tokenizer_config 和已验证的 Transformers 5.19.0 直接解析 Qwen2Tokenizer，其他配置走 AutoTokenizer。启动统计中的 `preload_host`、`read_files`、`overlap_comm` 是运行期计划，实际读法见 `weight_pipeline.file_reads` 和 DP 的 `dp_transfer_overlap`。
 

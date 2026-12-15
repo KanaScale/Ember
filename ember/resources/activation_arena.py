@@ -53,7 +53,7 @@ class ArenaAttention(PackedAttention):
 
 
 class ActivationArena:
-    def __init__(self, model, max_tokens, scope, *, share=True, operator_resources=False):
+    def __init__(self, model, max_tokens, scope, *, share=True, operator_resources=False, scratch=None):
         layers = model.model.layers
         if any(not isinstance(layer.self_attn, PackedAttention) or not isinstance(layer.mlp, PackedMLP)
                for layer in layers):
@@ -69,12 +69,7 @@ class ActivationArena:
         self.operator_bindings = {}
         self.plan = dense_activation_plan(model.config, max_tokens,
             str(parameter.dtype).removeprefix('torch.'),share=share,operator_resources=operator_resources)
-        self.bound = BoundResourceSet(self.plan, scope, TensorSlotProvider(str(parameter.device)))
-        for resource in self.plan.resources:
-            tensor, offset = self.bound.bind(resource.id)
-            width = resource.storage.nbytes // max_tokens // parameter.element_size()
-            start = offset // parameter.element_size()
-            self.tensors[resource.id] = tensor[start:start + max_tokens * width].view(max_tokens, width)
+        self._allocate(scope, parameter, scratch)
         for index, layer in enumerate(layers):
             bindings = [(layer.self_attn.qkv_proj,ArenaLinear,'qkv','torch.mm/addmm'),
                         (layer.mlp.gate_up_proj,ArenaLinear,'gate_up','torch.mm/addmm'),
@@ -96,6 +91,28 @@ class ActivationArena:
                     'shape':list(module.output_buffer.shape),'dtype':str(parameter.dtype),
                     'active_extent':'leading rows for this invocation'}
 
+    @classmethod
+    def from_image(cls, contract, plan, scope, parameter, *, scratch=None):
+        self = cls.__new__(cls)
+        self.max_tokens = contract['max_tokens']
+        self.modules, self.tensors = [], {}
+        self.operator_resources = True
+        self.operator_bindings = contract['operator_bindings']
+        self.plan = plan
+        self._allocate(scope, parameter, scratch)
+        return self
+
+    def _allocate(self, scope, parameter, scratch):
+        self.scratch = scratch
+        max_tokens = self.max_tokens
+        provider = scratch.bind(self.plan) if scratch else TensorSlotProvider(str(parameter.device))
+        self.bound = BoundResourceSet(self.plan, scope, provider)
+        for resource in self.plan.resources:
+            tensor, offset = self.bound.bind(resource.id)
+            width = resource.storage.nbytes // max_tokens // parameter.element_size()
+            start = offset // parameter.element_size()
+            self.tensors[resource.id] = tensor[start:start + max_tokens * width].view(max_tokens, width)
+
     def description(self):
         result = {'version': 1, 'max_tokens': self.max_tokens, 'plan': self.plan.description()}
         if self.operator_resources:
@@ -108,6 +125,8 @@ class ActivationArena:
 
     def register_resources(self, resources):
         resources.contract('activation_arena', self.description())
+        if self.scratch:
+            resources.contract('resident_scratch', self.scratch.plan)
         if self.operator_resources:
             resources.contract('operator_resources',{'version':1,'outputs':self.operator_bindings,
                 'workspace':'existing-workspace-plan','metadata':'existing-step-resources',
@@ -129,3 +148,5 @@ class ActivationArena:
             del module.output_buffer
         self.modules.clear()
         self.tensors.clear()
+        if self.scratch:
+            self.scratch.close()

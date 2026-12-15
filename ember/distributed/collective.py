@@ -56,7 +56,17 @@ class Collective:
         self.group = group
         self.stream = torch.cuda.Stream()
 
-    def prepare(self):
+    def _image_layout(self):
+        if not (self.world_size > 1 and self.fastpath and self.pack_gather and self.gather_capacity
+                and self.dtype == torch.bfloat16 and self.gather_dtype == torch.float32
+                and not self.use_push):
+            raise ValueError('communication image requires packed symmetric TP buffers')
+        offset = (self.capacity + 7) // 8 * 8
+        return dict(width=self.world_size, algorithm=self.algorithm, small=self.small,
+                    row_elements=self.capacity, gather_elements=self.gather_capacity,
+                    offset=offset, elements=offset + 2 * self.gather_capacity)
+
+    def prepare(self, *, saved=None, record=False):
         if self.buffer is not None:
             raise RuntimeError("communication resources cannot be prepared twice")
         self.prepare_seconds = {}
@@ -65,11 +75,20 @@ class Collective:
             self.ready = True
             return
         start = time.perf_counter()
+        if saved is not None or record:
+            from foundry import get_current_alloc_offset
+            layout = self._image_layout()
+            if saved is not None and saved['layout'] != layout:
+                raise ValueError('symmetric memory layout differs from SAVE')
         if self.pack_gather:
             # One rendezvous per serial collective stream. Reserve a disjoint,
             # 16-byte aligned tail for the vocabulary candidate packets.
-            offset = (self.capacity + 7) // 8 * 8
-            storage = symm.empty(offset + 2 * self.gather_capacity, dtype=self.dtype, device="cuda")
+            if saved is not None:
+                offset, elements = saved['layout']['offset'], saved['layout']['elements']
+            else:
+                offset = (self.capacity + 7) // 8 * 8
+                elements = offset + 2 * self.gather_capacity
+            storage = symm.empty(elements, dtype=self.dtype, device="cuda")
             self.buffer = storage[:self.capacity]
             self.gather_buffer = storage[offset:].view(self.gather_dtype)
         else:
@@ -78,8 +97,9 @@ class Collective:
         self.handle = symm.rendezvous(storage, self.group.group_name)
         bound = time.perf_counter()
         storage.zero_()
-        torch.cuda.synchronize()
-        dist.barrier(self.group)
+        if saved is None:
+            torch.cuda.synchronize()
+            dist.barrier(self.group)
         cleared = time.perf_counter()
         if self.algorithm == "multimem" and not self.handle.multicast_ptr:
             raise RuntimeError("multimem requires multicast-capable NVLink symmetric memory")
@@ -98,7 +118,28 @@ class Collective:
             from .push_collective import PushReduction
             self.push = PushReduction(self.group, self.rank, self.world_size)
         gathered = time.perf_counter()
-        # Initialize collective implementation outside capture on both SAVE and LOAD.
+        if saved is not None:
+            # Always bind fresh peers and signal pads. Only SAVE exercises the
+            # kernels. No reader precedes the reset/Ready synchronization.
+            # The CUDA caching allocator acquires a stream-local segment for
+            # the three temporary outputs. Recreate their overlapping lifetimes
+            # without running a collective or reading pending weights.
+            if get_current_alloc_offset() != saved['start_offset']:
+                raise ValueError('communication allocation start differs from SAVE')
+            with torch.cuda.stream(self.stream):
+                torch.empty_like(self.buffer[:8])
+                packet = torch.empty((1, 4), dtype=self.gather_dtype, device='cuda')
+                torch.empty((self.world_size, 1, 4), dtype=self.gather_dtype, device='cuda')
+                del packet
+            if (self.routes() != saved['routes'] or self.pointers() != saved['pointers']
+                    or get_current_alloc_offset() != saved['ready_offset']):
+                raise ValueError('communication mapping or allocator cursor differs from SAVE')
+            self.prepare_seconds.update(allocate=allocated - start, rendezvous=bound - allocated,
+                                        clear=cleared - bound, gather=gathered - cleared, warmup=0.0)
+            return
+        if record:
+            before = get_current_alloc_offset()
+        # Exercise collective kernels before capture or legacy restore.
         with torch.cuda.stream(self.stream):
             self._reduce(self.buffer[:8])
             if self.fastpath:
@@ -113,6 +154,10 @@ class Collective:
         self.prepare_seconds.update(allocate=allocated - start, rendezvous=bound - allocated,
                                     clear=cleared - bound, gather=gathered - cleared,
                                     warmup=time.perf_counter() - gathered)
+        if record:
+            end = get_current_alloc_offset()
+            self.image_plan = dict(layout=layout, routes=self.routes(), pointers=self.pointers(),
+                                   start_offset=before, ready_offset=end)
 
     def _reduce(self, value):
         if self.algorithm == "multimem":

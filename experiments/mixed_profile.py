@@ -5,7 +5,42 @@ import os
 from time import perf_counter_ns as clock
 
 
+def sample_decode(dst, graphs, compute, rows):
+    """Rank zero, every 16th matching step. Read events only after the close fence."""
+    import torch
+    execute, close = graphs.execute, graphs.close
+    events = []
+    matches = 0
+    histogram = {}
+
+    def timed(plan, **kwargs):
+        nonlocal matches
+        n = len(plan.tasks)
+        histogram[n] = histogram.get(n,0)+1
+        if n == rows:
+            matches += 1
+            if matches % 16 == 0:
+                start, end = torch.cuda.Event(enable_timing=True), torch.cuda.Event(enable_timing=True)
+                start.record(compute)
+                result = execute(plan, **kwargs)
+                end.record(compute)
+                events.append((start, end))
+                return result
+        return execute(plan, **kwargs)
+
+    def finish():
+        dst.write_text(json.dumps(dict(rows=rows, matches=matches, histogram=histogram, bucket=graphs.bucket_rows[rows],
+                                      ms=[a.elapsed_time(b) for a,b in events])))
+        close()
+
+    graphs.execute, graphs.close = timed, finish
+
+
 def attach(target, rank, preparation, pipeline, compute):
+    if rows := os.environ.get('EMBER_PROFILE_DECODE_ROWS'):
+        if rank == 0:
+            sample_decode(Path(target)/'decode.json', preparation.graphs, compute, int(rows))
+        return
     """Installed once after LOAD. The normal timeline adds no new fences."""
     import torch
     from ember.execution import mixed_buckets

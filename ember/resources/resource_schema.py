@@ -1,5 +1,5 @@
 """Address-free resource contracts. No tensor/CUDA imports or live callbacks."""
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 
 from ember.bindings.binding_identity import identity, require_text
 from .resource_manifest import StorageSpec
@@ -87,9 +87,12 @@ class OperationSpec:
 
 
 def describe(resources, operations):
-    return {'version': 1, 'resources': [asdict(r) for r in resources],
-            'operations': [{**asdict(o), 'uses': [asdict(u) for u in o.uses],
-                            'after': list(o.after), 'requires': [asdict(r) for r in o.requires]}
+    # All leaf fields are scalars. Copy the flat records once, without
+    # recursively converting nested tuples a second time.
+    return {'version': 1, 'resources': [{**vars(r), 'storage': vars(r.storage).copy() if r.storage else None}
+                                        for r in resources],
+            'operations': [{**vars(o), 'uses': [vars(u).copy() for u in o.uses],
+                            'after': list(o.after), 'requires': [vars(r).copy() for r in o.requires]}
                            for o in operations]}
 
 

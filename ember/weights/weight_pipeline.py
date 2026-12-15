@@ -10,22 +10,34 @@ import os
 
 import torch
 
+from .weight_transfer import SLOT_BYTES
+
 
 
 class WeightPipeline:
-    def __init__(self, model, shards, *, chunk_bytes=64 << 20, scope=None, native_library=None,
-                 replica_group=None, read_files=False):
-        self.parameters = dict(model.named_parameters())
-        parameter = next(iter(self.parameters.values()))
-        self.cuda = parameter.is_cuda
+    def __init__(self, model, shards, *, chunk_bytes=SLOT_BYTES, scope=None, native_library=None,
+                 replica_group=None, read_files=False, weight_layout=None):
+        self.weight_layout = weight_layout
+        if weight_layout is None:
+            self.parameters = dict(model.named_parameters())
+            parameter = next(iter(self.parameters.values()))
+            self.cuda = parameter.is_cuda
+            dtype = parameter.dtype
+            self.elements = chunk_bytes // parameter.element_size()
+            if self.elements < max(p.shape[-1] if p.ndim > 1 else 1 for p in self.parameters.values()):
+                raise ValueError("weight staging slot must hold at least one checkpoint row")
+        else:
+            if not (native_library and read_files and shards.host_plan and replica_group is None):
+                raise ValueError('root transfer requires a prepared native checkpoint plan')
+            self.parameters = None
+            self.cuda = weight_layout.bound.bind('weights.storage')[0].is_cuda
+            dtype = torch.bfloat16
+            self.elements = chunk_bytes // 2
         if native_library and not self.cuda:
             raise ValueError('native transfer requires CUDA parameters')
         self.native_library = native_library
         self.read_files = read_files
         self.replica_group = replica_group
-        self.elements = chunk_bytes // parameter.element_size()
-        if self.elements < max(p.shape[-1] if p.ndim > 1 else 1 for p in self.parameters.values()):
-            raise ValueError("weight staging slot must hold at least one checkpoint row")
         from ember.resources.resource_schema import ResourceSpec, ResourceUse, OperationSpec
         from ember.resources.resource_manifest import StorageSpec
         from ember.resources.resource_plan import compile_plan
@@ -38,7 +50,7 @@ class WeightPipeline:
         for i in range(2):
             name = f'weight.host.{i}'
             resources.append(ResourceSpec(name,'weight-loader',
-                StorageSpec(name,self.elements*parameter.element_size(),str(parameter.dtype).removeprefix('torch.'),
+                StorageSpec(name,self.elements*dtype.itemsize,str(dtype).removeprefix('torch.'),
                             initialization='workspace'),scope='execution',address='indirect'))
             operations += [OperationSpec(f'{name}.fill',(ResourceUse(name,'discard_write',produces='chunk'),)),
                            OperationSpec(f'{name}.h2d',(ResourceUse(name,'read',reads='chunk'),),after=(f'{name}.fill',))]
@@ -54,7 +66,7 @@ class WeightPipeline:
         self.inflight = deque()
         self.metrics = {"host_prepare_seconds": 0.0, "copy_submit_seconds": 0.0,
                         "copy_wait_seconds": 0.0, "bytes": 0, "chunks": 0,
-                        "host_staging_bytes": 2 * self.elements * parameter.element_size()}
+                        "host_staging_bytes": 2 * self.elements * dtype.itemsize}
         self.metrics['resource_contract'] = self.resources.plan.description()
         self.metrics['host_staging_live_bytes'] = self.metrics['host_staging_bytes']
         self.profile = os.environ.get('EMBER_WEIGHT_PROFILE') == '1'
@@ -66,10 +78,20 @@ class WeightPipeline:
         self.started = False
         self.transfer_thread = None
         self.transfer_error = None
+        self.prepared_transfer = None
 
     def start(self):
         self.started_at = time.perf_counter()
         self.metrics['reader_start_monotonic'] = self.started_at
+        if self.native_library and self.read_files:
+            from .native_weights import prepare_plan
+            try:
+                self.prepared_transfer = prepare_plan(self)
+                if self.weight_layout is not None and self.prepared_transfer is None:
+                    raise ValueError('root transfer requires native plan support')
+            except BaseException:
+                self.close()
+                raise
         self.started = True
         self.thread.start()
         return self
@@ -199,6 +221,7 @@ class WeightPipeline:
         if close_shards is not None:
             close_shards()
         self.shards = None
+        self.prepared_transfer = None
         while True:
             try:
                 self.ready.get_nowait()

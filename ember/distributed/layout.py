@@ -6,6 +6,7 @@ dummy pages, relay indices or scheduler state.
 from dataclasses import dataclass
 
 from .topology import ParallelTopology
+from ember.execution.decode_buckets import DecodeBuckets
 
 from ember.scheduling.scheduler import DeviceToken, StepPlan, TokenTask
 
@@ -43,9 +44,10 @@ class GroupLayout:
 
 class RequestSlots:
     """Keep row ownership stable across prompt ingestion, decode and relay."""
-    def __init__(self, layout, num_blocks, block_size):
+    def __init__(self, layout, num_blocks, block_size, decode_plan=None):
         self.width = layout.attention_dp
         self.stride = layout.decode_rows
+        self.bucket_rows = (decode_plan or DecodeBuckets.resolve(self.stride)).lookup
         self.capacity = layout.relay_capacity
         self.owners = {}
         self.parts = tuple(slice(rank, None, self.width) for rank in range(self.width))
@@ -88,7 +90,7 @@ class RequestSlots:
                     free = (slot for slot in self.order if slot not in occupied)
                 owners[key] = next(free)
             last = max(last, owners[key] % self.stride)
-        rows = 1 << last.bit_length()
+        rows = self.bucket_rows[last + 1]
         local = [list(self.dummies[:rows]) for _ in self.parts]
         for task in plan.tasks:
             rank, row = divmod(owners[task.request_id], self.stride)

@@ -65,7 +65,7 @@ class CapacityPlanTests(unittest.TestCase):
     def test_qwen_preallocation_plan_is_backend_qualified(self):
         config = ParallelConfig('model', world_size=4, max_batch=64, max_context=64, decode_fastpath=True)
         model = SimpleNamespace(num_attention_heads=16, num_key_value_heads=2, head_dim=128)
-        for qualified, slots in ((True, 1), (False, 8)):
+        for qualified, slots in ((True, 1), (False, 11)):
             with patch('ember.resources.workspace_plan.qualified_backend_files', return_value=qualified):
                 plan = tp_workspace_plan(config, model, capability=(9, 0), torch_version='2.14.1+cu130')
                 self.assertEqual(len(plan.slots), slots)

@@ -5,8 +5,6 @@ import hashlib
 import json
 from pathlib import Path
 
-import torch
-
 
 FORMAT = "ember-rank-weights-v1"
 
@@ -26,6 +24,7 @@ def _source(directory):
 
 def write_rank_weights(archive, source, model, shards, rank, world_size):
     """Write after SAVE capture; publish the manifest only after all bytes exist."""
+    import torch
     archive = Path(archive)
     params = _parameters(model)
     dtype = next(iter(params.values())).dtype
@@ -57,6 +56,7 @@ def write_rank_weights(archive, source, model, shards, rank, world_size):
 
 def read_rank_weights(archive, source, model, rank, world_size):
     """Yield the original (name, rows, tensor, pad) contract from one mapped file."""
+    import torch
     archive = Path(archive)
     record = json.loads((archive / "rank-weights.json").read_text(encoding="utf-8"))
     params = _parameters(model)

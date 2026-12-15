@@ -6,6 +6,9 @@ from pathlib import Path
 
 
 def worker_diagnosis(command, rank, graphs, cache, collective, prefill):
+    if command.get('curve'):
+        from experiments.decode_curve import measure_worker
+        return measure_worker(command, rank, graphs, cache, prefill)
     import torch
     import torch.distributed as dist
     from ember.scheduling.scheduler import ChunkPlan, StepPlan, TokenTask

@@ -27,7 +27,7 @@ def gpu_memory():
     return {row.split(',')[0].strip(): int(row.split(',')[1]) for row in rows.splitlines()}
 
 
-def child(config_path, output):
+def child(config_path, output, *, diagnostic=None):
     from ember.distributed.config import ParallelConfig
     from ember.distributed.engine import DistributedEngine
 
@@ -42,13 +42,16 @@ def child(config_path, output):
         result['engine_startup_stages'] = engine.startup_stages
         result['ready_memory_mib'] = gpu_memory()
         result['graph_checks'] = engine.validate_graphs()
-        assert all(len(row['graphs']) == 7 for row in result['graph_checks'])
+        assert all(tuple(g['batch'] for g in row['graphs']) == config.decode_plan.sizes
+                   for row in result['graph_checks'])
         if config.mode == 'load':
             assert all(row['capture_calls'] == row['cuda_capture_calls'] == 0
                        for row in engine.rank_startup)
             if os.environ.get('EMBER_NONFUSED_INIT_PLAN') == '1':
                 assert all(row['graph_materialize']['warmup_forward_calls'] == 0
                            for row in engine.rank_startup)
+        if diagnostic is not None:
+            diagnostic(engine, output)
         engine.tokenizer.eos_token_id = None
         prompts = [f'Explain CUDA Graph persistence in one sentence. {i}. ' * 24
                    for i in range(4)]

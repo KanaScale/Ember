@@ -25,8 +25,7 @@ def select_worker_cpus(rank_nodes, topology):
     return tuple(selected)
 
 
-def plan_worker_cpus(visible):
-    """Respect the caller's cpuset; GPU-local cores are preferred, not reserved."""
+def host_topology():
     root = Path('/sys/devices/system/cpu')
     topology = []
     for cpu in sorted(os.sched_getaffinity(0)):
@@ -35,16 +34,28 @@ def plan_worker_cpus(visible):
         node = int(nodes[0].name[4:]) if nodes else -1
         topology.append((cpu,node,int((directory/'topology/physical_package_id').read_text()),
                          int((directory/'topology/core_id').read_text())))
+    return topology
+
+
+def gpu_node(bus):
+    domain, rest = bus.split(':',1)
+    pci = f'{int(domain,16):04x}:{rest.lower()}'
+    return int((Path('/sys/bus/pci/devices')/pci/'numa_node').read_text())
+
+
+def plan_worker_cpus(visible):
+    """Respect the caller's cpuset; GPU-local cores are preferred, not reserved."""
+    topology = host_topology()
     rows = subprocess.check_output(['nvidia-smi','--id='+','.join(visible),
         '--query-gpu=index,uuid,pci.bus_id','--format=csv,noheader'],text=True).splitlines()
     nodes = {}
     for row in rows:
         index,uuid,bus = (x.strip() for x in row.split(','))
-        domain,rest = bus.split(':',1)
-        pci = f'{int(domain,16):04x}:{rest.lower()}'
-        node = int((Path('/sys/bus/pci/devices')/pci/'numa_node').read_text())
-        nodes[index] = nodes[uuid] = node
-    rank_nodes = [nodes[g] for g in visible]
+        nodes[index] = nodes[uuid] = gpu_node(bus)
+    return placement([nodes[g] for g in visible], topology)
+
+
+def placement(rank_nodes, topology):
     cpus = select_worker_cpus(rank_nodes,topology)
     return {'version':1,'policy':'distinct-physical-core-prefer-gpu-numa',
             'rank_cpus':list(cpus),'gpu_numa_nodes':rank_nodes,

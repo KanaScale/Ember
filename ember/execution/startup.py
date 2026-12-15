@@ -97,11 +97,24 @@ class StartupPlan:
     early_backend: bool
     prime_prefill: bool
 
+    def weight_restore(self, config, transfers, rank, replica_group, *, image=False):
+        """LOAD-only ablation. No change to SAVE or the request execution plan."""
+        mode = os.environ.get('EMBER_WEIGHT_RESTORE', 'root' if image else 'model')
+        if mode not in ('model', 'host', 'layout', 'root'):
+            raise ValueError('unknown EMBER_WEIGHT_RESTORE mode')
+        if mode == 'model':
+            return mode, 'original storage callback'
+        if not (self.read_files and self.native_library and self.on_storage and config.weight_packing
+                and transfers and transfers[rank] and replica_group is None
+                and os.environ.get('EMBER_WEIGHT_TRANSFER_PLAN', '1') != '0'):
+            return 'model', 'requires direct packed checkpoint plan without replica gather'
+        return mode, 'packed indexed transfer'
+
     @classmethod
-    def bind(cls, config, artifacts, *, early_cuda):
+    def bind(cls, config, artifacts, *, early_cuda, image=False):
         artifacts.validate(config)
         load = config.mode == 'load'
-        early_meta = load and enabled('EARLY_MODEL_META')
+        early_meta = load and not image and enabled('EARLY_MODEL_META')
         if early_meta and not early_cuda:
             raise ValueError('early model construction requires early CUDA initialization')
         transfer = (load and config.uses_init_plan and config.overlap_weight_loading
@@ -111,7 +124,7 @@ class StartupPlan:
         if library and not (on_storage and config.dtype == 'bfloat16'
                             and (config.decode_fastpath or artifacts.weight_index)):
             raise ValueError('native transfer requires early BF16 loading with dense views or a SAVE index')
-        preload_host = (early_meta and startup_overlap(config)
+        preload_host = ((early_meta or image) and startup_overlap(config)
                         and (artifacts.flashinfer_aot or artifacts.moe_aot))
         caps = config.capabilities
         overlap_comm = (preload_host and config.decode_reduce_norm

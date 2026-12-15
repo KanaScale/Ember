@@ -43,6 +43,10 @@ class BoundResourceSet:
         self._catalogs, self._owners, self._facets = {}, {}, {}
         self._allocations = {}
         self._specs = {r.id: r for r in plan.resources}
+        self._alignments = {}
+        for logical, physical, at in plan.bindings:
+            spec = self._specs[logical].storage
+            self._alignments.setdefault(physical, []).append((at, max(spec.alignment, _WIDTH[spec.dtype])))
         self._external = {}
         self._pins, self._pending, self._epochs = {}, {}, {}
         self._closed = False
@@ -67,9 +71,8 @@ class BoundResourceSet:
                         raise ValueError('provider returned undeclared overlapping slots')
                 # Catalog materializes physical roots only. Validate all logical
                 # views before publishing this root, including typed aliases.
-                for logical, (physical, at) in self._bindings.items():
-                    spec = self._specs[logical].storage
-                    if physical == slot and (current.address + at) % max(spec.alignment, _WIDTH[spec.dtype]):
+                for at, alignment in self._alignments[slot]:
+                    if (current.address + at) % alignment:
                         raise ValueError('logical resource address violates alignment')
             except BaseException:
                 catalog.close()

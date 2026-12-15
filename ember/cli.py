@@ -113,6 +113,9 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--mode", choices=("eager", "native", "save", "load"), default="eager")
     parser.add_argument("--archive", help="Foundry graph archive for save/load")
     parser.add_argument("--max-batch", type=int, default=4)
+    parser.add_argument('--decode-buckets', nargs='+', default=(),
+                        help='default at 64 local rows: 1 2 4 8 16 24 32 40 48 64; LOAD honors the saved layout. '
+                             'Use step4 or explicit sizes including all powers of two')
     parser.add_argument("--max-context", type=int, default=256)
     parser.add_argument("--block-size", type=int, default=16)
     parser.add_argument("--num-blocks", type=int, default=128)
@@ -156,6 +159,10 @@ def main(argv: list[str] | None = None) -> None:
                         help='Fuse decode NVLink reduction and residual RMSNorm (new SAVE required)')
     parser.add_argument('--admission-window-ms', type=float, default=0,
                         help='bounded idle admission window, ending early at batch capacity')
+    parser.add_argument('--lifetime-admission', action='store_true',
+                        help='check future paged KV peaks before deferring packed requests')
+    parser.add_argument('--guard-decode-cost', action='store_true',
+                        help='enable lifetime admission at LOAD and defer expansions at graph or split boundaries')
     parser.add_argument('--batch-token-budget', type=int, default=0,
                         help='TP/EP: total decode plus prefill tokens per iteration; 0 keeps fixed chunks')
     parser.add_argument('--streaming-prefill-tokens', type=int,
@@ -215,6 +222,13 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument('--no-worker-cpu-affinity',action='store_true',
                         help='keep the inherited worker CPU affinity')
     args = parser.parse_args(argv)
+    if args.decode_buckets == ['step4']:
+        args.decode_buckets = 'step4'
+    else:
+        try:
+            args.decode_buckets = tuple(map(int, args.decode_buckets))
+        except ValueError:
+            parser.error('--decode-buckets expects step4 or a list of integer sizes')
     from ember.distributed.topology import ParallelTopology
     try:
         topology = ParallelTopology(args.dp_size, args.tp_size, args.ep_size)
@@ -238,6 +252,10 @@ def main(argv: list[str] | None = None) -> None:
     if args.legacy_single_engine and args.dp_size != 1:
         parser.error('--legacy-single-engine cannot be used with DP')
     use_worker_runtime = args.tp_size > 1 or not args.legacy_single_engine
+    if (args.lifetime_admission or args.guard_decode_cost) and not use_worker_runtime:
+        parser.error('--lifetime-admission requires the worker runtime')
+    if args.decode_buckets and not use_worker_runtime:
+        parser.error('--decode-buckets requires the worker runtime')
     fastpath = False if pure_ep else args.decode_fastpath or (args.tp_size == 1 and use_worker_runtime)
     args.attention = args.attention or ("flashinfer" if use_worker_runtime else "torch")
     if args.weight_packing and args.tp_size == 1:
@@ -289,6 +307,7 @@ def main(argv: list[str] | None = None) -> None:
             model=args.model, world_size=group_size,
             attention_tp_size=1 if pure_ep else 0, mode=args.mode, archive=args.archive,
             max_batch=args.max_batch, max_context=args.max_context, block_size=args.block_size,
+            decode_buckets=args.decode_buckets,
             num_blocks=args.num_blocks, attention=args.attention, base_addr=args.base_addr,
             auto_kv_capacity=args.auto_kv_capacity,
             elastic_kv=args.elastic_kv,
@@ -308,6 +327,8 @@ def main(argv: list[str] | None = None) -> None:
             graph_schedule=args.graph_schedule,
             optimize_turnover=not args.disable_turnover,
             admission_window_ms=args.admission_window_ms,
+            lifetime_admission=args.lifetime_admission or args.guard_decode_cost,
+            guard_decode_cost=args.guard_decode_cost,
             operator_resources=args.operator_resources,
             shared_blas_workspace=args.shared_blas_workspace,
             prefill_decode_overlap=args.prefill_decode_overlap,

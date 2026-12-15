@@ -23,6 +23,39 @@ static double elapsed(Clock::time_point start) {
     return std::chrono::duration<double>(Clock::now() - start).count();
 }
 
+static int fill_file(char *host, size_t bytes, size_t row, size_t width, size_t pitch,
+                     const FileSpan &src, const FileSpan *gate, int threads) {
+    int read_error = 0;
+    const bool flat = width == pitch;
+    const size_t unit = flat ? 65536 : width;
+    #pragma omp parallel for schedule(static) num_threads(threads) if(bytes >= 65536) reduction(|:read_error)
+    for (size_t pos = 0; pos < bytes; pos += unit) {
+        const size_t off = row * pitch + (flat ? pos : pos / unit * pitch);
+        const size_t n = flat ? std::min(unit, bytes - pos) : std::min(unit, pitch);
+        read_error |= pread(src.fd, host + pos, n, src.offset + off) != ssize_t(n);
+        if (gate && width > pitch)
+            read_error |= pread(gate->fd, host + pos + n, n, gate->offset + off) != ssize_t(n);
+    }
+    return read_error;
+}
+
+static cudaError_t submit(char *dst, char *host, size_t bytes, cudaStream_t stream, Stats *stats) {
+    // The alternate slot filled during the previous H2D. Retire that DMA
+    // before reusing its slot, without waiting for unrelated streams.
+    auto start = Clock::now();
+    cudaError_t error = stats->chunks ? cudaStreamSynchronize(stream) : cudaSuccess;
+    stats->wait += elapsed(start);
+    if (error != cudaSuccess) return error;
+    start = Clock::now();
+    error = cudaMemcpyAsync(dst, host, bytes, cudaMemcpyHostToDevice, stream);
+    stats->submit += elapsed(start);
+    if (error == cudaSuccess) {
+        stats->bytes += bytes;
+        ++stats->chunks;
+    }
+    return error;
+}
+
 static int transfer(const Shard *shards, size_t count, char *slot0,
                               char *slot1, size_t capacity, int threads,
                               cudaStream_t stream, Stats *stats, const char *const *gates,
@@ -38,21 +71,8 @@ static int transfer(const Shard *shards, size_t count, char *slot0,
             const size_t bytes = rows * s.width;
             char *host = (stats->chunks & 1) ? slot1 : slot0;
             if (files) {
-                const auto &src = files[i];
-                // Tile contiguous views (including 2-byte norm rows). Preserve
-                // column splits and the two interleaved expert halves exactly.
-                const bool flat = s.width == s.pitch;
-                const size_t unit = flat ? 65536 : s.width;
-                #pragma omp parallel for schedule(static) num_threads(threads) if(bytes >= 65536) reduction(|:read_error)
-                for (size_t pos = 0; pos < bytes; pos += unit) {
-                    const size_t off = row * s.pitch + (flat ? pos : pos / unit * s.pitch);
-                    const size_t n = flat ? std::min(unit, bytes - pos) : std::min(unit, s.pitch);
-                    read_error |= pread(src.fd, host + pos, n, src.offset + off) != ssize_t(n);
-                    if (partners && s.width > s.pitch) {
-                        const auto &gate = partners[i];
-                        read_error |= pread(gate.fd, host + pos + n, n, gate.offset + off) != ssize_t(n);
-                    }
-                }
+                read_error = fill_file(host, bytes, row, s.width, s.pitch, files[i],
+                                       partners ? partners + i : nullptr, threads);
                 if (read_error) break;
             } else {
                 const char *gate = gates ? gates[i] : nullptr;
@@ -66,18 +86,8 @@ static int transfer(const Shard *shards, size_t count, char *slot0,
             }
             stats->fill += elapsed(start);
 
-            // Fill the alternate slot during the previous H2D. Finish it before
-            // submitting this copy, so its slot is free on the next iteration.
-            start = Clock::now();
-            if (stats->chunks) error = cudaStreamSynchronize(stream);
-            stats->wait += elapsed(start);
+            error = submit(s.dst + row * s.width, host, bytes, stream, stats);
             if (error != cudaSuccess) break;
-            start = Clock::now();
-            error = cudaMemcpyAsync(s.dst + row * s.width, host, bytes, cudaMemcpyHostToDevice, stream);
-            stats->submit += elapsed(start);
-            if (error != cudaSuccess) break;
-            stats->bytes += bytes;
-            ++stats->chunks;
         }
         if (error == cudaSuccess && s.padding)
             error = cudaMemsetAsync(s.dst + s.rows * s.width, 0, s.padding, stream);
@@ -107,6 +117,85 @@ extern "C" int ember_transfer_files(const Shard *shards, size_t count, char *a, 
                                     const FileSpan *files, const FileSpan *partners) {
     return transfer(shards, count, a, b, capacity, threads, stream, stats, nullptr, files, partners);
 }
+
+// Mirrors weight_transfer.READ. No process pointers or file descriptors on disk.
+struct PlannedRead {
+    uint64_t dst, bytes, width, pitch, file, offset, partner, gate, copy_bytes;
+};
+static_assert(sizeof(PlannedRead) == 72);
+
+// Same submitting thread, Linux CLOCK_MONOTONIC. Keep Stats ABI stable.
+static thread_local double planned_clock[3];
+static double monotonic_seconds() {
+    return std::chrono::duration<double>(Clock::now().time_since_epoch()).count();
+}
+extern "C" void ember_planned_clock(double *out) {
+    std::memcpy(out, planned_clock, sizeof(planned_clock));
+}
+
+extern "C" int ember_transfer_planned(const char *data, size_t count, char *a, char *b,
+        size_t capacity, int threads, cudaStream_t stream, Stats *stats,
+        char *base, size_t size, const FileSpan *files, size_t nfiles) {
+    std::fill_n(planned_clock, 3, 0.);
+    size_t used = 0, end = 0;
+    int error = 0;
+    for (size_t i = 0; i < count && !error; ++i) {
+        PlannedRead r;
+        std::memcpy(&r, data + i * sizeof(r), sizeof(r));
+        if (!r.bytes || r.dst > size || r.bytes > size - r.dst || r.dst < end ||
+            (used && r.dst != end)) {
+            error = -3;
+            break;
+        }
+        end = r.dst + r.bytes;
+        if (!r.width) {
+            error = used || r.copy_bytes ? -3 : int(cudaMemsetAsync(base + r.dst, 0, r.bytes, stream));
+            continue;
+        }
+        if (r.file >= nfiles || r.partner > nfiles || r.bytes > capacity - used ||
+            r.bytes % r.width || !r.pitch ||
+            (r.partner ? r.width % 2 || r.pitch != r.width / 2 : r.pitch < r.width)) {
+            error = -3;
+            break;
+        }
+        auto fits = [&](size_t f, size_t off) {
+            const size_t limit = files[f].offset;  // file size in the live table
+            const size_t n = r.partner ? r.pitch : r.width;
+            return off <= limit && n <= limit - off &&
+                   r.bytes / r.width - 1 <= (limit - off - n) / r.pitch;
+        };
+        if (!fits(r.file, r.offset) || (r.partner && !fits(r.partner - 1, r.gate))) {
+            error = -3;
+            break;
+        }
+        const FileSpan src{files[r.file].fd, r.offset};
+        const FileSpan gate{r.partner ? files[r.partner - 1].fd : -1, r.gate};
+        char *host = (stats->chunks & 1) ? b : a;
+        auto start = Clock::now();
+        if (!planned_clock[0]) planned_clock[0] = monotonic_seconds();
+        if (fill_file(host + used, r.bytes, 0, r.width, r.pitch, src,
+                      r.partner ? &gate : nullptr, threads)) {
+            error = -2;
+            break;
+        }
+        stats->fill += elapsed(start);
+        used += r.bytes;
+        if (r.copy_bytes) {
+            error = used == r.copy_bytes ? int(submit(base + end - used, host, used, stream, stats)) : -3;
+            if (!error && stats->chunks == 1) planned_clock[1] = monotonic_seconds();
+            used = 0;
+        }
+    }
+    auto start = Clock::now();
+    int done = cudaStreamSynchronize(stream);
+    planned_clock[2] = monotonic_seconds();
+    stats->wait += elapsed(start);
+    return error ? error : (used || !count ? -3 : done);
+}
+
+#ifdef EMBER_NATIVE_LOAD
+#include "bootstrap.inc"
+#endif
 
 // Startup-only DP AllGather. Share only two scratch slots, never the restored
 // model allocations. Both virtual mappings and physical pages retire at Ready.

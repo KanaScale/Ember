@@ -28,7 +28,9 @@ def _select_candidates(CANDIDATES, OUT, ROWS: tl.constexpr, WORLD: tl.constexpr,
                        BLOCK: tl.constexpr):
     row = tl.program_id(0)
     rank = tl.arange(0, BLOCK)
-    offset = (rank * ROWS + row) * 4
+    # Image execution uses one binary across all request batch sizes.
+    stride = tl.num_programs(0) if ROWS is None else ROWS
+    offset = (rank * stride + row) * 4
     score = tl.load(CANDIDATES + offset, rank < WORLD, float('-inf'))
     token = tl.load(CANDIDATES + offset + 1, rank < WORLD, 2147483647).to(tl.int32)
     nan = (score != score) & (rank < WORLD)

@@ -1,0 +1,31 @@
+--- a/experiments/startup_prime.py
++++ b/experiments/startup_prime.py
+@@ -27,23 +27,11 @@
+             g['prime_begin'] = time.perf_counter()
+             offset = foundry.get_current_alloc_offset()
+             reserved = torch.cuda.memory_reserved()
+-            ptr = None
+-            if private:
+-                from cuda.bindings import driver as cuda
+-                from ember.cache.kv_vmm import _CudaArray, checked
+-                handle = cuda.CUstream(stream.cuda_stream)
+-                ptr = checked(cuda.cuMemAllocAsync(required, handle))
+-            try:
+-                buf = workspace
+-                if private:
+-                    buf = torch.as_tensor(_CudaArray(int(ptr), required, stream), device=cache.key.device)
+-                    assert buf.data_ptr() == int(ptr)
+-                a, b = buf.data_ptr(), workspace.data_ptr()
+-                assert (a + required <= b or b + workspace.nbytes <= a) == private
+-                prime(model, cache, stream, buf)
+-            finally:
+-                if ptr is not None:
+-                    checked(cuda.cuMemFreeAsync(ptr, handle))
++            buf = (torch.empty(elements, device=cache.key.device, dtype=cache.key.dtype)
++                   if private else workspace)
++            a, b = buf.data_ptr(), workspace.data_ptr()
++            assert (a + required <= b or b + workspace.nbytes <= a) == private
++            prime(model, cache, stream, buf)
+             g['prime_end'] = time.perf_counter()
+             g['reserved_delta'] = torch.cuda.memory_reserved() - reserved
+             g['prime_cursor_delta'] = foundry.get_current_alloc_offset() - offset

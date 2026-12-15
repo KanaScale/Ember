@@ -94,6 +94,7 @@ class DecodeExecutionPlan:
         self.blas_workspace = None
         self.compact_decode_workspace = False
         self.tensor_core_decode = False
+        self.live_kv = {}
         self.plan_calls = 0
         self.plan_seconds = 0.0
 
@@ -114,8 +115,9 @@ class DecodeExecutionPlan:
         self.compact_decode_workspace = policy.compact_decode
         self.tensor_core_decode = policy.tensor_core
         if self.tensor_core_decode and getattr(self.model, 'prefill_prepare_contract', None) is not None:
-            for layer in self.model.model.layers:
-                layer.self_attn.decode_qkv_prepare = layer.self_attn.prefill_qkv_prepare
+            if not getattr(self.model, 'from_image', False):
+                for layer in self.model.model.layers:
+                    layer.self_attn.decode_qkv_prepare = layer.self_attn.prefill_qkv_prepare
             self.model.decode_prepare_contract = {
                 **self.model.prefill_prepare_contract, 'phase': 'paged-decode',
                 'operations': ['qk-rmsnorm', 'rope', 'kv-write'],
@@ -125,7 +127,9 @@ class DecodeExecutionPlan:
             self.workspace_plan = policy.workspace(decode,
                 prefill=self.workspace_prefill and self.attention_backend == 'flashinfer')
         if self.workspace_plan.resources:
-            self.workspace_resources = BoundResourceSet(self.workspace_plan, workspace_scope(), TensorSlotProvider())
+            scratch = getattr(self.activation_arena, 'scratch', None)
+            provider = scratch.provider('workspace') if scratch else TensorSlotProvider()
+            self.workspace_resources = BoundResourceSet(self.workspace_plan, workspace_scope(), provider)
 
     def workspace(self, name):
         if self.workspace_resources is None:
@@ -158,7 +162,7 @@ class DecodeExecutionPlan:
         if self.workspace_resources is not None and self.workspace_resources.graph_is_pinned(str(bucket)):
             self.workspace_resources.unpin_graph(str(bucket))
 
-    def bind_execution_resources(self, entries):
+    def bind_execution_resources(self, entries, *, saved_plan=None):
         from ember.resources.execution_resources import ExecutionResources
         from ember.resources.resource_runtime import workspace_scope
         resources = ExecutionResources(workspace_scope())
@@ -174,7 +178,8 @@ class DecodeExecutionPlan:
             resources.contract('model_output', self.model.output_contract())
         if getattr(self.model, 'ep_execution_contract', None) is not None:
             resources.contract('ep_execution', self.model.ep_execution_contract)
-        ep_tactics = {name: module.decode_tactic for name, module in self.model.named_modules()
+        image = getattr(self.model, 'from_image', False)
+        ep_tactics = {} if image else {name: module.decode_tactic for name, module in self.model.named_modules()
                       if getattr(module, 'decode_tactic', None) is not None}
         if ep_tactics:
             small_experts = any(getattr(module, 'small_decode', False)
@@ -197,10 +202,12 @@ class DecodeExecutionPlan:
             resources.contract('decode_qkv_prepare', decode_prepare)
         if prepared_norm is not None:
             resources.contract('norm_dispatch', prepared_norm.contract)
-        for name, tensor in self.model.named_parameters(remove_duplicate=False):
+        weights = self.model.weights.items() if image else self.model.named_parameters(remove_duplicate=False)
+        for name, tensor in weights:
             resources.tensor(f'weight:{name}', tensor, owner='model', content='reload')
-        for name, tensor in self.model.named_buffers(remove_duplicate=False):
-            resources.tensor(f'buffer:{name}', tensor, owner='model', content='external')
+        if not image:
+            for name, tensor in self.model.named_buffers(remove_duplicate=False):
+                resources.tensor(f'buffer:{name}', tensor, owner='model', content='external')
         for name in ('key', 'value'):
             resources.tensor(f'kv:{name}', getattr(self.cache, name), owner='kv-cache',
                              content='discard' if self.cache.virtual is not None else 'zero')
@@ -238,7 +245,7 @@ class DecodeExecutionPlan:
                     argument:{'resource':'step.metadata.host','field':field}
                     for field,argument in (('qo','qo_indptr'),('kv','paged_kv_indptr'),
                         ('indices','paged_kv_indices'),('last','paged_kv_last_page_len'))}
-        resources.seal()
+        resources.seal(saved_plan)
         self.resources = resources
 
     def close_resources(self):
@@ -323,7 +330,7 @@ class DecodeExecutionPlan:
         return entry
 
     def _plan_attention(self, entry: GraphEntry, indptr: list[int], indices: list[int], lengths: list[int],
-                        *, metadata=None) -> None:
+                        *, metadata=None, live=None) -> None:
         assert entry.decode_attention is not None
         geometry = self.cache.geometry
         config = self.model.config
@@ -341,6 +348,12 @@ class DecodeExecutionPlan:
                 metadata = self.step_resources.attention_metadata(kv=indptr, indices=indices, last=lengths)
             else:
                 metadata = tuple(torch.tensor(values,dtype=torch.int32) for values in (indptr,indices,lengths))
+        if live and live < entry.batch and entry.batch in self.live_kv:
+            self.live_kv[entry.batch].upload(entry, live, *metadata)
+            if self.profile:
+                self.plan_calls += 1
+                self.plan_seconds += time.perf_counter() - started
+            return
         entry.decode_attention.plan(
             *metadata,
             num_qo_heads=config.num_attention_heads,
@@ -382,7 +395,7 @@ class DecodeExecutionPlan:
                                              track_copy=track_copy or prepared is not None,
                                              prepared=prepared is not None)
             if prepared is not None and entry.decode_attention is not None:
-                self._plan_attention(entry,(),(),(),metadata=prepared)
+                self._plan_attention(entry,(),(),(),metadata=prepared,live=len(plan.tasks))
             elif prepared is None:
                 self._fill_attention(entry,plan)
             return
@@ -422,7 +435,7 @@ class DecodeExecutionPlan:
 
     def _fill_attention(self, entry, plan):
         if entry.decode_attention is not None:
-            self._plan_attention(entry,*self._attention_metadata(entry,plan))
+            self._plan_attention(entry,*self._attention_metadata(entry,plan),live=len(plan.tasks))
 
     def _attention_metadata(self, entry, plan):
         indptr,indices,last_page_len = [0],[],[]

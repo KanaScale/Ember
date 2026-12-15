@@ -126,4 +126,5 @@ def prefill_norm_artifacts(model, archive, *, saving, rms_only=False):
     if not rms_only:
         add = load_module(str(add_path), enable_tvm_ffi=True).ember_add
         norm.add = first.add = lambda x, r, w, eps: add(x, r, w, x.shape[0], eps)
-    model.model.layers[0].input_layernorm.prepared = first
+    target = model.first_norm if getattr(model, 'from_image', False) else model.model.layers[0].input_layernorm
+    target.prepared = first

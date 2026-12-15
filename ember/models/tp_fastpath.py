@@ -113,9 +113,10 @@ class VocabHead(nn.Linear):
         return full[..., :self.vocab_size].contiguous()
 
     def greedy(self, hidden, *, bucket_candidates=False):
-        from ember.execution.greedy_output import local_candidate, select_candidates
+        from ember.execution import greedy_output
+        ops = getattr(self, 'selection', greedy_output)
         local = F.linear(hidden, self.weight)
-        candidate = local_candidate(local, self.collective.rank * self.out_features, self.vocab_size)
+        candidate = ops.local_candidate(local, self.collective.rank * self.out_features, self.vocab_size)
         rows = candidate.shape[0]
         if bucket_candidates:
             # Only the four-float candidate packet is padded. Reuse the row
@@ -125,7 +126,7 @@ class VocabHead(nn.Linear):
             if bucket != rows:
                 candidate = F.pad(candidate, (0, 0, 0, bucket - rows))
         gathered = self.collective.all_gather(candidate)
-        return select_candidates(gathered)[:rows].view(hidden.shape[:-1])
+        return ops.select_candidates(gathered)[:rows].view(hidden.shape[:-1])
 
 
 class VocabParallelModel(DenseForCausalLM):

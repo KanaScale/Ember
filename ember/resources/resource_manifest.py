@@ -108,10 +108,11 @@ def _ordered(specs):
         ready = [s for s in remaining if s.alias_of is None or s.alias_of in done]
         if not ready:
             raise ValueError('cyclic storage aliases')
-        for spec in ready:
-            ordered.append(spec)
-            done.add(spec.name)
-            remaining.remove(spec)
+        # Preserve declaration order within a dependency level. Removing each
+        # ready object separately scans thousands of dataclass instances.
+        ordered.extend(ready)
+        done.update(spec.name for spec in ready)
+        remaining = [s for s in remaining if s.name not in done]
     return tuple(ordered)
 
 

@@ -10,16 +10,21 @@ from ember.resources.blas_workspace import BlasWorkspace, BLAS_BYTES
 
 
 class PrefillOverlap:
-    def __init__(self, model, original, arena, config, bucket, capacity):
+    def __init__(self, model, original, arena, config, bucket, capacity, *, saved=None, record=False):
         self.compute = original.stream
         group = dist.new_group(list(range(config.world_size)), backend='gloo')
         self.collective = Collective(group, original.capacity, original.dtype,
             fastpath=True, prefill_borrow_reduce_output=True,
             pack_gather=original.pack_gather,
             gather_capacity=original.gather_capacity, gather_dtype=original.gather_dtype)
-        self.collective.prepare()
+        if saved is not None or record:
+            self.collective.prepare(saved=saved, record=record)
+        else:
+            self.collective.prepare()
         self.stream = self.collective.stream
-        self.workspace = torch.empty(128 * 1024 * 1024, dtype=torch.uint8, device='cuda')
+        scratch_pool = getattr(arena, 'scratch', None)
+        self.workspace = (scratch_pool.tensor('private') if scratch_pool else
+                          torch.empty(128 * 1024 * 1024, dtype=torch.uint8, device='cuda'))
         self.blas = None
         if config.shared_blas_workspace:
             scratch = self.workspace[:BLAS_BYTES]
@@ -27,7 +32,8 @@ class PrefillOverlap:
                 scratch = torch.empty_like(scratch)
             self.blas = BlasWorkspace(scratch, self.stream)
         self.step = StepResources(bucket, capacity, config.max_context, config.block_size, workspace_scope())
-        self.arena = BoundResourceSet(arena.plan, workspace_scope(), TensorSlotProvider('cuda'))
+        provider = scratch_pool.provider('prefill') if scratch_pool else TensorSlotProvider('cuda')
+        self.arena = BoundResourceSet(arena.plan, workspace_scope(), provider)
         alternatives = {}
         self.tensors = {}
         for name, source in arena.tensors.items():
@@ -44,7 +50,7 @@ class PrefillOverlap:
             source = module.output_buffer
             self.bindings.append((module.__dict__, 'output_buffer', source,
                 alternatives[(source.data_ptr(), tuple(source.shape))]))
-        for module in model.modules():
+        for module in (() if getattr(model, 'from_image', False) else model.modules()):
             if module.__dict__.get('collective') is original:
                 self.bindings.append((module.__dict__, 'collective', original, self.collective))
         self.ready, self.done = torch.cuda.Event(), torch.cuda.Event()

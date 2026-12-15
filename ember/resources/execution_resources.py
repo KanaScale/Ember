@@ -5,7 +5,7 @@ No tensor allocation, transfer or synchronization is performed here.
 """
 from ember.bindings.binding_identity import identity
 from .resource_manifest import Allocation, StorageSpec
-from .resource_plan import compile_plan
+from .resource_plan import ResourcePlan, compile_plan
 from .resource_runtime import BoundResourceSet
 from .resource_schema import OperationSpec, Requirement, ResourceSpec
 
@@ -81,12 +81,40 @@ class ExecutionResources:
         self._groups.setdefault(bucket, []).append(name)
         self._ready[name] = 'group'
 
-    def seal(self):
+    def _saved_plan(self, plan, operations):
+        """Consume the v2 archive's compiled dedicated slots and view offsets.
+
+        ExecutionResources emits roots and direct views only. Never trust an
+        archived redirection, size or alias, even with a matching digest.
+        """
+        if plan.get('plan_version') != 1 or plan.get('strategy') != 'dedicated':
+            raise ValueError('unsupported execution binding plan')
+        storage = {s.id: s.storage for s in self.specs if s.storage is not None}
+        roots = {k: s for k, s in storage.items() if s.alias_of is None}
+        if len(storage) + len(self.handles) != len(self.specs):
+            raise ValueError('duplicate execution resource')
+        bindings = plan['bindings']
+        if len(bindings) != len(storage) or len(plan['slots']) != len(roots):
+            raise ValueError('execution binding count differs from SAVE')
+        for slot, spec in zip(plan['slots'], roots.values()):
+            if slot != vars(spec):
+                raise ValueError('execution slot differs from SAVE')
+        for (name, root, offset), spec in zip(bindings, storage.values()):
+            if (name != spec.name or root != (spec.alias_of or name)
+                    or type(offset) is not int or offset != spec.alias_offset
+                    or offset < 0 or offset + spec.nbytes > roots[root].nbytes):
+                raise ValueError('execution binding differs from SAVE')
+        return ResourcePlan(tuple(self.specs), operations, tuple(roots.values()),
+                            tuple(map(tuple, bindings)), 'dedicated')
+
+    def seal(self, saved_plan=None):
         addresses = tuple(Requirement(r.id) for r in self.specs)
         self.ready_requirements = tuple(Requirement(name, facet) for name, facet in self._ready.items())
-        self.plan = compile_plan(tuple(self.specs), (
-            OperationSpec('graph.bind', requires=addresses),
-            OperationSpec('worker.ready', after=('graph.bind',), requires=self.ready_requirements)))
+        operations = (OperationSpec('graph.bind', requires=addresses),
+                      OperationSpec('worker.ready', after=('graph.bind',), requires=self.ready_requirements))
+        self._plan_description = None
+        self.plan = (compile_plan(tuple(self.specs), operations) if saved_plan is None
+                     else self._saved_plan(saved_plan, operations))
         self.bound = BoundResourceSet(self.plan, self.scope, _BorrowedStorage(self.roots))
         for spec in self.specs:
             if spec.kind == 'storage':
@@ -96,7 +124,11 @@ class ExecutionResources:
         self.bound.require(addresses, self.scope)
 
     def description(self):
-        result = {'version': 1, 'plan': self.plan.description(), 'views': self.views}
+        # The sealed plan is immutable. Reuse its encoding for the digest and
+        # the manifest comparison, then drop it before request processing.
+        if self._plan_description is None:
+            self._plan_description = self.plan.description()
+        result = {'version': 1, 'plan': self._plan_description, 'views': self.views}
         if self.contracts:
             result['contracts'] = self.contracts
         return result
@@ -133,6 +165,7 @@ class ExecutionResources:
 
     def publish_ready(self):
         """Caller has consumed weights and completed backend/group startup."""
+        self._plan_description = None
         for requirement in self.ready_requirements:
             self.bound.publish(requirement.resource, requirement.facet, self.scope)
         self.bound.require(self.ready_requirements, self.scope)

@@ -4,9 +4,11 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass
 import math
 from pathlib import Path
+from typing import Literal
 import json
 
 from ember.execution.capabilities import ExecutionCapabilities
+from ember.execution.decode_buckets import DecodeBuckets, power_of_two_buckets
 from ember.execution.policy import owner_prefill, resolve_schedule
 
 
@@ -72,6 +74,9 @@ class ParallelConfig:
     # Matched memory controls. Only layout changes require new graph archives.
     memory_isolation: str = ''
     load_kv_groups: int = 0
+    lifetime_admission: bool = False  # Runtime-only, budgeted decode-first scheduling.
+    guard_decode_cost: bool = False
+    decode_buckets: tuple[int, ...] | Literal['step4'] = ()  # Resolved local sizes define archive identity.
 
     @property
     def uses_turnover(self):
@@ -109,6 +114,17 @@ class ParallelConfig:
             raise ValueError("SAVE/LOAD requires an archive")
         if min(self.max_batch, self.max_context, self.block_size) <= 0 or self.num_blocks < 2:
             raise ValueError("invalid batch or KV geometry")
+        rows = self.ep_local_batch or self.max_batch
+        sizes = self.decode_buckets
+        if self.mode == 'load' and rows == 64 and not sizes:
+            # Resolve once before sending the expanded layout to workers.
+            manifest = Path(self.archive) / 'complete.json'
+            if manifest.is_file():
+                saved = json.loads(manifest.read_bytes())['identity']['configuration']
+                sizes = saved.get('decode_buckets', power_of_two_buckets(rows))
+        plan = DecodeBuckets.resolve(rows, sizes)
+        object.__setattr__(self, 'decode_plan', plan)
+        object.__setattr__(self, 'decode_buckets', plan.sizes if sizes else ())
         if self.timeout <= 0 or self.attention not in ("torch", "flashinfer"):
             raise ValueError("invalid timeout or attention backend")
         object.__setattr__(self, 'capabilities', ExecutionCapabilities.resolve(self))
@@ -185,6 +201,14 @@ class ParallelConfig:
         # Derived policy is deliberately outside dataclass fields. Runtime
         # overrides never enter asdict(), the worker packet or archive identity.
         object.__setattr__(self, 'schedule', resolve_schedule(self))
+        if self.guard_decode_cost and not (self.lifetime_admission and self.mode=='load'):
+            raise ValueError('guard_decode_cost requires lifetime admission at LOAD')
+        if self.lifetime_admission and not (
+                self.device_memory_budget_mib and self.schedule.graph_policy=='pack'
+                and self.schedule.batch_token_budget>=self.max_batch and self.schedule.decode_relay
+                and self.schedule.prefill_relay and self.schedule.mixed_forward
+                and self.schedule.overlap and not self.schedule.owner_relay):
+            raise ValueError('lifetime admission requires budgeted packed decode-first mixed token relay')
         if self.fa3_fence and (self.attention!='flashinfer' or not self.prefill_graphs):
             raise ValueError('the FA3 store fence requires FlashInfer prefill graphs')
         if self.graph_schedule and (self.graph_schedule not in ('pack','align','cohort')
@@ -237,6 +261,10 @@ class ParallelConfig:
 
     def compatibility(self):
         result = asdict(self)
+        if self.decode_plan.sizes != power_of_two_buckets(self.ep_local_batch or self.max_batch):
+            result['decode_buckets'] = list(self.decode_plan.sizes)
+        else:
+            result.pop('decode_buckets')
         result.pop('fa3_fence')
         if self.fa3_fence:
             from hashlib import sha256
@@ -245,6 +273,8 @@ class ParallelConfig:
             result.pop('attention_tp_size')
         result.pop('load_device_memory_budget_mib')  # Physical backing only; saved VA and graphs are unchanged.
         result.pop('load_kv_groups')
+        result.pop('lifetime_admission')
+        result.pop('guard_decode_cost')
         if self.memory_isolation in ('', 'kv'):
             result.pop('memory_isolation')
         result.pop('admission_window_ms')
@@ -326,12 +356,25 @@ class Lifecycle:
     transitions = {
         "declared": "resources_ready", "resources_ready": "communication_ready",
         "communication_ready": "graphs_ready", "graphs_ready": "ready",
-        "ready": "drained", "drained": "closed",
+        "ready": "drained", "drained": "closed", "prepared": "closed",
     }
 
     def __init__(self):
         self.state = "declared"
         self.history = [self.state]
+
+    def prepare_image(self):
+        if self.state != 'graphs_ready':
+            raise RuntimeError('graph binding incomplete')
+        self.state = 'prepared'
+        self.history.append(self.state)
+
+    def reactivate(self):
+        if self.state not in ('drained', 'prepared'):
+            raise RuntimeError('only a drained or prepared worker can be reactivated')
+        first = self.state == 'prepared'
+        self.state = 'graphs_ready'
+        self.history = ['prepared', 'activated', self.state] if first else ['parked', 'reloaded', self.state]
 
     def advance(self, target):
         if self.transitions.get(self.state) != target:
