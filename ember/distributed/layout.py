@@ -26,9 +26,10 @@ class GroupLayout:
     def resolve(cls, config, model_type):
         topology = ParallelTopology.from_config(config, model_type=model_type)
         width = topology.group_size
-        experts = model_type == 'qwen3_moe'
+        from ember.models.adapter import has_experts
+        experts = has_experts(config,model_type)
         local = config.ep_attention_dp
-        return cls(width, topology.tp, width if local else 1, topology.ep or 1,
+        return cls(width, topology.tp, width//topology.tp if local else 1, topology.ep or 1,
                    'expert' if experts else ('tensor' if width > 1 else 'local'),
                    'owner' if local else 'shared', config.max_batch,
                    config.ep_local_batch if local else config.max_batch)
@@ -46,6 +47,7 @@ class RequestSlots:
     """Keep row ownership stable across prompt ingestion, decode and relay."""
     def __init__(self, layout, num_blocks, block_size, decode_plan=None):
         self.width = layout.attention_dp
+        self.replicas = layout.attention_tp
         self.stride = layout.decode_rows
         self.bucket_rows = (decode_plan or DecodeBuckets.resolve(self.stride)).lookup
         self.capacity = layout.relay_capacity
@@ -95,4 +97,6 @@ class RequestSlots:
         for task in plan.tasks:
             rank, row = divmod(owners[task.request_id], self.stride)
             local[rank][row] = task
-        return (StepPlan(tuple(tasks), plan.copies) for tasks in local)
+        from itertools import chain, repeat
+        return chain.from_iterable(repeat(StepPlan(tuple(tasks),plan.copies),self.replicas)
+                                   for tasks in local)

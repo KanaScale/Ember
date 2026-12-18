@@ -34,18 +34,19 @@ class WeightIndex:
         src = self.base + desc['data_offsets'][0]
         param = self.params[name]
         dst = param[rows]
-        if tensor.dtype != torch.bfloat16 or param.dtype != tensor.dtype or not param.is_contiguous():
-            raise ValueError('weight index requires BF16 checkpoint and contiguous parameters')
+        if tensor.dtype not in (torch.bfloat16, torch.uint8) or param.dtype != tensor.dtype or not param.is_contiguous():
+            raise ValueError('weight index requires BF16 or uint8 checkpoint and contiguous parameters')
         offset = (dst.storage_offset() - param.storage_offset()) * param.element_size()
+        item = tensor.element_size()
         if bounds is not None:
-            src += sum((s.start or 0) * stride for s, stride in zip(bounds, tensor.stride())) * 2
+            src += sum((s.start or 0) * stride for s, stride in zip(bounds, tensor.stride())) * item
             count = tensor.size(0)
-            width = tensor.size(1) * 2 if tensor.ndim == 2 else 2
-            pitch = tensor.stride(0) * 2
+            width = tensor.size(1) * item if tensor.ndim == 2 else item
+            pitch = tensor.stride(0) * item
         else:
             # Each expert is a separate contiguous checkpoint tensor.
             count, width = desc['shape']
-            width *= 2
+            width *= item
             pitch = width
         if dst.ndim == 5:
             # The destination alternates 32-row tiles of up and gate. Pair them

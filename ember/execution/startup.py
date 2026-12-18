@@ -9,6 +9,29 @@ def enabled(name):
     return os.environ.get('EMBER_' + name) == '1'
 
 
+def import_snapshot():
+    """Inspect already loaded modules only, without triggering capability probes."""
+    import sys
+    watched = ('torch', 'triton', 'transformers', 'torchvision', 'peft', 'flashinfer',
+               'flashinfer.fused_moe', 'flashinfer.gemm', 'ember.models.dense_tp',
+               'ember.models.qwen3_moe', 'ember.models.expert_parallel',
+               'ember.execution.moe_aot', 'ember.weights.expert_slices', 'ember.weights.lora', 'ember.weights.batched_lora',
+               'ember.weights.graph_lora','ember.weights.lora_kernel',
+               'ember.models.weight_only', 'ember.models.weight_only_kernel', 'ember.models.w8a8_kernel', 'ember.cache.layer_attention', 'ember.cache.window_plan', 'ember.cache.window_memory', 'ember.cache.window_schedule',
+               'ember.cache.recurrent', 'ember.scheduling.recurrent', 'ember.models.gated_delta', 'ember.models.qwen3_5',
+               'ember.execution.expert_trace','ember.execution.expert_traffic','ember.execution.expert_placement','ember.scheduling.mtp_sampling',
+               'ember.distributed.attention_groups','ember.execution.context_packet',
+               'ember.distributed.hybrid_group','ember.weights.hybrid_slices','ember.execution.hybrid_chat',
+               'ember.distributed.releases','ember.cache.external_prefix','jinja2','ember.distributed.draft_group','ember.distributed.visual_group',
+               'ember.models.mtp', 'ember.scheduling.rejection', 'ember.models.int8_experts',
+               'ember.models.int8_expert_kernel', 'ember.weights.adapter_versions', 'ember.stream_output',
+               'ember.models.dynamic_vision', 'ember.models.pooled_text', 'ember.execution.text_protocol', 'ember.execution.text_execution', 'ember.distributed.text_worker', 'ember.cache.latent', 'ember.cache.split_kv', 'ember.cache.transfer', 'ember.cache.transfer_worker', 'ember.cache.host_prefix', 'ember.distributed.routing', 'ember.distributed.disaggregated', 'ember.distributed.replica_pool', 'ember.models.minicpm3', 'ember.models.mla_prepare', 'ember.execution.mla_startup', 'ember.execution.split_image', 'ember.graphs.serial_prefill', 'ember.vision',
+               'ember.weights.quantize', 'ember.models.visual_tokens', 'PIL',
+               'ember.scheduling.sampling','ember.execution.device_sampling','ember.execution.score_buffer','ember.execution.score_rows','ember.scheduling.constraints',
+               'ember.scheduling.speculation','ember.execution.draft_lookup','ember.serving','xgrammar','jsonschema')
+    return dict(count=len(sys.modules), loaded=[k for k in watched if k in sys.modules])
+
+
 def startup_overlap(config):
     """LOAD policy only. Never change the saved execution plan."""
     if config.mode != 'load' or (config.world_size == 2 and not config.overlap_weight_loading):
@@ -16,6 +39,21 @@ def startup_overlap(config):
     default = (os.environ.get('EMBER_DP_STARTUP_OVERLAP', '1')
                if config.world_size == 1 else '1')
     return os.environ.get('EMBER_STARTUP_OVERLAP', default) == '1'
+
+
+def can_bind_image(c,plan,env,replica=None):
+    return bool(c.mode=='load' and plan.images and plan.startup.image_family and replica is None
+                and env.get('EMBER_EXECUTION_IMAGE')!='0' and env.get('EMBER_WEIGHT_TRANSFER_LIBRARY')
+                and env.get('EMBER_WEIGHT_RESTORE','root')=='root'
+                and all(env.get('EMBER_'+k,'1')=='1' for k in
+                        ('WEIGHT_TRANSFER_OVERLAP','WEIGHT_ON_STORAGE','WEIGHT_TRANSFER_PLAN',
+                         'STARTUP_OVERLAP','EARLY_CUDA_INIT')) and startup_overlap(c))
+
+
+def inherit_image_startup(c,plan,env,replica=None):
+    if can_bind_image(c,plan,env,replica):
+        for name in ('WEIGHT_TRANSFER_OVERLAP','WEIGHT_ON_STORAGE','NATIVE_LOAD'):
+            env.setdefault('EMBER_'+name,'1')
 
 
 def tokenizer_class(model=None):
@@ -37,7 +75,8 @@ def _ep_prefill_aot(config, model):
         return False
     if 'EMBER_EP_PREFILL_AOT' in os.environ:
         return enabled('EP_PREFILL_AOT')
-    if not (model and model.get('model_type') == 'qwen3_moe' and model.get('head_dim') == 128
+    from ember.models.adapter import has_experts
+    if not (model and has_experts(config,model.get('model_type')) and model.get('head_dim') == 128
             and model.get('rope_scaling') is None and enabled('EP_EXECUTION_FUSION')
             and enabled('MOE_AOT') and config.ep_fused_moe and config.ep_attention_dp
             and config.world_size == 4 and config.attention == 'flashinfer'
@@ -45,6 +84,19 @@ def _ep_prefill_aot(config, model):
         return False
     from importlib.metadata import version
     return version('flashinfer-python') == '0.7.4'
+
+
+def standalone_norm_eligible(c, model):
+    """Only rank-local, contiguous BF16 hidden rows use the exported entry point."""
+    if not (model and c.mode=='save' and c.uses_init_plan and c.optimized and c.prefill_chunk_size
+            and c.overlap_weight_loading and not c.prefill_qkv_fusion and not c.decode_fusion
+            and not c.ep_attention_dp and not model.get('quantization_config')
+            and not model.get('ember_vision') and os.environ.get('EMBER_EXACT_CUTE_NORM','1')=='1'
+            and os.environ.get('FLASHINFER_USE_CUDA_NORM')!='1'):
+        return False
+    from ember.models.adapter import startup_adapter
+    adapter = startup_adapter(c,model['model_type'])
+    return bool(adapter and adapter.standalone_hidden_norm and model['hidden_size']%8==0)
 
 
 @dataclass(frozen=True)
@@ -55,18 +107,47 @@ class StartupArtifacts:
     moe_aot: bool
     weight_index: bool
     ep_prefill_aot: bool = False
+    standalone_norm: bool = False
+    image_family: str = ''
+    serial_shapes: tuple = ()
+
+    def __post_init__(self):
+        if isinstance(self.serial_shapes,list):
+            object.__setattr__(self,'serial_shapes',tuple(map(tuple,self.serial_shapes)))
 
     @classmethod
     def resolve(cls, config, *, model=None):
         prefill = (config.uses_init_plan and not config.decode_fusion
                    and config.prefill_graphs
                    and enabled('PREFILL_INIT_PLAN'))
-        return cls(prefill, enabled('PREFILL_AOT'), enabled('FLASHINFER_AOT'),
-                   enabled('MOE_AOT'), enabled('WEIGHT_INDEX'),
-                   _ep_prefill_aot(config, model))
+        standalone = standalone_norm_eligible(config,model)
+        family,shapes = '',()
+        if standalone:
+            from ember.models.adapter import startup_adapter
+            adapter = startup_adapter(config,model['model_type'])
+            if (adapter.serial_prefill and config.mla_fusion and config.decode_fastpath
+                    and not config.prefill_graphs and not config.activation_arena
+                    and not config.lora_graph and os.environ.get('EMBER_PREFILL_INIT_PLAN','1')!='0'):
+                from .prefill_shapes import serial_shapes
+                shapes = serial_shapes(config)
+        if (standalone and config.weight_packing and config.decode_fastpath and config.mla_fusion
+                and not config.lora_graph and not config.score_graph and not enabled('PACKED_WEIGHTS')
+                and os.environ.get('EMBER_EXECUTION_IMAGE')!='0' and os.environ.get('EMBER_WEIGHT_INDEX')!='0'):
+            family = adapter.image_family or ''
+        return cls(prefill or bool(shapes), enabled('PREFILL_AOT'), enabled('FLASHINFER_AOT'),
+                   enabled('MOE_AOT'), enabled('WEIGHT_INDEX') or bool(family),
+                   _ep_prefill_aot(config, model),standalone,family,shapes)
 
     def validate(self, c):
-        if self.prefill_init and not (c.uses_init_plan and c.prefill_graphs and not c.decode_fusion):
+        if self.image_family and not (self.standalone_norm and self.weight_index and c.weight_packing
+                and c.decode_fastpath and c.mla_fusion):
+            raise ValueError('inconsistent portable image capabilities')
+        if self.standalone_norm and not (c.uses_init_plan and c.prefill_chunk_size and not self.prefill_aot):
+            raise ValueError('incompatible standalone norm plan')
+        if self.serial_shapes and not (self.prefill_init and self.standalone_norm and c.mla_fusion
+                and c.decode_fastpath and not c.prefill_graphs and not c.activation_arena and not c.lora_graph):
+            raise ValueError('incompatible serial prefill graph plan')
+        if self.prefill_init and not (c.uses_init_plan and (c.prefill_graphs or self.serial_shapes) and not c.decode_fusion):
             raise ValueError('prefill initialization requires paged prefill graphs')
         if self.prefill_aot and not (self.prefill_init and c.prefill_qkv_fusion):
             raise ValueError('prefill AOT requires prefill InitPlan and QKV fusion')
@@ -97,6 +178,11 @@ class StartupPlan:
     early_backend: bool
     prime_prefill: bool
 
+    @staticmethod
+    def overlap_tokenizer(independent_workers):
+        # Tokenization is independent when rank inputs are checkpoint metadata only.
+        return independent_workers and os.environ.get('EMBER_TOKENIZER_OVERLAP','1')=='1'
+
     def weight_restore(self, config, transfers, rank, replica_group, *, image=False):
         """LOAD-only ablation. No change to SAVE or the request execution plan."""
         mode = os.environ.get('EMBER_WEIGHT_RESTORE', 'root' if image else 'model')
@@ -125,7 +211,7 @@ class StartupPlan:
                             and (config.decode_fastpath or artifacts.weight_index)):
             raise ValueError('native transfer requires early BF16 loading with dense views or a SAVE index')
         preload_host = ((early_meta or image) and startup_overlap(config)
-                        and (artifacts.flashinfer_aot or artifacts.moe_aot))
+                        and (artifacts.flashinfer_aot or artifacts.moe_aot or artifacts.standalone_norm))
         caps = config.capabilities
         overlap_comm = (preload_host and config.decode_reduce_norm
                         and os.environ.get('EMBER_COMM_OVERLAP', '1') == '1')
@@ -134,7 +220,8 @@ class StartupPlan:
         # Full local replicas need the storage callback as soon as possible.
         # Let their normal imports overlap H2D, independently of eager priming.
         prefer_transfer = on_storage and caps.reduction == 'local'
-        early_backend = (dense_ready and (not config.decode_reduce_norm or overlap_comm)
+        early_backend = (preload_host and artifacts.standalone_norm) or (
+                         dense_ready and (not config.decode_reduce_norm or overlap_comm)
                          and os.environ.get('EMBER_TP_EARLY_BACKEND', '0' if prefer_transfer else '1') == '1')
         prime_prefill = (dense_ready and transfer and artifacts.prefill_init
                          and os.environ.get('EMBER_TP_PRIME', '1') == '1')

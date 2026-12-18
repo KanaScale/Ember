@@ -26,11 +26,11 @@ def test_moe_defaults_to_colocated_experts():
     assert layout.attention_tp == layout.expert_parallel == layout.width == 4
     assert layout.kv == 'shared'
     assert GroupLayout.resolve(config, 'qwen3').expert_parallel == 1
-    with pytest.raises(ValueError, match='must match'):
-        ParallelTopology(1, 2, 4)
+    with pytest.raises(ValueError, match='must divide'):
+        ParallelTopology(1, 4, 2)
 
 
-@pytest.mark.parametrize('tp', [1, 4])
+@pytest.mark.parametrize('tp', [1, 2, 4])
 def test_cli_dp_tp_ep(tp):
     with patch('ember.distributed.config.model_identity', return_value={'model_type': 'qwen3_moe'}), \
             patch('ember.distributed.dp_engine.DataParallelEngine') as factory:

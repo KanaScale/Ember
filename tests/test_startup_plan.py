@@ -106,7 +106,8 @@ def test_tp2_indexed_prefill_and_legacy_identity(monkeypatch):
         replace(c, decode_reduce_norm=True)
 
 
-def test_prefill_prime_keeps_model_and_live_cache_private():
+@pytest.mark.parametrize('storage',['bfloat16','float8_e4m3fn'])
+def test_prefill_prime_keeps_model_and_live_cache_private(storage):
     from types import SimpleNamespace as Obj
     from unittest.mock import Mock
     import torch
@@ -114,7 +115,7 @@ def test_prefill_prime_keeps_model_and_live_cache_private():
 
     # Use strided sentinel KV and an embedding with no weight. A real
     # parameter read would be invalid while the transfer is still running.
-    kv = torch.full((4, 2, 1, 8), 7., dtype=torch.bfloat16).transpose(0, 1)
+    kv = torch.full((4, 2, 1, 8), 7., dtype=torch.bfloat16).to(getattr(torch,storage)).transpose(0, 1)
     call = Mock()
     attn = Obj(num_heads=2, num_kv_heads=1, head_dim=8, q_norm=Obj(eps=1e-6),
                rope_theta=10000., prefill_qkv_prepare=call)
@@ -122,13 +123,14 @@ def test_prefill_prime_keeps_model_and_live_cache_private():
                 config=Obj(hidden_size=16), lm_head=Obj(collective=Obj(rank=1, world_size=2),
                                                      out_features=64, vocab_size=100))
     workspace = torch.empty(8192, dtype=torch.uint8)
-    prime_prefill(model, Obj(key=kv, value=kv), None, workspace)
+    prime_prefill(model, Obj(key=kv, value=kv, compute_dtype=torch.bfloat16), None, workspace)
     call.assert_called_once()
     assert call.call_args.args[0].shape == (1, 32)
+    assert call.call_args.args[0].dtype == torch.bfloat16
     for view in call.call_args.args[5:7]:
-        assert view.stride() == kv[0].stride()
+        assert view.dtype == kv.dtype and view.stride() == kv[0].stride()
         assert view.untyped_storage().data_ptr() != kv.untyped_storage().data_ptr()
-    assert torch.all(kv == 7)
+    assert torch.all(kv.float() == 7)
 
 
 def test_restore_v2_does_not_require_index():

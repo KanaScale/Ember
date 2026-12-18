@@ -14,6 +14,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+structured = ["xgrammar>=0.2.7", "jsonschema>=4.18"]
+vision = ["Pillow>=9.1", "numpy>=1.23", "jinja2>=3.1"]
 foundry = ["foundry-core>=0.1.0rc5,<0.2"]
 elastic-kv = ["cuda-bindings>=12.8"]
 

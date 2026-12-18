@@ -100,7 +100,10 @@ class Stack:
 
     def _run(self, ids, positions, slots, cache, attention, normalize, kv_only):
         from flashinfer.activation import silu_and_mul
-        reduce = self.collective.linear_reduce
+        mm, reduce = torch.mm, self.collective.linear_reduce
+        if (routing := getattr(self, 'lora_rows', None)) is not None:
+            mm = routing.mm
+            reduce = lambda x,w: routing.reduce(self.collective,x,w)
         rows = ids.shape[0]
         residual = self.embed_tokens(ids)
         value = self.input_buffer[:rows]
@@ -110,7 +113,7 @@ class Stack:
         for i, (pre, packed, q, k, out, post, gate, down, qkv, attn, up, active) in enumerate(self.blocks):
             if i:
                 value, residual = normalize(value, residual, pre, True)
-            z = torch.mm(value, packed, out=qkv[:rows])
+            z = mm(value, packed, out=qkv[:rows])
             stop = kv_only and i == last
             query = self.prepare(z, q, k, positions, slots, cache.key[i], cache.value[i],
                                  *self.geometry, kv_only=stop)
@@ -119,7 +122,7 @@ class Stack:
             context = attention.run(query, cache.paged(i), out=attn[:rows].view(query.shape))
             value = reduce(context.reshape(rows, -1), out)
             value, residual = normalize(value, residual, post, True)
-            gate_up = torch.mm(value, gate, out=up[:rows])
+            gate_up = mm(value, gate, out=up[:rows])
             activated = active[:rows]
             silu_and_mul(gate_up, out=activated)
             value = reduce(activated, down)

@@ -165,6 +165,17 @@ class Collective:
         else:
             torch.ops.symm_mem.two_shot_all_reduce_(value, "sum", self.group.group_name)
 
+    def route_buffer(self,shape,hidden):
+        # The ordered INT8 layouts reserve one FP32 vector per route.
+        return self.buffer.view(torch.float32)[:shape.numel()*hidden].view(*shape,hidden)
+
+    def reduce_expert_groups(self, value, *, staged=False):
+        stage = self.buffer.view(torch.float32)[:value.numel()]
+        if not staged:
+            stage.copy_(value.view(-1))
+        self._reduce(stage)
+        return stage.view_as(value)
+
     def all_reduce(self, value):
         if self.world_size == 1:
             return value

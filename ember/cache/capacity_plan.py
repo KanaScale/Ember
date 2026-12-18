@@ -58,6 +58,17 @@ def physical_kv_budget(plans, snapshots, device_budget_bytes, *, fixed_groups=0)
             'completion_domain': 'serial-worker'}
 
 
+def capped_kv_budget(ceiling,mib):
+    """Apply a runtime cap to the smallest rank's prepared capacity."""
+    if mib is None:
+        return ceiling
+    size = ceiling['kv_budget_bytes']//ceiling['kv_group_limit']
+    if type(mib) is not int or mib*1024**2<size:
+        raise ValueError('KV cap cannot hold the pinned mapping group')
+    groups = min(ceiling['kv_group_limit'],mib*1024**2//size)
+    return dict(ceiling,kv_group_limit=groups,kv_budget_bytes=groups*size)
+
+
 def agreed_kv_capacity(ranks):
     """One initialization boundary: all rank allocations must match scheduling."""
     capacity = ranks[0]['kv_capacity']

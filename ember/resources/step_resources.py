@@ -46,7 +46,7 @@ def packet_plan(layouts, dtype, *, host):
 
 
 class StepResources:
-    def __init__(self, max_batch, max_tokens, max_context, block_size, scope, *, device='cuda'):
+    def __init__(self, max_batch, max_tokens, max_context, block_size, scope, *, device='cuda', adapter_slots=False):
         import torch
         from .resource_runtime import BoundResourceSet, TensorSlotProvider
         self.max_batch, self.max_tokens, self.max_context = max_batch, max_tokens, max_context
@@ -58,6 +58,11 @@ class StepResources:
             'prefill': PacketLayout((('tokens',max_tokens), ('positions',max_tokens), ('slots',max_tokens),
                                     ('rows',max_batch), ('past',max_context))),
         }
+        self.decode_elements = 4*max_batch
+        if adapter_slots:
+            fields = self.layouts['decode'].fields
+            self.layouts['decode'] = PacketLayout(fields[:-1]+(('adapters',max_batch),)+fields[-1:])
+            self.decode_elements += max_batch
         metadata = PacketLayout((('qo',max_batch+1), ('kv',max_batch+1),
             ('indices',max_batch*((max_context+block_size-1)//block_size)), ('last',max_batch)))
         self.metadata_layout = metadata
@@ -122,7 +127,9 @@ class StepResources:
             self.in_flight = True
 
     def prepare_decode(self, batch, plan, *, dense_context):
-        view = self._begin('decode', elements=None if dense_context else 4*self.max_batch)
+        view = self._begin('decode', elements=None if dense_context else self.decode_elements)
+        if 'adapters' in view and (ids := getattr(plan,'adapter_slots',())):
+            view['adapters'][:len(ids)] = ids
         view['lengths'][:] = 1
         contexts = view['contexts'].reshape(self.max_batch,self.max_context)
         for row,task in enumerate(plan.tasks):
@@ -133,7 +140,7 @@ class StepResources:
     def fill_decode(self, batch, plan, *, dense_context, track_copy=True, prepared=False):
         if not prepared:
             self.prepare_decode(batch,plan,dense_context=dense_context)
-        self._upload('decode',track_copy=track_copy,elements=None if dense_context else 4*self.max_batch)
+        self._upload('decode',track_copy=track_copy,elements=None if dense_context else self.decode_elements)
 
     def prepare_prefill(self, chunks, *, sample, single=False):
         view = self._begin('prefill')

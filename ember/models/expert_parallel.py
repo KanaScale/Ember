@@ -28,6 +28,7 @@ class ExpertParallelMLP(nn.Module):
             raise ValueError('fused EP requires expert width divisible by 32 and hidden width by 8')
         self.fused_moe = fused_moe
         self.attention_dp = attention_dp
+        self.attention_owner = getattr(collective,'attention_owner',collective.rank)
         # SAVE captures this qualified decode tactic; LOAD replays its kernels.
         # Prefill keeps its independent, unchanged tactic selection.
         self.decode_tactic = None
@@ -101,7 +102,7 @@ class ExpertParallelMLP(nn.Module):
         else:
             gathered = self.collective.all_gather(rows).flatten(0, 1)
         complete = self.forward(gathered, tactic=self.decode_tactic)
-        return complete.reshape(self.collective.world_size, *x.shape)[self.collective.rank]
+        return complete.reshape(-1, *x.shape)[self.attention_owner]
 
     def forward_prefill(self, x):
         """Use the BF16 expert path for prefill without CuTe's LOAD-time JIT."""

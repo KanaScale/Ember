@@ -134,8 +134,16 @@ class Qwen3TPTests(unittest.TestCase):
 
     def test_unsupported_partition_is_rejected(self):
         config = Qwen3Config(48, 32, 64, 2, 4, 2, 8, 1e-6, 10000.0, False, False)
+        local = local_config(config, 4)
+        self.assertEqual((local.num_attention_heads,local.num_key_value_heads),(1,1))
+        from ember.weights.hybrid_slices import ranges
+        for rank,head in enumerate((0,0,1,1)):
+            name = 'model.layers.0.self_attn.k_proj.weight'
+            part = shard_bounds(name,(16,32),rank,4,local)
+            self.assertEqual(part[0],slice(head*8,head*8+8))
+            self.assertEqual(ranges(name,(16,32),vars(config),rank,4),[0,[[head*8,head*8+8]]])
         with self.assertRaises(ValueError):
-            local_config(config, 4)
+            local_config(config, 3)
         with self.assertRaises(ValueError):
             shard_bounds("model.layers.0.self_attn.q_proj.weight", (31, 32), 0, 2)
 

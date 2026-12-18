@@ -131,7 +131,7 @@ def tensor_core_decode_qualified(buckets, signature):
 
 
 def bind_decode_int_workspace(wrapper, *, batch, max_context, num_qo_heads,
-                              num_kv_heads, head_dim, page_size, dtype, disable_split_kv=True):
+                              num_kv_heads, head_dim, page_size, dtype, disable_split_kv=True, kv_dtype=None, window_left=-1):
     """Size once before plan/capture; each bucket retains its own plan state.
 
     Both qualified CUDA Graph paths fix the padded split capacity by batch and
@@ -145,7 +145,8 @@ def bind_decode_int_workspace(wrapper, *, batch, max_context, num_qo_heads,
     last = torch.full((batch,), (max_context - 1) % page_size + 1, dtype=torch.int32)
     _, int_bytes = wrapper.workspace_size(indptr, indices, last,
         num_qo_heads=num_qo_heads, num_kv_heads=num_kv_heads, head_dim=head_dim,
-        page_size=page_size, q_data_type=dtype, kv_data_type=dtype, disable_split_kv=disable_split_kv)
+        page_size=page_size, q_data_type=dtype, kv_data_type=kv_dtype or dtype,
+        window_left=window_left, disable_split_kv=disable_split_kv)
     wrapper.reset_workspace_buffer(wrapper._float_workspace_buffer,
         torch.empty(int_bytes, dtype=torch.uint8, device=wrapper.device))
 
@@ -160,7 +161,12 @@ def plan_attention(config, local_model, *, capability, torch_version, saved=None
     signature = (config.world_size, config.max_batch, config.max_context, config.block_size,
         config.prefill_chunk_size, local_model.num_attention_heads, local_model.num_key_value_heads,
         local_model.head_dim, f'torch.{config.dtype}', config.decode_fastpath, capability, torch_version)
-    policy = attention_policy(decode, signature, saved)
+    if hasattr(local_model,'latent_layout'):
+        policy = AttentionPolicy('mla-serial-v1',shared_float=True)
+        if saved is not None and saved!=policy.name:
+            raise ValueError('MLA attention profile differs from SAVE')
+    else:
+        policy = attention_policy(decode, signature, saved)
     prefill = bool(config.prefill_chunk_size) and config.attention == 'flashinfer'
     return policy, workspace if workspace is not None else policy.workspace(decode, prefill)
 

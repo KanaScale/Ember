@@ -153,6 +153,17 @@ class PrefixCache:
             if not self.evict_physical_group() and not self.evict_one():
                 break
 
+    def discard_adapter(self, alias):
+        """Retire this namespace bottom-up, using the normal group and pin accounting."""
+        stack = [n for n in self.root.children.values()
+                 if isinstance(n.tokens[0],tuple) and n.tokens[0][0]==alias]
+        while stack:
+            node = stack[-1]
+            if node.children:
+                stack.append(next(iter(node.children.values())))
+            else:
+                self._evict_leaf(stack.pop())
+
     def clear(self):
         while self.evict_one():
             pass

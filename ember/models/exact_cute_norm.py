@@ -85,7 +85,7 @@ def bind_exact_cute(device):
     return run, add, contract
 
 
-def prefill_norm_artifacts(model, archive, *, saving, rms_only=False):
+def prefill_norm_artifacts(model, archive, *, saving, rms_only=False, all_hidden=False):
     """Export symbolic-row CuTe norms. EP uses Ember's residual kernel."""
     import cutlass
     import tvm_ffi
@@ -97,7 +97,11 @@ def prefill_norm_artifacts(model, archive, *, saving, rms_only=False):
     manifest = archive / 'prefill-norm.json'
     rms_path, add_path = archive / 'prefill-rms.o', archive / 'prefill-add.o'
     paths = (rms_path,) if rms_only else (rms_path, add_path)
-    if rms_only:
+    if all_hidden:
+        if not rms_only or norm.contract.get('binding')!='direct-installed-cute-functions-v1':
+            raise ValueError('standalone hidden norm requires the direct CuTe backend')
+        contract['format'] = 'ember-cute-all-hidden-rms-v1'
+    elif rms_only:
         contract['format'] = 'ember-cute-prefill-rms-v1'
     if saving:
         from flashinfer.norm.kernels import rmsnorm, fused_add_rmsnorm
@@ -118,6 +122,10 @@ def prefill_norm_artifacts(model, archive, *, saving, rms_only=False):
         raise ValueError('incompatible prefill norm objects; create a new SAVE')
     from cutlass.runtime import load_module
     rms = load_module(str(rms_path), enable_tvm_ffi=True).ember_rms
+    if all_hidden:
+        # All consumers of this PreparedNorm share width, type and row-major layout.
+        norm.run = lambda out,x,w,eps: rms(x,w,out,x.shape[0],eps)
+        return
     # Only the first input norm consumes a standalone hidden-width matrix.
     # Q/K norms retain the original width-128 dispatch. The residual path
     # always consumes contiguous hidden-width matrices in ResidualBackbone.

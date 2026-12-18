@@ -31,6 +31,8 @@ class DenseConfig:
 
     qk_norm: bool = True
     rope_scaling: dict | None = None
+    weight_format: dict | None = None
+    vision: dict | None = None
 
     @classmethod
     def from_directory(cls, model_dir):
@@ -47,7 +49,12 @@ class DenseConfig:
             raise ValueError(f"unsupported {cls.model_type} RoPE: {kind}")
         if raw.get("hidden_act", "silu") != "silu" or not raw.get("is_causal", True):
             raise ValueError("dense execution requires causal attention and SiLU MLP")
-        if raw.get("quantization_config") or raw.get("num_experts") or raw.get("num_experts_per_tok"):
+        quant = raw.get("quantization_config") or None
+        vision = raw.get('ember_vision')
+        if quant or vision:
+            from .adapter import check_features
+            check_features(raw)
+        if raw.get("num_experts") or raw.get("num_experts_per_tok"):
             raise ValueError("dense execution requires unquantized dense weights")
         if raw.get("mlp_bias") or (cls.model_type == 'llama' and raw.get('attention_bias')):
             raise ValueError("biased Llama projections are not supported")
@@ -63,7 +70,7 @@ class DenseConfig:
             raise ValueError("head_dim must be positive and even for RoPE")
         if values["num_attention_heads"] % values["num_key_value_heads"]:
             raise ValueError("attention heads must be divisible by KV heads")
-        return cls(**values, head_dim=head_dim,
+        return cls(**values, head_dim=head_dim, weight_format=quant, vision=vision,
             rms_norm_eps=float(raw.get("rms_norm_eps", 1e-6)),
             rope_theta=float(rope.get("rope_theta", raw.get("rope_theta", cls.default_theta))),
             attention_bias=bool(raw.get("attention_bias", False)),
@@ -141,8 +148,11 @@ class Attention(nn.Module):
         values = values.repeat_interleave(repeat, dim=2).permute(0, 2, 1, 3)
         scores = torch.einsum("bhd,bhld->bhl", q, keys) * (self.head_dim ** -0.5)
         valid = torch.arange(context_slots.shape[1], device=x.device).unsqueeze(0)
-        scores = scores.masked_fill((valid >= context_lengths.unsqueeze(1)).unsqueeze(1),
-                                    torch.finfo(scores.dtype).min)
+        length = context_lengths.unsqueeze(1)
+        invalid = valid >= length
+        if cache.windows and cache.windows[layer]:
+            invalid |= valid < length - cache.windows[layer]
+        scores = scores.masked_fill(invalid.unsqueeze(1),torch.finfo(scores.dtype).min)
         attention = F.softmax(scores.float(), dim=-1).to(q.dtype)
         output = torch.einsum("bhl,bhld->bhd", attention, values)
         return self.o_proj(output.reshape(batch, -1))
@@ -157,11 +167,16 @@ class Attention(nn.Module):
         v = v.reshape(length, self.num_kv_heads, self.head_dim)
         q, k = self._rope(q, k, positions)
         cache.write(layer, slots, k, v)
+        mask = None
+        if cache.windows and cache.windows[layer]:
+            row = torch.arange(length,device=x.device)
+            distance = row[:,None]-row[None,:]
+            mask = (distance>=0) & (distance<cache.windows[layer])
         output = F.scaled_dot_product_attention(
             q.transpose(0, 1).unsqueeze(0),
             k.transpose(0, 1).unsqueeze(0),
             v.transpose(0, 1).unsqueeze(0),
-            is_causal=True, enable_gqa=True,
+            attn_mask=mask, is_causal=mask is None, enable_gqa=True,
         )
         return self.o_proj(output.squeeze(0).transpose(0, 1).reshape(length, -1))
 
@@ -181,8 +196,7 @@ class Attention(nn.Module):
             output = self._paged_attention(prefill_attention,q,cache.paged(layer))
             return self.o_proj(output.reshape(length, -1))
         if past_length:
-            past_k = cache.key[layer].index_select(0, past_slots)
-            past_v = cache.value[layer].index_select(0, past_slots)
+            past_k, past_v = (t[0] for t in cache.read(layer,past_slots[None,:]))
             keys = torch.cat((past_k, k), dim=0)
             values = torch.cat((past_v, v), dim=0)
             query_positions = torch.arange(length, device=x.device).unsqueeze(1) + past_length
@@ -190,12 +204,15 @@ class Attention(nn.Module):
             causal_mask = key_positions <= query_positions
         else:
             keys, values, causal_mask = k, v, None
+        if cache.windows and cache.windows[layer]:
+            delta = positions[:,None] - torch.arange(past_length+length,device=x.device)[None,:]
+            causal_mask = (delta>=0) & (delta<cache.windows[layer])
         cache.write(layer, slots, k, v)
         output = F.scaled_dot_product_attention(
             q.transpose(0, 1).unsqueeze(0),
             keys.transpose(0, 1).unsqueeze(0),
             values.transpose(0, 1).unsqueeze(0),
-            attn_mask=causal_mask, is_causal=not past_length, enable_gqa=True,
+            attn_mask=causal_mask, is_causal=causal_mask is None, enable_gqa=True,
         )
         return self.o_proj(output.squeeze(0).transpose(0, 1).reshape(length, -1))
 
@@ -339,6 +356,8 @@ def load_dense(
     from safetensors import safe_open
 
     model_dir = Path(model_dir)
+    if config.weight_format or config.vision:
+        raise ValueError('prepared quantized or image models require the distributed worker engine')
     files = sorted(model_dir.glob("*.safetensors"))
     if not files:
         raise FileNotFoundError(f"no safetensors checkpoint found in {model_dir}")

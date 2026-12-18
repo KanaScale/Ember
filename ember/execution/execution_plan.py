@@ -205,12 +205,13 @@ class DecodeExecutionPlan:
         weights = self.model.weights.items() if image else self.model.named_parameters(remove_duplicate=False)
         for name, tensor in weights:
             resources.tensor(f'weight:{name}', tensor, owner='model', content='reload')
-        if not image:
+        if not image or hasattr(self.model,'named_buffers'):
             for name, tensor in self.model.named_buffers(remove_duplicate=False):
                 resources.tensor(f'buffer:{name}', tensor, owner='model', content='external')
-        for name in ('key', 'value'):
-            resources.tensor(f'kv:{name}', getattr(self.cache, name), owner='kv-cache',
-                             content='discard' if self.cache.virtual is not None else 'zero')
+        if not hasattr(self.cache,'latent') and not hasattr(self.cache,'bands'):
+            for name in ('key', 'value'):
+                resources.tensor(f'kv:{name}', getattr(self.cache, name), owner='kv-cache',
+                                 content='discard' if self.cache.virtual is not None else 'zero')
         self.cache.register_resources(resources)
         for provider in self.resource_providers:
             provider.register_resources(resources)
@@ -227,6 +228,12 @@ class DecodeExecutionPlan:
             if entry.decode_attention is not None:
                 resources.tensor(f'decode.{bucket}.int_workspace',
                     entry.decode_attention._int_workspace_buffer, owner='attention', bucket=bucket)
+                if self.cache.groups:
+                    for j, w in enumerate(entry.decode_attention.planners[1:],1):
+                        name = f'decode.{bucket}.group{j}.'
+                        resources.tensor(name+'int_workspace',w._int_workspace_buffer,owner='attention',bucket=bucket)
+                        if self.tensor_core_decode:
+                            resources.tensor(name+'qo_indptr',w._qo_indptr_buf,owner='decode-input',bucket=bucket)
         if self.activation_arena is not None and self.activation_arena.operator_resources:
             contract = resources.contracts['operator_resources']
             contract['workspace_plan_digest'] = self.workspace_plan.digest
@@ -304,14 +311,24 @@ class DecodeExecutionPlan:
             entry.page_indices = torch.zeros(max_pages, device="cuda", dtype=torch.int32)
             entry.last_page_len = torch.ones(batch, device="cuda", dtype=torch.int32)
             entry.float_workspace = self.workspace(f'decode.{batch}.float')
-            entry.decode_attention = BatchDecodeWithPagedKVCacheWrapper(
-                entry.float_workspace, kv_layout="NHD", use_cuda_graph=True,
-                use_tensor_cores=self.tensor_core_decode,
-                backend='fa2' if self.tensor_core_decode else 'auto',
-                paged_kv_indptr_buffer=entry.page_indptr,
-                paged_kv_indices_buffer=entry.page_indices,
-                paged_kv_last_page_len_buffer=entry.last_page_len,
-            )
+            if hasattr(self.cache,'decode_plan'):
+                entry.decode_attention = self.cache.decode_plan(entry)
+                self._plan_attention(entry,list(range(batch+1)),[0]*batch,[1]*batch)
+                return entry
+            def planner():
+                return BatchDecodeWithPagedKVCacheWrapper(
+                    entry.float_workspace, kv_layout="NHD", use_cuda_graph=True,
+                    use_tensor_cores=self.tensor_core_decode,
+                    backend='fa2' if self.tensor_core_decode else 'auto',
+                    paged_kv_indptr_buffer=entry.page_indptr,
+                    paged_kv_indices_buffer=entry.page_indices,
+                    paged_kv_last_page_len_buffer=entry.last_page_len,
+                )
+            if self.cache.groups:
+                from ember.cache.layer_attention import LayerAttention
+                entry.decode_attention = LayerAttention(planner,self.cache.groups)
+            else:
+                entry.decode_attention = planner()
             if self.reuse_attention_plan:
                 if self.tensor_core_decode:
                     raise ValueError('plan reuse is qualified for SIMT decode only')
@@ -322,10 +339,13 @@ class DecodeExecutionPlan:
             if self.compact_decode_workspace:
                 from ember.resources.workspace_plan import bind_decode_int_workspace
                 geometry = self.cache.geometry
-                bind_decode_int_workspace(entry.decode_attention, batch=batch, max_context=self.max_context,
-                    num_qo_heads=self.model.config.num_attention_heads, num_kv_heads=geometry.kv_heads,
-                    head_dim=geometry.head_dim, page_size=geometry.block_size, dtype=self.cache.key.dtype,
-                    disable_split_kv=not self.tensor_core_decode)
+                plans = entry.decode_attention.planners if self.cache.groups else [entry.decode_attention]
+                for span, wrapper in zip(self.cache.groups or (0,),plans):
+                    bind_decode_int_workspace(wrapper, batch=batch, max_context=self.max_context,
+                        num_qo_heads=self.model.config.num_attention_heads, num_kv_heads=geometry.kv_heads,
+                        head_dim=geometry.head_dim, page_size=geometry.block_size, window_left=span-1,
+                        dtype=self.cache.compute_dtype, kv_dtype=self.cache.key.dtype,
+                        disable_split_kv=not self.tensor_core_decode)
             self._plan_attention(entry, [0] + list(range(1, batch + 1)), [0] * batch, [1] * batch)
         return entry
 
@@ -360,7 +380,7 @@ class DecodeExecutionPlan:
             num_kv_heads=geometry.kv_heads,
             head_dim=geometry.head_dim,
             page_size=geometry.block_size,
-            q_data_type=self.cache.key.dtype,
+            q_data_type=self.cache.compute_dtype,
             kv_data_type=self.cache.key.dtype,
             disable_split_kv=not self.tensor_core_decode,
             non_blocking=False,
@@ -471,13 +491,22 @@ class PrefillExecutionPlan:
         self.step_resources = step_resources
         self.output_scope = collective.prefill_scope if collective is not None else nullcontext
         if config.prefill_chunk_size and config.attention == "flashinfer":
+            if hasattr(cache,'prefill_plan'):
+                self.attention = cache.prefill_plan(workspace)
+                return
             from .prefill_attention import PagedChunkAttention
             self.attention = PagedChunkAttention(workspace=workspace, step_resources=step_resources,
-                                                 turnover=config.schedule.mixed_fa2)
+                                                 turnover=config.schedule.mixed_fa2,groups=cache.groups)
 
     def __call__(self, chunk, blocks, *, logits_required=False):
         config, model = self.config, self.model
         with torch.cuda.stream(self.stream), torch.inference_mode(), self.output_scope():
+            if self.graphs is not None and self.step_resources is None:
+                entry = self.graphs.select((chunk,))
+                if entry is not None:
+                    hidden = self.graphs.execute(entry,(chunk,),(blocks,))
+                    if hidden is not None:
+                        return model._project(hidden[-1],self.greedy_output and not logits_required) if chunk.sample else None
             if self.attention is not None:
                 self.attention.plan(past_slots=chunk.past_slots, write_slots=chunk.write_slots,
                     blocks=blocks, page_size=config.block_size,
@@ -500,18 +529,32 @@ class PrefillExecutionPlan:
 
 
     def batch(self, chunks, block_tables, *, logits_required=False, prepared=None,
-              token_relay=None, mixed_decode=None, ep_local=False):
+              token_relay=None, mixed_decode=None, ep_local=False, project=None, verification=None):
         config, model = self.config, self.model
         with torch.cuda.stream(self.stream), torch.inference_mode(), self.output_scope():
+            if self.graphs is not None and self.step_resources is None:
+                entry = self.graphs.select(chunks)
+                if entry is not None:
+                    hidden = self.graphs.execute(entry,chunks,block_tables)
+                    if hidden is not None:
+                        if not any(c.sample for c in chunks):
+                            return None
+                        from itertools import accumulate
+                        offsets = accumulate(len(c.token_ids) for c in chunks)
+                        rows = torch.tensor([end-1 for c,end in zip(chunks,offsets) if c.sample],
+                                            dtype=torch.long,device=hidden.device)
+                        if project is not None:
+                            return project(model,hidden,rows)
+                        return model._project(hidden.index_select(0,rows),self.greedy_output and not logits_required)
             if prepared is not None:
                 attention,packet,ready = prepared
                 self.stream.wait_event(ready)
             elif self.attention is not None:
-                self.attention.plan_batch(chunks, block_tables, page_size=config.block_size,
+                attention = verification or self.attention
+                attention.plan_batch(chunks, block_tables, page_size=config.block_size,
                     num_qo_heads=model.config.num_attention_heads,
                     num_kv_heads=model.config.num_key_value_heads,
                     head_dim=model.config.head_dim, dtype=self.cache.key.dtype)
-                attention = self.attention
             else:
                 from .prefill_attention import TorchBatchPrefill
                 attention = TorchBatchPrefill(chunks, self.cache.key.device)
@@ -527,6 +570,10 @@ class PrefillExecutionPlan:
                         return model._project(hidden.index_select(0,rows),self.greedy_output and not logits_required,
                                               bucket_candidates=True)
                     return None
+                if project is not None and rows.numel():
+                    hidden = (self.graphs.replay(attention) if verification is not None else
+                              model.model.prefill_chunk(tokens,slots,slots[:0],self.cache,attention,positions=positions))
+                    return project(model,hidden,rows)
                 return model.prefill_batch(tokens,positions,slots,self.cache,attention,rows,
                                           greedy=self.greedy_output and not logits_required,
                                           bucket_candidates=mixed_decode is not None)
@@ -539,6 +586,10 @@ class PrefillExecutionPlan:
                     rows.append(len(tokens) - 1)
             tensors = [torch.tensor(values, device=self.cache.key.device, dtype=torch.long)
                        for values in (tokens, positions, slots, rows)]
+            if project is not None and rows:
+                hidden = model.model.prefill_chunk(tensors[0], tensors[2], tensors[2][:0],
+                                                   self.cache,attention,positions=tensors[1])
+                return project(model,hidden,tensors[3])
             if ep_local:
                 return model.prefill_local(*tensors[:3], self.cache, attention, tensors[3])
             return model.prefill_batch(*tensors[:3], self.cache, attention, tensors[3],

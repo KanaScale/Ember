@@ -7,6 +7,34 @@ def token_tuple(value):
     return () if value is None else (value,) if isinstance(value, int) else tuple(value)
 
 
+class TokenStream:
+    """A closeable iterator, even before the first read."""
+    def __init__(self, future, sink):
+        self.future, self.sink = future, sink
+        future.add_done_callback(lambda _: sink.put(None))
+
+    def __iter__(self):
+        return self
+
+    def __next__(self):
+        return self.read()
+
+    def read(self, timeout=None):
+        if self.sink is None:
+            raise StopIteration
+        tokens = self.sink.get(timeout=timeout)
+        if tokens is None:
+            self.sink = None
+            self.future.result()
+            raise StopIteration
+        return list(tokens)
+
+    def close(self):
+        self.sink = None
+        if not self.future.done():
+            self.future.abort()
+
+
 class StopTokens:
     def __init__(self, directory, tokenizer_eos):
         self.tokenizer_eos = tokenizer_eos

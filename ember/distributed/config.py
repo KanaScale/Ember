@@ -12,6 +12,9 @@ from ember.execution.decode_buckets import DecodeBuckets, power_of_two_buckets
 from ember.execution.policy import owner_prefill, resolve_schedule
 
 
+MODEL_REGISTRY = {}
+
+
 @dataclass(frozen=True)
 class ParallelConfig:
     model: str
@@ -74,9 +77,24 @@ class ParallelConfig:
     # Matched memory controls. Only layout changes require new graph archives.
     memory_isolation: str = ''
     load_kv_groups: int = 0
+    kv_budget_mib: int = 0  # Optional physical KV cap, outside archive identity.
     lifetime_admission: bool = False  # Runtime-only, budgeted decode-first scheduling.
     guard_decode_cost: bool = False
     decode_buckets: tuple[int, ...] | Literal['step4'] = ()  # Resolved local sizes define archive identity.
+
+    adapter_spec: dict | None = None
+    max_inflight_requests: int = 0
+    max_inflight_tokens: int = 0
+    lora_graph: dict | None = None
+    score_graph: bool | None = None
+    w8a8: bool | None = None
+    mla_fusion: bool | None = None
+    kv_dtype: str | None = None
+    attention_windows: tuple[int,...] | None = None
+    reclaim_windows: bool | None = None
+    verification_shapes: tuple = ()  # SAVE pairs of (verification rows, sequences).
+    mixed_lookahead: bool = False  # Opportunistic greedy verification in vacated decode lanes.
+    mixed_speculation: bool = False  # Runtime row policy, same target graph archive.
 
     @property
     def uses_turnover(self):
@@ -91,6 +109,8 @@ class ParallelConfig:
         return self.ep_attention_dp and self.schedule.graph_policy == 'pack'
 
     def __post_init__(self):
+        if any(type(v) is not int or v < 0 for v in (self.max_inflight_requests,self.max_inflight_tokens)):
+            raise ValueError('inflight limits must be nonnegative integers')
         if self.memory_isolation not in ('', 'attention', 'blas', 'activations', 'graphs', 'kv'):
             raise ValueError('unknown memory isolation control')
         if self.memory_isolation in ('attention', 'blas') and not self.shared_blas_workspace:
@@ -100,28 +120,76 @@ class ParallelConfig:
         if not 0 <= self.load_kv_groups <= (self.load_device_memory_budget_mib or self.device_memory_budget_mib) // 32 or (self.load_kv_groups and
                 (self.mode != 'load' or not self.device_memory_budget_mib)):
             raise ValueError('fixed KV groups require a budgeted LOAD')
+        if (type(self.kv_budget_mib) is not int or self.kv_budget_mib<0 or
+                self.kv_budget_mib and (not self.device_memory_budget_mib or self.load_kv_groups)):
+            raise ValueError('KV cap requires a device budget and no fixed group override')
         if self.memory_isolation == 'kv' and not self.load_kv_groups:
             raise ValueError('pre-mapping requires a fixed KV group count')
         if not math.isfinite(self.admission_window_ms) or self.admission_window_ms < 0:
             raise ValueError('admission_window_ms must be finite and nonnegative')
         if self.world_size not in (1, 2, 4):
             raise ValueError("native worker engine supports one, two or four GPUs")
-        if self.attention_tp_size not in (0, 1, self.world_size):
-            raise ValueError('attention TP size must be one or the worker group size')
+        if self.attention_tp_size and (self.attention_tp_size < 1 or self.world_size % self.attention_tp_size):
+            raise ValueError('attention TP must divide the worker group')
+        if 1 < self.attention_tp_size < self.world_size and (self.decode_fastpath or self.ep_fused_moe):
+            raise ValueError('nested attention requires replicated vocabulary and non-interleaved experts')
         if self.mode not in ("eager", "native", "save", "load"):
             raise ValueError("unknown execution mode")
         if self.mode in ("save", "load") and not self.archive:
             raise ValueError("SAVE/LOAD requires an archive")
         if min(self.max_batch, self.max_context, self.block_size) <= 0 or self.num_blocks < 2:
             raise ValueError("invalid batch or KV geometry")
+        if MODEL_REGISTRY and self.adapter_spec is None:
+            name = json.loads((Path(self.model)/'config.json').read_bytes())['model_type']
+            if name in MODEL_REGISTRY:
+                object.__setattr__(self,'adapter_spec',dict(MODEL_REGISTRY[name]))
+        if self.attention == 'auto':
+            from ember.execution.planning import select_attention
+            backend = select_attention(self.model,self.dtype,self.attention_tp_size or self.world_size,
+                                       self.mode,self.archive)
+            object.__setattr__(self,'attention',backend)
         rows = self.ep_local_batch or self.max_batch
         sizes = self.decode_buckets
-        if self.mode == 'load' and rows == 64 and not sizes:
+        if self.mode == 'load' and (self.reclaim_windows is None or self.attention_windows is None or self.kv_dtype is None
+                or self.w8a8 is None or self.mla_fusion is None or self.score_graph is None
+                or self.lora_graph is None or (rows==64 and not sizes)):
             # Resolve once before sending the expanded layout to workers.
             manifest = Path(self.archive) / 'complete.json'
             if manifest.is_file():
                 saved = json.loads(manifest.read_bytes())['identity']['configuration']
-                sizes = saved.get('decode_buckets', power_of_two_buckets(rows))
+                if rows==64 and not sizes:
+                    sizes = saved.get('decode_buckets', power_of_two_buckets(rows))
+                if self.lora_graph is None:
+                    object.__setattr__(self,'lora_graph',saved.get('lora_graph',{}))
+                if self.reclaim_windows is None:
+                    object.__setattr__(self,'reclaim_windows',saved.get('reclaim_windows',False))
+                if self.attention_windows is None:
+                    object.__setattr__(self,'attention_windows',tuple(saved.get('attention_windows',())))
+                if self.kv_dtype is None:
+                    object.__setattr__(self,'kv_dtype',saved.get('kv_dtype','auto'))
+                if self.mla_fusion is None:
+                    object.__setattr__(self,'mla_fusion',saved.get('mla_fusion',False))
+                if self.w8a8 is None:
+                    object.__setattr__(self,'w8a8',saved.get('w8a8',False))
+                if self.score_graph is None:
+                    object.__setattr__(self,'score_graph',saved.get('score_graph',False))
+        if self.reclaim_windows and (not self.elastic_kv or not self.device_memory_budget_mib or
+                                    self.memory_isolation=='kv' or self.ep_attention_dp):
+            raise ValueError('window reclamation requires budgeted elastic KV with shared pages')
+        if self.kv_dtype not in (None,'auto','fp8'):
+            raise ValueError('unsupported KV dtype')
+        if self.kv_dtype=='fp8' and not (self.attention=='flashinfer' and self.dtype=='bfloat16'
+                and self.decode_fastpath and not self.decode_fusion):
+            raise ValueError('FP8 KV requires BF16 packed paged FlashInfer execution')
+        if self.kv_dtype=='fp8' and (self.fa3_fence or self.mixed_backbone=='buckets-v1'):
+            raise ValueError('FP8 KV cannot bind FA3-only prefill slots')
+        if self.score_graph and not (self.mode in ('save','load') and self.operator_resources
+                                     and not self.ep_attention_dp and self.attention_tp_size in (0,self.world_size)):
+            raise ValueError('score graph requires shared attention and BF16 operator resources')
+        if self.lora_graph:
+            if not (self.operator_resources and self.optimized and self.mode in ('save','load')
+                    and not self.ep_attention_dp and self.attention_tp_size in (0,self.world_size)):
+                raise ValueError('LoRA graph requires packed BF16 operator resources with shared TP attention')
         plan = DecodeBuckets.resolve(rows, sizes)
         object.__setattr__(self, 'decode_plan', plan)
         object.__setattr__(self, 'decode_buckets', plan.sizes if sizes else ())
@@ -142,7 +210,7 @@ class ParallelConfig:
             raise ValueError("prefill_chunk_size must be nonnegative; 0 selects token-wise prefill")
         if self.decode_fastpath and not self.optimized:
             raise ValueError("decode_fastpath requires packed model execution")
-        if self.ep_attention_dp and (self.world_size != 4 or self.attention_tp_size != 1 or
+        if self.ep_attention_dp and (self.world_size != 4 or not 0 < self.attention_tp_size < self.world_size or
                                      self.decode_fastpath or
                                      self.mode == 'eager'):
             raise ValueError('EP attention DP requires EP4 and native/SAVE/LOAD execution')
@@ -162,7 +230,7 @@ class ParallelConfig:
             raise ValueError('pack_tp_buffers requires non-fused BF16 TP4 fastpath')
         if self.prefill_decode_overlap and (not self.operator_resources or self.prefill_chunk_size < 1):
             raise ValueError('prefill_decode_overlap requires operator_resources and chunked prefill')
-        pure_ep = (self.world_size == 4 and self.attention_tp_size == 1 and not self.decode_fastpath)
+        pure_ep = (self.world_size == 4 and 0 < self.attention_tp_size < self.world_size and not self.decode_fastpath)
         if self.overlap_weight_loading and (not (self.decode_fastpath or pure_ep) or
                                             self.decode_fusion or self.mode not in ('save', 'load')):
             raise ValueError('overlap_weight_loading requires non-fused fastpath or EP4 SAVE/LOAD')
@@ -172,6 +240,16 @@ class ParallelConfig:
         if self.prefill_graphs and (not self.worker_prepare_overlap or not self.prefill_decode_overlap or
                 self.prefill_chunk_size < 128 or self.max_batch > self.prefill_chunk_size):
             raise ValueError('prefill_graphs requires worker preparation, prefill overlap and chunk >= max(128,max_batch)')
+        if self.mixed_lookahead and not (self.mixed_speculation and self.prefill_decode_overlap and self.mode!='eager'):
+            raise ValueError('mixed_lookahead needs mixed speculation and overlapping decode graphs')
+        if self.verification_shapes:
+            if not self.prefill_graphs:
+                raise ValueError('verification_shapes requires persisted prefill graphs')
+            shapes = tuple(tuple(pair) for pair in self.verification_shapes)
+            if any(type(n) is not int or type(b) is not int or not 1<=b<n<=self.max_batch or
+                   n>b*self.block_size or n>64 for n,b in shapes):
+                raise ValueError('verification shape must fit decode, page and FA2 limits')
+            object.__setattr__(self,'verification_shapes',tuple(sorted(set(shapes))))
         if self.prefill_tail_graphs and (not self.prefill_graphs or self.block_size>64):
             raise ValueError('prefill_tail_graphs requires prefill_graphs and page size <=64')
         if self.prefill_qkv_fusion and (not self.operator_resources or self.decode_fusion):
@@ -251,7 +329,8 @@ class ParallelConfig:
     def ep_local_batch(self):
         if not self.ep_attention_dp:
             return 0
-        rows = (self.max_batch + self.world_size - 1) // self.world_size
+        owners = self.world_size // (self.attention_tp_size or self.world_size)
+        rows = (self.max_batch + owners - 1) // owners
         return 1 << (rows - 1).bit_length()
 
     @property
@@ -261,10 +340,18 @@ class ParallelConfig:
 
     def compatibility(self):
         result = asdict(self)
+        if self.adapter_spec is None:
+            result.pop('adapter_spec')
         if self.decode_plan.sizes != power_of_two_buckets(self.ep_local_batch or self.max_batch):
             result['decode_buckets'] = list(self.decode_plan.sizes)
         else:
             result.pop('decode_buckets')
+        result.pop('mixed_speculation')
+        result.pop('mixed_lookahead')
+        if self.verification_shapes:
+            result['verification_shapes'] = list(map(list,self.verification_shapes))
+        else:
+            result.pop('verification_shapes')
         result.pop('fa3_fence')
         if self.fa3_fence:
             from hashlib import sha256
@@ -273,11 +360,30 @@ class ParallelConfig:
             result.pop('attention_tp_size')
         result.pop('load_device_memory_budget_mib')  # Physical backing only; saved VA and graphs are unchanged.
         result.pop('load_kv_groups')
+        result.pop('kv_budget_mib')
         result.pop('lifetime_admission')
         result.pop('guard_decode_cost')
         if self.memory_isolation in ('', 'kv'):
             result.pop('memory_isolation')
         result.pop('admission_window_ms')
+        result.pop('max_inflight_requests')
+        result.pop('max_inflight_tokens')
+        if not self.lora_graph:
+            result.pop('lora_graph')
+        if not self.score_graph:
+            result.pop('score_graph')
+        if not self.reclaim_windows:
+            result.pop('reclaim_windows')
+        if not self.attention_windows:
+            result.pop('attention_windows')
+        else:
+            result['attention_windows'] = list(self.attention_windows)
+        if self.kv_dtype in (None,'auto'):
+            result.pop('kv_dtype')
+        if not self.w8a8:
+            result.pop('w8a8')
+        if not self.mla_fusion:
+            result.pop('mla_fusion')
         result.pop('mixed_prefill_tokens')  # Scheduling only; captured shapes and resources stay unchanged.
         result.pop('batch_token_budget')
         result.pop('streaming_prefill_tokens')
@@ -385,7 +491,12 @@ class Lifecycle:
 def model_identity(directory):
     # Dense Qwen3 graphs depend on configuration/layout, not checkpoint values.
     # Artifact integrity and build provenance belong to deployment/experiments.
-    return json.loads((Path(directory) / "config.json").read_text(encoding="utf-8"))
+    identity = json.loads((Path(directory) / "config.json").read_text(encoding="utf-8"))
+    if identity.get('quantization_config'):
+        identity['ember_quantized_execution'] = (
+            'fp8-split-k-v1' if identity['quantization_config'].get('format') == 'fp8'
+            else 'grouped-split-k-v2')
+    return identity
 
 
 def commit_archive(root, identity, ranks, execution_plan=None):

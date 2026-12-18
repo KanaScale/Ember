@@ -19,6 +19,42 @@ class LoadMemoryBudgetTests(unittest.TestCase):
             self.assertEqual(candidate.compatibility(), base.compatibility())
             self.assertNotIn('load_device_memory_budget_mib', candidate.compatibility())
 
+    def test_physical_cap_is_runtime_only(self):
+        from ember.cache.capacity_plan import capped_kv_budget
+        cfg = self.config()
+        self.assertEqual(self.config(kv_budget_mib=7800).compatibility(),cfg.compatibility())
+        with self.assertRaises(ValueError):
+            self.config(kv_budget_mib=7800,load_kv_groups=8)
+        base = dict(kv_group_limit=28,kv_budget_bytes=28*310*1024**2)
+        self.assertEqual(capped_kv_budget(base,7800)['kv_group_limit'],25)
+        self.assertEqual(capped_kv_budget(base,9999),base)
+        self.assertIs(capped_kv_budget(base,None),base)
+        with self.assertRaises(ValueError):
+            capped_kv_budget(base,309)
+
+    def test_live_budget_resizes_admission_and_reservations(self):
+        s = Scheduler(max_batch=2,max_context=64,block_size=4,num_blocks=15)
+        tracker = KVResidencyTracker(4)
+        s.configure_budget(tracker,4)
+        s.submit(Request('a',tuple(range(20)),1))
+        with self.assertRaises(RuntimeError):
+            s.resize_kv(1)
+        s._admit()
+        chunk = s.plan_chunk('a',20)
+        tracker.take()
+        s.complete_chunk(chunk,1)
+        s.resize_kv(1)
+        self.assertEqual(tracker.take(),dict(commit=[],release=[1]))
+        self.assertEqual(s.blocks.physical_capacity,3)
+        with self.assertRaisesRegex(ValueError,'physical KV'):
+            s.submit(Request('b',tuple(range(20)),1))
+        s.resize_kv(4)
+        self.assertEqual(s.blocks.physical_capacity,14)
+        self.assertEqual(tracker.group_limit,4)
+        s.submit(Request('c',tuple(range(20)),1))
+        s._admit()
+        self.assertTrue(s.is_active('c'))
+
     def test_override_requires_saved_budget_geometry(self):
         for changes in ({'mode': 'save'}, {'device_memory_budget_mib': 0},
                         {'load_device_memory_budget_mib': -1}):

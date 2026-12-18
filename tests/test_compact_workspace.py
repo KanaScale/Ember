@@ -15,7 +15,7 @@ class CompactWorkspaceTests(unittest.TestCase):
     def test_tensor_core_metadata_and_backend_change_the_archive_identity(self):
         model = SimpleNamespace(named_parameters=lambda **kw: (), named_buffers=lambda **kw: (),
                                 named_modules=lambda: (), modules=lambda: ())
-        cache = SimpleNamespace(key=torch.zeros(1), value=torch.zeros(1), virtual=None,
+        cache = SimpleNamespace(key=torch.zeros(1), value=torch.zeros(1), virtual=None, groups=(),
                                 register_resources=lambda resources: None)
         entry = GraphEntry(1, *(torch.zeros(1,dtype=torch.int64) for _ in range(5)))
         entry.decode_attention = SimpleNamespace(_int_workspace_buffer=torch.empty(128,dtype=torch.uint8))
@@ -74,6 +74,15 @@ class CompactWorkspaceTests(unittest.TestCase):
             self.assertFalse(compact_decode_int_qualified(buckets, QUALIFIED_SIGNATURE))
         with patch('ember.resources.workspace_plan.qualified_backend_files', return_value=False):
             self.assertFalse(compact_decode_int_qualified(buckets, QWEN_SIGNATURE))
+
+    def test_separate_query_storage_and_window_sizing(self):
+        wrapper = SimpleNamespace(device='cpu', _float_workspace_buffer=torch.empty(1024,dtype=torch.uint8),
+            workspace_size=Mock(return_value=(512,1016)), reset_workspace_buffer=Mock())
+        bind_decode_int_workspace(wrapper,batch=1,max_context=1024,num_qo_heads=16,num_kv_heads=2,
+            head_dim=128,page_size=16,dtype=torch.bfloat16,kv_dtype=torch.float8_e4m3fn,window_left=511)
+        meta = wrapper.workspace_size.call_args.kwargs
+        self.assertEqual((meta['q_data_type'],meta['kv_data_type'],meta['window_left']),
+                         (torch.bfloat16,torch.float8_e4m3fn,511))
 
     def test_size_at_context_bound_preserves_float_and_independent_storage(self):
         outputs = []

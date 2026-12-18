@@ -1,5 +1,53 @@
 # Ember 单会话接手入口
 
+2026-12-18 [P71 后架构复核](../strategy/2026-12-18-architecture-after-p71.md)。用户已暂停混合投机优化，保留原实现、默认关闭和历史证据。[P72–P73](../experiments/2026-12-18-capability-service.md)已补齐专家声明继承与跨入口计量。[同卡横评](../experiments/2026-12-18-cross-engine.md)已完成，见启动、吞吐和显存实测。
+
+2026-12-18 [P71 低重复与混合流量验证](../experiments/2026-12-18-mixed-traffic.md)。保留验证图和前瞻，使用前先看输出差异与负载边界。
+
+2026-12-18 [P71 混合投机尾段](../experiments/2026-12-18-mixed-tail.md)。逐请求时间线、验证图与贪心前瞻，启用条件见[接口](interfaces.md#专家归并与混合投机)。
+
+2026-12-18 [P69–P70](../experiments/2026-12-18-precision-mixed.md) 已修复 TP2/EP4 INT8 舍入差异，混合投机按需启用。见[归档与调度接口](interfaces.md#专家归并与混合投机)。
+
+2026-12-18 [P64–P68](../experiments/2026-12-18-layout.md) 已完成首轮实现与验收。新增算子声明、KV 整头复制、混合短桶与副本池、TP2/EP4。见[接口](interfaces.md#算子继承与并行布局)。
+
+2026-12-18 [P63 后的架构对照与 P64–P68 建议](../strategy/2026-12-18-architecture-after-p63.md)。先看优化继承、KV 头映射和混合任务按有效长度取数的 CPU 复核。
+
+2026-12-18 [P60–P63](../experiments/2026-12-18-composition.md) 已验图文 TP2、专家通信诊断、灰度与真实 Worker 退出回退、持久缓存成本决策。见[当前状态](status.md)与[接口](interfaces.md#图文并行与服务管理)。
+
+2026-12-18 [P55–P59](../experiments/2026-12-18-inheritance.md) 完成首轮建设。遵循[模型声明、框架继承](project.md#功能扩展与启动成本)和[接口契约](interfaces.md#模型能力继承与混合任务控制)，继续建设前核对[当前状态](status.md)。
+
+2026-12-18 [P54 后架构对照与 P55 起建设建议](../strategy/2026-12-18-architecture-after-p54.md)。已核对 vLLM 0.35.0 与 SGLang 1.0.0。建议优先让混合模型继承启动计划、请求控制和独立采样，再扩展 TP2 MTP 与视觉合批。
+
+2026-12-18 [P51–P54](../experiments/2026-12-18-scale.md) 完成混合模型 TP2、图文预算、常驻代次切换与跨进程前缀。默认 C64 稳态 1893.8 token/s。见[接口](interfaces.md#混合并行与按需服务)和[当前状态](status.md)。
+
+2026-12-18 [P46–P50](../experiments/2026-12-18-continuous.md) 已验证混合任务入口、逐步调度、批量验证图、量化质量和 EP2 负载。专家重排未获性能收益。参见[当前状态](status.md)与[原建设计划](../strategy/2026-12-18-architecture-after-p45.md)。
+
+2026-12-18 [P42–P45 验证与证据](../experiments/2026-12-18-extensions.md)覆盖流式前端、量化专家、多副本 LoRA 和投机解码。见[新接口](interfaces.md#流式响应量化专家与版本切换)和[MTP 用法](interfaces.md#投机解码)。P34 仍暂停。
+
+2026-12-17 **P34 暂停优化**，保持现有功能和数据。按[架构差距与 P36 起建设计划](../strategy/2026-12-17-architecture-gaps.md)推进。[P36–P38](../experiments/2026-12-17-window-state.md) 已有滑窗回收、递归状态和混合骨干 CPU 证据。[P38–P40 实测](../experiments/2026-12-17-text-tasks.md) 已通过三种真实模型的单卡图恢复与 [HTTP 服务验证](interfaces.md#混合文本生成向量与重排)。[P36、P38、P41 新结果](../experiments/2026-12-17-hybrid-vision.md)覆盖滑窗回收、混合批解码、预填充图与动态图文。
+
+2026-12-17 [P31–P35](../experiments/2026-12-17-kv-service.md) 通过本机 KV 交换、主机缓存、缓存路由、分离部署与副本恢复验证。见[服务接口](interfaces.md#本机-kv-与多副本服务)。
+
+2026-12-17 [P29–P30](../experiments/2026-12-17-elastic-mla.md) 接通 MLA 弹性 KV 和空闲缩扩容。见[预算与接入](interfaces.md#弹性-mla-与物理-kv-上限)。
+
+2026-12-17 [P26–P28](../experiments/2026-12-17-portable-startup.md) 将归一化、执行镜像、原生读取和串行预填充图接入启动计划。新增模型先看[能力声明与兼容性](interfaces.md#按能力继承启动优化)。
+
+2026-12-17 [P23–P25](../experiments/2026-12-17-mla.md) 接通 MiniCPM3-4B 的分页 MLA 与 Foundry 整模型恢复。见[转换、部署和验收范围](interfaces.md#minicpm3-与分页-mla)。
+
+2026-12-17 [P20–P22](../experiments/2026-12-17-precision-plan.md) 验证 TP4 原生低精度投影、FP8 KV、全局与滑窗混合层，另验 MLA 分页算子和换页重放。见[配置与范围](interfaces.md#低精度执行与分层注意力)。
+
+2026-12-17 [P17–P19](../experiments/2026-12-17-scored-decode.md)完成 TP4 验证。分数图、GPU 约束选择和批量投机见[采样接口](interfaces.md#文本采样与约束)。
+
+2026-12-17 [P16 全层 LoRA 和在线换槽](../experiments/2026-12-17-lora-scale.md)完成 TP4 验证，部署方法见[按请求选择 LoRA](interfaces.md#按请求选择-lora)。
+
+2026-12-17 [P15 多 LoRA 解码图](../experiments/2026-12-17-lora-graph.md)完成 TP4 验证，混批吞吐提高 76.9%。[按请求部署](interfaces.md#按请求选择-lora)。
+
+2026-12-17 [P12–P14](../experiments/2026-12-17-service-extensions.md)完成。设备采样、请求优先级、过载和多适配器混批见[服务接口](interfaces.md#请求优先级与过载控制)。
+
+2026-12-17 [P10–P11 请求控制与混合采样](../experiments/2026-12-17-request-control.md)已验证。新增[取消和时限接口](interfaces.md#请求取消与超时)，真实混批、常规 C64 分开计量。
+
+2026-12-17 [P5–P9 功能与启动验证](../experiments/2026-12-17-service-stages.md)已完成。原生 TP4 最终版首条 5.102 秒，C64 1893.5 token/s。采样、约束、投机、注册和 HTTP 入口见[文本服务接口](interfaces.md#文本采样与约束)。
+
 [Ember 论文规划](../Ember_论文规划.md)统一记录论文主张、候选创新点和证据缺口。新结果改变主张或验证状态时，同步更新对应条目并链接原始实验。
 
 [Ember 未来探索方向](../Ember_未来探索方向.md)记录暂未排入论文主线的研究设想、重启条件和验证方法。

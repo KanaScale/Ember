@@ -50,7 +50,7 @@ class PagedChunkAttention:
     request_capacity = 0
 
     def __init__(self, *, workspace_bytes: int = 128 * 1024 * 1024, workspace=None, step_resources=None,
-                 graph_options=None, request_capacity=0, turnover=False):
+                 graph_options=None, request_capacity=0, turnover=False, groups=()):
         import torch
         from flashinfer.prefill import BatchPrefillWithPagedKVCacheWrapper
 
@@ -66,7 +66,13 @@ class PagedChunkAttention:
         self.turnover = turnover and graph_options is None
         if self.turnover:
             wrapper = _mixed_wrapper(wrapper)
-        self.wrapper = wrapper(workspace, kv_layout="NHD", **(graph_options or {}))
+        def planner():
+            return wrapper(workspace, kv_layout="NHD", **(graph_options or {}))
+        if groups:
+            from ember.cache.layer_attention import LayerAttention
+            self.wrapper = LayerAttention(planner,groups)
+        else:
+            self.wrapper = planner()
         self.workspace = workspace
         self.plan_calls = 0
         self.plan_seconds = 0.0
@@ -91,7 +97,8 @@ class PagedChunkAttention:
                    num_kv_heads, head_dim, dtype, mixed=False):
         started = time.perf_counter()
         if self.turnover:
-            self.wrapper.prefer_fa2 = mixed and sum(len(c.token_ids) == 1 for c in chunks) * 2 > len(chunks)
+            prefer = mixed and sum(len(c.token_ids)==1 for c in chunks)*2 > len(chunks)
+            self.wrapper.prefer_fa2 = prefer
         metadata = batch_page_metadata(chunks, block_tables, page_size, self.request_capacity)
         self._plan_metadata(metadata, page_size, num_qo_heads, num_kv_heads, head_dim, dtype, started)
 
@@ -118,7 +125,7 @@ class PagedChunkAttention:
             head_dim_qk=head_dim,
             page_size=page_size,
             causal=True,
-            q_data_type=dtype,
+            q_data_type=torch.bfloat16 if dtype==torch.float8_e4m3fn else dtype,
             kv_data_type=dtype,
             non_blocking=False,
         )
@@ -175,6 +182,9 @@ class TorchBatchPrefill:
         key, value = (tensor.flatten(0, 1) for tensor in cache)
         outputs = []
         for start, end, slots, mask in self.spans:
+            if getattr(cache,'window',0):
+                distance = torch.arange(len(slots)-(end-start),len(slots),device=query.device)[:,None]
+                mask = mask & (distance-torch.arange(len(slots),device=query.device)[None,:]<cache.window)
             q = query[start:end].transpose(0, 1).unsqueeze(0)
             k, v = (tensor.index_select(0, slots).transpose(0, 1).unsqueeze(0) for tensor in (key, value))
             outputs.append(scaled_dot_product_attention(q, k, v, attn_mask=mask,

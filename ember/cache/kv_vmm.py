@@ -24,7 +24,7 @@ class _CudaArray:
 
 
 class KVVirtualMemory:
-    def __init__(self, geometry, dtype):
+    def __init__(self, geometry, dtype, *, split=None, windows=None, saved_windows=None):
         import torch
         from cuda.bindings import driver as cuda
         self.cuda = cuda
@@ -37,7 +37,15 @@ class KVVirtualMemory:
             cuda.CUmemAllocationGranularity_flags.CU_MEM_ALLOC_GRANULARITY_MINIMUM))
         width = torch.empty((), dtype=dtype).element_size()
         page_bytes = geometry.block_size * geometry.kv_heads * geometry.head_dim * width
-        self.plan = KVResidencyPlan(geometry.layers, geometry.blocks, page_bytes, granularity)
+        if windows:
+            from .window_plan import WindowPlan
+            self.plan = (WindowPlan.build(geometry,windows,width,granularity) if saved_windows is None
+                         else WindowPlan.restore(saved_windows,geometry,windows,width,granularity))
+        elif split:
+            from .split_kv import SplitKVPlan
+            self.plan = SplitKVPlan.build(geometry,split,width,granularity)
+        else:
+            self.plan = KVResidencyPlan(geometry.layers, geometry.blocks, page_bytes, granularity)
         self.base = int(checked(cuda.cuMemAddressReserve(self.plan.virtual_bytes,
             granularity, KV_BASE_ADDRESS, 0)))
         if self.base != KV_BASE_ADDRESS:
@@ -51,6 +59,13 @@ class KVVirtualMemory:
         self.update({'commit': [0], 'release': []})
         # The array interface wraps the reservation without allocating or touching it.
         raw = torch.as_tensor(_CudaArray(self.base, self.plan.virtual_bytes, self), device='cuda')
+        if windows:
+            self.bands = self.plan.views(raw.view(dtype),geometry)
+            self.key,self.value = self.bands[0]
+            return
+        if split:
+            self.key,self.value = self.plan.views(raw.view(dtype))
+            return
         plane_elements = geometry.kv_heads * geometry.head_dim
         shape = (geometry.layers, geometry.total_slots, geometry.kv_heads, geometry.head_dim)
         strides = (plane_elements, 2 * geometry.layers * plane_elements, geometry.head_dim, 1)
@@ -58,25 +73,31 @@ class KVVirtualMemory:
         self.key = typed.as_strided(shape, strides)
         self.value = typed.as_strided(shape, strides, geometry.layers * plane_elements)
 
+    def _map_private(self,address,size):
+        cuda = self.cuda
+        handle = checked(cuda.cuMemCreate(size,self.prop,0))
+        try:
+            checked(cuda.cuMemMap(address,size,0,handle,0))
+        finally:
+            checked(cuda.cuMemRelease(handle))
+        checked(cuda.cuMemSetAccess(address,size,[self.access],1))
+
     def addresses(self, group):
-        return (self.base + group * self.plan.chunk_bytes,)
+        return tuple(self.base+offset for offset,_ in self.plan.ranges(group))
 
     def update(self, delta):
-        cuda, size = self.cuda, self.plan.chunk_bytes
+        cuda = self.cuda
         # The worker drains any submitted command before entering this boundary.
         # Copy pins and prefix references are included by the coordinator tracker.
         for group in delta['release']:
-            for address in self.addresses(group):checked(cuda.cuMemUnmap(address, size))
+            for offset,size in self.plan.ranges(group):
+                checked(cuda.cuMemUnmap(self.base+offset,size))
             self.mapped.remove(group)
             self.releases += 1
         for group in delta['commit']:
-            for address in self.addresses(group):
-                handle = checked(cuda.cuMemCreate(size, self.prop, 0))
-                try:
-                    checked(cuda.cuMemMap(address, size, 0, handle, 0))
-                finally:
-                    checked(cuda.cuMemRelease(handle))
-                checked(cuda.cuMemSetAccess(address, size, [self.access], 1))
+            for offset,size in self.plan.ranges(group):
+                address = self.base+offset
+                self._map_private(address,size)
             self.mapped.add(group)
             # Model writes and COW initialize every valid token before attention
             # reads it. Only the graph's padding group needs initial contents.
@@ -89,8 +110,8 @@ class KVVirtualMemory:
         import torch
         stream = torch.cuda.current_stream().cuda_stream
         for group in self.mapped if groups is None else groups:
-            for address in self.addresses(group):
-                checked(self.cuda.cuMemsetD8Async(address, 0, self.plan.chunk_bytes, stream))
+            for offset,size in self.plan.ranges(group):
+                checked(self.cuda.cuMemsetD8Async(self.base+offset,0,size,stream))
 
     @contextmanager
     def diagnostic_blocks(self, blocks):

@@ -20,7 +20,7 @@ class WeightLayout:
         self.mapping = WeightVMM(deferred=deferred, incoming=incoming)
         return self.mapping
 
-    def __init__(self, model, scope, device, *, provider=None):
+    def __init__(self, model, scope, device, *, provider=None,fixed=False):
         parameters = list(model.named_parameters(remove_duplicate=False))
         offsets, views, resources, size = {}, {}, [], 0
         for name, parameter in parameters:
@@ -44,7 +44,7 @@ class WeightLayout:
             scope='model', restore_content='reload')
         self.plan = compile_plan([root, *resources], [])
         self.views = views
-        if (str(device).startswith('cuda') and os.environ.get('FOUNDRY_MODE') == 'save'
+        if fixed or (str(device).startswith('cuda') and os.environ.get('FOUNDRY_MODE') == 'save'
                 and os.environ.get('EMBER_RESIDENT_WEIGHTS') == '1'):
             from .weight_vmm import BACKING
             self.backing = BACKING
@@ -78,8 +78,9 @@ class WeightLayout:
         end = 0
         for name, view in views.items():
             offset = view['offset']
-            size = math.prod(view['shape']) * 2
-            if (view['dtype'] != 'torch.bfloat16' or type(offset) is not int
+            kind = view['dtype']
+            size = math.prod(view['shape']) * (1 if kind == 'torch.uint8' else 2)
+            if (kind not in ('torch.bfloat16', 'torch.uint8') or type(offset) is not int
                     or offset < 0 or offset % 256 or size <= 0 or offset + size > root.nbytes):
                 raise ValueError('invalid saved packed weight view')
             if offset in extents:
@@ -91,7 +92,7 @@ class WeightLayout:
                 extents[offset] = size
                 end = offset + size
             key = f'packed.weight:{name}'
-            spec = StorageSpec(key, size, 'bfloat16', alignment=256,
+            spec = StorageSpec(key, size, kind.removeprefix('torch.'), alignment=256,
                                alias_of=root.name, alias_offset=offset)
             resources.append(ResourceSpec(key, 'model', spec, scope='model', restore_content='reload'))
             bindings.append((key, root.name, offset))

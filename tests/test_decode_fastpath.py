@@ -169,7 +169,7 @@ class DecodeFastpathTests(unittest.TestCase):
     def test_attention_plan_reuses_only_identical_page_table(self):
         manager = object.__new__(DecodeExecutionPlan)
         manager.cache = SimpleNamespace(geometry=SimpleNamespace(kv_heads=4,head_dim=128,block_size=16),
-                                        key=torch.empty(0,dtype=torch.bfloat16))
+                                        compute_dtype=torch.bfloat16,key=torch.empty(0,dtype=torch.bfloat16))
         manager.model = SimpleNamespace(config=SimpleNamespace(num_attention_heads=32))
         manager.profile = manager.tensor_core_decode = False
         manager.step_resources = None
@@ -182,6 +182,7 @@ class DecodeFastpathTests(unittest.TestCase):
         self.assertEqual(entry.decode_attention.plan.call_count,1)
         self.assertEqual(entry.last_page_len.tolist(),[16])
         self.assertEqual(manager.plan_reuses,1)
+        self.assertEqual(entry.decode_attention.plan.call_args.kwargs['q_data_type'],torch.bfloat16)
         # A page boundary or a different physical allocation must refresh all metadata.
         manager._plan_attention(entry,[0,2],[7,9],[1])
         manager._plan_attention(entry,[0,2],[12,13],[1])

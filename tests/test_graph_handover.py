@@ -3,12 +3,14 @@ from types import SimpleNamespace as Obj
 from unittest.mock import Mock, call
 
 import pytest
+import torch
 
 from ember.graphs.prefill_graphs import PrefillGraphs
 
 
 def slot(rows):
     owner = object.__new__(PrefillGraphs)
+    owner.prefill = Obj(cache=Obj(key=Obj(dtype=torch.bfloat16)))
     owner.plan = Mock()
     owner.seed = Mock(return_value=('long', 'long_tables'))
     wrapper = Obj(_backend='fa2' if rows <= 64 else 'fa3', _plan_info=[0, 64, 1024])

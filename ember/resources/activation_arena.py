@@ -83,7 +83,10 @@ class ActivationArena:
                                      (layer.self_attn.k_norm,ArenaNorm,'k_norm','prepared_norm.run')))
             for module, cls, kind, operation in bindings:
                 self.modules.append((module, type(module)))
-                module.__class__ = cls
+                if cls is ArenaLinear and hasattr(module, 'packed_operator'):
+                    operation = module.packed_operator
+                else:
+                    module.__class__ = cls
                 # Deliberately not a model buffer: this is disposable arena storage.
                 name = f'activation.{index}.{kind}'
                 module.output_buffer = self.tensors[name]

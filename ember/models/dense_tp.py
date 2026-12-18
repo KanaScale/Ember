@@ -7,49 +7,24 @@ No SGLang engine, model runner or global parallel state.
 from dataclasses import replace
 import os
 from pathlib import Path
-import re
 import time
 
 import torch
 from torch import nn
 from torch.nn import functional as F
 
+from ember.weights.projection import packed_parameter, shard_axis, shard_bounds, head_partition
 from .dense import Attention, RMSNorm, DenseForCausalLM
 from .rope import rope_frequencies
 
 
-EXPERT_KEY = re.compile(r'(model\.layers\.\d+\.mlp)\.experts\.(\d+)\.(gate|up|down)_proj\.weight')
-
-
 def local_config(config, world_size):
-    for name in ("num_attention_heads", "num_key_value_heads", "intermediate_size"):
-        if getattr(config, name) % world_size:
-            raise ValueError(f"{name} must be divisible by TP size (KV replication not supported)")
+    _, kv = head_partition(config.num_attention_heads,config.num_key_value_heads,world_size)
+    if config.intermediate_size % world_size:
+        raise ValueError('intermediate_size must be divisible by TP size')
     return replace(config, num_attention_heads=config.num_attention_heads // world_size,
-                   num_key_value_heads=config.num_key_value_heads // world_size,
+                   num_key_value_heads=kv,
                    intermediate_size=config.intermediate_size // world_size)
-
-
-def shard_axis(name):
-    if any(f".{kind}." in name for kind in ("q_proj", "k_proj", "v_proj", "gate_proj", "up_proj")):
-        return 0
-    if name.endswith(("o_proj.weight", "down_proj.weight")):
-        return 1
-    return None
-
-
-def shard_bounds(name, shape, rank, world_size):
-    if not 0 <= rank < world_size:
-        raise ValueError("invalid rank")
-    axis = shard_axis(name)
-    if axis is None:
-        return tuple(slice(None) for _ in shape)
-    if shape[axis] % world_size:
-        raise ValueError(f"non-divisible checkpoint tensor: {name}")
-    width = shape[axis] // world_size
-    indices = [slice(None)] * len(shape)
-    indices[axis] = slice(rank * width, (rank + 1) * width)
-    return tuple(indices)
 
 
 class RowParallelLinear(nn.Linear):
@@ -142,21 +117,6 @@ class FusedRMSNorm(RMSNorm):
         return self.prepared.rmsnorm(x.reshape(-1, x.shape[-1]), self.weight, self.eps).reshape(x.shape)
 
 
-def packed_parameter(name, config):
-    """Map one HF tensor directly into its rank-local packed parameter slice."""
-    q = config.num_attention_heads * config.head_dim
-    kv = config.num_key_value_heads * config.head_dim
-    width = config.intermediate_size
-    for source, target, offset, size in (
-        ('q_proj', 'qkv_proj', 0, q), ('k_proj', 'qkv_proj', q, kv),
-        ('v_proj', 'qkv_proj', q + kv, kv), ('gate_proj', 'gate_up_proj', 0, width),
-        ('up_proj', 'gate_up_proj', width, width),
-    ):
-        if f'.{source}.' in name:
-            return name.replace(f'.{source}.', f'.{target}.'), slice(offset, offset + size)
-    return name, slice(None)
-
-
 def build_tp_model(config, collective, *, optimized=True, fused_kernels=False,
                    decode_fastpath=False, attention_tp_size=None, ep_fused_moe=False,
                    ep_attention_dp=False, expert_options=None):
@@ -164,7 +124,11 @@ def build_tp_model(config, collective, *, optimized=True, fused_kernels=False,
     expert_options = expert_options or ExpertOptions.resolve(ep_attention_dp, ep_fused_moe)
     attention_tp_size = attention_tp_size or collective.world_size
     config = local_config(config, attention_tp_size)
-    if decode_fastpath:
+    latent = hasattr(config,'latent_layout')
+    if latent:
+        from .minicpm3 import build
+        model = build(config,collective,decode_fastpath,fused_kernels)
+    elif decode_fastpath:
         from .tp_fastpath import VocabParallelModel
         model = VocabParallelModel(config, collective, fused_kernels)
     else:
@@ -175,7 +139,13 @@ def build_tp_model(config, collective, *, optimized=True, fused_kernels=False,
         ep_execution = (ep_attention_dp and ep_fused_moe and config.head_dim == 128
                         and config.rope_scaling is None
                         and expert_options.residual_fusion)
-        if ep_execution:
+        if expert_options.logical_partitions:
+            from .tp_fastpath import ResidualBackbone
+            model = model_type(config,backbone_type=ResidualBackbone,**model_options)
+            model.model.fused = fused_kernels
+            model.ep_execution_contract = dict(version=5,residual='delayed-add-norm',
+                reduction='tp-logical-routes-v1',partitions=expert_options.logical_partitions)
+        elif ep_execution:
             from .tp_fastpath import ResidualBackbone
             model = model_type(config, backbone_type=ResidualBackbone, **model_options)
             model.model.fused = fused_kernels
@@ -189,12 +159,17 @@ def build_tp_model(config, collective, *, optimized=True, fused_kernels=False,
             model.greedy_output = True
     for index, layer in enumerate(model.model.layers):
         if optimized:
-            layer.self_attn = PackedAttention(config, fused_kernels)
+            if not latent:
+                layer.self_attn = PackedAttention(config, fused_kernels)
             if not (hasattr(config, 'sparse_layer') and config.sparse_layer(index)):
                 layer.mlp = PackedMLP(config, fused_kernels)
         if hasattr(config, 'sparse_layer') and config.sparse_layer(index):
             from .expert_parallel import ExpertParallelMLP
-            layer.mlp = ExpertParallelMLP(config, collective, fused_moe=ep_fused_moe,
+            expert_class = ExpertParallelMLP
+            if getattr(config,'expert_format','') == 'int8':
+                from .int8_experts import Int8Experts
+                expert_class = Int8Experts
+            layer.mlp = expert_class(config, collective, fused_moe=ep_fused_moe,
                                           attention_dp=ep_attention_dp, expert_options=expert_options)
         if fused_kernels:
             layer.input_layernorm = FusedRMSNorm(config.hidden_size, config.rms_norm_eps)
@@ -210,9 +185,15 @@ def build_tp_model(config, collective, *, optimized=True, fused_kernels=False,
             original = getattr(owner, name)
             parallel = RowParallelLinear(original.in_features, original.out_features, bias=False)
             parallel.weight = original.weight
-            parallel.collective = collective
+            parallel.collective = getattr(collective,'attention',collective)
             parallel.direct_reduce = decode_fastpath
             setattr(owner, name, parallel)
+    if config.weight_format:
+        from .weight_only import bind
+        bind(model, config.weight_format)
+    if config.vision:
+        from .visual_tokens import install
+        install(model, config.vision['slots'])
     if getattr(model, 'ep_execution_contract', None) is not None:
         from .prefill_prepare import prepare_prefill
         from functools import partial
@@ -228,7 +209,8 @@ def build_tp_model(config, collective, *, optimized=True, fused_kernels=False,
 def allocate_dense_tp(config, collective, *, device="cuda", dtype=torch.bfloat16, optimized=True,
                       decode_fastpath=False, weight_packing=False, attention_tp_size=None,
                       ep_fused_moe=False, ep_attention_dp=False, on_storage=None, meta_model=None,
-                      expert_options=None, prefill_aot=False, weight_layout=None, image_layout=False):
+                      expert_options=None, prefill_aot=False, weight_layout=None, image_layout=False,
+                      standalone_norm=False,fixed_weights=False):
     """Publish stable parameters before binding operators and RoPE buffers."""
     profile = os.environ.get('EMBER_MODEL_STAGE_PROFILE') == '1'
     if profile:
@@ -252,7 +234,7 @@ def allocate_dense_tp(config, collective, *, device="cuda", dtype=torch.bfloat16
         if config.tie_word_embeddings:
             model.lm_head.weight = model.model.embed_tokens.weight
         if weight_layout is None:
-            model.weight_layout = WeightLayout(model, workspace_scope(), device)
+            model.weight_layout = WeightLayout(model, workspace_scope(), device,fixed=fixed_weights)
         else:
             weight_layout.attach(model)
             model.weight_layout = weight_layout
@@ -270,6 +252,22 @@ def allocate_dense_tp(config, collective, *, device="cuda", dtype=torch.bfloat16
             model.lm_head.weight = model.model.embed_tokens.weight
     if profile:
         storage_done = time.perf_counter()
+    if getattr(config,'expert_slots',()):
+        for i,layer in enumerate(model.model.layers):
+            if config.sparse_layer(i):
+                layer.mlp.logical_slots = config.expert_slots[i]
+                layer.mlp.experts.register_buffer('placement',torch.tensor(
+                    config.expert_slots[i],device=device,dtype=torch.int32),persistent=False)
+    if config.vision:
+        model.model.embed_tokens.visual.zero_()
+    # The meta constructor can run before this rank owns a CUDA context.
+    if (config.weight_format and config.weight_format['format'] == 'fp8'
+            and config.weight_format['group_size'] % 32 == 0 and str(device).startswith('cuda')
+            and torch.cuda.get_device_capability(device) >= (8, 9)):
+        from .weight_only import WeightOnlyLinear
+        for module in model.modules():
+            if isinstance(module, WeightOnlyLinear):
+                module.fused = True
     if on_storage is not None:
         on_storage(model)
     if profile:
@@ -280,13 +278,16 @@ def allocate_dense_tp(config, collective, *, device="cuda", dtype=torch.bfloat16
             and (config.hidden_size, config.intermediate_size, config.num_hidden_layers,
                  config.num_attention_heads, config.num_key_value_heads, config.head_dim)
                 == (5120, 25600, 64, 64, 8, 128))
-        model.prepared_norm = PreparedNorm(device, exact_cute=exact_cute)
+        model.prepared_norm = PreparedNorm(device, exact_cute=exact_cute or standalone_norm)
         for module in model.modules():
             if isinstance(module, FusedRMSNorm):
                 module.prepared = model.prepared_norm
     if profile:
         norm_done = time.perf_counter()
-    if not image_layout:
+    if hasattr(config,'latent_layout'):
+        from .minicpm3 import bind_latent_layers
+        bind_latent_layers(model,device,shared=image_layout)
+    elif not image_layout:
         for layer in model.model.layers:
             layer.self_attn.inv_freq = rope_frequencies(config, device=device)
     model = model.eval()
@@ -303,19 +304,17 @@ def allocate_dense_tp(config, collective, *, device="cuda", dtype=torch.bfloat16
     return model
 
 
-def expected_checkpoint_tensors(model):
+def expected_checkpoint_tensors(model, parameters=None):
     config = model.config
-    parameters = dict(model.named_parameters())
+    if parameters is None:
+        parameters = dict(model.named_parameters())
+    is_moe = hasattr(config, 'num_experts')
+    if is_moe:
+        from ember.weights.expert_slices import ExpertSlices
     expected = set()
     for name in parameters:
-        if '.mlp.experts.gate_up_proj' in name:
-            prefix = name.replace('.experts.gate_up_proj', '.experts')
-            expected.update(f'{prefix}.{expert}.{part}_proj.weight'
-                            for expert in range(config.num_experts) for part in ('gate', 'up'))
-        elif '.mlp.experts.down_proj' in name:
-            prefix = name.replace('.experts.down_proj', '.experts')
-            expected.update(f'{prefix}.{expert}.down_proj.weight'
-                            for expert in range(config.num_experts))
+        if is_moe and '.mlp.experts.' in name:
+            expected.update(ExpertSlices.keys(name, config.num_experts))
         elif '.qkv_proj.' in name:
             expected.update(name.replace('.qkv_proj.', f'.{part}_proj.') for part in ('q', 'k', 'v'))
         elif '.gate_up_proj.' in name:
@@ -334,12 +333,11 @@ def checkpoint_shards(directory, model, collective, *, optimized=True, decode_fa
     config = model.config
     attention_tp_size = attention_tp_size or collective.world_size
     parameters = dict(model.named_parameters())
-    expected = expected_checkpoint_tensors(model)
-    # Bind checkpoint indices to the very same expert intervals as inference.
-    expert_ranges = {}
+    expected = expected_checkpoint_tensors(model, parameters)
+    experts = None
     if hasattr(config, 'num_experts'):
-        expert_ranges = {name: (module.expert_start, module.expert_count)
-                         for name, module in model.named_modules() if hasattr(module, 'expert_start')}
+        from ember.weights.expert_slices import ExpertSlices
+        experts = ExpertSlices(model, parameters)
     loaded = set()
     with torch.no_grad():
         for path in sorted(directory.glob("*.safetensors")):
@@ -348,36 +346,14 @@ def checkpoint_shards(directory, model, collective, *, optimized=True, decode_fa
                     name = "model.embed_tokens.weight" if config.tie_word_embeddings and key == "lm_head.weight" else key
                     if name not in expected:
                         raise ValueError(f"unexpected checkpoint tensor: {name}")
-                    expert = EXPERT_KEY.fullmatch(name)
-                    if expert:
-                        prefix, global_index, part = expert.group(1), int(expert.group(2)), expert.group(3)
-                        first, local_count = expert_ranges[prefix]
+                    if experts is not None and '.mlp.experts.' in name:
                         loaded.add(name)
-                        if not first <= global_index < first + local_count:
-                            continue
-                        local_index = global_index - first
-                        if part == 'down':
-                            target = f'{prefix}.experts.down_proj'
-                            rows = (slice(local_index, local_index + 1), slice(None), slice(None))
-                        else:
-                            target = f'{prefix}.experts.gate_up_proj'
-                            if parameters[target].ndim == 5:
-                                half = 1 if part == 'gate' else 0
-                                rows = (slice(local_index, local_index + 1), slice(None),
-                                        slice(half, half + 1), slice(None), slice(None))
-                            else:
-                                offset = 0 if part == 'gate' else config.moe_intermediate_size
-                                rows = (slice(local_index, local_index + 1),
-                                        slice(offset, offset + config.moe_intermediate_size), slice(None))
-                        tensor = source.get_slice(key)[:].unsqueeze(0)
-                        if part != 'down' and parameters[target].ndim == 5:
-                            tensor = tensor.reshape(1, config.moe_intermediate_size // 32, 1,
-                                                    32, config.hidden_size)
-                        if tuple(tensor.shape) != tuple(parameters[target][rows].shape):
-                            raise ValueError(f'EP shape mismatch for {name}')
-                        if weight_index is not None:
-                            weight_index.add(path, key, None, target, rows, tensor, False)
-                        yield target, rows, tensor, False
+                        shard = experts.local_slice(name, source)
+                        if shard is not None:
+                            target, rows, tensor = shard
+                            if weight_index is not None:
+                                weight_index.add(path, key, None, target, rows, tensor, False)
+                            yield target, rows, tensor, False
                         continue
                     view = source.get_slice(key)
                     vocab_shard = ((decode_fastpath and name in ('model.embed_tokens.weight', 'lm_head.weight'))
@@ -389,10 +365,12 @@ def checkpoint_shards(directory, model, collective, *, optimized=True, decode_fa
                         bounds = (slice(start, min(start + width, config.vocab_size)), slice(None))
                     else:
                         bounds = shard_bounds(name, view.get_shape(),
-                                              0 if attention_tp_size == 1 else collective.rank,
-                                              attention_tp_size)
+                                              collective.rank % attention_tp_size,
+                                              attention_tp_size, config)
                     tensor = view[bounds]
                     target, rows = packed_parameter(name, model.config) if optimized else (name, slice(None))
+                    if getattr(config, 'weight_format', None) and (parameters[target].dtype == torch.uint8) != (tensor.dtype == torch.uint8):
+                        raise ValueError(f'quantized storage type mismatch for {name}')
                     shape = parameters[target].shape
                     expected_rows = shape[0] if rows.stop is None else rows.stop - (rows.start or 0)
                     expected_shape = (expected_rows, *shape[1:])

@@ -28,6 +28,22 @@ def host_token(token):
     return 0 if isinstance(token, DeviceToken) else token
 
 
+def validate_salt(salt):
+    if salt is not None and (not isinstance(salt,str) or not salt):
+        raise ValueError('cache_salt must be a nonempty string')
+
+
+def cache_tokens(tokens, adapter=None, salt=None):
+    """Namespace only the trie key. Never pass composite keys to model inputs."""
+    if salt is not None:
+        validate_salt(salt)
+        from hashlib import sha256
+        adapter = (sha256(salt.encode()).hexdigest(),adapter)
+    if adapter is None or not tokens:
+        return tokens
+    return ((adapter,tokens[0]),)+tuple(tokens[1:])
+
+
 @dataclass
 class Request:
     request_id: str
@@ -40,12 +56,19 @@ class Request:
     finished: bool = False
     device_token: DeviceToken | None = field(default=None, repr=False)
     arrival_ns: int = field(default_factory=perf_counter_ns, repr=False, compare=False)
+    cache_salt: str | None = field(default=None,repr=False)
     eos_token_ids: tuple[int, ...] = field(init=False)
+    priority: int = 0
+    adapter: str | None = None
 
     def __post_init__(self) -> None:
+        if type(self.priority) is not int or not 0 <= self.priority <= 255:
+            raise ValueError('priority must be an integer between 0 and 255')
         self.eos_token_ids = token_tuple(self.eos_token_id)
         if not self.prompt_tokens:
             raise ValueError("prompt must contain at least one token")
+        # Namespace the first cache key without shifting page or model positions.
+        self.cache_prompt = cache_tokens(self.prompt_tokens,self.adapter,self.cache_salt)
         if self.max_new_tokens < 1:
             raise ValueError("max_new_tokens must be positive")
 
@@ -53,6 +76,17 @@ class Request:
     def capacity_tokens(self) -> int:
         # The final emitted token never needs to enter the KV cache.
         return len(self.prompt_tokens) + self.max_new_tokens - 1
+
+    def watch(self,sink):
+        if hasattr(sink,'admitted'):
+            self.on_admit = sink.admitted
+        self.record = getattr(sink,'http_record',None)
+        if self.record is not None:
+            self.record.prompt = len(self.prompt_tokens)
+
+    def blocked(self,reason):
+        if record:=getattr(self,'record',None):
+            record.blocked(reason)
 
     @property
     def token_pending(self):
@@ -204,6 +238,12 @@ class Scheduler:
         self.prefix.enable_group_reclamation()
         self.lifetime_admission = lifetime
 
+    def resize_kv(self,groups):
+        if self.has_work:
+            raise RuntimeError('resize requires an idle scheduler')
+        self.prefix.reclaim_to_groups(groups)
+        self.blocks.resize_residency(groups)
+
     def _admission_fits(self, request, matched, shared):
         required = ceil(request.capacity_tokens/self.block_size)
         completed = list(shared[:matched//self.block_size])
@@ -220,6 +260,7 @@ class Scheduler:
             return False
         boundary = self.decode_boundaries.get(len(self._active))
         if boundary is not None and crosses_boundary(boundary,self._active.values(),request,self.block_size):
+            request.blocked('decode_cost')
             self.cost_deferrals += 1
             return False
         if lifetime_fits(self._active.values(),request,self.block_size,capacity):
@@ -250,7 +291,15 @@ class Scheduler:
             elif not self._recovering and len(self._active)*4 > self.max_batch*3:
                 self._recovering = perf_counter_ns() - request.arrival_ns >= self._prefill_timing[0]
         self._all[request.request_id] = request
-        self._pending.append(request)
+        self._enqueue(request)
+
+    def _enqueue(self, request):
+        if request.priority and self._pending and request.priority > self._pending[-1].priority:
+            # Stable order within a priority band, including requeued victims.
+            at = next(i for i,r in enumerate(self._pending) if r.priority < request.priority)
+            self._pending.insert(at, request)
+        else:
+            self._pending.append(request)
 
     @property
     def has_work(self) -> bool:
@@ -258,6 +307,20 @@ class Scheduler:
 
     def get(self, request_id: str) -> Request:
         return self._all[request_id]
+
+    def abort(self, request_id):
+        """Scheduler thread only, between plans and after resolving relay tokens."""
+        request = self._all[request_id]
+        if request.token_pending:
+            raise RuntimeError('resolve the outstanding decode before releasing KV')
+        if request_id in self._active:
+            self.blocks.release(request_id)
+            del self._active[request_id]
+            request.blocks = ()
+        else:
+            self._pending.remove(request)
+        del self._all[request_id]
+        request.finished = True
 
     def decode_lookahead_groups(self):
         # Budgeted allocator only. Logical page/COW/chunk decisions stay lazy.
@@ -268,20 +331,32 @@ class Scheduler:
         return self.blocks._free.lookahead_groups(pages)
 
     def _admit(self) -> None:
-        # Preserve FIFO order; a request waiting for blocks is not bypassed.
+        handoffs = None
+        # Preserve priority order and FIFO within a band when pages are scarce.
         while self._pending and len(self._active) < self.max_batch:
             request = self._pending[0]
-            history = request.prompt_tokens + tuple(request.generated)
+            history = request.cache_prompt + tuple(request.generated)
             budgeted = self.blocks.physical_capacity is not None
-            matched, shared = self.prefix.match(history,record=not budgeted)
+            matched, shared = ((0,()) if hasattr(request,'handoff') else
+                               self.prefix.match(history,record=not budgeted))
             if budgeted:
                 if not self._admission_fits(request,matched,shared):
+                    request.blocked('kv_budget')
                     self.admission_deferrals += 1
                     break
                 if matched:
                     self.prefix.hits += 1
                     self.prefix.hit_tokens += matched
-            if shared:
+            if hasattr(request,'handoff'):
+                # Reserve private destination pages only once admitted. The
+                # transfer completes before this row may enter decode.
+                if handoffs is None:
+                    handoffs = []
+                if not request.handoff.reserve(self,request,handoffs):
+                    request.blocked('handoff')
+                    break
+                blocks = request.blocks
+            elif shared:
                 self.blocks.attach(request.request_id, shared)
                 blocks = shared
                 request.processed = matched
@@ -290,10 +365,19 @@ class Scheduler:
                     pass
                 blocks = self.blocks.reserve(request.request_id, 1)
                 if blocks is None:
+                    request.blocked('kv_pages')
                     break
             self._pending.popleft()
             request.blocks = blocks
             self._active[request.request_id] = request
+            if callback := vars(request).pop('on_admit',None):
+                if record:=getattr(request,'record',None):
+                    record.cache = matched
+                callback()
+        if self._pending and len(self._active)>=self.max_batch:
+            self._pending[0].blocked('batch_capacity')
+        if handoffs:
+            handoffs[0].handoff.commit(self,handoffs)
 
     def _slot(self, request: Request, position: int) -> int:
         page, offset = divmod(position, self.block_size)
@@ -303,7 +387,7 @@ class Scheduler:
         return request_id in self._active
 
     def _publish_prefix(self, request):
-        history = request.prompt_tokens + tuple(request.generated)
+        history = request.cache_prompt + tuple(request.generated)
         self.prefix.publish(history[:request.processed], request.blocks)
 
     def _refresh_prefill_prefixes(self):
@@ -316,7 +400,7 @@ class Scheduler:
         for request in self._active.values():
             if request.processed >= self._prefill_end(request):
                 continue
-            history = request.prompt_tokens + tuple(request.generated)
+            history = request.cache_prompt + tuple(request.generated)
             matched, shared = self.prefix.match(history, after=request.processed)
             if matched > request.processed:
                 self.blocks.replace(request.request_id, shared)
@@ -347,7 +431,7 @@ class Scheduler:
             self.blocks.release(victim.request_id)
             del self._active[victim.request_id]
             victim.blocks, victim.processed = (), 0
-            self._pending.append(victim)
+            self._enqueue(victim)
             self.preemptions += 1
         request.blocks = self.blocks.grow(request.request_id, count)
         if needs_copy():
@@ -489,7 +573,7 @@ class Scheduler:
             key = None
             if not request.generated and request.processed < len(request.prompt_tokens) - 1:
                 page = request.processed // self.block_size
-                key = (request.processed, request.blocks[:page],
+                key = (request.adapter, request.cache_salt, request.processed, request.blocks[:page],
                        request.prompt_tokens[page * self.block_size:
                                              request.processed + limit])
                 if key in producing:
@@ -546,6 +630,15 @@ class Scheduler:
             for c in chunks if c.sample))
         return self.submit_decode(plan, ticket, offset=offset)
 
+    def _retire(self, request):
+        # Split prefill transfers its page references to the ordered export
+        # command. The prefix tree may be evicted before that command runs.
+        key = request.request_id
+        if not getattr(request,'retain_for_export',False):
+            self.blocks.release(key)
+        del self._active[key]
+        del self._all[key]
+
     def resolve_decode(self, plan: StepPlan, sampled_tokens):
         sampled, completed = {}, []
         for task in plan.tasks:
@@ -557,12 +650,10 @@ class Scheduler:
             sampled[task.request_id] = request
             if self.shared_decode_kv and (request.processed == len(request.prompt_tokens) or request.finished):
                 # Only this completed step's context is valid for publication.
-                history = request.prompt_tokens + tuple(request.generated)
+                history = request.cache_prompt + tuple(request.generated)
                 self.prefix.publish(history[:task.position+1], request.blocks)
             if request.finished:
-                self.blocks.release(request.request_id)
-                del self._active[request.request_id]
-                del self._all[request.request_id]
+                self._retire(request)
                 completed.append(request)
         return sampled, completed
 
@@ -584,9 +675,7 @@ class Scheduler:
             if self.shared_decode_kv and (request.processed == len(request.prompt_tokens) or request.finished):
                 self._publish_prefix(request)
             if request.finished:
-                self.blocks.release(request.request_id)
-                del self._active[request.request_id]
-                del self._all[request.request_id]
+                self._retire(request)
                 completed.append(request)
         return completed
 
@@ -635,9 +724,7 @@ class Scheduler:
             request.max_new_tokens == 1 or sampled_token in request.eos_token_ids
         )
         if request.finished:
-            self.blocks.release(chunk.request_id)
-            del self._active[chunk.request_id]
-            del self._all[chunk.request_id]
+            self._retire(request)
             return [request]
         return []
 
@@ -652,8 +739,6 @@ class Scheduler:
             request.max_new_tokens == 1 or sampled_token in request.eos_token_ids
         )
         if request.finished:
-            self.blocks.release(request_id)
-            del self._active[request_id]
-            del self._all[request_id]
+            self._retire(request)
             return [request]
         return []

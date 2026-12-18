@@ -173,13 +173,13 @@ class ResidentRuntime:
                                      preparation_seconds=slot.prepare_seconds)
         return slot.rendezvous
 
-    def load(self, config, *, tokenizer=None, profile=False):
+    def load(self, config, *, tokenizer=None, profile=False, lora=None, lora_adapters=None):
         with self._lock:
             self._check_load(config)
             self.unload()
             try:
                 self.engine = DistributedEngine(config, devices=self.devices, tokenizer=tokenizer,
-                                                profile=profile, _resident=self)
+                                                profile=profile, _resident=self, lora=lora, lora_adapters=lora_adapters)
             except BaseException:
                 if self._current is not None:
                     self._current.stop(graceful=False)

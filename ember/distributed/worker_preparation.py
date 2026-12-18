@@ -20,7 +20,8 @@ class WorkerPreparation:
         pair = prefill.graphs.mixed_pair if prefill.graphs is not None else ()
         self.attentions = [e.attention for e in pair] if pair else [
             prefill.attention, PagedChunkAttention(workspace=prefill.attention.workspace,
-                step_resources=prefill.step_resources, turnover=prefill.config.schedule.mixed_fa2)]
+                step_resources=prefill.step_resources, turnover=prefill.config.schedule.mixed_fa2,
+                groups=prefill.cache.groups)]
         self.slot = 1
         self.stats = dict(commands=0, pending_commands=0, decode_packets=0, prefill_plans=0,
                           prepare_seconds=0.0, sampled_pending=0, sampled_gpu_busy=0)

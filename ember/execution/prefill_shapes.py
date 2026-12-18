@@ -1,4 +1,15 @@
 """CPU-only shape rules shared by SAVE preparation, LOAD dispatch and diagnostics."""
+def serial_shapes(config):
+    """Two-page prompts and whole chunks up to the scheduler's token budget."""
+    chunk,page,width = config.prefill_chunk_size,config.block_size,config.max_batch
+    candidates = [(chunk,1)] if width==1 else [(2*page,2)]
+    if width>1:
+        candidates.extend((n,width) for n in (chunk,chunk+width//2,config.prefill_capacity))
+    return tuple((rows,n) for rows,n in dict.fromkeys(candidates)
+                 if n<=rows<=min(config.prefill_capacity,config.max_context*n)
+                 and n*((rows+n*page-1)//(n*page))<config.num_blocks)
+
+
 def graph_shapes(config):
     chunk,capacity = config.prefill_chunk_size,config.prefill_chunk_size+config.max_batch
     shapes=((chunk,1),(capacity,2))

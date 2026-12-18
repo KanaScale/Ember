@@ -29,6 +29,10 @@ class GraphManager:
     prime_eager = None
     prime_after_restore = False
     defer_weights = False
+    lora_graph = None
+    adapter_entries = None
+    score_buffer = None
+    score_replays = 0
 
     def __init__(
         self, model: object, cache: PagedKVStore, *, max_batch: int,
@@ -88,6 +92,10 @@ class GraphManager:
         return self.execution._allocate(*args, **kwargs)
 
     def _forward(self, *args, **kwargs):
+        if (self.lora_graph is not None and self.mode=='save' and not kwargs.get('logits_required')
+                and (self.adapter_entries is None or args[0].batch in self.adapter_entries)):
+            with self.lora_graph.capture(self.model):
+                return self.execution._forward(*args, **kwargs)
         return self.execution._forward(*args, **kwargs)
 
     def _resource_pointers(self):
@@ -146,6 +154,12 @@ class GraphManager:
                              'execution_resources': self.execution.resources.digest}
         if self.mode == "eager":
             return
+        if self.lora_graph is not None and self.lora_graph.layout['version']==5:
+            # One optional alternate per shape, sharing the same serial input and
+            # scratch leases. Pure text never runs the full adapter bank.
+            from copy import copy
+            limit = self.lora_graph.layout['max_group_rows']
+            self.adapter_entries = {k:copy(entry) for k,entry in self.entries.items() if k<=limit}
         self._materialize(compatibility, weight_pipeline=weight_pipeline, record=record)
         for bucket, entry in self.entries.items():
             # Restore/InitPlan may have overwritten mutable attention workspace.
@@ -184,6 +198,11 @@ class GraphManager:
     def close(self):
         """Caller drains GPU/peer work first; destroy graphs before leases."""
         self.close_prefill()
+        if self.adapter_entries:
+            for entry in self.adapter_entries.values():
+                if entry.graph is not None:
+                    entry.graph.reset()
+            self.adapter_entries = None
         for bucket, entry in self.entries.items():
             if entry.graph is not None:
                 entry.graph.reset()
@@ -210,15 +229,17 @@ class GraphManager:
         started = time.perf_counter()
         foundry.graph.default_capture_stream = self.capture_stream
         self.init_plan.prepare()
+        bound = weights is None and getattr(self.execution, 'weights_bound', False)
         self.materialize_seconds['cublas_workspace'] = time.perf_counter() - started
         if self.defer_weights and (self.mode != 'load' or weights is not None):
             raise ValueError('deferred image restoration must not have a weight pipeline')
         # Allocate pinned slots before this call; producer never submits CUDA work.
         try:
             if self.mode == 'save':
-                if not getattr(weights, 'started', False):
-                    weights.start()
-                weights.consume()
+                if not bound:
+                    if not getattr(weights, 'started', False):
+                        weights.start()
+                    weights.consume()
                 stage = time.perf_counter()
                 self.restore_init_plan = record_initialization(self._warmup, self.init_plan.contract)
                 self.materialize_seconds['warmup'] = time.perf_counter() - stage
@@ -242,7 +263,7 @@ class GraphManager:
                 # Final execs, not disposable prewarm graphs. Finish each graph
                 # as its own future becomes ready, in SAVE allocator order.
                 # CPU production may already be running from worker setup.
-                if not self.defer_weights and not getattr(weights, 'started', False):
+                if not bound and not self.defer_weights and not getattr(weights, 'started', False):
                     weights.start()
                 pending = self._start_restore_foundry(compatibility, record=record)
                 self.materialize_seconds['restore_submit_monotonic'] = self._restore_started
@@ -253,8 +274,8 @@ class GraphManager:
                 if self.prime_eager is not None and self.prime_after_restore:
                     self._prime_eager()
                 # All execs can be materialized without reading any weight value.
-                if self.defer_weights:
-                    self.materialize_seconds['weights_deferred'] = True
+                if bound or self.defer_weights:
+                    self.materialize_seconds['weights_deferred'] = self.defer_weights
                 elif getattr(weights, 'transfer_thread', None) is None:
                     weights.consume()
                 else:
@@ -276,23 +297,31 @@ class GraphManager:
                     entry.output = self._forward(entry)
                 entry.graph = graph
 
+    def _decode_paths(self):
+        for tag,entries in ((getattr(self.execution, 'graph_kind', 'decode'),self.entries),('adapter',self.adapter_entries or {})):
+            for i,entry in enumerate(entries.values()):
+                yield self.archive / f'graph_{i}_{tag}_{entry.batch}.json',entry
+
     def _capture_foundry(self, compatibility: dict) -> None:
-        self.capture_calls += len(self.entries)
+        self.capture_calls += len(self.entries)+len(self.adapter_entries or ())
         import foundry
 
         assert self.archive is not None
         self.archive.mkdir(parents=True, exist_ok=False)
         capture_seconds = 0.0
         graph_write_seconds = 0.0
-        with torch.inference_mode():
-            for index, entry in enumerate(self.entries.values()):
+        from contextlib import nullcontext
+        binding = self.score_buffer.capture(self.model.lm_head) if self.score_buffer is not None else nullcontext()
+        with torch.inference_mode(), binding:
+            for path, entry in self._decode_paths():
                 stage_started = time.perf_counter()
                 graph = foundry.CUDAGraph()
                 with foundry.graph(graph, pool=self.graph_memory.pool):
-                    output = self._forward(entry)
+                    plain = self.adapter_entries and entry is self.entries[entry.batch]
+                    output = self.execution._forward(entry) if plain else self._forward(entry)
                 capture_seconds += time.perf_counter() - stage_started
                 stage_started = time.perf_counter()
-                graph.save(str(self.archive / f"graph_{index}_decode_{entry.batch}.json"), output)
+                graph.save(str(path), output)
                 graph_write_seconds += time.perf_counter() - stage_started
                 entry.graph = graph
                 entry.output = self.graph_memory.borrow_output(output, graph)
@@ -383,10 +412,7 @@ class GraphManager:
             if not mapped:
                 raise RuntimeError("could not map the saved Foundry allocation range")
         self.materialize_seconds["address_mapping"] = time.perf_counter() - stage_started
-        paths = [
-            str(self.archive / f"graph_{index}_decode_{entry.batch}.json")
-            for index, entry in enumerate(self.entries.values())
-        ]
+        paths = [str(path) for path,_ in self._decode_paths()]
         if self.prefill_graphs is not None:
             paths += [str(self.archive/(e.name+'.json')) for e in self.prefill_graphs.entries]
         self._restore_started = time.perf_counter()
@@ -398,7 +424,9 @@ class GraphManager:
         import foundry
 
         stage_started = time.perf_counter()
-        for index, entry in enumerate(self.entries.values()):
+        from itertools import chain
+        extra = self.adapter_entries or {}
+        for index, entry in enumerate(chain(self.entries.values(),extra.values())):
             graph, output = foundry.CUDAGraph.finish_one_graph_load(pending, index)
             if not isinstance(output, torch.Tensor):
                 raise RuntimeError("restored graph has no logits output")
@@ -407,12 +435,12 @@ class GraphManager:
                 self.materialize_seconds.setdefault('bucket_restored_seconds', {})[str(entry.batch)] = (
                     time.perf_counter() - self._restore_started)
         if self.prefill_graphs is not None:
-            for index,entry in enumerate(self.prefill_graphs.entries,len(self.entries)):
+            for index,entry in enumerate(self.prefill_graphs.entries,len(self.entries)+len(self.adapter_entries or ())):
                 entry.graph,output=foundry.CUDAGraph.finish_one_graph_load(pending,index)
                 if getattr(entry,'mixed',False):
                     p=self.prefill_graphs.prefill
                     if (not isinstance(output,torch.Tensor) or output.shape!=(entry.shape[0],p.model.config.hidden_size)
-                            or output.dtype!=p.cache.key.dtype or output.device!=p.cache.key.device):
+                            or output.dtype!=p.cache.compute_dtype or output.device!=p.cache.key.device):
                         raise RuntimeError('invalid restored mixed backbone hidden states')
                     entry.output=output
         self.materialize_seconds["graph_finish_wait_and_handover"] = time.perf_counter() - stage_started
@@ -421,6 +449,13 @@ class GraphManager:
         self.materialize_seconds["graph_build"] = pending.build_seconds
         self.materialize_seconds["graph_restore_window"] = time.perf_counter() - self._restore_started
         foundry.stop_allocation_region()
+
+    def replay(self, entry, plan):
+        if self.adapter_entries and getattr(plan,'adapter_slots',()):
+            entry = self.adapter_entries[entry.batch]
+        entry.graph.replay()
+        self.graph_replay_buckets[entry.batch] = self.graph_replay_buckets.get(entry.batch,0)+1
+        return entry.output
 
     def prepare(self, plan):
         entry = self.entries[self.bucket_rows[len(plan.tasks)]]
@@ -446,9 +481,7 @@ class GraphManager:
         filled = time.perf_counter() if self.profile else 0.0
         with torch.inference_mode():
             if use_graph and entry.graph is not None:
-                entry.graph.replay()
-                self.graph_replay_buckets[entry.batch] = self.graph_replay_buckets.get(entry.batch, 0) + 1
-                output = entry.output
+                output = self.replay(entry,plan)
             else:
                 output = self._forward(entry, use_flashinfer=use_graph)
                 batch_size = len(plan.tasks)

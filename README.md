@@ -1,5 +1,27 @@
 # Ember
 
+[KV 交换、分离部署与副本管理](docs/team/interfaces.md#本机-kv-与多副本服务) · [P31–P35 实测](docs/experiments/2026-12-17-kv-service.md)
+
+[弹性 KV 与在线缩扩容](docs/team/interfaces.md#弹性-mla-与物理-kv-上限) · [P29–P30 实测](docs/experiments/2026-12-17-elastic-mla.md)
+
+[按模型能力继承启动优化](docs/team/interfaces.md#按能力继承启动优化) · [P26–P28 分阶段实测](docs/experiments/2026-12-17-portable-startup.md)
+
+[MiniCPM3 推理与恢复](docs/team/interfaces.md#minicpm3-与分页-mla) · [P23–P25 分页 MLA 与 C64 实测](docs/experiments/2026-12-17-mla.md)
+
+[W8A8、FP8 KV 和分层注意力](docs/team/interfaces.md#低精度执行与分层注意力) · [P20–P22 实测](docs/experiments/2026-12-17-precision-plan.md)
+
+[分数图和批量投机接口](docs/team/interfaces.md#文本采样与约束) · [P17–P19 混合采样与 C64 结果](docs/experiments/2026-12-17-scored-decode.md)
+
+[运行时加载和卸载 LoRA](docs/team/interfaces.md#按请求选择-lora) · [P16 全层 rank-16 验证](docs/experiments/2026-12-17-lora-scale.md)
+
+[多 LoRA 解码图部署](docs/team/interfaces.md#按请求选择-lora) · [P15 混批图重放与纯文本对照](docs/experiments/2026-12-17-lora-graph.md)
+
+[请求优先级、限额与多 LoRA](docs/team/interfaces.md#请求优先级与过载控制) · [P12–P14 GPU 采样和混批验证](docs/experiments/2026-12-17-service-extensions.md)
+
+[请求取消、超时与断连](docs/team/interfaces.md#请求取消与超时) · [P10–P11 混批吞吐与 LOAD 对照](docs/experiments/2026-12-17-request-control.md)
+
+[文本采样、约束、投机与 HTTP 服务](docs/team/interfaces.md#文本采样与约束) · [P5–P9 启动、吞吐与显存](docs/experiments/2026-12-17-service-stages.md)
+
 Ember 通过 Framework + Runtime co-design，将 CUDA Graph Persistence & Restore 作为推理框架的原生能力，目标是恢复并拓展现有框架与 Foundry 集成时受兼容性限制的性能收益。
 
 [当前状态](docs/team/status.md) · [项目架构](docs/team/project.md) · [源码导航](docs/team/project.md#源码导航) · [引擎使用](docs/native-tp-engine.md) · [核心实验数据](docs/experiments/README.md) · [工作约定](AGENTS.md)
@@ -7,6 +29,7 @@ Ember 通过 Framework + Runtime co-design，将 CUDA Graph Persistence & Restor
 ## 当前实现
 
 - TP 和 EP 共用 [DistributedEngine](ember/distributed/engine.py) 与 [GPU worker](ember/distributed/worker.py)，DP 管理独立副本。支持 Qwen3 Dense、Qwen3 MoE 和 Llama。
+- [量化部署](docs/team/interfaces.md#量化部署)、[图文输入](docs/team/interfaces.md#图文输入)和 [LoRA](docs/team/interfaces.md#功能依赖与-lora)已接入。[GPU 实测范围](docs/experiments/2026-12-16-quantization-vision.md)包含 INT4、受控视觉输入和 LoRA 切换。另见[整模型量化与预训练图文并发](docs/experiments/2026-12-17-precision-llava.md)。
 - 模型适配、执行计划、图生命周期分离；后端声明初始化合同。native capture、Foundry SAVE、Foundry LOAD 是显式生命周期分支，LOAD 不回退 capture。
 - 固定物理 KV storage 上的动态页管理、压力回收重算、prefix cache/COW、连续批处理与真正的 batched prefill。
 - 合格 Qwen3 TP4 fused 后端自动使用 InitPlan、CPU 权重双缓冲、提前 module/exec 预热和逐图交接。Llama 等其他后端保留通用 warmup。

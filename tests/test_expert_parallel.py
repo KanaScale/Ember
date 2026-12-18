@@ -152,7 +152,7 @@ def test_fused_ep_archive_identity_and_model_gate():
     assert fused.compatibility()['ep_fused_moe']
     assert fused.compatibility() == replace(fused, mode='load').compatibility()
     validate_model_execution(fused, {'model_type': 'qwen3_moe'})
-    with pytest.raises(ValueError, match='Qwen3 MoE'):
+    with pytest.raises(ValueError, match='requires a MoE model'):
         validate_model_execution(replace(fused, attention_tp_size=0), {'model_type': 'qwen3'})
 
 

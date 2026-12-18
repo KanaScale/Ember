@@ -18,7 +18,15 @@ FILE = 'execution-image.json'
 
 def require_supported(c, plan, model_type):
     a = plan.startup
-    if not (model_type == 'qwen3' and c.dtype == 'bfloat16' and c.optimized and c.weight_packing
+    if getattr(a,'image_family',''):
+        from ember.models.adapter import startup_adapter
+        adapter = startup_adapter(c,model_type)
+        if (not adapter or a.image_family!=adapter.image_family or not c.mla_fusion
+                or not a.weight_index or not c.weight_packing or not c.decode_fastpath):
+            raise ValueError('adapter does not support this image family')
+        return
+    from ember.models.adapter import dense_operators, fusion_support
+    if not (all(fusion_support(dense_operators(c,model_type)).values()) and c.dtype == 'bfloat16' and c.optimized and c.weight_packing
             and c.decode_fastpath and not c.decode_fusion and c.attention == 'flashinfer'
             and c.operator_resources and c.prefill_qkv_fusion and c.prefill_decode_overlap
             and not c.mixed_backbone and not c.ep_attention_dp and plan.layout.attention_tp > 1
@@ -28,6 +36,12 @@ def require_supported(c, plan, model_type):
 
 def compile_image(path, model, arena, plan, index, rank, *, startup=None):
     """Lower the actual SAVE operands, including aliases, without a naming convention."""
+    family = getattr(getattr(plan,'startup',None),'image_family','')
+    if family:
+        from .split_image import FAMILY,lower
+        if family!=FAMILY:
+            raise ValueError('unknown execution image family')
+        return _publish(path,model,plan,index,rank,family,lower(model),startup)
     from ember.models.prefill_prepare import prepare_prefill
     from ember.models.tp_fastpath import VocabParallelModel
     c = model.config
@@ -51,19 +65,23 @@ def compile_image(path, model, arena, plan, index, rank, *, startup=None):
             weights=list(map(operand, (layer.input_layernorm, a.qkv_proj, a.q_norm, a.k_norm,
                                        a.o_proj, layer.post_attention_layernorm, m.gate_up_proj, m.down_proj))),
             outputs=[scratch[id(op.output_buffer)] for op in (a.qkv_proj, a, m.gate_up_proj, m)]))
-    program = dict(format=FORMAT, rank=rank, width=plan.layout.width,
-                   communication=asdict(plan.communication), model=asdict(c),
-                   manifest=sha256((path/'ember.json').read_bytes()).hexdigest(),
-                   index=index['sha256'], transfer=index['transfer']['sha256'],
-                   embedding=operand(model.model.embed_tokens), start=model.model.embed_tokens.start,
+    operands = dict(embedding=operand(model.model.embed_tokens), start=model.model.embed_tokens.start,
                    input_buffer=scratch[id(model.model.layers[0].input_layernorm.output_buffer)],
                    blocks=blocks, final_norm=operand(model.model.norm), head=operand(model.lm_head),
                    kv_only=getattr(model, 'prefill_kv_only', False))
+    return _publish(path,model,plan,index,rank,FORMAT,operands,startup)
+
+
+def _publish(path,model,plan,index,rank,family,operands,startup):
+    program = dict(format=family,rank=rank,width=plan.layout.width,
+                   communication=asdict(plan.communication),model=asdict(model.config),
+                   manifest=sha256((path/'ember.json').read_bytes()).hexdigest(),
+                   index=index['sha256'],transfer=index['transfer']['sha256'],**operands)
     if startup is not None:
         program['startup'] = startup
     data = json.dumps(program, separators=(',', ':')).encode()
     (path/FILE).write_bytes(data)
-    return dict(format=FORMAT, sha256=sha256(data).hexdigest(), bytes=len(data), blocks=len(blocks))
+    return dict(format=family, sha256=sha256(data).hexdigest(), bytes=len(data), blocks=len(program['blocks']))
 
 
 class ExecutionImage:
@@ -72,7 +90,8 @@ class ExecutionImage:
         if sha256(data).hexdigest() != plan.images[rank]:
             raise ValueError('execution image checksum mismatch')
         p = json.loads(data)
-        if (p['format'] != FORMAT or p['rank'] != rank or p['width'] != plan.layout.width
+        family = getattr(getattr(plan,'startup',None),'image_family','') or FORMAT
+        if (p['format'] != family or p['rank'] != rank or p['width'] != plan.layout.width
                 or p['communication'] != asdict(plan.communication) or p['index'] != plan.weight_indices[rank]
                 or p['transfer'] != plan.weight_transfers[rank] or len(p['blocks']) != p['model']['num_hidden_layers']):
             raise ValueError('execution image differs from the group plan')
@@ -81,11 +100,14 @@ class ExecutionImage:
         self.program = p
         self.config = SimpleNamespace(**p['model'])
         self.contracts = record['execution_resources']['contracts']
-        self.arena = self.contracts['activation_arena']
-        if (self.arena['version'] != 2 or self.arena['max_tokens'] != plan.communication.rows
-                or not self.contracts['decode_attention']['use_tensor_cores']):
-            raise ValueError('incompatible image arena or attention')
-        self.activation_plan = ResourcePlan.from_image(self.arena['plan'])
+        if family==FORMAT:
+            self.arena = self.contracts['activation_arena']
+            if (self.arena['version'] != 2 or self.arena['max_tokens'] != plan.communication.rows
+                    or not self.contracts['decode_attention']['use_tensor_cores']):
+                raise ValueError('incompatible image arena or attention')
+            self.activation_plan = ResourcePlan.from_image(self.arena['plan'])
+        elif family!='split-mla-v1' or 'latent_kv' not in self.contracts:
+            raise ValueError('incompatible split attention resources')
         self.workspace = ResourcePlan.from_image(record['resource_plan'])
         from ember.cache.capacity_plan import KVCapacityPlan
         capacity = record['compatibility']['kv_capacity'].copy()

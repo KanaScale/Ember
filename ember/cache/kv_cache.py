@@ -51,6 +51,13 @@ class BlockAllocator:
         tracker.group_limit = self._free.max_groups
         self.physical_capacity = self._free.capacity if max_groups is not None else None
 
+    def resize_residency(self, groups):
+        pool = self._free
+        if self._owned or groups<pool.live_groups or groups>len(pool.full):
+            raise ValueError('resize requires idle KV pages within the reserved range')
+        pool.max_groups = self.residency.group_limit = groups
+        pool.capacity = self.physical_capacity = min(self.capacity,groups*pool.group_size-1)
+
     @property
     def free_count(self) -> int:
         return len(self._free)
@@ -127,11 +134,15 @@ class BlockAllocator:
 class PagedKVStore:
     """Persistent GPU buffers used by both eager and captured forwards."""
 
+    groups = windows = ()
+
     def __init__(self, geometry: CacheGeometry, *, device: str, dtype: object,
-                 elastic=False, foundry=False):
+                 elastic=False, foundry=False, kv_dtype=None):
         import torch
 
         self.geometry = geometry
+        self.compute_dtype = dtype
+        dtype = kv_dtype or dtype
         self.virtual = None
         if elastic:
             from .kv_vmm import KVVirtualMemory
@@ -166,6 +177,12 @@ class PagedKVStore:
             self.key = self.value = None
 
     def write(self, layer: int, slots: object, key: object, value: object) -> None:
+        if self.key.dtype != self.compute_dtype:
+            import torch
+            for tensor, data in ((self.key,key), (self.value,value)):
+                src = data.clamp(-448,448).to(tensor.dtype)
+                tensor[layer].view(torch.uint8).index_copy_(0,slots,src.view(torch.uint8))
+            return
         self.key[layer].index_copy_(0, slots, key)
         self.value[layer].index_copy_(0, slots, value)
 
@@ -181,6 +198,10 @@ class PagedKVStore:
         batch, context = slots.shape
         flat = slots.reshape(-1)
         shape = (batch, context, self.geometry.kv_heads, self.geometry.head_dim)
+        if self.key.dtype != self.compute_dtype:
+            import torch
+            return tuple(t[layer].view(torch.uint8).index_select(0,flat).view(t.dtype)
+                         .reshape(shape).to(self.compute_dtype) for t in (self.key,self.value))
         return (
             self.key[layer].index_select(0, flat).reshape(shape),
             self.value[layer].index_select(0, flat).reshape(shape),

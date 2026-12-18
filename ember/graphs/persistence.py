@@ -117,7 +117,7 @@ def ensure_foundry_hook(mode: str, module: str) -> None:
 
 
 def prepare_foundry(mode: str, archive: str | None, base_addr: int, region_size: str,
-                    *, require_ember_archive: bool = True, snapshot=None) -> dict[str, float]:
+                    *, require_ember_archive: bool = True, snapshot=None, graph_kind='decode') -> dict[str, float]:
     """Prepare Foundry and return stage timings from the post-hook process."""
     if mode not in ("save", "load"):
         return {}
@@ -157,7 +157,7 @@ def prepare_foundry(mode: str, archive: str | None, base_addr: int, region_size:
     if mode == "load":
         # Driver-only graph copies: no replay, torch allocation or VMM cursor
         # movement. Hide exec-pool growth behind weight/resource preparation.
-        paths = sorted(Path(archive).glob("graph_*_decode_*.json"),
+        paths = sorted(Path(archive).glob(f"graph_*_{graph_kind}_*.json"),
                        key=lambda path: int(path.name.split("_")[1]))
         stage_started = time.perf_counter()
         foundry.CUDAGraph.start_exec_pool_prewarm([str(path) for path in paths])

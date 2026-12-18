@@ -13,18 +13,19 @@ class ParallelTopology:
             raise ValueError('--dp-size must be positive')
         if self.tp not in (1, 2, 4) or self.ep not in (None, 1, 2, 4):
             raise ValueError('Worker groups support widths of 1, 2 or 4')
-        if self.ep is not None and self.tp not in (1, self.ep):
-            raise ValueError('TP and EP sizes must match unless --tp-size is 1')
+        if self.ep is not None and self.ep % self.tp:
+            raise ValueError('attention TP must divide the expert group')
 
     @classmethod
     def from_config(cls, config, dp=1, model_type=None):
         tp = config.attention_tp_size or config.world_size
-        ep = config.world_size if tp != config.world_size or model_type == 'qwen3_moe' else None
+        from ember.models.adapter import has_experts
+        ep = config.world_size if tp != config.world_size or has_experts(config,model_type) else None
         return cls(dp, tp, ep)
 
     @property
     def group_size(self):
-        # Attention sharding and expert sharding use the same ranks.
+        # Attention partitions are contiguous within a replica.
         return self.ep or self.tp
 
     @property

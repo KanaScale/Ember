@@ -14,7 +14,7 @@ from ember.bindings.gemm_calls import TensorView
 
 
 _WIDTH = {'bfloat16': 2, 'float32': 4, 'int32': 4, 'int64': 8,
-          'uint8': 1, 'opaque': 1}
+          'uint8': 1, 'float8_e4m3fn': 1, 'opaque': 1}
 _INITIALIZATION = frozenset(('external', 'zero', 'workspace'))
 
 

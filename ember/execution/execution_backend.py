@@ -5,7 +5,7 @@ from ember.graphs.init_contract import InitContract, InitResource, BoundInitPlan
 
 
 def initialization_contract(config, *, prefill_init=None):
-    pure_ep = (config.world_size == 4 and config.attention_tp_size == 1
+    pure_ep = (config.world_size == 4 and 0 < config.attention_tp_size < config.world_size
                and not config.decode_fastpath and not config.decode_fusion)
     # Old TP2 archives have no InitPlan. Overlapped loading is part of the
     # saved config and was unavailable on that path, including fused decode.

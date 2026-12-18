@@ -112,10 +112,14 @@ class VocabHead(nn.Linear):
         full = gathered.movedim(0, -2).reshape(*hidden.shape[:-1], -1)
         return full[..., :self.vocab_size].contiguous()
 
-    def greedy(self, hidden, *, bucket_candidates=False):
+    def greedy(self, hidden, *, bucket_candidates=False, scores=None):
         from ember.execution import greedy_output
         ops = getattr(self, 'selection', greedy_output)
-        local = F.linear(hidden, self.weight)
+        if scores is None:
+            local = F.linear(hidden, self.weight)
+        else:
+            rows = hidden.reshape(-1,hidden.shape[-1])
+            local = torch.mm(rows,self.weight.t(),out=scores[:rows.shape[0]])
         candidate = ops.local_candidate(local, self.collective.rank * self.out_features, self.vocab_size)
         rows = candidate.shape[0]
         if bucket_candidates:
@@ -140,10 +144,10 @@ class VocabParallelModel(DenseForCausalLM):
         head = self.lm_head
         return output_contract(head.vocab_size, head.out_features, head.collective.world_size)
 
-    def __init__(self, config, collective, fused):
+    def __init__(self, config, collective, fused, *, backbone_type=ResidualBackbone):
         nn.Module.__init__(self)
         self.config = config
-        self.model = ResidualBackbone(config)
+        self.model = backbone_type(config)
         self.model.fused = fused
         width = vocab_partition_width(config.vocab_size, collective.world_size)
         embedding = VocabEmbedding(width, config.hidden_size)

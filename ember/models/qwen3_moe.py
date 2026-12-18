@@ -10,6 +10,8 @@ class Qwen3MoeConfig(DenseConfig):
     rope_types = ('default',)
     default_theta = 1_000_000.0
 
+    expert_format: str = ''
+    expert_slots: tuple = ()
     num_experts: int = 0
     num_experts_per_tok: int = 0
     moe_intermediate_size: int = 0
@@ -32,7 +34,11 @@ class Qwen3MoeConfig(DenseConfig):
         if raw.get('use_sliding_window'):
             raise ValueError('Qwen3 MoE sliding-window attention is not supported')
         mlp_only = tuple(int(i) for i in raw.get('mlp_only_layers', []))
-        return replace(config, num_experts=experts, num_experts_per_tok=top_k,
+        layout = raw.get('ember_experts')
+        if layout is not None and layout != dict(version=1,format='int8',scale='bf16-output-row',zero=128):
+            raise ValueError('unsupported expert layout')
+        return replace(config, expert_format='int8' if layout else '',
+                       num_experts=experts, num_experts_per_tok=top_k,
                        moe_intermediate_size=width,
                        norm_topk_prob=bool(raw.get('norm_topk_prob', False)),
                        decoder_sparse_step=step, mlp_only_layers=mlp_only)

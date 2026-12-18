@@ -12,27 +12,15 @@ def _sources():
 
 
 def _signature(c, cache, width, rank, world):
-    return dict(torch=str(torch.__version__), cuda=torch.version.cuda, sources=_sources(),
+    storage = dict(kv_dtype=str(cache.key.dtype)) if cache.key.dtype==torch.float8_e4m3fn else {}
+    return dict(**storage, torch=str(torch.__version__), cuda=torch.version.cuda, sources=_sources(),
                 capability=list(torch.cuda.get_device_capability()), rank=rank, world=world,
                 width=width, vocab=c.vocab_size, dim=c.head_dim, heads=c.num_attention_heads,
                 kv_heads=c.num_key_value_heads, eps=c.rms_norm_eps, theta=c.rope_theta,
                 key_stride=cache.key.stride(1), value_stride=cache.value.stride(1))
 
 
-def compile_startup(path, model, cache, primary, private):
-    """Triton specializes on the exact local layout. Only pointer arguments remain."""
-    import triton
-    from ember.models.prefill_prepare import _prepare
-    from .greedy_kernels import _local_candidate, _select_candidates
-
-    c, width = model.config, model.lm_head.out_features
-    signature = _signature(c, cache, width, primary.rank, primary.world_size)
-    start = primary.rank * width
-    valid = min(width, max(0, c.vocab_size - start))
-    h, k, dim = c.num_attention_heads, c.num_key_value_heads, c.head_dim
-    bf, fp, idx = torch.bfloat16, torch.float32, torch.int64
-    kernels = {}
-
+def _writer(path,kernels):
     def emit(name, kernel, count):
         meta = kernel.metadata
         args = [a for a in kernel.src.signature.values() if a != 'constexpr']
@@ -44,18 +32,41 @@ def compile_startup(path, model, cache, primary, private):
         (path/(name+'.cubin')).write_bytes(data)
         kernels[name] = dict(symbol=kernel.name, warps=meta.num_warps, shared=meta.shared,
                              sha256=sha256(data).hexdigest(), size=len(data))
+    return emit
 
-    for kv_only in (False, True):
-        emit('kv' if kv_only else 'qkv', _prepare.warmup(
-            bf, bf, bf, idx, idx, bf, bf, bf, h, k, dim, c.rms_norm_eps, c.rope_theta,
-            (h+2*k)*dim, signature['key_stride'], signature['value_stride'], kv_only, False, False,
-            num_warps=4, enable_fp_fusion=False, grid=(1, k if kv_only else h+k)), 8)
+
+def _compile_selection(emit,c,width,primary):
+    import triton
+    from .greedy_kernels import _local_candidate, _select_candidates
+    bf, fp, idx = torch.bfloat16, torch.float32, torch.int64
+    start = primary.rank * width
+    valid = min(width, max(0, c.vocab_size - start))
     emit('candidate', _local_candidate.warmup(
         bf, fp, width, valid, start, c.vocab_size, triton.next_power_of_2(max(1, valid)),
         num_warps=16 if valid > 16384 else 4, grid=(1,)), 2)
     emit('select', _select_candidates.warmup(
         fp, idx, None, primary.world_size, triton.next_power_of_2(primary.world_size),
         num_warps=4, grid=(1,)), 2)
+
+
+def compile_startup(path, model, cache, primary, private):
+    """Triton specializes on the exact local layout. Only pointer arguments remain."""
+    from ember.models.prefill_prepare import _prepare
+
+    c, width = model.config, model.lm_head.out_features
+    signature = _signature(c, cache, width, primary.rank, primary.world_size)
+    h, k, dim = c.num_attention_heads, c.num_key_value_heads, c.head_dim
+    bf, idx = torch.bfloat16, torch.int64
+    kernels = {}
+
+    emit = _writer(path,kernels)
+
+    for kv_only in (False, True):
+        emit('kv' if kv_only else 'qkv', _prepare.warmup(
+            bf, bf, bf, idx, idx, bf, cache.key.dtype, cache.value.dtype, h, k, dim, c.rms_norm_eps, c.rope_theta,
+            (h+2*k)*dim, signature['key_stride'], signature['value_stride'], kv_only, False, False,
+            num_warps=4, enable_fp_fusion=False, grid=(1, k if kv_only else h+k)), 8)
+    _compile_selection(emit,c,width,primary)
     return dict(version=1, decode=getattr(primary, 'image_plan', None),
                 prefill=getattr(private, 'image_plan', None),
                 kernels=kernels, signature=signature)
@@ -64,21 +75,26 @@ def compile_startup(path, model, cache, primary, private):
 class Operators:
     """Current-device owners for the four archived cubins. No Triton cache or JIT."""
 
+    names = {'kv','qkv','candidate','select'}
+
     def __init__(self, path, plan):
         self.path, self.plan = path, plan
         self.modules = []
         self.functions = {}
-        if set(plan['kernels']) != {'kv', 'qkv', 'candidate', 'select'}:
+        if set(plan['kernels']) != self.names:
             raise ValueError('incomplete image kernel set')
         for name, desc in plan['kernels'].items():
             if sha256((path/(name+'.cubin')).read_bytes()).hexdigest() != desc['sha256']:
                 raise ValueError(f'image kernel checksum mismatch: {name}')
 
     def bind(self, model, cache, group):
-        from torch._C import _StaticCudaLauncher as driver
         if self.plan['signature'] != _signature(model.config, cache, model.lm_head.out_features,
                                                  group.rank, group.world_size):
             raise ValueError('image kernel signature differs from SAVE')
+        return self._load()
+
+    def _load(self):
+        from torch._C import _StaticCudaLauncher as driver
         device = torch.cuda.current_device()
         self.launch = driver._launch_kernel
         for name, desc in self.plan['kernels'].items():

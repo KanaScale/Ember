@@ -37,6 +37,9 @@ class KVResidencyPlan:
     def group_bytes(self):
         return self.chunk_bytes
 
+    def ranges(self,group):
+        return ((group*self.chunk_bytes,self.chunk_bytes),)
+
     def description(self):
         return {'version': 4, 'layout': 'token-kv-layer-head-dim', **asdict(self),
                 'allocation_policy': 'pack-live-physical-groups-v1',

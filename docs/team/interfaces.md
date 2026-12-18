@@ -2,6 +2,431 @@
 
 这是当前原生分布式接口导航，不是稳定 SDK。符号以源码为准；更改格式/布局必须同步调用方、测试和归档身份。已暂停的跨 rank 研究接口单独保留在[历史绑定契约](legacy-binding-contracts.md)，退役恢复开关见[阶段归档](../experiments/native-engine-history.md)。
 
+## 模型能力声明与请求计量
+
+- [模型入口](../../ember/models/adapter.py)的 `task_capability(model_type, task='generate', tp=1, config=None)` 返回 `family / entry / supported / reason` 及查询参数，`require_task` 用同一原因拒绝不支持的组合。生成、混合文本、向量和重排分别使用 `generate / hybrid / embed / rerank`。执行器延迟导入，张量形状与后端约束在绑定时检查。
+- 直接注册现有适配器入口会继承算子声明。外部专家实现声明 `operators={'ffn':'expert','layout':'routed-gqa-v1'}` 并与执行类一致。`startup_like` 仅提示启动策略。[拓扑](../../ember/distributed/topology.py)和[布局](../../ember/distributed/layout.py)按声明规划。别名保留独立归档身份，错误布局的旧归档需要重新 SAVE。
+- [HTTP 计量](../../ember/stream_output.py)按推理 POST 创建一条记录，结束时结算一次，含流式响应。`/metrics` 的 `ember_v1_*` 总量覆盖原生和兼容入口。新增 `ember_http_completed_total{task,outcome}` 区分 ok、rejected、timeout、cancelled、disconnect 和 error。`errors_total` 包含各类非成功终态。
+- 在 `ember_http_` 下，`waits_total{task,reason}` 记首次阻塞或拒绝原因，`prefix_total{task,result}` 和 `cached_tokens_total{task}` 记首次准入的前缀结果。`replica_requests_total` 和 `last_replica_generation` 按实际副本槽位记录，`last_release_number` 记录最近完成请求的数字发布序号。
+- [原生生成](../../ember/cli.py)、[兼容生成](../../ember/serving.py)及 Python 提交可选顶层非空字符串 `cache_salt`。省略沿用原有共享方式。隔离键与适配器、视觉身份共同决定前缀复用，覆盖合批、DP 路由、设备和主机缓存、持久化前缀、混合状态与动态视觉复用。手工预取和导出时给 `prefetch_kv`、`export_kv` 传相同键，导入沿用票据身份。原始模型 token 不变，指标标签不记录隔离键。
+
+**范围**　隔离键由调用方提供，需由可信服务层决定租户归属。池化任务不复用生成 KV，独立分离部署与外部 MTP 接口未扩展。验证见 [P72–P73](../experiments/2026-12-18-capability-service.md)。
+
+## 专家归并与混合投机
+
+[P69–P70](../experiments/2026-12-18-precision-mixed.md) 沿用模型声明、框架继承原则。
+
+- [规划器](../../ember/execution/planning.py)在 SAVE 时按 INT8 专家声明和 `1 < attention_tp < expert_parallel` 选用延迟残差与 `tp-logical-routes-v1`，持久化 `logical_partitions=attention_tp`。每个路由槽只有一个物理贡献者，FP32 汇集后按逻辑专家分区求和、转换激活精度再相加。LOAD 拒绝缺少该契约的旧嵌套归档，需重新 SAVE。原 TP 与 EP 共组归档继续复用。
+- [混合调度](../../ember/scheduling/speculation.py)由 `--mixed-speculation` 或 `ParallelConfig(mixed_speculation=True)` 开启，默认关闭，复用原目标图。请求用 `speculative_tokens` 指定草稿上限。先保留普通解码和预填充预算，按请求剩余长度、页内可写空间及投影容量分配草稿。验证行和兼容分块一起前向，仅投影验证行和需要采样的分块末行。有独立执行空间与解码图时并行重放普通贪心行，其余沿原路径推进。
+- 查找草稿不消费目标 KV 映射。目标执行前先完成页复制，回复校验后才发布进度。无效验证结果恢复 RNG 并回到原计划，拒绝后缀留在未提交区。每请求的 `speculation` 记录提议、接受、回滚和混合步数，同一步的普通行和预填充块计数在各投机请求中重复，汇总时按步去重。
+
+[P71 混合投机尾段](../experiments/2026-12-18-mixed-tail.md)扩展两个独立选项。默认均关闭。
+
+- `--verification-shape ROWS SEQUENCES` 可重复指定，等价于 `verification_shapes=((8,2),)` 等形状列表。与预填充图一起 SAVE，LOAD 保持声明一致。每个形状单独保存一张输出最终归一化隐藏态的图。仅普通贪心行并行、无附加预填充、确定性验证和形状精确匹配时使用。其他组合继续原路径。各 rank 的 `prefill_graphs.verification_replays` 按形状计数。
+- `--mixed-lookahead` 配合 `--mixed-speculation` 和预填充解码重叠使用，可复用旧归档。普通贪心请求在原混合批行数和页内预算下从最近 128 个 token 查找续写。显式投机结束后，仅当剩余请求都参加过该批前瞻、没有新增预填充或待回收的异步结果时继续。退出时清除请求记录。混合期看 `ordinary_bonus`，按步去重。尾段看 `tail_steps` 和 `tail_bonus`。
+
+## 算子继承与并行布局
+
+[P64–P68 实测](../experiments/2026-12-18-layout.md)沿用 [ADR-102](decisions.md#adr-102-模型声明与通用机制继承)。
+
+- [适配器](../../ember/models/adapter.py)的 `register_model` 支持 `operators`。内置入口自动取类声明。扩展类可声明 `layout='dense-gqa-v1'`、`qk_norm='rms'` 和 `residual='bfloat16'`。公共选择器分别判断归并归一化、预填充 QKV 和短解码融合，构建模型时核实实际配置。注册修订号与声明写入归档身份。startup_like 只提供启动特征。
+- [头切分](../../ember/weights/projection.py)按连续查询分组返回本地首个 KV 头和整头个数。Q 能按 TP 和 KV 头数整分，KV 与 TP 之一能整除另一方时可切分或复制。混合模型单独校验线性头与 MLP。权重、缓存和 MTP 共用归属，SAVE 保存切片和复制布局。
+- 混合任务 SAVE 可用 `--hybrid-context-bucket 512 --max-context 8192`。LOAD 自动读取短桶和页大小。每个[输入包](../../ember/execution/context_packet.py)存五列元数据及每页首槽，预填充共用一个页表。短桶与完整桶共用状态、缓存和图生命周期。
+- 混合任务以 `--mode load --task hybrid --tp-size 2 --dp-size 2 --cache-aware-routing` 启动[副本池](../../ember/distributed/replica_pool.py)。复用一份 TP 归档，按连续设备分组。每组独立持有队列、KV、递归状态、采样与视觉缓存。路由估算考虑递归快照，最终命中由调度器确定。失败组排空后在原卡重建并执行一次生成探针。
+- MoE 用 `--tp-size 2 --ep-size 4` 创建两个连续[注意力组](../../ember/distributed/attention_groups.py)。默认共享行。另选 `--ep-attention-dp` 在 SAVE 固定各组独立解码行，LOAD 可加 `--ep-decode-relay`。组内复制请求和本地接力槽，专家组按组号合并组首提供的行。外层 DP 仍以完整 EP 组为单位。
+
+混合 DP 当前使用 TP2/TP4 的只读 LOAD 归档。短桶需要独立 SAVE。嵌套 TP/EP 采用复制词表和非交错专家，尚不支持分片词表、重排专家或交错 BF16 融合路径。各配置按实测范围使用。
+
+## 图文并行与服务管理
+
+[P60–P63 验收](../experiments/2026-12-18-composition.md)沿用[模型声明与继承](project.md#功能扩展与启动成本)。功能只在相应部署或诊断时载入。
+
+- [图文 TP](../../ember/distributed/visual_group.py) 使用 `--task hybrid --tp-size 2 --vision-cache-mib 1 --vision-token-budget 192 --prefill-chunk-size 32`。SAVE 记录视觉分块的通信工作区行数，LOAD 的分块大小须匹配。TP 纯文本旧归档需要重新 SAVE 才能接视觉。默认 `--vision-placement owner` 仅 rank 0 加载视觉塔，其他 rank 接收元数据，通过已有集合通信取得特征。`replicate` 使用同一归档在每个 rank 编码。请求结束、超时和取消均释放各 rank 的视觉特征引用。视觉预算按请求收取，同轮相同图片只传一份特征。
+- [专家流量](../../ember/execution/expert_traffic.py) 由空闲诊断 `expert_profile(ids)` 返回各 rank 的 traffic。每层每个输入 token 按目标 rank 去重。共享输入无需再派发。packed_bytes 是包含 64 位行号的逻辑载荷，pack_restore_ms 不含生成索引、跨卡传输或排队。现有归并和 SAVE 布局保持不变。
+- [版本发布](../../ember/distributed/releases.py) 先 stage 并 publish 稳定版，再 stage 候选版。`pool.canary(name,10)` 将约 10% 的新请求分配给候选版。Python 传 `route_key`，HTTP 在模型查询和推理请求中传相同 `X-Ember-Route-Key` 固定分组。无键按请求轮转。切换或回退会清除灰度配置。候选不健康时停止新派发，已开始的流不重放。运维调用 `pool.repair(name)` 等待旧请求退出并在原设备重新构建，探针通过才加入可用集合。恢复后按需再次灰度或发布。构建函数和探针要能重复调用，代次为 `名称@序号`，只在本池内唯一。
+- [外部前缀](../../ember/cache/external_prefix.py) 的 `FileStore(path,capacity_bytes=160*1024**2)` 对可信 POSIX 本地目录中的已发布条目按最近使用时间回收。开启容量时，同目录所有写入方应统一配置。临时写入空间与已打开的旧文件独立于配额。读策略使用 `prefetch_kv(ids,recompute_ms=68,lead_ms=120)`，两个值分别表示预计可省的重算时间和调用到请求到达的预计间隔，单位为毫秒。外部层在同一副本、同一版本和相同前缀长度上用成功恢复的端到端时间做移动平均。无估计时优先重算，可用无成本参数的显式预取做首个样本。短命中按长度折算，残余读取成本低于可省时间才读取。已在设备命中、文件失效或跳过时返回 0。查看 `host_cache.external` 的 restore_ms、decisions 和 evictions。
+
+## 模型能力继承与混合任务控制
+
+[P55–P59 的实现和实验](../experiments/2026-12-18-inheritance.md)沿用[声明与继承原则](project.md#功能扩展与启动成本)。通用选择放在启动、调度和执行层，模型只处理局部权重、前向计算和状态语义。
+
+- **启动**。混合 TP LOAD 先读配置检查头数，分派 rank 后再装载分词器。Ready 等分词器和所有 rank 都完成。[启动计划](../../ember/execution/startup.py)读取 `EMBER_TOKENIZER_OVERLAP`，显式设为 0 可做串行对照。`execution_stats()` 的 launch 和 ranks[].marks 给出服务器单调时间戳。
+- **准入和期限**。混合文本、图文、向量、重排支持 `--max-inflight-requests`、`--max-inflight-tokens`，Python 同名下划线参数，默认 0 关闭对应上限。每次提交按一个请求计，生成按输入长度加最大输出减一收费，向量和重排按全部输入行 token 总和计。等待中按 `priority` 由高到低，同级按提交顺序，范围 0–255。正整数 `timeout_ms` 从准备好输入提交给 Worker 时起计，在调度边界和交付结果时检查。超额返回 429，响应头发出前到期返回 504，已开始的 SSE 在流内报错。执行中的算子不会被强制打断。
+- **普通采样**。混合文本 SAVE、LOAD 一致指定 `--task-sampling`，对应 `TextConfig(task_sampling=True)`。图输出契约为 `scores-v1`。支持 `temperature`、`top_k`、`top_p`、`seed`、`logprobs`，运行时按请求选择。沿用原有设备采样器，复制词表头时由 rank 0 选择，同一次迭代的决策再用于下一步。未启用时仍为原贪心图。改变图输出需新 SAVE。
+- **分布式 MTP**。混合纯文本可用 `--tp-size 2 --mtp` 对应新 SAVE 目录，LOAD 仍指定同样参数。普通请求和 `speculative_tokens=1` 交错执行。草稿的注意力、MLP、KV 和目标递归状态按局部形状分片，验证桶及回滚槽随归档恢复。TP 多 rank 当前限贪心投机，TP1 仍支持非贪心。常规采样与投机使用各自的显式选项。
+- **视觉批处理**。TP1 复用已有视觉归档和 `--vision-token-budget`。同一调度轮按图像摘要共享特征、按实际网格分组，单图投影保持原运算形状。文本在冷编码前推进，解码结果在同轮图像预填充前交付。诊断可分别设置 `EMBER_VISION_BATCH=0`、`EMBER_VISION_TEXT_FIRST=0`。命中次数包含同轮复用，shared 单列同轮共享次数，encoder_calls 统计实际编码调用。
+
+## 混合并行与按需服务
+
+- [混合模型 TP](../../ember/distributed/hybrid_group.py) 使用 `--task hybrid --tp-size 2` 或 `TextConfig(...,tp_size=2)`。SAVE 与 LOAD 指向同一归档根目录，按 `rank_N` 分开持久化。[权重范围](../../ember/weights/hybrid_slices.py)在 SAVE 根据局部头数确定，LOAD 复用。协调进程维护请求与槽位，rank 持有局部 KV、卷积历史和递归矩阵。注意力输出和 MLP 下投影归约，嵌入及词表头复制。
+- [图文聊天](../../ember/execution/hybrid_chat.py) 在 TP1 配置 `--vision-cache-mib 1 --vision-token-budget 164`。安装 vision 可选依赖，模型目录提供 `chat_template.jinja`。`/v1/chat/completions` 的 user 内容按顺序传 text 和 image_url 部件，url 使用 PNG、JPEG 或 WebP 的 base64 data URI。模板渲染后与原生 `<image>` 输入共享位置规划和编码缓存。单条超限拒绝，总量超限排队，完成或中止后释放。省略预算时使用最大批量乘上下文长度。
+- [ReleasePool](../../ember/distributed/releases.py) 用 `stage_resident(name,config,devices,probe)` 或 `stage_replicas(...)` 准备独立设备组。探针接收引擎并返回成功标志。`publish(name)` 切换新请求，`request_engine()` 在解析至最后一次 HTTP 写入期间固定版本。`rollback()` 回上一版，`quarantine(name,reason)` 隔离故障版，`retire(name)` 等待旧请求排空。已派发请求不自动重试，所有代次不可用时 HTTP 返回 503。退出调用 `close()`。
+- [外部前缀](../../ember/cache/external_prefix.py) 在空闲的 DistributedEngine 上调用 `enable_host_cache(16,store=FileStore(path),version='r1',staging_mib=256)`，用 `prefetch_kv(ids).result()` 获取已恢复 token 数，0 表示走正常请求路径。重复且超过主机预算的整页和被逐出条目可异步写出。自定义后端实现 `publish(ticket,version)` 和 `read(layout,version,tokens,limit)`，返回就绪 KVTicket 或 None。一个副本同时最多一个外部暂存任务。关闭用 `enable_host_cache(0)`。
+
+**边界**　混合 TP 限 CUDA，头数和中间维度须可整分，已验 TP2。图文只支持贪心和内联图像。代次共存需要互不重叠的设备。持久层沿用 KVLayout 的共享页文本限制，路径仅供可信本地实例使用，模型或适配器语义变化时必须更换不可复用的版本名。省略 version 时使用已绑定的 release_id。文件未加密，可选本地配额与最近使用回收。详见[P51–P54](../experiments/2026-12-18-scale.md)。
+
+## MiniCPM3 与分页 MLA
+
+通过 [MiniCPM3 适配器](../../ember/models/minicpm3.py) 载入本地 `model_type=minicpm3` 的 BF16 权重。A 投影在各 rank 复制，B 投影按头切分，输出投影按输入列切分。旋转使用静态 LongRoPE，词表输出沿用 TP 分片与贪心选词。对于发布的 `pytorch_model.bin`，在仓库根目录执行下面的离线转换，`MODEL` 指向包含配置和分词器的模型目录。目录已有 safetensors 时加 `--verify` 逐张量核验。
+
+```bash
+python -m ember.weights.minicpm3 "$MODEL/pytorch_model.bin" --sha256 f4c69dfe493d3b644071e1b3820d68f49bcd6674cd40e71b9e451b8534586613
+```
+
+使用已配置的 Foundry 环境，在两个独立进程中使用同一组参数，分别提供 `--mode save` 和 `--mode load`。示例对应 4 卡实测布局。
+
+```bash
+export EMBER_NONFUSED_INIT_PLAN=1
+common=(--model "$MODEL" --archive "$ARCHIVE" --tp-size 4 --decode-fastpath --weight-packing
+        --overlap-weight-loading --pack-tp-buffers --max-batch 64 --max-context 8192
+        --block-size 16 --num-blocks 12289 --prefill-chunk-size 512 --prompt "中国的首都是")
+EMBER_WEIGHT_INDEX=1 python -m ember.cli "${common[@]}" --mode save --mla-fusion
+python -m ember.cli "${common[@]}" --mode load
+```
+
+`--mla-fusion` 只在 SAVE 时选择。启用后每步共享旋转角，并把 Q/K 旋转、补零和潜向量写入合为一次逐层调用。新归档在各 rank 保存 `mla_startup.json` 和三个 cubin。LOAD 继承配置，校验设备、布局、源码摘要和二进制校验和，直接绑定预填充所需函数。未启用时按原路径运行。测量使用的传输库、CPU 绑定和全部环境变量见[实验记录](../experiments/2026-12-17-mla.md)。
+
+当前支持固定或弹性 BF16 分页 KV、FlashInfer、分块预填充和静态 LongRoPE。MiniCPM3 不启用 FP8 KV、通用 QKV 融合及依赖该布局的算子资源区。单请求上下文上限和 KV 池总容量独立，示例配置不保证 64 条请求同时达到 8192 token。
+
+## 本机 KV 与多副本服务
+
+使用 [P31–P35](../experiments/2026-12-17-kv-service.md) 时保留已有 LOAD 配置和归档。额外开关默认关闭。单组的传输与主机缓存由 `DistributedEngine` 提供。
+
+```python
+ticket = source.export_kv(prompt_ids)
+if ticket is not None:
+    with ticket:
+        restored = target.import_kv(ticket)
+target.enable_host_cache(384)
+pending = target.prefetch_kv(prompt_ids)
+restored_tokens = pending.result()
+target.enable_host_cache(0)
+```
+
+显式导入、导出和调额要求空闲。导入成功返回 token 数，已驻留返回 0，无法分配返回 None。主机容量 `--host-prefix-mib` 按全组 MiB 计，自动保存已重复命中且至少两页的整页前缀。写回使用独立设备快照与复制流，显式预取返回 Future，所有 rank 完成回填后才发布前缀。
+
+| 双组 LOAD 入口 | 选择方式 |
+| --- | --- |
+| `DataParallelEngine(cfg, 2, shared_archive=True, cache_aware=True)` | `--dp-size 2 --shared-replica-archive --cache-aware-routing`，按完整页命中、排队工作量与空闲页选组 |
+| `SplitServing.from_archive(cfg)` | `--dp-size 2 --split-serving`，一组产生首 token，另一组接续解码 |
+| `ReplicaPool(cfg, 2, cache_aware=True)` | `--dp-size 2 --elastic-replicas --cache-aware-routing`，Python 调用 `resize(1)`、`resize(2)` 和 `membership()` |
+
+三个入口在 `ember.distributed` 下分别对应 `dp_engine`、`disaggregated`、`replica_pool`。使用完成后调用 `close()`。分离与弹性入口自动共享单组归档，TP 大小需与归档一致。
+
+[P34 分离部署](../experiments/2026-12-17-split-serving.md) 在两组空闲时绑定，使用期间两组专用。预填充按分块大小回收闲置前缀，解码请求结束即释放私有页。逐条传输按需复用两个注册槽，同尺寸票据完成后可复用，槽忙时使用一次性票据。`report()` 输出复用次数、预填充等待、导出和导入累计秒数。`close()` 等待在途请求完成，释放槽并恢复调用方的调度策略。
+
+[批量交接与解码分流](../experiments/2026-12-17-handoff.md) 默认关闭。严格分离保持逐条传输。分离请求在 Prefill 端持有源页至导出结束，Decode 端只为已接纳请求分配私有页。使用 `SplitServing(prefill, decode, handoff_batch=4)` 可将已排队的多条请求一起提交与交接，注册槽上限为批宽的两倍，按需创建。
+
+在 `--split-serving` 下增加 `--split-decode-assist`，或调用 `SplitServing.from_archive(cfg, assist=True)` 可开启混合执行。当 Decode 组在途请求达到最大批量的一半，且接手后 Prefill 组的本地生成请求数不超过对端，Prefill 组会在本地完成新请求。已接纳的请求不迁移。通过 `report()` 的 `local_requests`、`transfers`、`export_batches` 和 `import_batches` 核对实际路径。分流可能增加首 token 等待时间。
+
+传输用于可信同机、相同模型与页布局、共享页所有权的 FlashInfer 文本组。按 rank 在 `/dev/shm` 留足容量，生产方在导入结束后关闭票据。分离仅支持贪心文本、两组互斥设备和按请求完整预留容量的 Decode。扩缩容限已分配组，故障组的在途请求显式失败，重建失败时隔离该组。
+
+## 弹性 MLA 与物理 KV 上限
+
+沿用上节的模型、TP、分块和原生读取设置，选用新的归档目录。在 SAVE 和 LOAD 的公共参数中增加 `--elastic-kv --device-memory-budget-mib 12000`。LOAD 可另加 `--kv-budget-mib 7800`，直接复用同一份弹性归档。原固定归档保持原有地址布局。
+
+`kv_budget_mib` 对有设备预算的弹性 KV 生效。默认 0 沿用设备预算推导结果。非零时取每卡上限与所有 rank 可用容量的较小值，向下取整到完整映射组。该参数不进入归档身份。下面的例子对应[本轮实测](../experiments/2026-12-17-elastic-mla.md)，在空闲的 `DistributedEngine` 上执行。
+
+```python
+reports = engine.set_kv_budget_mib(310)
+print(engine.memory_budget["kv_group_limit"])
+engine.set_kv_budget_mib()  # 恢复启动上限，实际映射随请求增长
+```
+
+收缩会先驱逐可回收前缀，再调整接纳容量与预留上限，等待各 rank 完成释放。恢复时不重建图。仅需一次性释放前缀时仍可调用 `trim_kv_cache()`。活动请求期间拒绝调整，不与固定 `load_kv_groups` 合用。上限至少容纳填充组，单请求需能装入扣除保留页后的物理容量。设备预算按 CUDA 可用量推导，另给整卡开销及请求临时分配留余量。
+
+## 按能力继承启动优化
+
+[分阶段测量](../experiments/2026-12-17-portable-startup.md) 所用 SAVE 参数见上节。为 LOAD 设置 `EMBER_WEIGHT_TRANSFER_LIBRARY` 指向本机匹配的 `libember_transfer-v2.so`，可在 Torch 导入前启动原生读取器。适配器声明写在 [adapter.py](../../ember/models/adapter.py)，解析入口是 [StartupArtifacts.resolve](../../ember/execution/startup.py)。
+
+- 隐藏层使用连续 BF16 RMSNorm 且归一化语义相同的适配器声明 `standalone_hidden_norm`。SAVE 导出对应宽度的精确实现，LOAD 校验并直接绑定。
+- `image_family='split-mla-v1'` 表示投影、残差、缩放、词表和别名语义与 [SplitImage](../../ember/execution/split_image.py) 一致。SAVE 从真实模块提取操作数，LOAD 可按布局构造张量视图。设置 `EMBER_EXECUTION_IMAGE=0` 可关闭镜像。原生读取依赖本机库、预计算索引和直接写入权重根存储的条件。
+- `serial_prefill` 为固定 KV、串行分页注意力提供预填充图。SAVE 按分块、页大小、最大批宽生成形状并保存 InitPlan。LOAD 从归档恢复，运行期更新页表，在独立保留页内最多补一页，采样仅消费实际输出行。形状或规划布局不匹配时走图外执行。SAVE 设置 `EMBER_PREFILL_INIT_PLAN=0` 可关闭这项能力。
+- 同构新模型可继承已有适配器，或调用 `register_model(model_type, entry, revision=revision, startup_like='minicpm3')` 声明沿用整套语义。扩展实现只在 Worker 导入。不同计算语义必须分别声明能力并提供相应的算子与布局绑定。声明不能替代整模型 GPU 校验。
+
+## 混合文本生成、向量与重排
+
+[本轮验证](../experiments/2026-12-17-text-tasks.md)使用现有 CLI，显式选择任务。普通生成沿用默认 `--task generate`。以下命令在 h20 的 Ember 根目录执行，GPU 运行前按项目约定取得分配并设置 `CUDA_VISIBLE_DEVICES`。
+
+```bash
+export M=/data/nvme2/kanascale/models
+export B=/home/kanascale/ember-baselines/envs/sglang-foundry-seeded-b8eab/bin/python
+export PYTHONPATH=$PWD:$PWD/experiments/runs/restore-native-pipeline-20261204/runtime-v4
+export LD_LIBRARY_PATH=/home/kanascale/envs/foundry-native-deps/lib
+A=$PWD/experiments/runs/text-tasks-20261217/v3
+common=(--mode load --max-batch 4 --max-context 128)
+# 每条命令分别启动一个服务
+"$B" -m ember.cli "${common[@]}" --task hybrid --model "$M/Qwen3.5-0.8B" --archive "$PWD/experiments/runs/text-tasks-20261217/batch2/hybrid/archive" --block-size 4 --num-blocks 129 --prefill-chunk-size 16 --port 8000
+"$B" -m ember.cli "${common[@]}" --task embed --model "$M/Qwen3-Embedding-0.6B" --archive "$A/embed/archive" --port 8001
+"$B" -m ember.cli "${common[@]}" --task rerank --model "$M/Qwen3-Reranker-0.6B" --archive "$A/rerank/archive" --port 8002
+```
+
+换模型或改变归档形状时用新目录和 `--mode save` 启动一次，结束进程后改用 `--mode load`。CPU 走 `--task-device cpu --mode eager`。HTTP 示例使用 JSON 请求体。
+
+```bash
+curl -s http://127.0.0.1:8000/v1/completions -H 'Content-Type: application/json' -d '{"prompt":"The capital of France is","max_tokens":4,"temperature":0}'
+curl -s http://127.0.0.1:8001/v1/embeddings -H 'Content-Type: application/json' -d '{"input":["法国首都","巴黎"]}'
+curl -s http://127.0.0.1:8002/v1/rerank -H 'Content-Type: application/json' -d '{"query":"法国首都是哪里？","documents":["伦敦","巴黎"],"top_n":1,"return_documents":true}'
+```
+
+| 任务 | 输入与结果 | 资源归属 |
+| --- | --- | --- |
+| hybrid | 已格式化文本，贪心生成。支持 `/generate`、`/generate_stream` 和 `/v1/completions` | 全注意力层分页，线性层占独立状态槽和有界快照。分块预填充图和批量解码图按实际 token 数或请求数选择 |
+| embed | 单文本、多文本、单行或多行 token ID。返回原索引、L2 单位向量和 token 用量 | 按有效长度选行，右侧填充。仅预填充图 |
+| rerank | 文本 query 和字符串列表 documents。支持 instruction、top_n、truncate 和 return_documents。返回原索引与 yes 概率，分数相同时按原顺序 | 保留判断模板和尾部，默认右截断文档，设 truncate=false 时超长报错。仅投影 no、yes 两行 |
+
+[服务线程](../../ember/distributed/text_worker.py)独占模型、图和可变状态。向量与打分请求按行交错合批，按原输入顺序归并，断开连接后取消余下工作。[任务协议](../../ember/execution/text_protocol.py)与[执行计划](../../ember/execution/text_execution.py)按需导入。SAVE 固定输出类型、标签、容量、权重身份和缓冲区，LOAD 验证同一配置，恢复初始化与图。`/stats` 可检查资源、合批、捕获和重放次数。
+
+### 动态图文服务
+
+[实测与证据](../experiments/2026-12-17-hybrid-vision.md)使用 Qwen3.5-0.8B 的完整权重。服务沿用上方的环境变量。新归档按最大批宽和分块上限选择解码及预填充形状。旧 v3 归档保留逐行解码语义。
+
+```bash
+"$B" -m ember.cli --task hybrid --model "$M/Qwen3.5-0.8B" --mode load \
+  --archive "$PWD/experiments/runs/text-tasks-20261217/vision2/vision/archive" \
+  --max-batch 4 --max-context 256 --block-size 4 --num-blocks 257 \
+  --prefill-chunk-size 32 --vision-cache-mib 1 --port 8003
+```
+
+`--vision-cache-mib` 未指定时跳过视觉塔和缓存。指定 0 仅启用图像编码，正值限制 LRU 中已编码特征的字节数。缓存按部署隔离，按图像内容复用。请求使用期间保留自己的特征引用，显存上限另计权重与在途请求。HTTP 使用 `/generate` 或 `/generate_stream`，每张图对应一个 `<image>` 占位符和 `images` 数组中一个 Base64 字符串。命令行单次请求可重复指定 `--image`。
+
+```python
+import base64, json
+from pathlib import Path
+from urllib.request import Request, urlopen
+
+files = ['experiments/runs/precision-20261216/pictures/red.png',
+         'experiments/runs/features-20261216/blue.png']
+prompt = ('<|im_start|>user\n<image><image>What is the main color of the first image? '
+          'Answer in one word.<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n')
+body = dict(prompt=prompt, max_new_tokens=4,
+            images=[base64.b64encode(Path(p).read_bytes()).decode() for p in files])
+req = Request('http://127.0.0.1:8003/generate', data=json.dumps(body).encode(),
+              headers={'Content-Type': 'application/json'})
+print(json.load(urlopen(req)))
+```
+
+视觉分块按实际网格计算，图像范围和特征地址不写入图。图文预填充走动态图执行，解码图分别读取绝对页位置和旋转位置。按图像内容、出现顺序和位置隔离 KV 与递归快照。图像占用和文本、生成总长度共同受 `--max-context` 约束。
+
+向量和重排限 TP1，混合纯文本与图文已验 TP1、TP2。单任务部署。混合文本默认贪心，聊天模板、普通采样和 MTP 见[任务控制](#模型能力继承与混合任务控制)。向量接口只返回浮点数组。重排模板适配已验证的 Qwen3 Reranker。上述归档与本次 h20 运行时、模型和捕获参数配套。
+
+## 滑窗回收与递归状态
+
+P36 使用 `--reclaim-windows` 或 `ParallelConfig(reclaim_windows=True)`。SAVE 把层组、窗口、对齐粒度与绝对页布局写入 `execution_resources.contracts.kv_residency` v6。LOAD 继承选择并校验几何。执行期间[调度器](../../ember/cache/window_schedule.py)保护活跃窗口和复制源，[物理映射](../../ember/cache/window_memory.py)保留原虚拟地址，将过期分组映射到共享只读零页。新写入恢复私有页，旧前缀仅在所需后缀仍有效时命中。
+
+P37 用 [RecurrentPlan](../../ember/cache/recurrent.py) 描述本 rank 的线性层号、头形状、卷积历史、FP32 递归矩阵、请求槽和检查点容量。资源合同只保存布局。新请求清零或复制精确前缀快照，最后一层更新完成后推进位置。[同步调度](../../ember/scheduling/recurrent.py)按 KV 与快照共同可恢复的位置命中，抢占重排、取消或完成时释放槽。P38 的 [Qwen35Text](../../ember/models/qwen3_5.py) 按请求执行文本分块，全注意力层使用紧凑 KV 层号，线性层按原层号绑定状态。
+
+[CPU 设计](../experiments/2026-12-17-window-state.md)和[GPU 实测](../experiments/2026-12-17-hybrid-vision.md)均已记录。P36 默认关闭，旧归档沿用原布局。开启时要求预算内弹性共享页、有效滑窗配置，不支持完整历史的跨引擎 KV 票据。P37–P38 后续接入的单卡图和服务见[混合文本生成、向量与重排](#混合文本生成向量与重排)。
+
+## 低精度执行与分层注意力
+
+以下参数用于分布式 Worker。SAVE 时确定算子和缓存布局，LOAD 省略参数时从 `complete.json` 继承。未选用的新字段不改变普通归档身份。切换已捕获的算子、存储精度或窗口需要新 SAVE。
+
+| 选项 | 语义 |
+| --- | --- |
+| `--w8a8` | 准备好的 FP8 或 INT8 分组权重配合逐行、逐组的同格式激活量化。BF16 输入输出，权重分组宽度为 32、64 或 128。 |
+| `--kv-dtype fp8` | KV 以 E4M3FN 存储，缩放为 1，查询和算子输出仍为 BF16。未指定时新归档使用计算精度。 |
+| `--attention-windows 1024` | 全部层使用含当前 token 的 1024-token 窗口。可逐层传入整数，0 表示全局。省略时沿用稠密模型的 `layer_types`、`sliding_window` 和 `use_sliding_window` 声明。 |
+
+Python 对应 `ParallelConfig(**opts, w8a8=True, kv_dtype='fp8', attention_windows=(0,1024)*32)`，其中 `opts` 提供原有模型和运行配置，窗口示例仅适用于 64 层。每个 rank 的 `stages` 记录 `w8a8`、`kv_storage`、`attention_groups` 等实际选择。实现见[投影](../../ember/models/w8a8_kernel.py)、[分层规划](../../ember/cache/layer_attention.py)与[潜向量 KV](../../ember/cache/latent.py)。
+
+[P20–P22](../experiments/2026-12-17-precision-plan.md) 的 FP8 KV 限已核验的 FlashInfer Tensor Core 路径，未校准缩放。窗口覆盖会改变长上下文输出，当前保留全量页并禁用只更新单份调度表的 Live KV 快捷路径，不与固定 mixed backbone 桶合用。MLA 由调用方提供投影和旋转后的输入，P22 完成算子验证，P23–P25 的 MiniCPM3 接入见上文。
+
+## 请求优先级与过载控制
+
+```python
+from ember.distributed.config import ParallelConfig
+from ember.distributed.engine import DistributedEngine
+
+config = ParallelConfig(model=model_dir, max_inflight_requests=64, max_inflight_tokens=65536)
+engine = DistributedEngine(config, lora_adapters={"a": prepared_a, "b": prepared_b})
+try:
+    futures = engine.submit_many(["Hi"] * 3, 32, priority=[0, 5, 5], adapter=[None, "a", "b"])
+    replies = [f.result() for f in futures]
+    stats = engine.execution_stats()["admission"]
+finally:
+    engine.close()
+```
+
+- `priority` 取 0–255 的整数，默认 0。等待请求按高优先级优先，同级先进先出。已在执行的请求继续运行。高优先级同样受限额约束。
+- `--max-inflight-requests` 和 `--max-inflight-tokens` 分别限制每副本排队及执行中的请求数和预计 KV token 数。0 关闭对应限制。按输入长度加最大输出长度减一计费，不扣除前缀命中。单副本整批申请，DP 分发失败时中止已提交的同批请求。完成、异常、超时或取消均归还额度。
+- 超额提交抛出 `BlockingIOError`，HTTP 返回 429。v1 拒绝次数见 `ember_v1_rejected_total`，引擎的 `admission` 记录限额、在途和被拒请求数。HTTP 文本接口在请求顶层传 `priority` 和 `adapter`，v1 接口可直接指定 `sampling_backend`，原生 `/generate` 在 `sampling` 对象中设置采样参数。
+- [实测与边界](../experiments/2026-12-17-service-extensions.md)。优先级作用于副本内的等待队列。持续高优先级流量可能延后普通请求。
+
+## 请求取消与超时
+
+```python
+future = engine.submit_generation("Explain KV caching.", 256, timeout_ms=3000)
+request_id = future.request_id
+future.abort()  # 请求方提前离开时调用
+```
+
+- 分布式引擎和 DP 副本的生成 Future 支持 `abort()`。调度器接收前后均可重复调用。提交方通过 `result()` 观察终态。取消生效时抛出 `concurrent.futures.CancelledError`，已完成的结果保留。`cancel()` 仍遵循标准 Future 语义。Python 流式调用提前退出时显式调用迭代器的 `close()`。
+- `generate`、`submit_generation` 和 `submit_images` 接受正整数 `timeout_ms`。分布式引擎的 `submit_many` 和 `submit_token_ids` 还支持整批使用同一时限。计时从引擎提交开始，包含排队。调度线程在迭代边界处理到期请求，已派发工作收完后回收。到期抛出 `TimeoutError`。单独使用 `future.result(timeout=...)` 只限制调用方等待时间。
+- 分布式 HTTP 的 `/generate`、`/generate_stream` 和两种 v1 completion 接口可在 JSON 顶层传 `timeout_ms`。非流式超时返回 504，已发送响应头的 SSE 发送错误事件后结束。等待首个输出时每 100 ms 检查连接，断连向所属副本提交取消。`/metrics` 新增 `ember_v1_timeouts_total` 和 `ember_v1_disconnects_total`。
+- 调度线程释放请求私有页和槽位，合法共享前缀按原策略缓存。空闲时 `trim_kv_cache()` 可清空前缀、归还空闲物理映射。详见[验收](../experiments/2026-12-17-request-control.md)。
+
+## 文本采样与约束
+
+[采样](../../ember/scheduling/sampling.py) · [词表投影](../../ember/execution/score_rows.py) · [约束](../../ember/scheduling/constraints.py) · [投机解码](../../ember/scheduling/speculation.py) · [验收](../experiments/2026-12-17-service-stages.md)
+
+```python
+reply = engine.generate(prompt, 64, temperature=0.8, top_p=0.95, top_k=40,
+                        seed=7, logprobs=3, stop=["\n\n"], min_tokens=2)
+future = engine.submit_generation(prompt, 32, regex="[A-Z]{3}[0-9]{2}")
+answer = future.result()
+obj = engine.generate(prompt, 64, json_schema={
+    "type": "object", "properties": {"city": {"type": "string"}},
+    "required": ["city"], "additionalProperties": False})
+```
+
+- [设备采样](../../ember/execution/device_sampling.py)默认 `sampling_backend="auto"`。温度大于零时，普通温度、top-k、top-p、logit_bias、最短长度与停止条件支持设备选择。控制端按请求产生随机数，Worker 复用 TP 对称缓冲区分块合并词表，由 rank 0 在 GPU 上选 token。显式 `cpu` 走全分数路径。带惩罚或词表超出 FP32 精确 ID 范围时，自动模式保留 CPU 选择，显式 `gpu` 拒绝不支持的组合。
+- [分数图](../experiments/2026-12-17-scored-decode.md)使用共享注意力、BF16 算子资源和分片词表头。在现有分布式 SAVE 参数中加 `--score-graph`，或传 `ParallelConfig(score_graph=True, ...)`。LOAD 从归档自动识别。词表投影写入[共享缓冲区](../../ember/execution/score_buffer.py)，原有图继续输出贪心 ID。全行采样的解码批可在下次重放前读取本地分数。查看 `rank_startup[].stages.score_buffer` 和 `rank_final[].score_replays`。未使用该归档时，沿用图外打分路径。
+- 分数图部署可在 GPU 上返回 `logprobs` 和最多 20 个候选，使用 FP64 归一化和 FP32 回传。XGrammar 在控制端按请求推进状态，仅向 rank 0 发送稀疏合法 ID 或压缩位图。支持同时指定约束、温度和 Logprobs。`sampling_backend="cpu"` 可作为选择对照。
+- 普通文本调用沿用贪心图与 token 流水。附带采样参数时，调度器沿用原 KV 页与抢占机制，按本次实际产生 token 的行选择投影路径。无适配器的纯贪心子批复用原执行路径。混批共享一次投影，CPU 选择行回传完整分数，普通贪心行每个词表分片只返回最高分和全局 token ID，同分选较小 ID。CPU 路径在控制端应用 `logit_bias`、重复惩罚、频率及出现惩罚、温度，再做 top-k 和 top-p 截断。返回的是截断前经处理分布的对数概率，最多列出 20 个候选。温度 0 取最大值。`stop_token_ids` 和 `stop` 分别按 token 及解码后的文本停止，`text` 去除命中的停止串，`token_ids` 留下实际生成记录。
+- `pip install '.[structured]'` 启用可选依赖。每次选择 `regex`、`grammar`（EBNF）、`json_schema` 或 `tools` 之一。首次使用才构建词表索引和编译器，每条请求各持有 matcher。结构输出用 `complete` 表示是否完成，到达长度限制可能返回部分文本。工具接受函数名和参数 schema，可指定名称、`required` 或 `auto`。校验成功才返回结构化调用，应用方负责实际执行工具。
+
+## 流式响应、量化专家与版本切换
+
+[流式输出](../../ember/stream_output.py)使用每请求 8 项累计快照队列，写满时合并旧快照，保留最终结果。支持 DecodeStream 的分词器仅消费新增 token。/metrics 的 `ember_v1_` 前缀下，`queue_seconds` 从提交到准入，`first_token_seconds` 到生产首 token，`tpot_seconds` 按每请求首尾生产间隔计算，`stream_write_seconds` 记录每次事件写出。客户端首个非空文本另计。写超时 5 秒，断开后取消在途请求。
+
+`python -m ember.weights.quantize_experts SOURCE NEW_DIR` 离线转换 Qwen3 MoE 专家并输出 `expert-plan.json`。配置中的 `ember_experts` 选择[稀疏算子](../../ember/models/int8_experts.py)，专家使用偏置 128 的 uint8 与逐输出行 BF16 比例，其余权重沿用原布局。转换后重新 SAVE。当前与 BF16 fused MoE 互斥。
+
+[多副本版本切换](../../ember/weights/adapter_versions.py)使用 `prepare_layout` 预留备用槽。初始化只传当前服务的别名。调用 `DataParallelEngine.replace_adapter(alias, directory)` 在各副本写入新槽，摘要和槽号一致后发布。已派发请求持有旧物理名，完成后用 `collect_adapters()` 或下一次变更回收。通过 `execution_stats()['adapter_versions']` 检查别名、在途计数、待回收版本和修订号。INT8 底座需从相同量化目录绑定适配器，仅支持按请求叠加。
+
+## 投机解码
+
+```python
+result = engine.generate(prompt, 32, speculative_tokens=4)
+from ember.scheduling.speculation import DraftModel
+draft = DraftModel(draft_directory)  # CPU Qwen3，分词器须相同
+result = engine.generate(prompt, 32, draft_model=draft, speculative_tokens=4)
+```
+
+默认按最长重复后缀查找候选。[多请求查找](../../ember/execution/draft_lookup.py)在 rank 0 的 GPU 上比较各行历史，等长匹配选最近出现的位置。单请求仍使用 CPU 查找。可选独立草稿模型共享权重，每个请求保留独立草稿 KV。
+
+同批全为投机请求且无待执行预填充时，[批量验证](../../ember/scheduling/speculation.py)在请求各自的私有页内准备提案，并限制总验证行数。目标模型一次分块预填充验证多条请求，只发布匹配前缀和首个修正或奖励 token。各行独立处理 EOS、拒绝和长度上限。页尾或无候选时回到单步解码。结果的 `speculation` 记录 `proposed`、`accepted`、`verifications`，发生 GPU 查找或目标验证时另记 `gpu_lookups`、`max_verify_batch`。支持贪心及 `temperature`、`top_k`、`top_p`、`seed`。非贪心按请求在协调器合并各 rank 词表分片，按 [p/q 接受概率和正残差](../../ember/scheduling/rejection.py) 校正。查表草稿视为点分布。验证返回损坏时恢复随机状态，保留页复制责任并回退到普通单步，计入 `rollbacks`。
+
+Qwen3.5 需在 SAVE 与 LOAD 两端同时使用 `--task hybrid --mtp` 或 `TextConfig(..., task='hybrid', mtp=True)`，批宽、上下文和缓存参数须一致。CLI 单条提示自动投机。Python `submit_generation` 与 HTTP `/v1/completions` 传 `speculative_tokens=1` 才启用，TP1 投机请求可带温度、种子、top-k 和 top-p。图像请求独立处理。查看 `/stats` 的 `capabilities`、`graph_keys`、`buckets` 和 `mtp` 核对选择、重放、占槽与校正耗时。
+
+[批量 MTP](../../ember/models/mtp.py) 每轮推进一次验证，普通请求由原递归调度器推进。旧 v1 归档单验证槽，v2 多槽，v3 另含预填充图。新 SAVE 采用 v3，LOAD 不补捕获。按行隔离 KV、卷积历史和递归矩阵，拒绝时恢复首位置后的状态。非贪心在 GPU 上校正，目标验证走 eager。关闭 MTP 时不加载草稿权重或预留验证槽。见 [P46–P50](../experiments/2026-12-18-continuous.md)。
+
+## 专家负载和静态放置
+
+`DistributedEngine.expert_profile(token_ids)` 在空闲时按需启用[诊断](../../ember/execution/expert_trace.py)，清空前缀缓存。适用于共享行、分块且图外执行预填充的 Qwen3 MoE。按 rank 返回每层路由计数、计算与归并 CUDA event 时间及归并输入字节。相同行的逻辑计数在各 rank 重复，取一份统计。
+
+默认连续切分。[实验脚本](../../experiments/extension_ep.py)仅在候选 SAVE 设置 `EMBER_EXPERIMENTAL_EXPERT_PROFILE` 指向校准 JSON。仅用于共享注意力行的 INT8 专家，要求模型配置和各层直方图匹配。映射、归并方式与通信容量进入 GroupPlan，LOAD 从归档恢复，不依赖校准文件。重排使用按路由归并，当前性能较差，仅保留显式实验。
+
+## 模型注册和注意力选择
+
+部署进程先调用 `ember.models.adapter.register_model("my_dense", "my_package.model:Adapter", revision="1")`，再创建 `ParallelConfig`。已安装的受信任类须继承 `DenseTPAdapter` 并实现对应模型结构和权重接口。控制端仅分发匹配条目，Worker 按需导入。修改实现时更新 revision，重新 SAVE。模型配置文件不能提供可执行导入路径。
+
+`--attention auto` 或 `ParallelConfig(attention="auto", ...)` 在 SAVE 或普通启动时依据 dtype、头几何、并行度和已安装依赖选择 FlashInfer 或 Torch。在 LOAD 时从已保存的配置读取后端。具体 attention profile 仍由原有的能力判断和归档校验约束。默认入口与旧归档兼容。可通过 `execution_stats()` 核对 `attention_backend`、`attention_profile` 和 `model_adapter`。
+
+## HTTP 文本服务
+
+[兼容接口](../../ember/serving.py)随分布式 HTTP 入口启用，保留 `/generate`、`/generate_stream`。在 `/generate` 使用可选 `sampling` 对象传入文本采样参数。`/v1/models` 返回部署目录名。聊天使用本地分词器的模板，默认关闭思考，支持 `enable_thinking`。未设温度的常规请求为贪心。示例中的端口应与启动配置一致。
+
+```bash
+curl http://127.0.0.1:8000/v1/chat/completions \
+  -H 'Content-Type: application/json' \
+  -d '{"model":"Qwen3-32B","messages":[{"role":"user","content":"介绍张量并行"}],"max_tokens":64,"stream":true}'
+```
+
+`/v1/completions` 和 `/v1/chat/completions` 提供单输入、单候选、JSON 或 SSE、用量、Logprobs 与结构输出。工具调用在校验后发送。携带 Logprobs 或自定义停止 token 的流式请求在结果完整时一起发出文本。`/metrics` 提供 v1 请求、错误、在途、输入输出 token、请求累计耗时和首 token 累计耗时。Qwen3.5 图文可使用聊天入口，其他图文使用原生接口。
+
+作用范围为已验证的 TP4 文本路径。分布式副本共用同一接口，私有注意力行的 EP 请求未接入自定义采样。采样传输、约束编译和草稿模型均有额外成本。外部模型注册验证限于 CPU，兼容接口只覆盖上述子集。不要把普通文本 C64 归给开启新功能的请求。
+
+## 量化部署
+
+[离线转换](../../ember/weights/quantize.py) · [投影执行](../../ember/models/weight_only.py) · [设备算子](../../ember/models/weight_only_kernel.py) · [验收](../experiments/2026-12-16-quantization-vision.md)
+
+```bash
+CUDA_VISIBLE_DEVICES="" python -m ember.weights.quantize \
+  --model "$BASE" --output "$NEW_MODEL" --format int4 --group-size 128
+```
+
+- 输入为本地 Qwen3 Dense 或 Llama safetensors。对浮点投影用 `int4`、`int8` 或 `fp8`。对已有 4 位 AWQ GEMM 或顺序 GPTQ / GPTQ v2 用 `awq`、`gptq`，从原配置读取组宽，重排已有编码和零点。导出嵌入、词表头、归一化与偏置沿用原值。保存到新目录，使用该目录作为 `--model`，另建 SAVE，随后使用匹配的 LOAD。
+- `ember-weight-only-v1` 将 7 种注意力和 MLP 投影规范到按输入维分组的无符号字节、BF16 比例及可选零点。INT4 每字节低半字节在前，INT8 以 128 为中心，FP8 为 E4M3FN。合并 QKV 和 gate/up 时同时合并比例，行并行按列及对应的整组切片。归档身份包含量化元数据。整数布局沿用 `grouped-split-k-v2`，FP8 使用 `fp8-split-k-v1`，升级需重做 FP8 SAVE。原生索引按实际元素字节计算。
+- CUDA 上整组对齐 32 列时，整数投影直接解包并计算。小批量按本地形状拆分 K，FP32 固定归约后写回。长 prefill 使用完整 K。在 SM 8.9 及以上 CUDA 设备上，组宽为 32 的倍数时 FP8 E4M3FN 也在同一投影内解码并缩放，以 BF16 激活计算。CPU、较早架构上的 FP8 和不满足分块条件的组宽逐投影解码后调用线性层。启用时沿用已有激活区、通信缓冲、Restore 与调度入口。
+
+## 图文输入
+
+[模型拆分](../../ember/weights/vision.py) · [独立 CPU 编码](../../ember/vision.py) · [视觉输入行](../../ember/models/visual_tokens.py) · [CPU 对照](../../tests/test_vision.py)
+
+```bash
+CUDA_VISIBLE_DEVICES="" python -m ember.weights.vision \
+  --model "$LLAVA" --output "$VLM" --bf16 --max-images 4
+# 部署时先在相同配置完成 SAVE，再加载对应的图文归档
+python -m ember.cli --model "$VLM" --mode load --archive "$VLM_ARCHIVE" \
+  --tp-size 4 --max-context 2048 --num-blocks 1025 --prompt 'USER: <image> What color is it? ASSISTANT:' --image "$PNG"
+```
+
+- 安装可选依赖 `.[vision]` 后使用本地 LLaVA 格式，固定分辨率 RGB CLIP、单层特征与两层投影。离线提取视觉塔所需层和投影，在语言模型配置中保存容量、隐藏宽度和编码器摘要。视觉端在首次图文请求时启动独立 CPU 进程，退出引擎时关闭。`--bf16` 在拆分时转换语言端以供原生权重索引使用，保留视觉端原权重。若需叠加量化，先拆分图文，再转换语言投影。
+- Python 的 `engine.generate_images(prompt, [image_bytes], max_new_tokens)` 接收编码后的本地图像字节。命令行按顺序重复 `--image`。HTTP 的 `/generate` 和 `/generate_stream` 接受额外的 `images` 数组，元素为原始图像文件的 Base64 字符串。每幅图对应一个 `<image>`，展开后计入上下文长度。
+- 视觉行在词表外，语言模型输出词表保持不变。Worker 只接收投影后的特征，复用图内固定地址和正常 prefill、decode。每个副本以 `--max-images` 限制在途图片总数，默认 1。每条请求独占连续图像槽，完成、取消或提交失败后归还，抢占期间继续持有。切换前清除可复用前缀，保留活跃请求持有的 KV 页。所有 rank 写入对应偏移后才接纳。普通 token 接口不能引用视觉行。没有足够连续槽时，HTTP 返回 429。
+- `EMBER_VISION_THREADS` 控制单个 CPU 编码进程的线程数，默认 4，不超过可用 CPU 数量。按服务的 CPU 预算选择。改变线程数可复用同一归档。
+
+[整模型 GPU 验证](../experiments/2026-12-17-precision-llava.md)覆盖 Qwen3-32B TP4 INT4、INT8、FP8 及 AWQ GEMM 和顺序 GPTQ 的格式往返，并用预训练 LLaVA-1.5-7B TP4 跑通四路图文输入。组宽必须整除相应的本地输入轴。非连续 GPTQ 分组仍未接入。INT8 底座按请求叠加 LoRA 与 INT8 专家见[新增布局](#流式响应量化专家与版本切换)。两条新路径均不使用直接读取纯 BF16 矩阵的执行镜像与固定混合主干，量化布局不能使用单一 dtype 的权重包。启用前核对配置，旧图不直接复用。支持范围和实测数据分开记录。
+
+## 功能依赖与 LoRA
+
+[建设原则](project.md#功能扩展与启动成本) · [启动选择](../../ember/execution/startup.py) · [权重准备与切换](../../ember/weights/lora.py) · [CPU 数值测试](../../tests/test_lora.py)
+
+### 离线准备
+
+在本地 PEFT 目录提供 `adapter_config.json` 和 `adapter_model.safetensors`。新建输出目录存放适配器的 `plan.json` 和 `factors.safetensors`，基础 checkpoint 与 Foundry 归档原样保留。准备命令可在隐藏 GPU 的 CPU 环境运行。
+
+```bash
+CUDA_VISIBLE_DEVICES="" python -m ember.weights.lora \
+  --model "$MODEL" --adapter "$PEFT_DIR" --output "$NEW_LORA_DIR"
+```
+
+准备阶段核对目标投影、权重形状、A/B 因子配对、秩与缩放方式，记录原分片、基础配置摘要、文件名、大小、修改时间及因子文件 SHA-256。部署时使用同一份基础 checkpoint，分片元数据变化后重新准备。该计划沿用[投影分片规则](../../ember/weights/projection.py)，与模型的 TP 宽度和图归档分开。稀疏模型在需要时单独加载[专家切片](../../ember/weights/expert_slices.py)。
+
+### 绑定与切换
+
+在原分布式启动命令上追加 `--lora "$NEW_LORA_DIR"`。Python 可向 `DistributedEngine`、`DataParallelEngine` 的构造函数或 `ResidentRuntime.load` 传入 `lora=directory`。每个副本同时使用一套权重，DP 初始化时核对副本间的适配器摘要。
+
+```python
+# engine 为已就绪且空闲的 DistributedEngine
+reports = engine.set_lora(other_directory)
+engine.set_lora()  # 精确恢复受影响的基础投影
+```
+
+Worker 可以提前在 CPU 校验并映射因子，待基础权重和图准备完成后按本地切片分块执行 `W ← W + scale × B @ A`，用 FP32 计算并写回原地址。列并行切 B 的行，行并行切 A 的列。QKV、gate/up 只修改相应区间。常驻重载先获得新一代基础页，再绑定本次的适配器。空闲切换沿用有序控制命令，清空前缀 KV，从原始文件恢复旧投影，再合入新投影。逐 rank 确认后完成切换。执行中的请求会使切换被拒绝，Worker 端失败会终止该副本，避免使用部分更新的权重继续服务。
+
+### 检查点
+
+- `execution_stats()['lora']` 为当前计划摘要，基础模型为 `None`。`rank_startup[].stages.lora` 和切换回执给出摘要、投影数、写入字节、CPU 准备耗时、等待及绑定总耗时。准备与等待可能重叠，不能相加当作端到端节省。
+- 诊断时显式设置 `EMBER_IMPORT_AUDIT=1`。查看 `startup_stages.imports` 和 `rank_startup[].stages.imports`。控制端记录派发和就绪，普通 Worker 记录入口、建模、图准备前和就绪，常驻重载记录重新装载和就绪。快照只查询已加载模块，正式性能对照关闭。见[导入边界测试](../../tests/test_feature_imports.py)。
+
+首版覆盖浮点 Qwen3、Llama 和 Qwen3 MoE 的标准注意力及稠密 MLP 投影，支持固定秩无偏置 LoRA 与 rsLoRA。按副本合入时，切换和卸载需要保留基础分片可读。副本级合入暂不支持独立专家权重、DoRA、量化权重或旧单卡引擎。已完成小型 Qwen3 的 CPU 数值与分片验证及[原生镜像预装和切换的 GPU 对照](../experiments/2026-12-16-quantization-vision.md)，常驻跨代重载待验收。
+
+### 按请求选择 LoRA
+
+[批内投影](../../ember/weights/batched_lora.py)沿用上面的离线准备格式。部署时可重复传 `--lora-adapter a=/path/to/prepared-a --lora-adapter b=/path/to/prepared-b`，或使用[Python 接口](#请求优先级与过载控制)。请求携带 `adapter="a"`，省略时使用基础模型。只接受部署时登记的名称，未知名称返回 400。
+
+各 rank 在发布显存预算前绑定本地分片，启动记录 `stages.adapters` 包含摘要和因子字节数。批内按实际 token 行应用低秩增量，行并行投影在归约前更新。前缀与同一步预填充生产者按适配器隔离。基础权重和已保存图的地址不变，纯基础模型批仍可重放原图。
+
+[多 LoRA 解码图](../experiments/2026-12-17-lora-graph.md)可选。SAVE 在已有 BF16 FlashInfer 算子资源配置上加 `--lora-graph --lora-adapter a=/path/to/prepared-a --lora-adapter b=/path/to/prepared-b`。Python 可将 [prepare_layout(model, adapters)](../../ember/weights/graph_lora.py) 的返回值传给 `ParallelConfig(lora_graph=...)`。归档记录槽位数、最大秩和投影并集。LOAD 自动读取布局，只需传部署用的 `--lora-adapter`，允许改名、换序或减少适配器。超出容量或投影范围时需重新 SAVE。
+
+贪心解码按行选槽，0 为基础模型或填充。每个 rank 的 `stages.lora_graph` 提供布局、因子和临时空间大小及地址，`rank_final` 中的 `lora_replays`、`lora_rows` 分别统计含适配器的解码步和有效适配器行。
+
+[全层 LoRA 与在线换槽](../experiments/2026-12-17-lora-scale.md)沿用上述 `--lora-graph` 部署。预留槽位数由 SAVE 时提供的适配器数量决定，LOAD 可只绑定部分槽位，也可从空槽启动。Python 的 `DistributedEngine` 和 `DataParallelEngine` 可在运行中管理已准备的目录。
+
+```python
+entry = engine.load_adapter("finance", prepared_directory)
+answer = engine.generate("hello", 32, adapter="finance")
+engine.unload_adapter("finance")
+```
+
+加载使用空槽，不覆盖已注册的别名。所有 rank 完成校验和写入后才能接收该名称的请求。多副本逐一准备，任一副本拒绝时撤回已准备的槽位。还有请求排队或执行时拒绝卸载该名称。卸载回收该别名的前缀页引用并清空对应因子，其他名称保留。重新绑定同名时先卸载再加载。可通过 `execution_stats()["lora_slots"]` 核对单副本当前映射。
+
+新 SAVE 在最大秩至少为 8 或目标投影超过 8 个时使用 v5 布局。保留全部纯文本解码桶，另给不超过 16 行的桶捕获共享输入、KV 和工作区的适配器图。单行和连续多行分别走 GEMV、GEMM。多行中含独立适配器行或桶超过 16 行时，采用图外分组前向。小规模 v3 归档仍按原路径重放。换槽使用有序 RPC，会占用服务时间。
+
+按请求 LoRA 支持浮点和 Ember INT8 文本底座的共享注意力与常规投影，与副本级合入、图文、投机、私有注意力 EP 和独立专家权重互斥。普通归档的适配器混批、带适配器的分块预填充和自定义采样使用图外前向。GPU 验证覆盖 Qwen3-32B BF16 TP4 的首层 rank-2 和 64 层 rank-16 受控因子。
+
 ## 分布式执行入口
 
 [执行资源绑定](../experiments/2026-12-14-resource-bind.md)。SAVE 沿用 rank 归档 v2 的 `execution_resources.plan`。LOAD 默认消费 dedicated 根槽和直接别名绑定表，按当前张量与句柄核对偏移、地址、资源摘要和生命周期。每个 worker 只在一次 LOAD 内传递已校验快照。设 `EMBER_LOAD_BINDINGS=0` 对照在线编译，查看 `rank_startup[].graph_materialize.execution_binding_source` 的 `archive` / `compiled`。首次 Runtime 校验见 `stages.runtime.archive_runtime_check`。

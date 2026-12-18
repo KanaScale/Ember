@@ -141,7 +141,10 @@ class WeightPipeline:
                         self.metrics['producer_slot_wait_seconds'] += time.perf_counter() - slot_wait
                     began = time.perf_counter()
                     piece = tensor[start:start + row_count]
-                    host = self.slots[slot][:piece.numel()].view(piece.shape)
+                    buffer = self.slots[slot]
+                    if piece.dtype == torch.uint8:
+                        buffer = buffer.view(torch.uint8)
+                    host = buffer[:piece.numel()].view(piece.shape)
                     if self.profile:
                         copied = time.perf_counter()
                         self.metrics['slice_seconds'] += copied - began

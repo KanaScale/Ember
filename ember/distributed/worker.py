@@ -34,25 +34,37 @@ def _prepare_backend_imports(rank):
 
 
 def run(connection, rank, config, identity, rendezvous, early_cuda=None,
-        group_plan=None, saved_attention=None, replica_group=None):
+        group_plan=None, saved_attention=None, replica_group=None, lora=None, adapters=None):
     from contextlib import ExitStack
     with ExitStack() as cleanup:
         return _run(connection, rank, config, identity, rendezvous, early_cuda, group_plan,
-                    saved_attention, replica_group, cleanup)
+                    saved_attention, replica_group, cleanup, lora, adapters)
 
 
 def _run(connection, rank, config, identity, rendezvous, early_cuda,
-         group_plan, saved_attention, replica_group, cleanup):
+         group_plan, saved_attention, replica_group, cleanup, lora=None, adapters=None):
     from ember.execution.startup import StartupPlan
-    group_plan = group_plan or GroupPlan.resolve(config, identity['model']['model_type'])
+    audit = os.environ.get('EMBER_IMPORT_AUDIT') == '1'
+    if audit:
+        from ember.execution.startup import import_snapshot
+        imports = dict(entry=import_snapshot())
+    group_plan = group_plan or GroupPlan.resolve(config, identity['model']['model_type'],model=identity['model'])
     option = os.environ.get('EMBER_EXECUTION_IMAGE')
     if option not in (None, '0', '1'):
         raise ValueError('EMBER_EXECUTION_IMAGE must be 0 or 1')
-    saving_image = config.mode == 'save' and option == '1'
+    portable = group_plan.startup.image_family
+    saving_image = config.mode == 'save' and (option == '1' or bool(portable))
     image_layout = saving_image or bool(group_plan.images)
     if config.mode == 'load' and option == '1' and not image_layout:
         raise ValueError('execution image requested without an image SAVE')
     use_image = config.mode == 'load' and image_layout and option != '0'
+    if use_image and portable:
+        # A portable SAVE also supports ordinary module binding when the
+        # deployment has no native reader or intentionally disables overlap.
+        from ember.execution.startup import can_bind_image
+        use_image = can_bind_image(config,group_plan,os.environ,replica_group)
+        if not use_image and option=='1':
+            raise ValueError('explicit image LOAD requires direct indexed transfer')
     resident = early_cuda is not None and early_cuda[1].get('resident', False)
     deferred = resident and early_cuda[1].get('prepare_image', False)
     if resident and not (use_image and config.elastic_kv and config.prefill_decode_overlap):
@@ -123,6 +135,9 @@ def _run(connection, rank, config, identity, rendezvous, early_cuda,
     from ember.cache.kv_cache import CacheGeometry, PagedKVStore
     from ember.graphs.persistence import prepare_foundry
 
+    if lora is not None and not deferred:
+        from ember.weights.lora import prefetch
+        pending_adapter = prefetch(lora)
     lifecycle = Lifecycle()
     capture_observations = {"calls": 0}
     original_capture_begin = torch.cuda.CUDAGraph.capture_begin
@@ -168,7 +183,9 @@ def _run(connection, rank, config, identity, rendezvous, early_cuda,
         from ember.models.adapter import model_adapter
         adapter = model_adapter(config, identity["model"], group_plan)
         stages['adapter_ready'] = time.perf_counter() - started
-        return adapter, communication.bind(group, adapter.config.hidden_size, dtype, topology)
+        slots = adapter.config.num_experts_per_tok if group_plan.experts.logical_partitions else 0
+        return adapter, communication.bind(group, adapter.config.hidden_size, dtype, topology,
+                                           layout=layout,route_slots=slots)
 
     meta_model = None
     if image is not None:
@@ -320,12 +337,20 @@ def _run(connection, rank, config, identity, rendezvous, early_cuda,
             start_weights(None)
     callback = start_weights if early_weights and restore != 'root' else None
     if image is not None:
-        from ember.execution.image_ops import BoundImage
-        model = BoundImage(image, saved_layout, operators)
+        if portable:
+            from ember.execution.split_image import SplitImage
+            model = SplitImage(image,saved_layout,collective)
+            stages['image_bound_monotonic'] = time.perf_counter()
+        else:
+            from ember.execution.image_ops import BoundImage
+            model = BoundImage(image, saved_layout, operators)
         stages['execution_image'] = model.report()
     else:
         model = adapter.create_model(collective, dtype, deferred=delayed_weights, meta_model=meta_model,
                                      on_storage=callback, weight_layout=saved_layout, image_layout=image_layout)
+    if config.w8a8:
+        from ember.models.weight_only import bind_w8a8
+        stages['w8a8'] = bind_w8a8(model)
     if prefill_aot and model.prepared_norm.contract.get('binding') != 'direct-installed-cute-functions-v1':
         raise ValueError('prefill AOT requires the qualified exact CuTe norm backend')
     if flashinfer_aot:
@@ -343,6 +368,8 @@ def _run(connection, rank, config, identity, rendezvous, early_cuda,
         stages['weight_root_monotonic'] = (incoming.metrics['mapped_monotonic'] if incoming else wl.root_ready)
         if hasattr(wl, 'cursors'):
             stages['weight_cursors'] = wl.cursors
+    if audit:
+        imports['model'] = import_snapshot()
     stages['model_created'] = time.perf_counter() - started
     if startup.overlap_comm and not startup.early_backend:
         pool = ThreadPoolExecutor(1, thread_name_prefix='ember-bind')
@@ -366,7 +393,14 @@ def _run(connection, rank, config, identity, rendezvous, early_cuda,
     attention_policy, workspace_plan = plan_attention(config, model.config, saved=saved_attention,
         capability=torch.cuda.get_device_capability(), torch_version=torch.__version__,
         workspace=image.workspace if image is not None else None)
-    if image_layout and not attention_policy.tensor_core:
+    kv_type = 'float8_e4m3fn' if config.kv_dtype=='fp8' else config.dtype
+    latent = (model.config.latent_layout(geometry.blocks,geometry.block_size,kv_type)
+              if hasattr(model.config,'latent_layout') else None)
+    if config.kv_dtype=='fp8':
+        if not attention_policy.tensor_core or torch.cuda.get_device_capability() < (8,9):
+            raise ValueError('FP8 KV requires tensor core paged attention and E4M3 support')
+        stages['kv_storage'] = dict(dtype=kv_type, scale=1., query=config.dtype)
+    if image_layout and not portable and not attention_policy.tensor_core:
         raise ValueError('execution image requires fused paged tensor-core decode')
     if image is not None:
         if config.memory_isolation == 'attention':
@@ -380,7 +414,8 @@ def _run(connection, rank, config, identity, rendezvous, early_cuda,
                 raise ValueError('attention isolation requires qualified shared scratch')
             workspace_plan = compile_plan(workspace_plan.resources, workspace_plan.operations)
             attention_policy = replace(attention_policy, shared_float=False)
-        kv_capacity = plan_kv_capacity(workspace_plan, kv_resource_specs(geometry, config.dtype),
+        kv_specs = latent.resources() if latent else kv_resource_specs(geometry,kv_type)
+        kv_capacity = plan_kv_capacity(workspace_plan, kv_specs,
             base_blocks=config.num_blocks, max_batch=config.max_batch, max_context=config.max_context,
             block_size=config.block_size, automatic=config.auto_kv_capacity,
             virtual_capacity=bool(config.device_memory_budget_mib))
@@ -388,8 +423,33 @@ def _run(connection, rank, config, identity, rendezvous, early_cuda,
         if config.shared_blas_workspace:
             from ember.resources.blas_workspace import compute_workspace_plan
             workspace_plan = compute_workspace_plan(workspace_plan, isolation=config.memory_isolation)
-    cache = PagedKVStore(geometry, device="cuda", dtype=dtype, elastic=config.elastic_kv,
-                         foundry=config.mode in ('save', 'load'))
+    store, options = PagedKVStore, {}
+    if 'ember_windows_v1' in identity['model']:
+        from ember.cache.layer_attention import WindowedKVStore
+        if config.reclaim_windows:
+            from ember.cache.window_memory import ReclaimingKVStore
+            store = ReclaimingKVStore
+            if snapshot is not None:
+                options['saved'] = snapshot.record['execution_resources']['contracts']['kv_residency']
+        else:
+            store = WindowedKVStore
+        options['windows'] = tuple(identity['model']['ember_windows_v1'])
+    if latent:
+        from ember.cache.latent import LatentKVStore
+        latent = replace(latent,blocks=geometry.blocks)
+        geometry = latent.geometry
+        cache = LatentKVStore(latent,device='cuda',elastic=config.elastic_kv,
+                              foundry=config.mode in ('save','load'))
+        if config.elastic_kv and config.mla_fusion:
+            model.model.mla_slots = cache.virtual.plan.write_slots
+        stages['mla'] = latent.contract()
+        if config.mla_fusion:
+            stages['mla_prepare'] = 'shared-angles-fused-write-v1'
+    else:
+        cache = store(geometry, device="cuda", dtype=dtype, kv_dtype=getattr(torch,kv_type),
+                      elastic=config.elastic_kv, foundry=config.mode in ('save','load'), **options)
+    if cache.groups:
+        stages['attention_groups'] = list(cache.groups)
     scratch = None
     saved_scratch = image.contracts.get('resident_scratch') if image is not None else None
     if saved_scratch is not None or (config.mode == 'save' and os.environ.get('EMBER_RESIDENT_SCRATCH') == '1'):
@@ -397,7 +457,7 @@ def _run(connection, rank, config, identity, rendezvous, early_cuda,
                 (saved_scratch is not None or model.weight_layout.mapping is not None)):
             raise ValueError('reclaimable scratch requires a resident image with elastic KV and prefill graphs')
         from ember.resources.resident_scratch import ResidentScratch
-        prime_bytes = (128 * model.config.hidden_size * cache.key.element_size()
+        prime_bytes = (128 * model.config.hidden_size * dtype.itemsize
                        if deferred and startup.prime_prefill and not config.memory_isolation else 0)
         scratch = ResidentScratch(workspace_plan, saved_scratch, prime_bytes=prime_bytes)
         cleanup.callback(scratch.close)
@@ -408,7 +468,7 @@ def _run(connection, rank, config, identity, rendezvous, early_cuda,
         from ember.resources.resource_runtime import workspace_scope
         if image is not None:
             activation_arena = ActivationArena.from_image(image.arena, image.activation_plan,
-                                                          workspace_scope(), cache.key, scratch=scratch)
+                                                          workspace_scope(), cache.key.view(dtype), scratch=scratch)
             model.bind(collective, activation_arena.tensors)
             stages['image_bound_monotonic'] = time.perf_counter()
         else:
@@ -417,7 +477,7 @@ def _run(connection, rank, config, identity, rendezvous, early_cuda,
                                                operator_resources=config.operator_resources, scratch=scratch)
         from ember.resources.step_resources import StepResources
         step_resources = StepResources(bucket,capacity,config.max_context,config.block_size,
-                                        workspace_scope())
+                                        workspace_scope(),adapter_slots=bool(config.lora_graph))
     lifecycle.advance("resources_ready")
     storage_stage = "model_storage_and_kv_ready" if delayed_weights else "weights_and_kv_ready"
     stages[storage_stage] = time.perf_counter() - started
@@ -443,6 +503,10 @@ def _run(connection, rank, config, identity, rendezvous, early_cuda,
         "collective": collective.algorithm, "kv_geometry": asdict(geometry),
         "kv_capacity": kv_capacity.description(),
     }
+    mla_bundle = (config.mla_fusion and config.decode_fastpath and
+                  (config.mode=='save' or (snapshot and 'mla_bundle' in snapshot.record['compatibility'])))
+    if mla_bundle:
+        compatibility['mla_bundle'] = 'rotary-candidate-select-v1'
     if config.attention == "flashinfer":
         import importlib.metadata
         compatibility["flashinfer"] = importlib.metadata.version("flashinfer-python")
@@ -473,6 +537,15 @@ def _run(connection, rank, config, identity, rendezvous, early_cuda,
                             profile=False, input_staging=input_staging,
                             native_decode=config.decode_fusion, execution=execution,
                             init_plan=bind_initialization(config, cache, collective, prefill_init=prefill_init_plan))
+    if config.lora_graph:
+        from ember.weights.graph_lora import GraphFactors
+        graphs.lora_graph = GraphFactors(model,config,rank,step_resources)
+        execution.resource_providers += (graphs.lora_graph,)
+    if config.score_graph:
+        from ember.execution.score_buffer import ScoreBuffer
+        graphs.score_buffer = ScoreBuffer(model,max(graphs.entries))
+        execution.resource_providers += (graphs.score_buffer,)
+        stages['score_buffer'] = graphs.score_buffer.report()
     graphs.defer_weights = deferred
     graphs.archive_snapshot = snapshot
     graphs.capture_stream = collective.stream
@@ -509,7 +582,7 @@ def _run(connection, rank, config, identity, rendezvous, early_cuda,
                                      saved=init['prefill'] if bind_comm else None, record=record_comm)
             stages['prefill_collective_prepare'] = overlap.collective.prepare_seconds
             stages['prefill_peer_monotonic'] = time.perf_counter()
-        prefill_model = model.private_prefill(overlap) if image is not None else model
+        prefill_model = model.private_prefill(overlap) if image is not None and overlap is not None else model
         prefill = PrefillExecutionPlan(prefill_model, cache, overlap.stream if overlap else collective.stream, config, rank,
                                       workspace=overlap.workspace if overlap else prefill_workspace,
                                       step_resources=overlap.step if overlap else step_resources,
@@ -519,7 +592,14 @@ def _run(connection, rank, config, identity, rendezvous, early_cuda,
         return prefill,overlap,prefill_workspace
 
     prefill = None
-    if config.prefill_graphs:
+    if startup.artifacts.serial_shapes:
+        from ember.graphs.serial_prefill import SerialPrefillGraphs
+        prefill,overlap,prefill_workspace = create_prefill()
+        prefill.graphs = SerialPrefillGraphs(prefill,prefill_workspace,startup.artifacts.serial_shapes,
+                                             graphs.graph_memory.pool)
+        stages['prefill_plan_source'] = 'serial-archive' if snapshot else 'serial-schedule'
+        stages['prefill_plan_calls'] = len(prefill.graphs.entries)
+    elif config.prefill_graphs:
         from ember.graphs.prefill_graphs import PrefillGraphs
         prefill,overlap,prefill_workspace = create_prefill()
         stages['prefill_plan_monotonic'] = time.perf_counter()
@@ -534,6 +614,7 @@ def _run(connection, rank, config, identity, rendezvous, early_cuda,
         stages['prefill_plan_source'] = 'archive' if saved_layouts is not None else 'online'
         stages['prefill_plan_calls'] = sum(e.attention.plan_calls for e in prefill.graphs.entries
                                           if not e.mixed)
+    if prefill is not None:
         graphs.prefill_graphs = prefill.graphs
         execution.resource_providers += (prefill.graphs,)
     stages['prefill_bound_monotonic'] = time.perf_counter()
@@ -580,17 +661,31 @@ def _run(connection, rank, config, identity, rendezvous, early_cuda,
         graphs.prime_eager = prime
     elif bind_ops:
         stages['image_kernels'] = operators.bind(model, cache, collective)
+    if audit:
+        imports['before_materialize'] = import_snapshot()
     stages['before_materialize'] = time.perf_counter() - started
     graphs.materialize(compatibility, weight_pipeline=weights)
     # Transfer drained. The model now owns the root until graph teardown.
     cleanup.pop_all()
-    if config.mode=='load' and os.environ.get('EMBER_DECODE_LIVE_KV')=='1':
+    if config.mode=='load' and not cache.groups and os.environ.get('EMBER_DECODE_LIVE_KV')=='1':
         from ember.execution.live_kv import bind_live_kv
         execution.live_kv = bind_live_kv(execution, graphs.entries)
     stages['live_kv_buckets'] = list(execution.live_kv)
     if config.guard_decode_cost:
         stages['live_kv_slots'] = {b:plan.layout[0] for b,plan in execution.live_kv.items()}
     stages['materialized_monotonic'] = time.perf_counter()
+    if mla_bundle:
+        from ember.execution.mla_startup import archive_or_bind
+        stage = time.perf_counter()
+        operators,stages['mla_bundle'] = archive_or_bind(Path(rank_archive),model,cache,collective,
+                                                         saving=config.mode=='save')
+        stages['mla_bundle_seconds'] = time.perf_counter()-stage
+    if startup.artifacts.standalone_norm:
+        from ember.models.exact_cute_norm import prefill_norm_artifacts
+        stage = time.perf_counter()
+        prefill_norm_artifacts(model,Path(rank_archive),saving=config.mode=='save',
+                               rms_only=True,all_hidden=True)
+        stages['standalone_norm'] = dict(width=model.config.hidden_size,seconds=time.perf_counter()-stage)
     if prefill_aot:
         from ember.models.exact_cute_norm import prefill_norm_artifacts
         stage = time.perf_counter()
@@ -702,8 +797,25 @@ def _run(connection, rank, config, identity, rendezvous, early_cuda,
         stages['private_blas_bytes'] = torch.cuda.memory_allocated() - before
     stages["prefill_ready"] = time.perf_counter() - started
     torch.cuda.synchronize()
+    # A prepared resident image has no mapped weights until activation.
+    if lora is not None and not deferred:
+        from ember.weights.lora import activate
+        stages['lora'] = activate(model, config, rank, lora, prepared=pending_adapter)
+        del pending_adapter
+    def bind_adapters(plans, stats):
+        if graphs.lora_graph is not None:
+            graphs.lora_graph.reset()
+            stats['lora_graph'] = graphs.lora_graph.report()
+        if plans:
+            from ember.weights.batched_lora import AdapterBank
+            active = AdapterBank(model,config,rank,plans,graph=graphs.lora_graph)
+            torch.cuda.current_stream().synchronize()
+            stats['adapters'] = active.report()
+            return active
+
     dist.barrier(group)
     if not deferred:
+        bank = bind_adapters(adapters,stages)
         execution.resources.publish_ready()
     lifecycle.advance("graphs_ready")
     if config.mode == "load" and graphs.capture_calls:
@@ -743,11 +855,14 @@ def _run(connection, rank, config, identity, rendezvous, early_cuda,
                 free, total = torch.cuda.mem_get_info()
                 receipt['budget_snapshot'] = dict(total_bytes=total, device_used_bytes=total-free,
                                                    kv_resident_bytes=cache.virtual.report()['resident_bytes'])
+            if audit:
+                receipt['stages']['imports'] = dict(imports, ready=import_snapshot())
             if binding is not None:
                 receipt['resident'] = binding.receipt()
             connection.send(receipt)
             action = _serve(connection, rank, config, lifecycle, group, layout, collective, cache, model,
-                            graphs, execution, prefill, overlap, preparation, geometry, bucket, capture_observations)
+                            graphs, execution, prefill, overlap, preparation, geometry, bucket, capture_observations, bank)
+            del bank
             if action == 'close':
                 break
             if binding is None:
@@ -759,9 +874,23 @@ def _run(connection, rank, config, identity, rendezvous, early_cuda,
         # Match first LOAD before starting H2D and restore the serving width.
         if weight_threads:
             torch.set_num_threads(int(weight_threads))
+        if request.get('lora') is not None:
+            from ember.weights.lora import prefetch
+            pending_adapter = prefetch(request['lora'])
+        adapters = request.get('adapters')
         timing = binding.reload(request, native_weights, primary=primary)
+        if audit:
+            imports = dict(reloaded=import_snapshot())
+        # Reload has replaced all pages, including any previously merged projections.
+        if getattr(model, '_active_lora', None) is not None:
+            model._active_lora = None
+        if request.get('lora') is not None:
+            from ember.weights.lora import activate
+            timing['lora'] = activate(model, config, rank, request['lora'], prepared=pending_adapter)
+            del pending_adapter
         if weight_threads:
             torch.set_num_threads(service_threads)
+        bank = bind_adapters(adapters,timing)
         if deferred:
             execution.resources.publish_ready()
             stages['weight_pipeline'] = timing['weight_pipeline']
@@ -800,7 +929,7 @@ def _run(connection, rank, config, identity, rendezvous, early_cuda,
 
 
 def _serve(connection, rank, config, lifecycle, group, layout, collective, cache, model, graphs,
-           execution, prefill, overlap, preparation, geometry, bucket, capture_observations):
+           execution, prefill, overlap, preparation, geometry, bucket, capture_observations, bank=None):
     import torch
     import torch.distributed as dist
     chunk_calls = ep_local_batches = prefill_batches = prefill_tokens = 0
@@ -824,9 +953,10 @@ def _serve(connection, rank, config, lifecycle, group, layout, collective, cache
     if config.schedule.decode_relay:
         from ember.scheduling.token_relay import TokenRelay
         token_relay = TokenRelay(layout.relay_capacity, rank,
-                                 local_slot=rank * layout.decode_rows if config.schedule.owner_relay else None)
+                                 local_slot=(rank//layout.attention_tp)*layout.decode_rows if config.schedule.owner_relay else None)
     prefill_async_submissions = decode_async_submissions = 0
     prefill_sample_submissions = 0
+    adapter_replays = adapter_rows = 0
     overlapped_iterations = joined_async_submissions = 0
     mixed_forward_batches = mixed_forward_decode_rows = 0
     mixed_shapes = {}
@@ -839,6 +969,7 @@ def _serve(connection, rank, config, lifecycle, group, layout, collective, cache
         from experiments.graph_schedule import attach_comparison
         attach_comparison(os.environ['EMBER_FA3_REPEAT'],rank,preparation)
     connection.send({"rank": rank, "state": lifecycle.state, "host_cpu":host_cpu})
+    port = None
     def reply(payload):
         connection.send({**payload, 'completed': completed})
     while True:
@@ -851,6 +982,8 @@ def _serve(connection, rank, config, lifecycle, group, layout, collective, cache
         pipeline.drain()
         completed = token_relay.collect() if token_relay is not None else {}
         if command['op'] in ('close', 'park'):
+            if port is not None:
+                port.close()
             torch.cuda.synchronize()
             dist.barrier(group)
             if os.environ.get('EMBER_PREFILL_KV_CHECK'):
@@ -862,6 +995,23 @@ def _serve(connection, rank, config, lifecycle, group, layout, collective, cache
         if command.get('kv_residency') is not None:
             with torch.cuda.stream(collective.stream):
                 cache.virtual.update(command['kv_residency'])
+        if command['op']=='kv_move':
+            if port is None:
+                from ember.cache.transfer_worker import Port
+                port = Port()
+            moved = sum(port.move(cache,rank,part,collective.stream)
+                        for part in command.get('batch',(command,)))
+            reply(dict(rank=rank,nbytes=moved))
+            continue
+        if command['op']=='kv_release':
+            if port is not None:
+                port.close()
+            reply(dict(rank=rank))
+            continue
+        if command['op']=='kv_finish':
+            port.finish()
+            reply(dict(rank=rank))
+            continue
         if command['op'] in ('kv_residency', 'kv_trim', 'kv_memory'):
             collective.stream.synchronize()
             free, total = torch.cuda.mem_get_info()
@@ -874,9 +1024,12 @@ def _serve(connection, rank, config, lifecycle, group, layout, collective, cache
                 reply({'queued': True})
             with torch.cuda.stream(collective.stream):
                 samples = graphs.execute(command["plan"], use_graph=config.mode != "eager",
-                    sample=layout.attention_dp > 1 or rank == 0,
+                    sample=(rank%layout.attention_tp==0 if layout.private_rows else rank==0),
                     token_relay=token_relay if ticket is not None else None, ticket=ticket,
                     prepared=prepared_decode)
+                if graphs.lora_graph is not None and (slots := getattr(command['plan'],'adapter_slots',())):
+                    adapter_replays += 1
+                    adapter_rows += len(slots)-slots.count(0)
                 if ticket is not None:
                     pipeline.submit(collective.stream)
                     decode_async_submissions += 1
@@ -953,6 +1106,56 @@ def _serve(connection, rank, config, lifecycle, group, layout, collective, cache
             prefill_tokens += sum(len(c.token_ids) for c in chunks) - mixed_rows
             if not deferred:
                 reply({"samples": samples, "queued": joint})
+        elif command['op']=='draft_lookup':
+            drafts = None
+            if rank==0:
+                from ember.execution.draft_lookup import lookup_batch
+                with torch.cuda.stream(collective.stream):
+                    drafts = lookup_batch(command['histories'],command['widths'],cache.key.device)
+            reply(dict(drafts=drafts))
+        elif command['op'] == 'sample_batch':
+            from ember.execution.score_rows import score
+            with torch.cuda.stream(collective.stream):
+                ordinary = command.get('ordinary')
+                if ordinary:
+                    # The two streams own separate activation and communication
+                    # arenas. Publish COW before either of them writes new KV.
+                    cache.copy_pages(command['copies'])
+                    overlap.arm()
+                    entry = graphs.entries[graphs.bucket_rows[len(ordinary.tasks)]]
+                    graphs._fill(entry,ordinary)
+                    if token_relay is not None:
+                        token_relay.resolve_inputs(entry,ordinary)
+                    plain = graphs.replay(entry,ordinary)[:len(ordinary.tasks)]
+                    overlapped_iterations += 1
+                if command.get('adapters'):
+                    is_prefill = 'chunks' in command
+                    tasks = command['chunks'] if is_prefill else command['plan'].tasks
+                    target = prefill.model if is_prefill else graphs.execution.model
+                    with bank.route(target,command['adapters'],tasks,is_prefill):
+                        values = score(command,rank,cache,graphs,prefill,token_relay)
+                else:
+                    values = score(command,rank,cache,graphs,prefill,token_relay)
+                result = {'verified' if command.get('verify') else 'scores': values}
+                if ordinary and rank==0:
+                    result['ordinary'] = plain.cpu().tolist()
+                reply(result)
+        elif command['op'] in ('bind_adapter','unbind_adapter'):
+            from ember.weights.batched_lora import AdapterBank
+            if bank is None:
+                bank = AdapterBank(model,config,rank,{})
+            with torch.cuda.stream(collective.stream):
+                result = bank.change(model,config,rank,graphs.lora_graph,command)
+                collective.stream.synchronize()
+            reply(result)
+        elif command['op'] == 'stage_image':
+            from ember.models.visual_tokens import stage
+            torch.cuda.synchronize()
+            reply(dict(rows=stage(model, command['features'], command['offset'])))
+        elif command['op'] == 'set_lora':
+            from ember.weights.lora import activate
+            torch.cuda.synchronize()
+            reply(activate(model, config, rank, command['adapter']))
         elif command["op"] == "prefill_numerics":
             from experiments.native_tp_prefill_numerics import check
             with torch.cuda.stream(collective.stream), cache.diagnostic_blocks(range(geometry.blocks)):
@@ -970,6 +1173,8 @@ def _serve(connection, rank, config, lifecycle, group, layout, collective, cache
                              "capture_calls": graphs.capture_calls,
                              "cuda_capture_calls": capture_observations["calls"],
                              "graph_replay_buckets": graphs.graph_replay_buckets,
+                             "lora_replays": adapter_replays, "lora_rows": adapter_rows,
+                             "score_replays": graphs.score_replays,
                              "decode_plan_reuses": execution.plan_reuses,
                              "eager_batch_sizes": graphs.eager_batch_sizes,
                              "live_kv_plans": {b:p.calls for b,p in execution.live_kv.items()},
@@ -999,19 +1204,26 @@ def _serve(connection, rank, config, lifecycle, group, layout, collective, cache
             import hashlib
             from ember.scheduling.scheduler import StepPlan, TokenTask
             checks = []
+            traffic = {}
             with torch.cuda.stream(collective.stream), torch.inference_mode(), cache.diagnostic_blocks(
                     range((bucket + geometry.block_size - 1) // geometry.block_size)):
                 for size, entry in graphs.entries.items():
                     # Idle-only validation owns and clears the entire KV store.
                     if size > geometry.total_slots:
                         raise ValueError("diagnostic bucket exceeds KV capacity")
-                    plan = StepPlan(tuple(TokenTask(str(row), row + 1, 0, row,
+                    offset = (getattr(collective,'attention_owner',0)*size if layout.private_rows else 0)
+                    plan = StepPlan(tuple(TokenTask(str(row), offset + row + 1, 0, row,
                                                    (row,), 1, True) for row in range(size)))
                     graphs._fill(entry, plan)
                     entry.output.fill_(-1 if execution.greedy_output else float("nan"))
                     entry.graph.replay()
                     actual = entry.output.clone()
-                    expected = graphs._forward(entry, logits_required=True)
+                    if command.get('owner_trace') and size==layout.decode_rows:
+                        from experiments.extension_owner_trace import trace_owner_rows
+                        with trace_owner_rows(collective,traffic):
+                            expected = graphs._forward(entry,logits_required=True)
+                    else:
+                        expected = graphs._forward(entry, logits_required=True)
                     if execution.greedy_output:
                         expected = expected.argmax(dim=-1)
                     torch.cuda.synchronize()
@@ -1023,13 +1235,28 @@ def _serve(connection, rank, config, lifecycle, group, layout, collective, cache
                                        actual.contiguous().view(torch.uint8).cpu().numpy().tobytes()).hexdigest()})
                 cache.zero()
                 torch.cuda.synchronize()
-            reply({"rank": rank, "graphs": checks})
+            reply(dict(rank=rank, graphs=checks, traffic=traffic) if traffic else {"rank":rank,"graphs":checks})
         elif command["op"] == "teacher":
             from ember.scheduling.scheduler import StepPlan, TokenTask
             if len(command["tokens"]) + config.block_size > geometry.total_slots:
                 raise ValueError("diagnostic context exceeds KV storage")
+            if command.get('bucket_probe'):
+                from experiments.extension_mixed import bucket_probe
+                with torch.cuda.stream(collective.stream), torch.inference_mode(), cache.diagnostic_blocks(
+                        range(1+(len(command['tokens'])+geometry.block_size-1)//geometry.block_size)):
+                    result = bucket_probe(graphs,cache,command['tokens'],config.block_size)
+                reply(result)
+                continue
             entry = graphs.entries[1]
-            with torch.cuda.stream(collective.stream), torch.inference_mode(), cache.diagnostic_blocks(
+            from contextlib import nullcontext
+            trace = nullcontext()
+            if command.get('precision_trace'):
+                from experiments.extension_precision import trace as precision_trace
+                trace = precision_trace(model,collective,command['precision_trace'])
+            if command.get('expert_trace'):
+                from ember.execution.expert_trace import measure
+                trace = measure(model,collective)
+            with torch.cuda.stream(collective.stream), torch.inference_mode(), trace as info, cache.diagnostic_blocks(
                     range(1 + (len(command['tokens']) + geometry.block_size - 1) // geometry.block_size)):
                 cache.zero()
                 chunk_size = command.get("chunk_size", 0)
@@ -1049,7 +1276,7 @@ def _serve(connection, rank, config, lifecycle, group, layout, collective, cache
                         slots = tuple(range(config.block_size, config.block_size + position + 1))
                         plan = StepPlan((TokenTask("teacher", token, position, slots[-1], slots, position + 1, False),))
                         graphs._fill(entry, plan)
-                        if config.mode == "eager" or execution.greedy_output:
+                        if config.mode == "eager" or execution.greedy_output or command.get('precision_trace'):
                             output = graphs._forward(entry, logits_required=True)
                         else:
                             entry.graph.replay()
@@ -1057,7 +1284,7 @@ def _serve(connection, rank, config, lifecycle, group, layout, collective, cache
                 logits = output[0].float().cpu().tolist()
                 cache.zero()
                 torch.cuda.synchronize()
-            reply({"rank": rank, "logits": logits})
+            reply({"rank": rank, "logits": logits} if info is None else dict(rank=rank,**info))
         else:
             raise ValueError("unknown worker operation")
 
@@ -1115,7 +1342,7 @@ def main(*, early_cuda=None):
                 return
         run(connection, args.rank, ParallelConfig(**request["config"]), request["identity"],
             request["rendezvous"], early_cuda, request["group_plan"], request["saved_attention"],
-            request["replica_group"])
+            request["replica_group"], request.get("lora"), request.get("adapters"))
     except BaseException:
         message = traceback.format_exc()
         try:

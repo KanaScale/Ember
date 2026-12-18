@@ -49,7 +49,9 @@ class PrefillGraphs:
             raise ValueError('prefill graphs require the audited H20 backend')
         self.prefill,self.overlap = prefill,overlap
         self.shapes = graph_shapes(prefill.config)
-        if saved_layouts is not None and (mode != 'load' or len(saved_layouts) != 2 * len(self.shapes)):
+        verify = prefill.config.verification_shapes
+        self.verification = {}
+        if saved_layouts is not None and (mode != 'load' or len(saved_layouts) != 2 * len(self.shapes)+len(verify)):
             raise ValueError('saved prefill layouts require the complete LOAD slot set')
         self.shared_pool = prefill.config.memory_isolation != 'graphs'
         self.pool = torch.cuda.graph_pool_handle() if mode=='save' and self.shared_pool else None
@@ -62,10 +64,14 @@ class PrefillGraphs:
         self.large_pair=[]
         self.large_slot=0
         self.audit=[]
-        for rows,batch in self.shapes:
+        for i,(rows,batch) in enumerate(self.shapes+verify):
+            # Verification is synchronous, one slot suffices. Keep these
+            # hidden-state outputs separate from KV-only prefill graphs.
+            verification = i>=len(self.shapes)
             entries=[]
-            for slot in range(2):
-                attention = PagedChunkAttention(workspace=overlap.workspace,step_resources=overlap.step,graph_options=dict(
+            for slot in range(1 if verification else 2):
+                attention = PagedChunkAttention(workspace=overlap.workspace,step_resources=overlap.step,
+                    groups=prefill.cache.groups,graph_options=dict(
                     use_cuda_graph=True,max_total_num_rows=rows,
                     qo_indptr_buf=torch.empty(batch+1,dtype=torch.int32,device='cuda'),
                     paged_kv_indptr_buf=torch.empty(batch+1,dtype=torch.int32,device='cuda'),
@@ -74,9 +80,13 @@ class PrefillGraphs:
                 chunks,tables=self.seed(rows,batch)
                 index=self.first_index+len(self.entries)
                 entry=PrefillGraphEntry(f'graph_{index}_prefill_{rows}_{batch}_{slot}',(rows,batch),attention,chunks,tables)
+                entry.mixed = verification
                 self._bind_slot(entry, saved_layouts)
                 attention.graph_entry=entry
                 entries.append(entry);self.entries.append(entry)
+            if verification:
+                self.verification[rows,batch]=entry.attention
+                continue
             self.by_shape[(rows,batch)]=entries
             self.next_slot[(rows,batch)]=0
         if prefill.config.mixed_backbone:
@@ -93,7 +103,9 @@ class PrefillGraphs:
         rows, batch = entry.shape
         self.plan(entry, entry.chunks, entry.tables)
         wrapper = entry.attention.wrapper
-        backend = 'fa2' if (rows + batch - 1) // batch <= 64 else 'fa3'
+        # BF16 queries with E4M3 KV use the FA2 planner even for long chunks.
+        backend = 'fa2' if (self.prefill.cache.key.dtype==torch.float8_e4m3fn
+                            or (rows + batch - 1) // batch <= 64) else 'fa3'
         if wrapper._backend != backend:
             raise ValueError('prefill graphs require unchanged auto backend selection')
         layout = list(wrapper._plan_info)
@@ -204,9 +216,9 @@ class PrefillGraphs:
             if capacity is not None:
                 return buckets.prepare_plan(a,self.row_buckets[capacity],batch)
 
-    def seed(self, rows, batch, *, long_context=False, mixed=False,split=False):
+    def seed(self, rows, batch, *, long_context=False, mixed=False,split=False,first_page=0):
         config=self.prefill.config
-        chunks,tables,next_page=[],[],0
+        chunks,tables,next_page=[],[],first_page
         for index in range(batch):
             count=rows//batch+int(index<rows%batch)
             # Exact total rows; a different split at runtime only changes the plan contents.
@@ -258,6 +270,9 @@ class PrefillGraphs:
 
     def register_resources(self, resources):
         o=self.overlap
+        if self.verification:
+            resources.contract('verification_graphs',dict(version=1,slots=1,
+                shapes=list(map(list,self.verification)),output='final-norm-before-projection'))
         if self.prefill.config.mixed_backbone:
             resources.contract('mixed_backbone',{'version':2,'shape':self.prefill.config.mixed_backbone,
                 'attention':'eager-fa2-exact-layout',
@@ -267,7 +282,8 @@ class PrefillGraphs:
                 'slack':buckets.MAX_SLACK,'fa2':'packed-split-plan-up-to-32-requests',
                 'fa3':[2048,32] if self.large_pair else [],'slot_zero':'skip-kv-store','output':'dynamic-sampling-rows'})
         resources.contract('prefill_graphs',{'version':1,'shapes':[list(s) for s in self.shapes],
-            'slots':2,'sampling':False,'attention_backend':'auto-fa2-fa3' if self.prefill.config.prefill_tail_graphs else 'fa3',
+            'slots':2,'sampling':False,'attention_backend':('fa2' if self.prefill.cache.key.dtype==torch.float8_e4m3fn
+                else 'auto-fa2-fa3' if self.prefill.config.prefill_tail_graphs else 'fa3'),
             'pool':'private-prefill' if self.shared_pool else 'per-graph-pool',
             'plan_layouts':{e.name:list(e.layout or e.attention.wrapper._plan_info) for e in self.entries}})
         resources.tensor('prefill:workspace',o.workspace,owner='prefill-execution')
@@ -287,7 +303,12 @@ class PrefillGraphs:
             resources.handle('prefill:blas.binding',o.blas,owner='prefill-execution',
                              pointers={'prefill:blas.workspace':o.blas.tensor.data_ptr()})
         for entry in self.entries:
-            for name,tensor in sorted(vars(entry.attention.wrapper).items()):
+            wrapper = entry.attention.wrapper
+            if self.prefill.cache.groups:
+                for i,w in enumerate(wrapper.planners[1:],1):
+                    resources.tensor(entry.name+f':group{i}.int',w._int_workspace_buffer,owner='prefill-attention')
+                wrapper = wrapper.planners[0]
+            for name,tensor in sorted(vars(wrapper).items()):
                 if isinstance(tensor,torch.Tensor):
                     resources.tensor(entry.name+':'+name,tensor,owner='prefill-attention')
 
@@ -376,6 +397,7 @@ class PrefillGraphs:
                 continue
             key=f'{entry.shape[0]}x{entry.shape[1]}'
             by_shape[key]=by_shape.get(key,0)+entry.replays
-        return {'graphs':len(self.entries),'replays':self.replays,'tokens':self.tokens,'by_shape':by_shape,
+        return {'verification_replays':{f'{r}x{b}':a.graph_entry.replays for (r,b),a in self.verification.items()},
+                'graphs':len(self.entries),'replays':self.replays,'tokens':self.tokens,'by_shape':by_shape,
                 'mixed_replays':sum(mixed)+sum(v[0] for v in bucket_hits.values()),'mixed_by_slot':mixed,
                 'buckets':bucket_hits,'hidden_audit':self.audit}

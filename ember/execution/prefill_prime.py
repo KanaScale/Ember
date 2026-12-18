@@ -20,13 +20,13 @@ def prime_prefill(model, cache, stream, workspace):
     head = model.lm_head
     with torch.inference_mode(), torch.cuda.stream(stream):
         def zeros(*shape):
-            return torch.zeros(shape, device=cache.key.device, dtype=cache.key.dtype)
+            return torch.zeros(shape, device=cache.key.device, dtype=cache.compute_dtype)
 
         # Embedding, row selection and the process-local cuBLAS handle.
         ids = torch.zeros(1, dtype=torch.long, device=cache.key.device)
         # Scratch is idle until graph execution. Keep the
         # GEMM operand out of the allocator while Foundry replays SAVE offsets.
-        scratch = workspace.view(cache.key.dtype)
+        scratch = workspace.view(cache.compute_dtype)
         table = scratch[:128 * model.config.hidden_size].view(128, -1).zero_()
         local = ids - model.model.embed_tokens.start
         valid = (local >= 0) & (local < table.size(0))
