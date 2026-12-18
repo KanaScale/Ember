@@ -40,6 +40,6 @@
 - 本地提交基线`70450d2`，本轮未提交；相对前轮冻结基线修改4份生产文件，最终90份生产Python源码与服务器候选逐文件LF归一SHA256一致。两组LOAD使用相同候选源码。
 - 服务器`/home/kanascale/Ember/experiments/runs/gemm-tp-pipeline-20261207/`；本地`experiments/results/gemm-tp-pipeline-20261207/evidence/`。入口为`comparison.json`、`identity.json`、`commands.json`、三组`summary.json`、`cpu-tests.log`、`probe/rank-*-trace.json`及`cleanup.json`。
 - 源码包位于本地`experiments/runs/gemm-tp-pipeline-20261207/`：`baseline.tar.gz` SHA256 `80ea92e8cec294413f7f7d2a0cbb808ffa9b3065fa1e59830cf62357584c4d41`；`candidate.tar.gz` SHA256 `90e3166ce575869292150c80625e15b1e36e5bee5627f010f8d7984fb8ef0539`。证据包SHA256 `9feea5a20e4d7fda05fb6a84ba0dfbe36eea551c4d720bbf1a6a31577a08c7d8`。
-- 驱动：[模型对照](../../experiments/run_tp_row_pipeline.py)、[局部检查](../../experiments/probe_tp_row_pipeline.py)。使用GPU4–7预约`r_eb94eb4fe3314ff0b1b8f020f0f92c3b`（北京时间2026-12-07 10:00–12:00）；未新建claim，作业清理后GPU无计算进程，reserve保留。
+- 驱动：[模型对照](https://github.com/KanaScale/Ember/blob/cb730800e0c270fc534abe09fee73e9e2af5c3f7/experiments/run_tp_row_pipeline.py)、[局部检查](https://github.com/KanaScale/Ember/blob/cb730800e0c270fc534abe09fee73e9e2af5c3f7/experiments/probe_tp_row_pipeline.py)。使用GPU4–7预约`r_eb94eb4fe3314ff0b1b8f020f0f92c3b`（北京时间2026-12-07 10:00–12:00）；未新建claim，作业清理后GPU无计算进程，reserve保留。
 
 适用说明：固定模型配置、每组一次，不能否定所有GEMM/通信流水方案；当前消费者在两块全部完成后运行，尚无分块norm/后续层流水。局部探针使用合成输入，128行不代表全部动态prefill形状；CUDA event总区间包含设备等待主机提交的空隙，profiler跨rank启动扰动不用于性能比较，尚未分别量化小GEMM效率和主机开销。Torch提示同组跨stream通信可能共享signal冲突，本实现通过块就绪和末尾join保证同rank通信操作全序，仅通信与GEMM并发，未抑制提示。启动差额未作独立归因，NVML为请求后快照，SAVE临时峰值未另测。资源schema研究、图恢复加速及跨rank模板仍暂停。

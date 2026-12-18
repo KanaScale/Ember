@@ -24,7 +24,7 @@
 
 ## 版本与边界
 
-- 本地基点`34097e6d740dcae2ef32dfe9f091e43d32cfff7d`，未提交原生引擎优化使用服务器冻结`native-throughput-20261204/source-qualified`；本轮不改引擎。runner为[compare_load_engines.py](../../experiments/compare_load_engines.py)。
+- 本地基点`34097e6d740dcae2ef32dfe9f091e43d32cfff7d`，未提交原生引擎优化使用服务器冻结`native-throughput-20261204/source-qualified`；本轮不改引擎。runner为[compare_load_engines.py](https://github.com/KanaScale/Ember/blob/cb730800e0c270fc534abe09fee73e9e2af5c3f7/experiments/compare_load_engines.py)。
 - SGLang fork commit `b8eab207d843333be3a5a6739678dd59fe47e89a`；实际包源码、Runtime `.py/.so`与Ember源码SHA记录在`provenance.json`。SGLang dirty列表保留，`git diff --ignore-space-at-eol --numstat -- python/sglang`为空。
 - SGLang使用`sglang-tp4-pull` overlay和`compact-load-20261203`恢复helper；Ember使用`foundry-8ebf121` overlay。两者二进制不同：SG hook SHA `e66444086bdac852dcdeff1b06b97b9450a70df2e49e5510c9d7b741cf446dc9`、ops `adc1f5b44d6def18af6e0f79bebe4f33a4ff1b32dc8dda2b17e0561c1c62f542`；Ember hook `e011175215eac81c15029dd6a6d4dbc8b613887adb2263494931b0784ee16adc`、ops `fe8f5bafb86a66b785823319703d5f44f5516b0cadf6629b36fbfa920d77c03f`。目录名不代替实际构建身份，也不据此声称同Runtime机制消融。
 - 同Python环境`sglang-foundry-push-probe`，Torch2.14.1+cu130、FlashInfer0.7.4、Transformers5.19；模型`/home/kanascale/models/Qwen3-32B`。未升级依赖。SGLang KV page1，Ember page16；通信/调度、VMM配置仍不同。比较的是当前可运行的两套LOAD方案。
@@ -64,7 +64,7 @@ CPU准备后使用有效GPU分配，有界作业600s，16:58查询0–3空，已
 
 Ember本轮启动减少44.03%（15.241秒），请求吞吐提高21.10%，TPOT降低12.58%，decode速率提高14.38%。请求吞吐含prefill和HTTP开销，decode为第一至最后token的31个间隔；均为h20本机单调时钟采集。只支持这套短输入、单并发的一轮结果，不是饱和吞吐或稳定排名。启动包含导入、模型加载、运行时与图准备，不能把15.241秒全部归因于Graph Restore。
 
-基线身份：SGLang固定commit `b8eab207d843333be3a5a6739678dd59fe47e89a`，git archive干净源码；Foundry 0.1.0rc5原安装的26个文件全部匹配wheel RECORD。实际导入路径仅指向独立`sglang-original/python`与`stock-runtime`；没有我们的Custom AR恢复适配、compact-load helper、Ember overlay或EMBER环境开关。结束后6972个SG源码文件、26个Foundry文件及82个Ember源码/Runtime文件哈希与运行前身份一致。runner为[compare_stock_load_engines.py](../../experiments/compare_stock_load_engines.py)；它只在外部启动/测量SG，不给SG进程注入Ember代码。
+基线身份：SGLang固定commit `b8eab207d843333be3a5a6739678dd59fe47e89a`，git archive干净源码；Foundry 0.1.0rc5原安装的26个文件全部匹配wheel RECORD。实际导入路径仅指向独立`sglang-original/python`与`stock-runtime`；没有我们的Custom AR恢复适配、compact-load helper、Ember overlay或EMBER环境开关。结束后6972个SG源码文件、26个Foundry文件及82个Ember源码/Runtime文件哈希与运行前身份一致。runner为[compare_stock_load_engines.py](https://github.com/KanaScale/Ember/blob/cb730800e0c270fc534abe09fee73e9e2af5c3f7/experiments/compare_stock_load_engines.py)；它只在外部启动/测量SG，不给SG进程注入Ember代码。
 
 原始pins实际令`disable_custom_all_reduce=True`、`enable_torch_symm_mem=True`。四rank归档均实际含Torch `multimem_all_reduce_kernel`，每张图129个该通信kernel、258个MemcpyNode；没有Custom push/pull。这也澄清：此前“SG没有memcpy节点”仅适用于加过Custom AR恢复适配的旧对照，不适用于本轮原始Foundry基线。原始Foundry支持Symm AllReduce，不能简称为“不支持AllReduce”。本轮替换的是整套对照实现，没有单独消融通信机制，不能把全部差额归给Custom AR。
 

@@ -29,7 +29,7 @@ Framework的采样语义决定裁剪边界，SAVE捕获已裁剪的整段图，L
 
 新SAVE及两LOAD完整64×32 token与既有fixture精确一致；两LOAD各28个decode图数值检查、零capture、EOS和清缓存复用通过，无失败重测。94份生产源码与实测冻结快照一致，Runtime v4及BLAS二进制前后hash一致。
 
-- 驱动：[run_prefill_kv_only.py](../../experiments/run_prefill_kv_only.py)；局部检查：[probe_prefill_kv_only.py](../../experiments/probe_prefill_kv_only.py)。服务器`/home/kanascale/Ember/experiments/runs/prefill-kv-only-20261207/`经原链接落在data盘；本地`experiments/results/prefill-kv-only-20261207/evidence/`保存比较、命令、版本、局部检查、三组输出、归档元数据及清理记录。
+- 驱动：[run_prefill_kv_only.py](https://github.com/KanaScale/Ember/blob/cb730800e0c270fc534abe09fee73e9e2af5c3f7/experiments/run_prefill_kv_only.py)；局部检查：[probe_prefill_kv_only.py](https://github.com/KanaScale/Ember/blob/cb730800e0c270fc534abe09fee73e9e2af5c3f7/experiments/probe_prefill_kv_only.py)。服务器`/home/kanascale/Ember/experiments/runs/prefill-kv-only-20261207/`经原链接落在data盘；本地`experiments/results/prefill-kv-only-20261207/evidence/`保存比较、命令、版本、局部检查、三组输出、归档元数据及清理记录。
 - 本地基线`70450d2`加累计未提交改动，本轮7份生产文件增量。前轮源码包SHA256 `b9c95dc32b2d8b2e1626d2257cc7fde396cae704b8ba9d901660d7a98604216c`；候选`candidate.tar.gz`为`350d480535af7702aae38500494f0b80b55f90987d381abf88c7c2e9775be6a8`；证据包`256d6e586c9150584c54f76ba0b3aff9735d093ff31cb116022d2a27899d69b0`。服务器原工作区未覆盖，其HEAD/dirty状态另存证据。
 - 使用已有GPU4–7预约`r_2b70e8c54e634e64992167fdf97c675d`，北京时间2026-12-07 15:00–17:00；局部检查用GPU4，模型用4–7，无新claim，任务及GPU进程清空，reserve保留。
 

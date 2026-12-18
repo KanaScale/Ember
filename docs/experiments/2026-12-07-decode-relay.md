@@ -36,6 +36,6 @@
 - 本地提交基线`70450d2`，本轮仍未提交。最终90份生产Python源码与服务器候选逐文件LF归一SHA256一致；相对本轮prefill基线修改6份源码并新增`token_relay.py`，Runtime/BLAS二进制前后hash一致。
 - 服务器最终目录：`/home/kanascale/Ember/experiments/runs/decode-relay-v2-20261207/`；本地证据：`experiments/results/decode-relay-v2-20261207/evidence/`。入口`comparison.json`、`commands.json`、`identity.json`、三组`summary.json`、`cpu-tests.log`和`cleanup.json`。首版保留于同级`decode-relay-20261207`。
 - 冻结基线`baseline.tar.gz` SHA256 `0581ad024512b9a70049d034cd302620839f236edf2b8b92f20f2653fa2f6430`；最终`candidate-v2.tar.gz` SHA256 `4b6967d8c1dd0a8bfba661023abaeba9d5bc55f15645e10bfe4e5e88d9d7417e`；证据包SHA256 `ab32bf264d0c47d7e8ed81e07a15b03dcd74a36ecb112867b430234a15b2d5e9`。本地源码包在`experiments/runs/decode-relay-v2-20261207/`。
-- 驱动：[run_decode_relay.py](../../experiments/run_decode_relay.py)。沿用GPU4–7预约`r_eb94eb4fe3314ff0b1b8f020f0f92c3b`（北京时间2026-12-07 10:00–12:00），未新增claim；本任务进程已清空，reserve保留。
+- 驱动：[run_decode_relay.py](https://github.com/KanaScale/Ember/blob/cb730800e0c270fc534abe09fee73e9e2af5c3f7/experiments/run_decode_relay.py)。沿用GPU4–7预约`r_eb94eb4fe3314ff0b1b8f020f0f92c3b`（北京时间2026-12-07 10:00–12:00），未新增claim；本任务进程已清空，reserve保留。
 
 适用说明：最终版本各一次LOAD，属于固定配置趋势；输出吞吐含prefill，不将整批节省全归为纯decode kernel改善，启动差额未作独立归因。NVML为请求后快照，SAVE临时峰值未另采。GPU计算仍使用原串行流，重叠的是CPU调度/提交与GPU执行；greedy fastpath自动使用decode直连，其他执行路径维持原完成协议。提前EOS最多有一轮已接收后继计算，其结果不发布、资源在完成围栏后释放；本次性能负载ignore EOS，不含该额外计算。资源schema、图恢复和跨rank模板研究继续暂停。

@@ -30,7 +30,7 @@
 99项服务器CPU检查通过，覆盖事件顺序、异常后绑定恢复、联合调度、EOS、压力及错误退出。新SAVE/两LOAD完整64×32输出与fixture精确一致，28个decode图检查通过，所有LOAD rank零capture；EOS停在`[702,264,6733]`，清缓存再生成通过。
 
 - 提交基线`70450d2`，本轮未提交。撤回MLP段图时90份生产源码与此前合格版本一致；本候选91份，相对基线只修改CLI、TPConfig、engine、worker并新增`prefill_overlap.py`。原Runtime v4与BLAS库哈希前后不变。
-- 服务器`/home/kanascale/Ember/experiments/runs/prefill-decode-overlap-20261207/`；本地`experiments/results/prefill-decode-overlap-20261207/evidence/`。入口`comparison.json`、`identity.json`、`commands.json`、各组`summary.json`、`cpu-tests.log`、`cleanup.json`。驱动：[run_prefill_decode_overlap.py](../../experiments/run_prefill_decode_overlap.py)。
+- 服务器`/home/kanascale/Ember/experiments/runs/prefill-decode-overlap-20261207/`；本地`experiments/results/prefill-decode-overlap-20261207/evidence/`。入口`comparison.json`、`identity.json`、`commands.json`、各组`summary.json`、`cpu-tests.log`、`cleanup.json`。驱动：[run_prefill_decode_overlap.py](https://github.com/KanaScale/Ember/blob/cb730800e0c270fc534abe09fee73e9e2af5c3f7/experiments/run_prefill_decode_overlap.py)。
 - 冻结包位于本地`experiments/runs/prefill-decode-overlap-20261207/`：baseline SHA256 `80ea92e8cec294413f7f7d2a0cbb808ffa9b3065fa1e59830cf62357584c4d41`；candidate `1d1997eef8edc57cf8b1a1bbfadb2f23007315d6bb5969620fea6a723684c462`；evidence `d2367099e0c606fa3f68ef55ab1f014b06c78a8a45f00ed8e19b6dbc4db90007`。
 - GPU4–7 claim `c_785c392f13b641de843e853b3fc2ebb0`，北京时间2026-12-07 12:06:16–13:00，已释放；任务进程清空，reserve未取消。
 

@@ -35,7 +35,7 @@
 
 - 回退核对：只撤回前轮4份生产文件及相关配置/测试/harness增量，撤回时90份生产Python与其之前的冻结基线一致。前轮候选与证据仍在`gemm-tp-pipeline-20261207`；[失败记录](2026-12-07-tp-row-pipeline.md)保留。
 - 本地提交基线`70450d2`，本轮未提交。新候选91份生产Python源码与服务器逐文件LF归一SHA256一致；相对回退后基线修改7份并新增`prefill_segments.py`。Runtime v4/BLAS二进制hash前后相同。
-- 服务器`/home/kanascale/Ember/experiments/runs/prefill-segments-20261207/`；本地`experiments/results/prefill-segments-20261207/evidence/`。入口`comparison.json`、`commands.json`、`identity.json`、三组`summary.json`、`cpu-tests.log`和`cleanup.json`。驱动：[run_prefill_segments.py](../../experiments/run_prefill_segments.py)。
+- 服务器`/home/kanascale/Ember/experiments/runs/prefill-segments-20261207/`；本地`experiments/results/prefill-segments-20261207/evidence/`。入口`comparison.json`、`commands.json`、`identity.json`、三组`summary.json`、`cpu-tests.log`和`cleanup.json`。驱动：[run_prefill_segments.py](https://github.com/KanaScale/Ember/blob/cb730800e0c270fc534abe09fee73e9e2af5c3f7/experiments/run_prefill_segments.py)。
 - 本地源码包`experiments/runs/prefill-segments-20261207/`：`baseline.tar.gz` SHA256 `80ea92e8cec294413f7f7d2a0cbb808ffa9b3065fa1e59830cf62357584c4d41`；`candidate.tar.gz` SHA256 `4a29f61625fe5f0c1bd9fc55706d7b95d19d81d0d9326b4844773afa47e0f7c1`。证据包SHA256 `15c3faee59a6a64527cce6016ec2f018e88a8e82019a3c9c76d54a5735226472`。
 - GPU4–7使用预约`r_eb94eb4fe3314ff0b1b8f020f0f92c3b`（北京时间2026-12-07 10:00–12:00），未新建claim；本任务进程已清空，reserve保留。
 

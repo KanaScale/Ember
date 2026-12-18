@@ -11,7 +11,7 @@
 | TP2/TP4 通信 | 已完成受控输出、局部吞吐和 TP4 热缓存启动验收 | 保留最小集成；新正确性失败或新目标负载才重开，不追逐同负载残余百分比 |
 | LOAD 图外编译 | [正式 LOAD 同图 ABBA](../experiments/history.md#2026-11-29-h20-vllm-load-branch)通过输出、形状、Graph 身份检查，局部优势保留 | 关闭当前筛选，复用上游；尚无服务级吞吐结论，不为相同问题加扫矩阵 |
 | workspace / tactics / 直接 rank 文件共享 / 旧 Graph 切换 | 已有停止结论 | 只有新依赖或实测瓶颈才重开；不建设通用管理层 |
-| 复现流程 | 构建指纹、来源与歧义归档检查已实现；[第二阶段 SAVE 准备入口](../../experiments/README.md#vllm-两阶段-save-的准备与验收)已用真实容量种子完成 CPU 验证 | 不覆盖旧目录，不把准备记录当作 SAVE 成功；以后按入口执行，不为包装重新跑 GPU |
+| 复现流程 | 构建指纹、来源与歧义归档检查已实现；[第二阶段 SAVE 准备入口](https://github.com/KanaScale/Ember/blob/cb730800e0c270fc534abe09fee73e9e2af5c3f7/experiments/README.md#vllm-两阶段-save-的准备与验收)已用真实容量种子完成 CPU 验证 | 不覆盖旧目录，不把准备记录当作 SAVE 成功；以后按入口执行，不为包装重新跑 GPU |
 | 跨 rank Graph Template | 分支已完成[Runtime 直接消费与真实 TP4 模型验收](../experiments/2026-11-29-h20-direct-template-runtime.md)：无完整旧图展开，binary-only 归档减少 18.9%；启动观测 35.634→35.420 s，但图解析更慢，未证明稳定净加速。整模型仍依赖全部 rank capture | 直接消费成为后续基线；保留已关闭的展开路线。下一步须从框架资源接口生成至少一个非代表 rank 的绑定，并实际减少 capture/逐 shape 准备；不追逐本轮不足 1% 的波动 |
 | 注意力资源语义准备 | [真实 Qwen3-32B TP4 原型](../experiments/2026-11-29-h20-semantic-decode-resources.md)从当前 wrapper 绑定 FA2 内核和本地资源，初始计划由每 rank 64 次降为 0；完整输出/形状通过。启动 ABBA 未体现净收益 | 保留显式 opt-in 的机制实验，停止初始 planner 的微调；下一阶段转向算子调用层导出参数来源，完整 kernel ABI 与非代表 rank 免 capture 仍为未完成项 |
 | 通用资源管理层 | 尚缺跨独立子系统、相对最小补丁的增量证据 | 不扩建通用框架；模板原型仅定义 GraphTemplate、RankBinding、DistributedGraphPlan 的必要边界 |
@@ -61,7 +61,6 @@ batch 1/39 的 CPU 清点已覆盖四 rank、25 个内核符号，确认仍有�
 | TP4 表项 pull | [616 请求验收与性能](../experiments/2026-11-29-h20-sglang-tp4-pull.md)：每 rank 重建 3,354 行，实际 64→38 切换通过；LOAD/Symm 相邻吞吐 +2.6%–12.8% | 并发 64 比单个原生 Custom 臂仍低 1.0%–2.6%；不称为完全收回 |
 | TP4 启动代价 | 同文六次交替重启：恢复 LOAD 首请求完成中位数 35.06 s，原生 43.70 s（约 1.25×），未修复 LOAD 33.99 s | 热缓存、每模式两次；不称为冷存储启动 |
 | 最小集成 | [TP2 安装/回滚](../experiments/sglang-custom-push-integration.md)、[通信资源契约](../experiments/sglang-communication-resource-contract.md)已整理；归档和实际 workspace 检查通过 | TP2 不需要输入表，TP4 在原生位置重建注册；仍是同一通信子系统 |
-| 公开证据 | Sites 已发布通信、构建身份和两阶段 SAVE 更正；后续结果按阶段合并更新 | 仓库原始结果优先于站点摘要，发布频率不作为进展指标 |
 
 **停止条件已满足：**停止同一颜色 prompt 的吞吐/序列计数扫描，不再追逐并发 64 的单个残余百分比，不为约 0.66 s 的归档核验新建缓存协议。发生新的正确性错误或目标负载变化时再回到该路线。
 

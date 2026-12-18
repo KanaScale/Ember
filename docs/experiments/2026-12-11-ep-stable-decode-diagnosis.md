@@ -32,8 +32,8 @@ CPU fixture准备及两脚本AST检查通过，GPU接口/正确性/计时均待�
 
 ## 证据与复现
 
-- 分析入口：[runtime_ep_trace_stragglers.py](../../experiments/runtime_ep_trace_stragglers.py)。服务器执行：`python3 experiments/runtime_ep_trace_stragglers.py experiments/runs/ep-attention-dp-fused-profile-20261211/trace2.sqlite experiments/runs/ep-stable-decode-diagnosis-20261211/trace-analysis.json`。
-- 固定输入入口：[runtime_ep_same_input_moe.py](../../experiments/runtime_ep_same_input_moe.py)，`--prepare`为纯CPU路径；GPU模式要求`--backend cute|triton --label NAME --gpu 4 --allocation VALID_ID`，启动前校验有效分配和GPU占用。
+- 分析入口：[runtime_ep_trace_stragglers.py](https://github.com/KanaScale/Ember/blob/cb730800e0c270fc534abe09fee73e9e2af5c3f7/experiments/runtime_ep_trace_stragglers.py)。服务器执行：`python3 experiments/runtime_ep_trace_stragglers.py experiments/runs/ep-attention-dp-fused-profile-20261211/trace2.sqlite experiments/runs/ep-stable-decode-diagnosis-20261211/trace-analysis.json`。
+- 固定输入入口：[runtime_ep_same_input_moe.py](https://github.com/KanaScale/Ember/blob/cb730800e0c270fc534abe09fee73e9e2af5c3f7/experiments/runtime_ep_same_input_moe.py)，`--prepare`为纯CPU路径；GPU模式要求`--backend cute|triton --label NAME --gpu 4 --allocation VALID_ID`，启动前校验有效分配和GPU占用。
 - 数据盘 `experiments/runs/ep-stable-decode-diagnosis-20261211/`：`trace-analysis.json`含逐层/逐步数据，`fixture.pt/json`、`allocation-status.json`、`identity.json`。trace SHA256 `9ec2455bf5d4c53507e8add7f2bcf3db3c7faef384aa8bdadb0d80e41f580f66`。
 - 当前服务器HEAD `b95805039828cc7091abbbb8705f81e63eac64b3`，既有dirty保留；本轮只新增诊断脚本/结果/文档，无生产变更。
 

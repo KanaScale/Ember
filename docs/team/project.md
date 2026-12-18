@@ -176,8 +176,7 @@ Ember 的最终目标是通过 Framework + Runtime co-design，找回 Foundry �
 | 直接模板加载 | [direct_template](../../ember/research/direct_template.py)、[C++ reader](../../experiments/direct_template_reader.inc) | 公共结构与 rank 参数分离、Runtime 直接消费；仍有 capture 依赖 |
 | 调用级绑定 | [gemm_calls](../../ember/bindings/gemm_calls.py)、[gemm_binding](../../ember/research/gemm_binding.py) | 调用描述、命名资源与当前 rank 绑定；目前覆盖六类算子 |
 | 当前资源与全图绑定 | [binding_pipeline](../../ember/research/binding_pipeline.py)、[resource_manifest](../../ember/resources/resource_manifest.py)、[batch_current_binding](../../ember/research/batch_current_binding.py)、[collective_binding](../../ember/bindings/collective_binding.py) | Framework提供当前资源/调用记录，Runtime生产并持有native图；固定Qwen3-32B BF16 TP4全部64图及正常请求已验收，通用稳定全模型API仍未统一 |
-| 成熟框架集成 | [SGLang runner](../../experiments/run_sglang_foundry_tp2.py)、[TP4 probe](../../experiments/foundry_tp4_pull_probe.py)、[绑定 runner](../../experiments/run_gemm_binding_model.py) | SGLang / Foundry fork 和 overlay 实验；历史跨 rank 模板与性能结果来自这一层，不能归给原生引擎 |
-| 研究展示 | [站点源码](../../site/ember-lab/README.md) | 展示经过核验的结果，仓库证据为准；不是实验控制面 |
+| 成熟框架集成 | [SGLang runner](https://github.com/KanaScale/Ember/blob/cb730800e0c270fc534abe09fee73e9e2af5c3f7/experiments/run_sglang_foundry_tp2.py)、[TP4 probe](https://github.com/KanaScale/Ember/blob/cb730800e0c270fc534abe09fee73e9e2af5c3f7/experiments/foundry_tp4_pull_probe.py)、[绑定 runner](https://github.com/KanaScale/Ember/blob/cb730800e0c270fc534abe09fee73e9e2af5c3f7/experiments/run_gemm_binding_model.py) | SGLang / Foundry fork 和 overlay 实验；历史跨 rank 模板与性能结果来自这一层，不能归给原生引擎 |
 
 现有仓库没有独立的 `ember/framework/` 与 `ember/runtime/` 包。按实际源码边界实施改动，不为了旧角色分工搬动代码。
 

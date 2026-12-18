@@ -47,7 +47,7 @@ Qwen3-32B BF16、H20 GPU4–7、TP4/C64、64个不同2048-token输入各输出32
 
 ## 证据与版本
 
-- [实验驱动](../../experiments/run_prefill_relay.py)、[测量入口](../../experiments/compare_c64_stock_load.py)；本地[comparison.json](../../experiments/results/prefill-relay-20261207/evidence/comparison.json)、[工作量核验](../../experiments/results/prefill-relay-20261207/evidence/matched-work.json)、[CPU记录](../../experiments/results/prefill-relay-20261207/evidence/cpu-tests.log)、[清理记录](../../experiments/results/prefill-relay-20261207/evidence/cleanup.json)。
+- [实验驱动](https://github.com/KanaScale/Ember/blob/cb730800e0c270fc534abe09fee73e9e2af5c3f7/experiments/run_prefill_relay.py)、[测量入口](../../experiments/compare_c64_stock_load.py)；本地[comparison.json](../../experiments/results/prefill-relay-20261207/evidence/comparison.json)、[工作量核验](../../experiments/results/prefill-relay-20261207/evidence/matched-work.json)、[CPU记录](../../experiments/results/prefill-relay-20261207/evidence/cpu-tests.log)、[清理记录](../../experiments/results/prefill-relay-20261207/evidence/cleanup.json)。
 - 服务器根目录`/home/kanascale/Ember/experiments/runs/prefill-relay-20261207`，仍通过原符号链接落data盘；原dirty checkout `5d244af`未覆盖，本地基线`70450d2`上累计未提交。
 - 合格基线为`prefill-coalescing-20261207/candidate-v2.tar.gz`，SHA256 `6b90bcf1111e2985cebc4f8a6aaa0ff94cd65bcf71bfe7e00ead548841ec4de9`；新候选`candidate-v3.tar.gz` SHA256 `7548520a963a7d62ffc4c55bee072872e3ec82e889669b77fb3bb948165195c4`，94份生产源码中6份增量。Runtime v4/BLAS二进制前后hash一致，详细身份保存在`identity.json`。
 - 证据包SHA256 `efcba90976d9e40e32be6c59b97a71e31f99f613e44bcc4dc9703081bad73f04`。首包因CRLF造成字节hash差异被阻止；统一LF后，新增首token EOS用例的同步对照错误要求必须出现decode流水，修正该前置条件后148项通过。生产逻辑未因上述两次CPU前置失败改变，旧包及日志保留，未额外运行GPU性能组。

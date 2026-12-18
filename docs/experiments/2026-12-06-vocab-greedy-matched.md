@@ -42,7 +42,7 @@
 - 优化前：`graph-memory-20261206/source-v1.tar.gz`，SHA256 `f58e683a8ced1475dd6cddf7bb743e74ea5d1158d9ff1d651ec259c2bce25896`；归档为同目录`candidate/candidate/ember-archive`。
 - Greedy：`vocab-greedy-20261206/source-v1.tar.gz`，SHA256 `b2fa331f7c20bfa76aeae0b07e7f5fc85be4a23fa3665a8d2b972b30858b843a`；归档为同目录`model/archive`。本地83份生产源码与该冻结包逐字节一致。
 - 两组生产差异仅greedy接入的9个文件；Runtime保持v4，ops SHA256 `61afdcf610d3ef3d44835b78c794736e8e58d5e372977f02918010a5be9a72e2`，hook SHA256 `e011175215eac81c15029dd6a6d4dbc8b613887adb2263494931b0784ee16adc`。完整源码、归档元数据和计时脚本哈希见`identity.json`。
-- 入口：[共同计时脚本](../../experiments/compare_vocab_greedy_load.py)、[两组运行器](../../experiments/run_vocab_greedy_load_comparison.py)。原始证据：`experiments/results/vocab-greedy-matched-20261206/evidence/`下的`comparison.json`、`phase-analysis.json`、两组`summary.json`、worker日志和调度记录；服务器同名`experiments/runs/`目录。
+- 入口：[共同计时脚本](https://github.com/KanaScale/Ember/blob/cb730800e0c270fc534abe09fee73e9e2af5c3f7/experiments/compare_vocab_greedy_load.py)、[两组运行器](https://github.com/KanaScale/Ember/blob/cb730800e0c270fc534abe09fee73e9e2af5c3f7/experiments/run_vocab_greedy_load_comparison.py)。原始证据：`experiments/results/vocab-greedy-matched-20261206/evidence/`下的`comparison.json`、`phase-analysis.json`、两组`summary.json`、worker日志和调度记录；服务器同名`experiments/runs/`目录。
 - 使用GPU4–7北京时间20:00–22:00预约`r_bd417c97e04d493f94ccb03a94f3e938`；作业已清理，GPU无遗留进程，无新增claim，预约保留。
 
 适用说明：每组一次，阶段数据是含CPU/IPC的同步RPC墙钟，不能等同纯GPU kernel耗时；本轮确认统一口径下仍有下降样本，尚不能判定稳定回退或排除运行波动、布局等间接影响，尤其不能把3.92%全部归因于greedy新增算子。两组启动为顺序运行，文件/模块缓存未隔离，启动差异不作加速结论。显存为请求后NVML采样；GPU资格及数据限本配置，当前greedy尚未达到“吞吐无回退”的验收结论。

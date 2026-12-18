@@ -39,7 +39,7 @@
 
 局部192行各预热3次，随后仅一个16次调用的CUDA event区间：原准备70.962µs/次、融合21.220µs/次。候选Q/K最大绝对差分别0.0078125/0.00390625；数值检查没有将其称为逐位一致。
 
-- 驱动：[run_prefill_qkv_fusion.py](../../experiments/run_prefill_qkv_fusion.py)；局部检查：[probe_prefill_prepare.py](../../experiments/probe_prefill_prepare.py)。服务器`/home/kanascale/Ember/experiments/runs/prefill-qkv-fusion-20261207/`通过原链接落在data盘；本地证据位于`experiments/results/prefill-qkv-fusion-20261207/evidence/`。入口为`comparison.json`、`probe.json`、`commands.json`、`identity.json`、三组输出、归档元数据与`cleanup.json`。
+- 驱动：[run_prefill_qkv_fusion.py](https://github.com/KanaScale/Ember/blob/cb730800e0c270fc534abe09fee73e9e2af5c3f7/experiments/run_prefill_qkv_fusion.py)；局部检查：[probe_prefill_prepare.py](https://github.com/KanaScale/Ember/blob/cb730800e0c270fc534abe09fee73e9e2af5c3f7/experiments/probe_prefill_prepare.py)。服务器`/home/kanascale/Ember/experiments/runs/prefill-qkv-fusion-20261207/`通过原链接落在data盘；本地证据位于`experiments/results/prefill-qkv-fusion-20261207/evidence/`。入口为`comparison.json`、`probe.json`、`commands.json`、`identity.json`、三组输出、归档元数据与`cleanup.json`。
 - 本地提交`70450d2`加累计未提交改动；94份生产源码与实测冻结快照逐文件相同，本轮仅6份生产文件增量。前轮基线包SHA256 `6fc6583e62f28c24d794ae0ba19e498077c5427ff7bdb2964db735c9eb8fd617`；候选`candidate.tar.gz`为`b9c95dc32b2d8b2e1626d2257cc7fde396cae704b8ba9d901660d7a98604216c`；证据包`b539aaede76a5c8e194c4df6407e96fc15b9c8a82247430f33e1e1b3aec44f47`。Runtime v4及BLAS二进制前后hash一致，服务器原HEAD `5d244af`及dirty工作区未覆盖。
 - 使用已有GPU4–7预约`r_2b70e8c54e634e64992167fdf97c675d`，北京时间2026-12-07 15:00–17:00；局部检查用GPU4，模型用4–7，无新claim，作业/GPU进程清空，reserve保留。
 

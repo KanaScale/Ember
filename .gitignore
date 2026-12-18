@@ -4,26 +4,15 @@ __pycache__/
 .pytest_cache/
 .venv/
 *.egg-info/
-experiments/runs
-sites/
 
-# Private reports and local evidence stay on the workstation. Curated existing
-# result fixtures remain tracked; new evidence must be selected explicitly.
+# Local research archives, experiments and tests.
+/archives/
+/experiments/
+/tests/
+
+# Private reports and session notes.
 docs/reports/
 docs/team/next-session-prompt.md
-experiments/results
-archives/*.zip
-!archives/history_experiments.zip
-!archives/native-engine-docs-2026-12-05.zip
-!archives/experiment-diagnostics-2026-12-12-h20.zip
-!archives/experiment-diagnostics-2026-12-12-local.zip
-archives/ember-historical-local-artifacts-*-manifest.json
-experiments/overlays/graph63-current-native/*window*.sh
-experiments/overlays/graph63-current-native/activate_window.py
-experiments/overlays/graph63-current-native/refresh_window_*.py
-experiments/run_graph63_sharedpath_capture_retry.sh
-experiments/run_graph63_sharedpath_window.sh
-experiments/run_graph63_unchecked_window.sh
 
 # Local EP investigation and one-time model transfer artifacts.
 .ep-c16-analysis/

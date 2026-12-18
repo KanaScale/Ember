@@ -2,7 +2,7 @@
 
 **两项机制都通过了正确性验证，均未获得稳定的端到端启动收益。** 从生产路径撤下提前构图，保留实验补丁。LOAD 复用 SAVE 的 prefill 布局后，每 rank 的规划调用从 66 次降至 22 次，作为显式选项保留。默认启动策略不变。
 
-[实施计划](../strategy/2026-12-15-native-load.md) · [P0-3 基线](2026-12-15-native-load.md) · [同机驱动与复算](../../experiments/graph_handover.py) · [提前构图记录](../../experiments/results/graph-handover-20261215/analysis.json) · [布局复用记录](../../experiments/results/prefill-bind-20261215/analysis.json)
+[实施计划](../strategy/2026-12-15-native-load.md) · [P0-3 基线](2026-12-15-native-load.md) · [同机驱动与复算](https://github.com/KanaScale/Ember/blob/cb730800e0c270fc534abe09fee73e9e2af5c3f7/experiments/graph_handover.py) · [提前构图记录](../../experiments/results/graph-handover-20261215/analysis.json) · [布局复用记录](../../experiments/results/prefill-bind-20261215/analysis.json)
 
 ## 端到端结果
 
@@ -22,7 +22,7 @@
 - 相对 D，构图提交提前 163 / 139 ms。图外算子准备结束后的最慢等待与交接从 60.9 / 30.0 ms 降到 0.63 / 0.64 ms。构图与 prefill 准备重叠时，最慢构图耗时从 321 / 254 ms 增至 457 / 430 ms。
 - 从第二套通信就绪到图交接缩短 23 / 73 ms。进入这段之前已经晚 63 / 141 ms，最终首条晚 39.0 / 59.5 ms，稳态 −0.36% / +0.24%。以设备就绪对齐，至首条只缩短 5 / 8 ms。
 
-[提前构图实验补丁](../../experiments/graph_handover.patch)已适配当前文件位置并通过 `git apply --check`，包含提交、交接、失败清理及 CPU 测试。原测量版本由同机回执和 diff 标识。
+[提前构图实验补丁](https://github.com/KanaScale/Ember/blob/cb730800e0c270fc534abe09fee73e9e2af5c3f7/experiments/graph_handover.patch)已适配当前文件位置并通过 `git apply --check`，包含提交、交接、失败清理及 CPU 测试。原测量版本由同机回执和 diff 标识。
 
 ## 复用 prefill 布局
 

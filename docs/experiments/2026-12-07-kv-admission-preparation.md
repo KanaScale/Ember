@@ -40,7 +40,7 @@
 
 ## 证据与版本
 
-- [实验驱动](../../experiments/run_kv_admission.py)使用实验目录中的冻结候选。[comparison.json](../../experiments/results/kv-admission-20261207/evidence/comparison.json)、[工作量和形状核验](../../experiments/results/kv-admission-20261207/evidence/workload-check.json)、[CPU记录](../../experiments/results/kv-admission-20261207/evidence/cpu-tests.log)、[清理记录](../../experiments/results/kv-admission-20261207/evidence/cleanup.json)。
+- [实验驱动](https://github.com/KanaScale/Ember/blob/cb730800e0c270fc534abe09fee73e9e2af5c3f7/experiments/run_kv_admission.py)使用实验目录中的冻结候选。[comparison.json](../../experiments/results/kv-admission-20261207/evidence/comparison.json)、[工作量和形状核验](../../experiments/results/kv-admission-20261207/evidence/workload-check.json)、[CPU记录](../../experiments/results/kv-admission-20261207/evidence/cpu-tests.log)、[清理记录](../../experiments/results/kv-admission-20261207/evidence/cleanup.json)。
 - 服务器目录`/home/kanascale/Ember/experiments/runs/kv-admission-20261207`，通过原符号链接落data盘；原dirty checkout `5d244af`未覆盖。本地基线`70450d2`上此前累计成果保持未提交。
 - 合格基线包SHA256 `7548520a963a7d62ffc4c55bee072872e3ec82e889669b77fb3bb948165195c4`；候选`candidate.tar.gz` SHA256 `b5005011d9844e7552cde9fff4376b6209c9ae2783726311313913903c51f365`，增改CLI、Scheduler、TPConfig、engine及worker五份生产文件。Runtime v4/BLAS二进制前后hash一致，见`identity.json`。
 - 轻量证据包SHA256 `e6797b7225382471091afb4b7e0b8ba89dfab030257bd9fd96639e414ddf1c0d`。

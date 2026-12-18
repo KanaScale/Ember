@@ -32,7 +32,7 @@ decode batch分布、prefill工作量、并发迭代及围栏计数相同。候�
 
 本轮遇到迁移缓存后的首次FlashInfer JIT编译：SAVE已提交归档并Ready，但请求预热等待编译；最初SAVE服务验证和一次LOAD预热被中止，日志保留。补充按需堆栈后确认一个rank运行ninja，另外三个等FileLock；只放宽该编译子树CPU亲和性，模型worker绑定不变。编译完成后，基线预热通过，再进入正式26.252s计时；候选复用缓存。未为此修改模型执行或重新capture，SAVE本轮只确认归档提交，恢复后正确性由两个LOAD验证。中止轮不计吞吐结果，所有编译/worker进程最终清空。
 
-- 驱动：[run_worker_prepare_overlap.py](../../experiments/run_worker_prepare_overlap.py)。服务器`/home/kanascale/Ember/experiments/runs/worker-prepare-overlap-20261207/`经原链接落在data盘；本地`experiments/results/worker-prepare-overlap-20261207/evidence/`。
+- 驱动：[run_worker_prepare_overlap.py](https://github.com/KanaScale/Ember/blob/cb730800e0c270fc534abe09fee73e9e2af5c3f7/experiments/run_worker_prepare_overlap.py)。服务器`/home/kanascale/Ember/experiments/runs/worker-prepare-overlap-20261207/`经原链接落在data盘；本地`experiments/results/worker-prepare-overlap-20261207/evidence/`。
 - 入口：`comparison.json`、`identity.json`、两组`summary.json`、`cpu-tests.log`、`cleanup.json`；`aborted-save/`、`aborted-baseline/`及`jit-compiler-affinity.json`保留诊断，`jit-artifacts.json`记录编译产物hash。
 - 基线提交`70450d2`，累计改动未提交。基线包SHA256 `93ad458e15dfb3ff06bc225e08bda88b99821d68d5d4a051a8e4f2e067724050`；最终冻结包`candidate-final.tar.gz`为`317dcc0bd55894d2e7bae4426b06a54d07787f1c48136fc8146eb9295bde9849`，诊断期间生产源码保持不变；证据包`64cdd093c52bb06a221dab749dff1de2e34a2c0639805cefd47c140261f689ea`。
 - 本轮三个claim均已释放：`c_6d37a8ae58424e5a80e34780e1a10d80`、`c_81a79074989049caaf7a778c4b247e49`、`c_933364a072264a3db35222ae05712989`；GPU4–7清空，reserve未取消。

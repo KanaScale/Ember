@@ -17,12 +17,12 @@
 ## 实现与拒绝条件
 
 - [`DecodeRecipe`](../../ember/research/decode_resources.py) 仅含 batch、head 数、head dimension、FA2 实现类型、dtype、page size、layout；不含 rank 地址或保存的计划向量。四 rank 产生相同的每形状 recipe identity。
-- [`semantic_decode_preparation.py`](../../experiments/semantic_decode_preparation.py) 通过源码哈希固定 SGLang backend 和 FlashInfer planner。它从当前 wrapper 提取 float/int workspace、indptr、indices、last-page-length，tensor-core 路径还包括 qo-indptr，校验当前逻辑设备、owner、类型、连续性和容量。
+- [`semantic_decode_preparation.py`](https://github.com/KanaScale/Ember/blob/cb730800e0c270fc534abe09fee73e9e2af5c3f7/experiments/semantic_decode_preparation.py) 通过源码哈希固定 SGLang backend 和 FlashInfer planner。它从当前 wrapper 提取 float/int workspace、indptr、indices、last-page-length，tensor-core 路径还包括 qo-indptr，校验当前逻辑设备、owner、类型、连续性和容量。
 - 内核实现通过当前进程的 FlashInfer module registry 解析；没有复制其他 rank 的模块对象、workspace 内容、裸地址或 `_plan_info`。
 - 对照组按原路径初始化并记录本地资源布局；候选组必须逐形状匹配独立对照进程的地址、大小、类型和 owner。这个检查承认仍依赖固定 VMM 布局，不能表述为支持任意重定位。
 - 候选初始化令 `_plan_info=None`。每形状首次重放前必须已有原生请求计划，否则拒绝执行。请求期间继续由原生 `fast_decode_plan` 写入当前元数据；没有引入每 token 的跨 rank 绑定或 IPC。
 - 验收配置限定 TP4、BF16、head dimension 128、page size 1、NHD、单 wrapper 的普通 decode；实测每 rank 为 16 个 query heads、2 个 KV heads，使用 tensor cores。适配器拒绝 cuDNN、滑窗、交叉注意力、自定义 JIT、不满足声明的几何或缺少参考布局；其他模型和 head 配置未验收。
-- GPU 入口 [`run_semantic_decode_model.py`](../../experiments/run_semantic_decode_model.py) 保留同机计时、源码清单、240 秒单臂工作时限和 120 秒清理余量；每阶段完成即释放 claim。
+- GPU 入口 [`run_semantic_decode_model.py`](https://github.com/KanaScale/Ember/blob/cb730800e0c270fc534abe09fee73e9e2af5c3f7/experiments/run_semantic_decode_model.py) 保留同机计时、源码清单、240 秒单臂工作时限和 120 秒清理余量；每阶段完成即释放 claim。
 
 资源对象由原生 wrapper/runner 持有，生命周期覆盖 Graph replay；实验适配器不另建独立的设备内存所有者。现有 `GraphTemplate.bind()` 的完整 typed-kernel ABI 验收没有因此自动扩展到整个模型。
 

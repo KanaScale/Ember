@@ -18,6 +18,6 @@
 
 截图提到短请求、热前缀Ember慢6–7%，准确对应原三轮报告。此后TC decode、准备融合、页表调度和物理KV前瞻已完成，当前状态见[最新KV前瞻结果](2026-12-08-kv-lookahead.md)；不要把旧反例当成当前差距，也不能把新的两场景结果冒充C64重测。后续若做新的C64对照，优先核对原SG实际prefill/decode调度策略，并分开报告入场、首→次token、后续decode与GPU时间。
 
-证据：原始本地目录 `experiments/results/three-way-review-20261208/runs/round-0{1,2,3}-long_prefill_c64-{sglang_plain,sglang_foundry,ember}`；对应服务器 `three-way-metrics-20261208e/results/runs/`。可复算[分析脚本](../../experiments/analyze_c64_streams.py)及[逐轮结果与原始文件SHA256](../../experiments/results/c64-stream-review-20261208/analysis.json)，原始[三组报告](2026-12-08-three-way-metrics-results.md)。
+证据：原始本地目录 `experiments/results/three-way-review-20261208/runs/round-0{1,2,3}-long_prefill_c64-{sglang_plain,sglang_foundry,ember}`；对应服务器 `three-way-metrics-20261208e/results/runs/`。可复算[分析脚本](https://github.com/KanaScale/Ember/blob/cb730800e0c270fc534abe09fee73e9e2af5c3f7/experiments/analyze_c64_streams.py)及[逐轮结果与原始文件SHA256](../../experiments/results/c64-stream-review-20261208/analysis.json)，原始[三组报告](2026-12-08-three-way-metrics-results.md)。
 
 适用说明：旧版本、固定配置、客户端SSE证据；时间包含调度与HTTP发布，未证明kernel级因果或排除网络/发布合并独立SSE的可能。计数只排除了单个SSE新增多个token，不能证明每条SSE即时发送；服务日志为调度解释提供旁证。本轮不新增GPU数据、不修改原始测量或替换历史排名。

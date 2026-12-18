@@ -38,7 +38,7 @@ TP4输出阶段微基准包含归约、实际汇集与选取，排除模型主�
 
 - 冻结源码：`experiments/results/greedy-fused-20261206/source-v1.tar.gz`，SHA256 `695a8fc62676c14130e0cc3e60096a13c62cadf56c2d7831dac1b941b10024a4`；84份生产源码与本地逐字节一致。在此前greedy上仅新增`greedy_kernels.py`、修改`greedy_output.py`和`tp_contract.py`。
 - 修复结果：同目录`evidence/`中的`result.json`、`comparison.json`、`kernel.json`、`collective.json`、`commands.json`、各组`summary.json`和归档元数据。阶段诊断位于`experiments/results/greedy-diagnosis-20261206/evidence/`，包含`profile-analysis.json`和四rank记录。
-- 入口：[模型验收](../../experiments/run_fused_greedy_validation.py)、[共同计时](../../experiments/compare_vocab_greedy_load.py)、[kernel检查](../../experiments/greedy_kernel_check.py)、[TP4输出微基准](../../experiments/greedy_collective_check.py)、[实验专用阶段记录器](../../experiments/greedy_profile.py)。阶段记录器只注入两份诊断副本，生产路径不加载。
+- 入口：[模型验收](https://github.com/KanaScale/Ember/blob/cb730800e0c270fc534abe09fee73e9e2af5c3f7/experiments/run_fused_greedy_validation.py)、[共同计时](https://github.com/KanaScale/Ember/blob/cb730800e0c270fc534abe09fee73e9e2af5c3f7/experiments/compare_vocab_greedy_load.py)、[kernel检查](../../experiments/greedy_kernel_check.py)、[TP4输出微基准](../../experiments/greedy_collective_check.py)、[实验专用阶段记录器](../../experiments/greedy_profile.py)。阶段记录器只注入两份诊断副本，生产路径不加载。
 - 对照源码与归档沿用[前轮冻结版](2026-12-06-vocab-greedy-matched.md)，Runtime仍为合格v4，完整hash见`identity.json`。CPU首次命令因环境无pytest未执行测试，改用项目现有unittest完成25项检查，初始日志保留。
 - 服务器为`/home/kanascale/Ember/experiments/runs/`下同名目录；GPU4–7作业已清理，无新增claim，北京时间20:00–22:00预约`r_bd417c97e04d493f94ccb03a94f3e938`保留。
 

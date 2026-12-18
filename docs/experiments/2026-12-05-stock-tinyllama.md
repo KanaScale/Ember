@@ -49,6 +49,6 @@ Python仍为`sglang-foundry-seeded-b8eab`；依赖未升级。实际`sglang.__fi
 
 ## 证据和清理
 
-服务器目录：`/home/kanascale/Ember/experiments/runs/stock-tinyllama-20261205`。入口：[外部API测量脚本](../../experiments/stock_tinyllama_api_benchmark.py)。计划、原始SAVE/LOAD summary、完整日志、import路径、解析后的server args、基线身份/RECORD核验、归档审计、对照计算和scheduler记录均保存；65份完整归档文件留服务器并记录SHA256。本地精简证据位于`experiments/results/h20-2026-12-05-stock-tinyllama/evidence/`，20文件逐项SHA核验通过。
+服务器目录：`/home/kanascale/Ember/experiments/runs/stock-tinyllama-20261205`。入口：[外部API测量脚本](https://github.com/KanaScale/Ember/blob/cb730800e0c270fc534abe09fee73e9e2af5c3f7/experiments/stock_tinyllama_api_benchmark.py)。计划、原始SAVE/LOAD summary、完整日志、import路径、解析后的server args、基线身份/RECORD核验、归档审计、对照计算和scheduler记录均保存；65份完整归档文件留服务器并记录SHA256。本地精简证据位于`experiments/results/h20-2026-12-05-stock-tinyllama/evidence/`，20文件逐项SHA核验通过。
 
 作业12:07:19–12:09:40，共141.378秒，退出0。每次启动查询有效分配，使用GPU0–3预约`r_569cb3a5063a45e291b3cf8d8442c5dc`（2026-12-05 10:00–13:00，北京时间）；结束后本任务进程及这些GPU进程为空。没有新claim，按用户要求保留reserve。没有修改任一推理框架、没有升级旧基线、没有提交/推送。

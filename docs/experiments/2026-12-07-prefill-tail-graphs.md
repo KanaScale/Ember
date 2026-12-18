@@ -29,7 +29,7 @@ rank计数含预热，共133120个prefill token；图覆盖86.54%→93.59%，新
 
 119项CPU检查、新SAVE及两LOAD完整64×32输出通过。两LOAD各28个decode图数值检查、零capture、EOS及清缓存复用通过；候选恢复每rank7个decode图、12个prefill图，新增prefill图由完整模型输出验证。93份本地生产源码与实测快照逐文件一致，Runtime v4及BLAS二进制前后hash一致；本轮无失败重测。
 
-- 驱动：[run_prefill_tail_graphs.py](../../experiments/run_prefill_tail_graphs.py)。服务器`/home/kanascale/Ember/experiments/runs/prefill-tail-graphs-20261207/`经原链接落在data盘；本地`experiments/results/prefill-tail-graphs-20261207/evidence/`保存`comparison.json`、`commands.json`、`identity.json`、三组输出、CPU日志、归档元数据和清理记录。CPU形状统计另存同级`shape-census.json`。
+- 驱动：[run_prefill_tail_graphs.py](https://github.com/KanaScale/Ember/blob/cb730800e0c270fc534abe09fee73e9e2af5c3f7/experiments/run_prefill_tail_graphs.py)。服务器`/home/kanascale/Ember/experiments/runs/prefill-tail-graphs-20261207/`经原链接落在data盘；本地`experiments/results/prefill-tail-graphs-20261207/evidence/`保存`comparison.json`、`commands.json`、`identity.json`、三组输出、CPU日志、归档元数据和清理记录。CPU形状统计另存同级`shape-census.json`。
 - 本地基线提交`70450d2`加累计未提交改动。上轮合格源码包SHA256 `3a9454ae40d4eacfaf682a9d57afd69c714ac6c9ed92be43ef81d27386eeed63`；本轮`candidate.tar.gz`为`6fc6583e62f28c24d794ae0ba19e498077c5427ff7bdb2964db735c9eb8fd617`，证据包为`fec7a4cffa683d5d91588ead534dd7883e987099b0a2b8ca57500f8d9f7539ea`。生产增量仅cli、tp_contract、prefill_graphs三文件；实际执行冻结快照，服务器原工作区HEAD为`5d244af`且有未提交内容，本轮未覆盖。
 - 使用已有GPU4–7预约`r_2b70e8c54e634e64992167fdf97c675d`，北京时间2026-12-07 15:00–17:00；无新claim，作业及GPU进程清空，reserve保留。
 

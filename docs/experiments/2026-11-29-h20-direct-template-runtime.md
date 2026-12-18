@@ -98,7 +98,7 @@ Foundry 会在执行池预热和正式构图时各读取 64 图，因此每个�
 
 [完整结果及日志](../../experiments/results/h20-2026-11-29-direct-template/)、[分析汇总](../../experiments/results/h20-2026-11-29-direct-template/analysis.json)、[源码与构建身份](../../experiments/results/h20-2026-11-29-direct-template/build-provenance.json)、[归档对照](../../experiments/results/h20-2026-11-29-direct-template/archive-inventory.json)已取回本地。本地重新分析与服务器结果完全一致。
 
-CPU 入口：`prepare_foundry_direct_template.py` 对三个源文件做哈希检查后打补丁；`prepare_direct_template_model.py` 创建两个 overlay 的精确来源清单、生成直接包并完成三路通信审计；`direct_template_cpu_check.cpp` 编译实际 reader 做全量核验。GPU 入口为 `run_direct_template_model.py`，分析入口为 `analyze_direct_template_model.py`。使用步骤补充在 [实验 README](../../experiments/README.md#runtime-直接消费跨-rank-模板)。
+CPU 入口：`prepare_foundry_direct_template.py` 对三个源文件做哈希检查后打补丁；`prepare_direct_template_model.py` 创建两个 overlay 的精确来源清单、生成直接包并完成三路通信审计；`direct_template_cpu_check.cpp` 编译实际 reader 做全量核验。GPU 入口为 `run_direct_template_model.py`，分析入口为 `analyze_direct_template_model.py`。使用步骤补充在 [实验 README](https://github.com/KanaScale/Ember/blob/cb730800e0c270fc534abe09fee73e9e2af5c3f7/experiments/README.md#runtime-直接消费跨-rank-模板)。
 
 三次专用 claim 均使用 GPU **0/1/2/3**，北京时间：
 

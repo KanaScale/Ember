@@ -27,7 +27,7 @@
 103项服务器CPU检查通过，含权重packed/tied/padded分片逐值一致、地址保持、错误传播、取消释放及配置合同。新SAVE/两LOAD完整64×32输出与fixture精确一致，28个decode图检查通过；所有LOAD rank零capture，EOS与清缓存复用通过，两个LOAD均实际使用prefill/decode并发。
 
 - 基线提交`70450d2`，未提交本轮改动；91份生产源码，相对前轮仅修改CLI、TPConfig和worker。Runtime v4与BLAS库哈希前后相同。
-- 服务器`/home/kanascale/Ember/experiments/runs/weight-load-overlap-20261207/`；本地`experiments/results/weight-load-overlap-20261207/evidence/`。入口`comparison.json`、`commands.json`、`identity.json`、各组`summary.json`、`cpu-tests.log`及`cleanup.json`。驱动：[run_weight_load_overlap.py](../../experiments/run_weight_load_overlap.py)。
+- 服务器`/home/kanascale/Ember/experiments/runs/weight-load-overlap-20261207/`；本地`experiments/results/weight-load-overlap-20261207/evidence/`。入口`comparison.json`、`commands.json`、`identity.json`、各组`summary.json`、`cpu-tests.log`及`cleanup.json`。驱动：[run_weight_load_overlap.py](https://github.com/KanaScale/Ember/blob/cb730800e0c270fc534abe09fee73e9e2af5c3f7/experiments/run_weight_load_overlap.py)。
 - 本地冻结包`experiments/runs/weight-load-overlap-20261207/`：baseline SHA256 `1d1997eef8edc57cf8b1a1bbfadb2f23007315d6bb5969620fea6a723684c462`；candidate `93ad458e15dfb3ff06bc225e08bda88b99821d68d5d4a051a8e4f2e067724050`；evidence `5f4cefdb6a549427d919a4cd8afb89c856934cce863c99f858a9aa727db25a6d`。
 - GPU4–7 claim `c_e59cfd4df856471d8fe4b7b07f0372e1`，北京时间2026-12-07 12:13:58–13:00，已释放，任务进程清空；reserve未取消。
 

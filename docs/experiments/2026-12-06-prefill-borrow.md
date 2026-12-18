@@ -28,7 +28,7 @@
 - 32项CPU检查通过，覆盖残差保活、借用后覆盖、prefill两入口、异常退出恢复、decode隔离及原模型/资源路径。
 - TP4 GPU检查覆盖1/80/192行，每组连续8次覆盖并人为错开rank执行；输出和残差逐位一致。新SAVE、两组LOAD各28图检查及完整输出通过，候选SAVE/LOAD图输出逐位相同，LOAD零capture。
 - 冻结源码：`experiments/results/prefill-borrow-20261206/source-v1.tar.gz`，SHA256 `3c919fc6ab4ba55e42dcf26b0bd285cbcf36d78022fada395cc71844f28a6eeb`；86份生产源码逐字节核对，仅 `tp_collective.py`、`execution_plan.py`、`tp_worker.py` 相对上一轮变化。Runtime仍为合格v4，完整hash见`identity.json`。
-- 入口：[单轮验证](../../experiments/run_prefill_borrow_validation.py)、[GPU借用检查](../../experiments/prefill_borrow_check.py)、[结果核验](../../experiments/analyze_prefill_borrow.py)。原始证据在同目录`evidence/`的`analysis.json`、`result.json`、各组`summary.json`、归档元数据和日志；服务器为`/home/kanascale/Ember/experiments/runs/prefill-borrow-20261206/`。
+- 入口：[单轮验证](https://github.com/KanaScale/Ember/blob/cb730800e0c270fc534abe09fee73e9e2af5c3f7/experiments/run_prefill_borrow_validation.py)、[GPU借用检查](../../experiments/prefill_borrow_check.py)、[结果核验](../../experiments/analyze_prefill_borrow.py)。原始证据在同目录`evidence/`的`analysis.json`、`result.json`、各组`summary.json`、归档元数据和日志；服务器为`/home/kanascale/Ember/experiments/runs/prefill-borrow-20261206/`。
 - GPU4–7作业已清理，无新增claim；北京时间20:00–22:00预约`r_bd417c97e04d493f94ccb03a94f3e938`保留。
 
 适用说明：每组一次，0.39%不足以证明稳定提速或跨配置无回退；decode多约1.5ms，启动少约28ms，均不计作独立收益。基线prefill最大42.33ms，候选最大165.39ms且有8次超过50ms，本轮未进一步隔离长尾，不宣称尾延迟改善。NVML为请求后采样，不代表瞬时峰值；删除逻辑复制不等于释放等量显存。新资源合同需要新SAVE，fastpath模型身份仍为`dense-decoder-v5-prepared-norm`；其他模型/设备未新增GPU资格。

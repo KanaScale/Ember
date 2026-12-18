@@ -24,7 +24,7 @@ vLLM实测服务缓存的T4 tactic为`(64, ((64,64),1), ((64,64),(1,1),False))`�
 
 下一步只对当前已验收的4-token EP decode形状绑定该tactic，在SAVE生成新归档，LOAD直接恢复；保留fused prefill、attention DP、设备relay及累计启动优化。先验完整输出/零capture，再各一次配对LOAD测端到端请求吞吐。Triton保留为后续候选，不与tactic接入同时改变数值路径。
 
-入口：[runtime_ep_same_input_moe.py](../../experiments/runtime_ep_same_input_moe.py)。服务器数据盘`experiments/runs/ep-stable-decode-diagnosis-20261211/`新增五组JSON/log/output、`cross-backend-output-check.json`、`vllm-t4-cache-evidence.json`、`gpu-identity-after.json`、`gpu-cleanup.json`。fixture SHA256为`c9809a5f7a00167ed3b150cc9c17808ac696d19e516f947c039b89160de8bbba`。Ember/vLLM/SGLang分别使用原独立环境，Torch2.14.1/2.14.0/2.14.1；FlashInfer0.7.4/0.7.6.post1/0.7.4。
+入口：[runtime_ep_same_input_moe.py](https://github.com/KanaScale/Ember/blob/cb730800e0c270fc534abe09fee73e9e2af5c3f7/experiments/runtime_ep_same_input_moe.py)。服务器数据盘`experiments/runs/ep-stable-decode-diagnosis-20261211/`新增五组JSON/log/output、`cross-backend-output-check.json`、`vllm-t4-cache-evidence.json`、`gpu-identity-after.json`、`gpu-cleanup.json`。fixture SHA256为`c9809a5f7a00167ed3b150cc9c17808ac696d19e516f947c039b89160de8bbba`。Ember/vLLM/SGLang分别使用原独立环境，Torch2.14.1/2.14.0/2.14.1；FlashInfer0.7.4/0.7.6.post1/0.7.4。
 
 SGLang独立探针两次初始化失败分别缺exec配置和tp_group声明，均在计时前失败；补齐正式ServerArgs发布及本地无通信group后成功，失败日志保留。未修改SGLang库或Ember生产实现；服务器HEAD仍为`b95805039828cc7091abbbb8705f81e63eac64b3`，既有dirty保留，三份关键生产源码SHA256前后相同。
 

@@ -45,7 +45,7 @@
 
 - h20，Qwen3-32B BF16，TP4，4096 上下文，每卡 32 GiB，内部 32008 MiB、449 组 KV。沿用[十桶归档](2026-12-14-default-buckets.md) `eb71a008f4e4` 和 Runtime v4，动态 prefill、混合前向、请求更替、4 ms 接纳与有效行路径相同。权重页缓存全热，直接引擎文本 API。从进程创建前计到首条正确的 32 token 文本，随后 4 条短请求，再用 128 条 2048→1024 贪心请求测 C64，取第 32768 到 98304 个输出 token。
 - 六组共 798 条 token ID 和最终文本均正确。平均在途约 64，零在线捕获、零 KV 抢占、零纯 decode eager 回退。每组每 rank 有 132 次混合前向，22 张独立 prefill 图均未在服务时重放。所有组前后身份一致，参数、归档、依赖、源码与补丁按组核验。
-- h20 `experiments/runs/startup-counterfactual-20261214`。HEAD `a316e89` 加未提交改动。[补丁](../../experiments/startup_counterfactual.patch)仅用于实验，按 warm、full、short、span，再 span_r、full_r 的顺序执行[采集脚本](../../experiments/startup_counterfactual.py)，参数为分配 ID、初始化方式、目录名。反序沿用 span 和 full 两种方式。用 `python -m experiments.startup_counterfactual_report` [复算](../../experiments/startup_counterfactual_report.py)。插桩已撤回，worker 和图管理器恢复原哈希，相关 CPU 测试 48 项通过。
+- h20 `experiments/runs/startup-counterfactual-20261214`。HEAD `a316e89` 加未提交改动。[补丁](../../experiments/startup_counterfactual.patch)仅用于实验，按 warm、full、short、span，再 span_r、full_r 的顺序执行[采集脚本](../../experiments/startup_counterfactual.py)，参数为分配 ID、初始化方式、目录名。反序沿用 span 和 full 两种方式。用 `python -m experiments.startup_counterfactual_report` [复算](https://github.com/KanaScale/Ember/blob/cb730800e0c270fc534abe09fee73e9e2af5c3f7/experiments/startup_counterfactual_report.py)。插桩已撤回，worker 和图管理器恢复原哈希，相关 CPU 测试 48 项通过。
 - 使用既有预约 `r_29fd524948ac4eaaa8aacffb12693b34`，2026-12-14 北京时间 18:00–20:00，GPU 4–7，CPU 90–179。实验进程均已退出，原预约保留。
 
 **适用范围。** 每组一次，因前段波动仅对两个免预热组反序复核。所有组都保留 Ember 的框架、SAVE 产物和 Foundry，无法据此算出只有协同设计才能取得的比例。9.35% 衡量两套实际初始化流程，包含预热、等待、AOT 绑定顺序和对照组的边界校验。连续区间方案仅验证这份纯连续分配归档与本轮请求，不能据此替换通用恢复协议，也未验证其他模型、拓扑或独立 prefill 图的执行正确性。历史消融的差额不能与本轮相加。

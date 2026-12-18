@@ -26,6 +26,6 @@
 
 ## 版本、隔离和停止条件
 
-服务器已有正式 fork 大量行尾 dirty；保留原文件。实验专用工作树位于 `/home/kanascale/Ember/experiments/runs/sglang-graph63-current-20261130`，从固定 commit 创建，仅应用[候选补丁](../../experiments/overlays/graph63-current-owner/candidate.patch)与 opt-in startup probe。固定 host packer SHA256 `ec4d822195aa54edeeed5794d81db10816ce4b98b605c0c3ba7f663a48cb6742`。布局、offset、源码和合格 Foundry `.so` 的哈希由脚本落盘；任何不符在 GPU 执行前拒绝。服务器 `Ember` 新增的本任务模块不覆盖既有文件。
+服务器已有正式 fork 大量行尾 dirty；保留原文件。实验专用工作树位于 `/home/kanascale/Ember/experiments/runs/sglang-graph63-current-20261130`，从固定 commit 创建，仅应用[候选补丁](https://github.com/KanaScale/Ember/blob/cb730800e0c270fc534abe09fee73e9e2af5c3f7/experiments/overlays/graph63-current-owner/candidate.patch)与 opt-in startup probe。固定 host packer SHA256 `ec4d822195aa54edeeed5794d81db10816ce4b98b605c0c3ba7f663a48cb6742`。布局、offset、源码和合格 Foundry `.so` 的哈希由脚本落盘；任何不符在 GPU 执行前拒绝。服务器 `Ember` 新增的本任务模块不覆盖既有文件。
 
 先用 gpu-scheduler 查询并领取四 GPU，运行单次有界启动，失败/完成时停止本任务 server、确认进程清空并释放 claim。首次 plan、VMM cursor、alibi/JIT、64 包或任一 rank 出错均保留日志并停止当前路径；只有出现可指向具体源码的新信息才改动后再试。若静态准备的当前 cursor 与公共布局 start 不符，不猜测地址或从目标 rank 旧归档取值，先核 allocator 时序。

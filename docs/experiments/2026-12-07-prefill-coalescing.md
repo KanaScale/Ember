@@ -48,7 +48,7 @@ SAVE单列：进程至Ready22.544s，整个验证进程46.773s；SAVE不参与�
 
 ## 证据与版本
 
-- 入口：[实验驱动](../../experiments/run_prefill_coalescing.py)、[模型测量](../../experiments/compare_c64_stock_load.py)。原始[comparison.json](../../experiments/results/prefill-coalescing-20261207/evidence/comparison.json)、[CPU记录](../../experiments/results/prefill-coalescing-20261207/evidence/cpu-tests.log)、[清理记录](../../experiments/results/prefill-coalescing-20261207/evidence/cleanup.json)与逐请求记录已下载。
+- 入口：[实验驱动](https://github.com/KanaScale/Ember/blob/cb730800e0c270fc534abe09fee73e9e2af5c3f7/experiments/run_prefill_coalescing.py)、[模型测量](../../experiments/compare_c64_stock_load.py)。原始[comparison.json](../../experiments/results/prefill-coalescing-20261207/evidence/comparison.json)、[CPU记录](../../experiments/results/prefill-coalescing-20261207/evidence/cpu-tests.log)、[清理记录](../../experiments/results/prefill-coalescing-20261207/evidence/cleanup.json)与逐请求记录已下载。
 - 服务器根目录：`/home/kanascale/Ember/experiments/runs/prefill-coalescing-20261207`，实际落在`/data/nvme2/kanascale/Ember/experiments/runs/`。候选及归档留原路径。
 - 合格基线：`prefill-kv-only-20261207/candidate.tar.gz`，SHA256 `350d480535af7702aae38500494f0b80b55f90987d381abf88c7c2e9775be6a8`。当前94份生产源码只增改7份，与`candidate-v2.tar.gz` LF规范化一致；候选包SHA256 `6b90bcf1111e2985cebc4f8a6aaa0ff94cd65bcf71bfe7e00ead548841ec4de9`。
 - 轻量证据包SHA256 `fc20378cb88a3ffad1a12c8d8c9adef9ea695791f67ab8cd0c470e9d88c06bcc`；旧失败候选和旧测试复现日志保留。Runtime v4/BLAS原二进制前后hash一致，详细身份在`identity.json`。

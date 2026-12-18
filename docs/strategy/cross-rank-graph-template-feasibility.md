@@ -53,7 +53,7 @@ CUDA Graph Update 对内核所属 context、memcpy/memset 的设备和 context �
 
 ## 3. 本轮新增的 CPU 证据
 
-[`evaluate_rank_template.py`](../../experiments/evaluate_rank_template.py)读取现有归档，检查 binary/JSON 节点身份与完整 DAG，然后将同名图分解为公共记录和每 rank 的变动值。它覆盖所有 JSON 字段，并额外包含 binary 完整依赖边；逐 rank 还原后的规范化 JSON 字节完全一致。
+[`evaluate_rank_template.py`](https://github.com/KanaScale/Ember/blob/cb730800e0c270fc534abe09fee73e9e2af5c3f7/experiments/evaluate_rank_template.py)读取现有归档，检查 binary/JSON 节点身份与完整 DAG，然后将同名图分解为公共记录和每 rank 的变动值。它覆盖所有 JSON 字段，并额外包含 binary 完整依赖边；逐 rank 还原后的规范化 JSON 字节完全一致。
 
 | 同信息口径 | 原始独立描述 | 公共记录 + 绑定 |
 | --- | ---: | ---: |
@@ -71,7 +71,7 @@ CUDA Graph Update 对内核所属 context、memcpy/memset 的设备和 context �
 
 ## 4. 预期收益：必须按关键路径计算
 
-从两次已完成的 TP4 restored LOAD 中提取四 rank 的日志。原始行、日志哈希与分析结果在 [startup-costs-detailed.json](../../experiments/results/h20-2026-11-29-rank-template-evaluation/startup-costs-detailed.json)，入口为 [`analyze_rank_template_costs.py`](../../experiments/analyze_rank_template_costs.py)。没有把不同 rank 的墙钟时间相加。
+从两次已完成的 TP4 restored LOAD 中提取四 rank 的日志。原始行、日志哈希与分析结果在 [startup-costs-detailed.json](../../experiments/results/h20-2026-11-29-rank-template-evaluation/startup-costs-detailed.json)，入口为 [`analyze_rank_template_costs.py`](https://github.com/KanaScale/Ember/blob/cb730800e0c270fc534abe09fee73e9e2af5c3f7/experiments/analyze_rank_template_costs.py)。没有把不同 rank 的墙钟时间相加。
 
 | 已有阶段 | 8 个 rank 样本范围 | 对模板的含义 |
 | --- | ---: | --- |

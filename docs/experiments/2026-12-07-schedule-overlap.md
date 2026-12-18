@@ -34,6 +34,6 @@ worker接收无采样 `prefill_batch` 后先返回队列回执，coordinator提�
 - 本地基线`70450d2`；最终89份生产Python源码逐文件LF归一SHA256与服务器冻结源码相同。相对合格权重布局基线修改6份生产源码，新增`worker_pipeline.py`；没有改Runtime二进制。服务器旧checkout为`5d244af`且有既存改动，本轮仅使用其`experiments/runs/`下独立冻结目录。
 - 最终服务器目录：`/home/kanascale/Ember/experiments/runs/schedule-overlap-v2-20261207/`；本地证据：`experiments/results/schedule-overlap-v2-20261207/evidence/`。入口`comparison.json`、`commands.json`、`identity.json`、三组`summary.json`、`cpu-tests.log`及`cleanup.json`。
 - 最终源码包：`experiments/runs/schedule-overlap-v2-20261207/source-v2.tar.gz`，SHA256 `9efd7a722e37972cf91e23105ccf80f70e70009d45c62298334944c4e6068208`；证据包SHA256 `8c4da3fb1ab6efe03191d8b104a60c041470e265864665dab42d7b152aa92310`。首版保留于同级`schedule-overlap-20261207`。
-- 复现驱动：[run_schedule_overlap.py](../../experiments/run_schedule_overlap.py)，使用既有环境和固定输入，验证CPU/版本/有效预约后运行三组。沿用GPU4–7预约`r_eb94eb4fe3314ff0b1b8f020f0f92c3b`，北京时间2026-12-07 10:00–12:00；未新增claim，全部本任务进程已清理，reserve保留。
+- 复现驱动：[run_schedule_overlap.py](https://github.com/KanaScale/Ember/blob/cb730800e0c270fc534abe09fee73e9e2af5c3f7/experiments/run_schedule_overlap.py)，使用既有环境和固定输入，验证CPU/版本/有效预约后运行三组。沿用GPU4–7预约`r_eb94eb4fe3314ff0b1b8f020f0f92c3b`，北京时间2026-12-07 10:00–12:00；未新增claim，全部本任务进程已清理，reserve保留。
 
 适用说明：这是一个配置、最终两组各一次的趋势，不证明通用或稳定排名；吞吐包含prefill，未单独分解CPU调度与rank主机等待的贡献，也未采集完整GPU空隙时间线。NVML为请求后快照，SAVE临时显存峰值未另采。当前仅覆盖无采样prefill的主机/GPU流水，decode仍等待采样回传，未实现设备token直连或多GPU计算批次并发；资源schema、图恢复加速和跨rank模板研究保持暂停。Windows基础环境缺Torch，相关CPU检查已在服务器隐藏GPU后通过。

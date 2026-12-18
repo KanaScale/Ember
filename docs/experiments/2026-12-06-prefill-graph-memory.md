@@ -33,7 +33,7 @@ v3每卡确实借用了64 MiB图存储，关闭前额外物理分配为0，关�
 - 本地原始证据：`experiments/results/prefill-graph-memory-20261206/evidence/`，核心为`comparison.json`、`decision.json`、各组`summary.json`、`v3-load-audit/scratch-*.json`、CPU日志与claim释放记录。`restoration.json`记录82份生产文件完全恢复。
 - 本轮冻结原型：同结果目录`source-v1/v2/v3.tar.gz`；完整SHA256见`evidence/decision.json`。最终v3为`04ef2433540605d7e4439121e121374f3d52d2b340a63e274c9a5d8966211987`。
 - 当前保留源码仍为`graph-memory-20261206/source-v1.tar.gz`，SHA256 `f58e683a8ced1475dd6cddf7bb743e74ea5d1158d9ff1d651ec259c2bce25896`。运行时二进制未修改，沿用此前合格归档。
-- 退役实现与入口：[原型说明](../../experiments/retired/prefill-graph-memory-20261206/README.md)；服务器实验目录`/home/kanascale/Ember/experiments/runs/prefill-graph-memory-20261206`，未覆盖服务器主工作区。
+- 退役实现与入口：[原型说明](https://github.com/KanaScale/Ember/blob/cb730800e0c270fc534abe09fee73e9e2af5c3f7/experiments/retired/prefill-graph-memory-20261206/README.md)；服务器实验目录`/home/kanascale/Ember/experiments/runs/prefill-graph-memory-20261206`，未覆盖服务器主工作区。
 - GPU4–7已清空，三次任务claim均释放；原北京时间20:00–22:00预约`r_bd417c97e04d493f94ccb03a94f3e938`保留。
 
 适用说明：各版本各测一次，吞吐变化不作为稳定退化幅度，底层性能原因未隔离；本轮采用吞吐优先的保留门槛，未用更多重测消除不利结果。2 MiB变化同时包含logits引用提前释放，不能全部归因共享机制；Torch reserved含借用地址的重复账目，以NVML同阶段对照判断物理收益。v1准备期LOAD与基线相同；过程中曾混用SAVE/LOAD得出少26 MiB的观察，已更正且不计作结果。

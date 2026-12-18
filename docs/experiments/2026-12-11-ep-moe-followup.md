@@ -45,7 +45,7 @@ Qwen3-30B-A3B BF16/H20 GPU4–7、TP1×EP4、attention DP、每rank batch1图、
 
 服务器HEAD `b95805039828cc7091abbbb8705f81e63eac64b3`，既有dirty保留。上述两份生产文件SHA256分别为`413c38a56bb3eeaac7345860554ec3ef4478e32b985eb467c9b26a11b765a5bc`、`2b15b873d7da1b684f350ffaf421f1b4358d21cce4984d2928ceb91df382ada4`。新归档`/home/kanascale/Ember/experiments/runs/ep-finalize-20261211/archive-router-normalized`，`complete.json` SHA256 `0cfc297b21f7e8358e9b6219be1cb018a1c554091d60aff5058461a0d2e12051`。
 
-主要入口：[LOAD验收](../../experiments/runtime_ep_moe_followup_ab.py)、[最终路由探针](../../experiments/runtime_ep_route_normalized_warp1_probe.py)、[专家阶段trace](../../experiments/runtime_ep_moe_stage_profile.py)。候选与失败消融脚本、完整trace/SQLite、`probe.json`、两个`gemm*-n128-probe.json`、`local-stages.json`、两种路由结果、`baseline/save/candidate`、阶段identity/dirty.patch、命令/日志/profile、`comparison.json`、合同核对及CPU/cleanup均在数据盘`ep-finalize-20261211/`；轻量结果已同步本地runs。无收益合并代码完整移到`experiments/ep_parallel_finalize_candidate.py`，未删除。
+主要入口：[LOAD验收](https://github.com/KanaScale/Ember/blob/cb730800e0c270fc534abe09fee73e9e2af5c3f7/experiments/runtime_ep_moe_followup_ab.py)、[最终路由探针](https://github.com/KanaScale/Ember/blob/cb730800e0c270fc534abe09fee73e9e2af5c3f7/experiments/runtime_ep_route_normalized_warp1_probe.py)、[专家阶段trace](https://github.com/KanaScale/Ember/blob/cb730800e0c270fc534abe09fee73e9e2af5c3f7/experiments/runtime_ep_moe_stage_profile.py)。候选与失败消融脚本、完整trace/SQLite、`probe.json`、两个`gemm*-n128-probe.json`、`local-stages.json`、两种路由结果、`baseline/save/candidate`、阶段identity/dirty.patch、命令/日志/profile、`comparison.json`、合同核对及CPU/cleanup均在数据盘`ep-finalize-20261211/`；轻量结果已同步本地runs。无收益合并代码完整移到`experiments/ep_parallel_finalize_candidate.py`，未删除。
 
 GPU4–7本任务进程清空，claim `c_74cdd88e9af2457092fd657d3b57fbf2`于北京时间20:50释放；12月12日10:00–13:00 reserve保留。
 

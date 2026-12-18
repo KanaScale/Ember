@@ -27,7 +27,7 @@ SAVE单独记录：Ready15.944s，19,221MiB/卡，每rank capture一次。使用
 
 设置 EMBER_EP_EXECUTION_FUSION=1，默认仍为0以保留旧归档入口。ep_execution合同v4标记精确vector8残差与CuTe次序QKV；须重新SAVE，不使用此前v1/v2/v3归档。验收归档为服务器 experiments/runs/ep-tp-reuse-fix-layout-20261211/archive-tp-reuse-cute-vector8，complete SHA256为975407e51928d840460dd8633d4f2e0d344beb1687fe3c0ac2f12287c8dfafd3。
 
-最终驱动：[runtime_ep_tp_reuse_fix_layout_ab.py](../../experiments/runtime_ep_tp_reuse_fix_layout_ab.py)；数值回归：[test_ep_execution_numerics.py](../../tests/test_ep_execution_numerics.py)。源码位于[residual_norm.py](../../ember/models/residual_norm.py)、[prefill_prepare.py](../../ember/models/prefill_prepare.py)、[dense_tp.py](../../ember/models/dense_tp.py)。最终runs目录保存comparison-exact、numerical-summary、CPU/GPU日志、SAVE/LOAD前后身份及dirty.patch；定位输入和算子日志位于相邻ep-tp-reuse-fix-20261211/，teacher张量位于原ep-tp-reuse-20261211/teacher-vector8-tensors.pt。
+最终驱动：[runtime_ep_tp_reuse_fix_layout_ab.py](https://github.com/KanaScale/Ember/blob/cb730800e0c270fc534abe09fee73e9e2af5c3f7/experiments/runtime_ep_tp_reuse_fix_layout_ab.py)；数值回归：[test_ep_execution_numerics.py](../../tests/test_ep_execution_numerics.py)。源码位于[residual_norm.py](../../ember/models/residual_norm.py)、[prefill_prepare.py](../../ember/models/prefill_prepare.py)、[dense_tp.py](../../ember/models/dense_tp.py)。最终runs目录保存comparison-exact、numerical-summary、CPU/GPU日志、SAVE/LOAD前后身份及dirty.patch；定位输入和算子日志位于相邻ep-tp-reuse-fix-20261211/，teacher张量位于原ep-tp-reuse-20261211/teacher-vector8-tensors.pt。
 
 服务器主工作区HEAD仍为b95805039828cc7091abbbb8705f81e63eac64b3，保留既有dirty。测量前后身份一致，GPU0–3任务已清理；直接使用既有北京时间21–23点reserve r_5c67800633b14b2aacd8f1140f173c4b，无新增claim，保留reserve。
 

@@ -30,7 +30,7 @@ decode batch分布、prefill工作量、94次并发迭代、840个围栏及1950�
 
 首版还包含128-token/2请求形状，准备检查发现64+64自动选FA2，因而在捕获前拒绝；修订版排除该形状，保留其原执行方式。随后一次启动因失败轮空归档目录已存在而退出，移入失败记录后继续。失败材料均保留，不计性能结果；最终未重复有效LOAD测量。
 
-- 驱动：[run_prefill_graphs.py](../../experiments/run_prefill_graphs.py)。服务器`/home/kanascale/Ember/experiments/runs/prefill-graphs-20261207/`经原链接落在data盘；本地`experiments/results/prefill-graphs-20261207/evidence/`。
+- 驱动：[run_prefill_graphs.py](https://github.com/KanaScale/Ember/blob/cb730800e0c270fc534abe09fee73e9e2af5c3f7/experiments/run_prefill_graphs.py)。服务器`/home/kanascale/Ember/experiments/runs/prefill-graphs-20261207/`经原链接落在data盘；本地`experiments/results/prefill-graphs-20261207/evidence/`。
 - 核心入口：`comparison.json`、`commands.json`、`identity.json`、三组`summary.json`、`cpu-tests.log`、`cleanup.json`及`archive/`元数据；`failed-v1/`、`failed-v2-startup/`保留准备失败日志。
 - 基线提交`70450d2`，累计改动未提交。基线包SHA256 `317dcc0bd55894d2e7bae4426b06a54d07787f1c48136fc8146eb9295bde9849`；候选`candidate-v2.tar.gz`为`3a9454ae40d4eacfaf682a9d57afd69c714ac6c9ed92be43ef81d27386eeed63`；证据包`b29761736f1a4660424934461a37f76c84bbc7965156cdbf85ac0ebe3f3115e7`。
 - 使用已有GPU4–7预约`r_2b70e8c54e634e64992167fdf97c675d`，北京时间2026-12-07 15:00–17:00；没有新建claim，任务进程已清空，reserve保留。

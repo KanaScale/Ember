@@ -74,7 +74,7 @@
 
 最新结果：[采样prefill首token直连与流水](../experiments/2026-12-07-prefill-token-relay.md)。在合批基线上各一次LOAD吞吐再+2.95%、显存不变，decode间隔平均44.072→35.193ms、P95 87.983→51.155ms。已验证并保留，默认关闭、直接复用原归档；状态与证据见[当前状态](status.md)。
 
-新会话先读 [AGENTS.md](../../AGENTS.md)、[项目与架构](project.md)、[当前状态](status.md)，检查实际 git 状态。涉及实现时按需读[接口契约](interfaces.md)、[架构决策](decisions.md)和相关源码。原始实验与历史[任务索引](tasks/README.md)供追溯，不要求通读。
+新会话先读 [AGENTS.md](../../AGENTS.md)、[项目与架构](project.md)、[当前状态](status.md)，检查实际 git 状态。涉及实现时按需读[接口契约](interfaces.md)、[架构决策](decisions.md)和相关源码。原始实验与历史[任务索引](https://github.com/KanaScale/Ember/blob/cb730800e0c270fc534abe09fee73e9e2af5c3f7/docs/team/tasks/README.md)供追溯，不要求通读。
 
 当前采用单会话接续，不使用多 Agent。原 Custom Agent 配置、协作流程及模板已归档到本地 `archives/multi-agent-team-2026-11-30.zip`；历史技术报告、实验记录、代码和未提交成果继续保留。工作进展由当前会话更新状态和契约；新会话从项目文档接手。
 

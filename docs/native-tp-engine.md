@@ -59,6 +59,6 @@ TinyLlama 使用相同接口，模型路径换为对应 checkpoint，并去掉 `
 
 ## 验证与计时
 
-[单模型恢复检查](../experiments/native_tp_restore_check.py)、[多请求/前缀检查](../experiments/native_tp_prefix_benchmark.py)、[TinyLlama 验收](../experiments/native_tp_llama_acceptance.py)和[原始 SGLang 对照](../experiments/stock_tinyllama_api_benchmark.py)保留为复现入口。CPU 测试位于 `tests/`，CPU 通过不代替 CUDA 模型验收。
+[单模型恢复检查](../experiments/native_tp_restore_check.py)、[多请求/前缀检查](../experiments/native_tp_prefix_benchmark.py)、[TinyLlama 验收](../experiments/native_tp_llama_acceptance.py)和[原始 SGLang 对照](https://github.com/KanaScale/Ember/blob/cb730800e0c270fc534abe09fee73e9e2af5c3f7/experiments/stock_tinyllama_api_benchmark.py)保留为复现入口。CPU 测试位于 `tests/`，CPU 通过不代替 CUDA 模型验收。
 
 GPU 测量在 h20 同机使用单调时钟，区分 API 构造、Popen→health、native graph_build、完整 materialize 和请求完成时间；重叠阶段不能相加，四 rank 耗时不能求和当启动收益。历史单轮最优不能归给新代码。当前状态、数值限制和暂停点统一见[状态文档](team/status.md)。

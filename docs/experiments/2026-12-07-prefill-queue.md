@@ -41,7 +41,7 @@
 
 ## 证据与版本
 
-- [实验驱动](../../experiments/run_prefill_queue.py)使用实验根目录下的冻结`candidate/`。本地[comparison.json](../../experiments/results/prefill-queue-20261207/evidence/comparison.json)、[工作量核验](../../experiments/results/prefill-queue-20261207/evidence/matched-work.json)、[CPU记录](../../experiments/results/prefill-queue-20261207/evidence/cpu-tests.log)、[清理记录](../../experiments/results/prefill-queue-20261207/evidence/cleanup.json)。
+- [实验驱动](https://github.com/KanaScale/Ember/blob/cb730800e0c270fc534abe09fee73e9e2af5c3f7/experiments/run_prefill_queue.py)使用实验根目录下的冻结`candidate/`。本地[comparison.json](../../experiments/results/prefill-queue-20261207/evidence/comparison.json)、[工作量核验](../../experiments/results/prefill-queue-20261207/evidence/matched-work.json)、[CPU记录](../../experiments/results/prefill-queue-20261207/evidence/cpu-tests.log)、[清理记录](../../experiments/results/prefill-queue-20261207/evidence/cleanup.json)。
 - 服务器根目录`/home/kanascale/Ember/experiments/runs/prefill-queue-20261207`，通过原符号链接落data盘；原dirty checkout `5d244af`保持，本地`70450d2`上既有累计成果未提交。
 - 合格基线包SHA256 `7548520a963a7d62ffc4c55bee072872e3ec82e889669b77fb3bb948165195c4`。队列候选`candidate-v2.tar.gz` SHA256 `182e561ab05f969483cb20c5315bed0e73e97dea79441e742bf3d500996602f0`，生产增量仅CLI、TPConfig、worker及WorkerPipeline四份。原Runtime v4/BLAS前后hash一致，见`identity.json`。
 - 轻量证据包SHA256 `67b0c8f54fbefb0766f72d8c228ae6952317810b82b21872d72899917cad8f53`。首个CPU候选也保留；GPU阶段启动前的目录比较被测试生成的`__pycache__`拦住，改为逐Python源文件hash比较通过后才启动，生产未改。

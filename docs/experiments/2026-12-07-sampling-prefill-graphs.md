@@ -38,7 +38,7 @@
 
 ## 证据与版本
 
-- [实验驱动](../../experiments/run_sampling_prefill.py)使用实验目录中的冻结候选；[comparison.json](../../experiments/results/sampling-prefill-20261207/evidence/comparison.json)、[工作量核验](../../experiments/results/sampling-prefill-20261207/evidence/matched-work.json)、[CPU检查](../../experiments/results/sampling-prefill-20261207/evidence/cpu-tests.log)、[清理记录](../../experiments/results/sampling-prefill-20261207/evidence/cleanup.json)。
+- [实验驱动](https://github.com/KanaScale/Ember/blob/cb730800e0c270fc534abe09fee73e9e2af5c3f7/experiments/run_sampling_prefill.py)使用实验目录中的冻结候选；[comparison.json](../../experiments/results/sampling-prefill-20261207/evidence/comparison.json)、[工作量核验](../../experiments/results/sampling-prefill-20261207/evidence/matched-work.json)、[CPU检查](../../experiments/results/sampling-prefill-20261207/evidence/cpu-tests.log)、[清理记录](../../experiments/results/sampling-prefill-20261207/evidence/cleanup.json)。
 - 服务器`/home/kanascale/Ember/experiments/runs/sampling-prefill-20261207`经原符号链接落data盘；原dirty checkout `5d244af`未覆盖。本地`70450d2`上的此前累计未提交成果保留。
 - 基线包SHA256 `7548520a963a7d62ffc4c55bee072872e3ec82e889669b77fb3bb948165195c4`；候选`candidate-v2.tar.gz` SHA256 `eb7842240babdec56960601501d777c96bb3a047fb4e15096c68e2cafa282b76`，仅5份生产文件变化。首包未执行实验，v2修正旧单测的attention模拟对象。Runtime v4/BLAS前后hash相同，详见identity.json。
 - 轻量证据包SHA256 `38dc45531670d8da158c3137e38c7f9a398732bb0a574888df0c177f648b16de`。

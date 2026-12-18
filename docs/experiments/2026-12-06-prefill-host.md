@@ -32,7 +32,7 @@
 
 - CPU：43 项，42 通过、1 跳过。GPU norm 的 4 种形状检查输出及残差逐位相同；新 SAVE、三组 LOAD 各 28 图检查和完整生成通过，LOAD 零 capture。
 - 冻结源码：`experiments/results/prefill-host-20261206/source-v2.tar.gz`，SHA256 `15f7fe57e75f46cc144a0a5ae65d441908eeef327a97e9100d17a577a61bfa91`；86 份生产源码逐字节核对。相对上一轮修改 7 份生产源码，新增 `worker_affinity.py` 与 `models/prepared_norm.py`。Runtime 仍为原合格 v4。
-- 入口：[模型验证](../../experiments/run_prefill_host_validation.py)、[CPU 放置诊断](../../experiments/run_prefill_cpu_probe.py)、[Nsight 插桩](../../experiments/prefill_host_trace.py)、[统计分析](../../experiments/analyze_prefill_host.py)。插桩仅进入实验副本，生产不加载。
+- 入口：[模型验证](https://github.com/KanaScale/Ember/blob/cb730800e0c270fc534abe09fee73e9e2af5c3f7/experiments/run_prefill_host_validation.py)、[CPU 放置诊断](https://github.com/KanaScale/Ember/blob/cb730800e0c270fc534abe09fee73e9e2af5c3f7/experiments/run_prefill_cpu_probe.py)、[Nsight 插桩](https://github.com/KanaScale/Ember/blob/cb730800e0c270fc534abe09fee73e9e2af5c3f7/experiments/prefill_host_trace.py)、[统计分析](../../experiments/analyze_prefill_host.py)。插桩仅进入实验副本，生产不加载。
 - 本地原始证据：同目录 `evidence/` 的 `comparison.json`、`tail-analysis.json`、各组 `summary.json`、`identity.json`、归档元数据、CPU 日志及拓扑。服务器同名目录 `/home/kanascale/Ember/experiments/runs/prefill-host-20261206/` 另保留 `trace.nsys-rep`、`trace.sqlite` 和各 rank cProfile。
 - GPU4–7 作业已清理，无新增 claim；北京时间 20:00–22:00 预约 `r_bd417c97e04d493f94ccb03a94f3e938` 保留。
 

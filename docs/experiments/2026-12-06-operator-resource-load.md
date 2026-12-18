@@ -37,7 +37,7 @@ Qwen3-32B BF16，TP4/GPU4–7，C64、context4096、chunk128、64×2048→32；�
 
 - 86份生产源码与`operator-resources-20261206/source-v2.tar.gz`逐字节一致，SHA256 `2924c149a12904490de7709f39c558cfc8c813896c9884be6fe584176b6c8d8b`。本轮仅增加实验脚本及其参数，生产未改，未使用probe overlay。
 - 关闭归档：`prefill-borrow-20261206/model/archive`；开启归档：`operator-resources-20261206/model/archive`。两组由同一当前源码执行并通过原资源合同校验；Runtime v4、归档元数据和脚本哈希见`identity.json`。
-- 入口：[单轮对照](../../experiments/run_operator_resource_comparison.py)、[统一计时](../../experiments/compare_vocab_greedy_load.py)。本地证据`experiments/results/operator-resource-load-20261206/evidence/`，含`comparison.json`、`analysis.json`、两组`summary.json`、日志和调度清理记录；服务器同名目录位于`/home/kanascale/Ember/experiments/runs/`。
+- 入口：[单轮对照](https://github.com/KanaScale/Ember/blob/cb730800e0c270fc534abe09fee73e9e2af5c3f7/experiments/run_operator_resource_comparison.py)、[统一计时](https://github.com/KanaScale/Ember/blob/cb730800e0c270fc534abe09fee73e9e2af5c3f7/experiments/compare_vocab_greedy_load.py)。本地证据`experiments/results/operator-resource-load-20261206/evidence/`，含`comparison.json`、`analysis.json`、两组`summary.json`、日志和调度清理记录；服务器同名目录位于`/home/kanascale/Ember/experiments/runs/`。
 - GPU4–7本任务作业已清理，claim `c_8e54966a2e994e49bca85c74a2a04c11` 已释放，未取消reserve；原分配北京时间2026-12-06 22:21:32至23:00，作业提前结束后释放。
 
 适用说明：每组一次，+0.36%吞吐及−0.194s启动只表示本次趋势，不足以证明稳定提速或通用无回退；本轮不继续调优或扩大实验。NVML为Ready/请求后采样而非瞬时峰值，4 MiB净收益不能外推其他配置，也不能把7.125 MiB arena容量当作节省量。reserved−allocated是池内余额，不等于全部可释放碎片；未采集allocator块级快照，不能把9.091 MiB逐块归因于某个算子或池。当前默认关闭，开启需要对应新SAVE，图恢复加速研究继续暂停。

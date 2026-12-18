@@ -35,6 +35,6 @@
 
 ## 证据与清理
 
-服务器 `/home/kanascale/Ember/experiments/runs/current-stock-20261205/` 保存原始SAVE/LOAD、首次失败、logprob诊断、两组归档、命令及哈希。外部入口为 [API测量](../../experiments/compare_current_stock_api.py) 和 [有界驱动](../../experiments/run_current_stock_comparison.py)。本地 `experiments/results/current-stock-20261205/` 保留精简证据；包SHA256为 `9a42be6920550291a85781b93df9fb50a03ef4b21043a815dd59d3a173755e54`。未改引擎或原始基线；GPU0–3作业已清理，原15:00–18:00预约保留，无新增claim。
+服务器 `/home/kanascale/Ember/experiments/runs/current-stock-20261205/` 保存原始SAVE/LOAD、首次失败、logprob诊断、两组归档、命令及哈希。外部入口为 [API测量](../../experiments/compare_current_stock_api.py) 和 [有界驱动](https://github.com/KanaScale/Ember/blob/cb730800e0c270fc534abe09fee73e9e2af5c3f7/experiments/run_current_stock_comparison.py)。本地 `experiments/results/current-stock-20261205/` 保留精简证据；包SHA256为 `9a42be6920550291a85781b93df9fb50a03ef4b21043a815dd59d3a173755e54`。未改引擎或原始基线；GPU0–3作业已清理，原15:00–18:00预约保留，无新增claim。
 
 限制：这是固定模型/配置的单次观测，SGLang首次逐位重复性门槛未通过，logprob诊断支持近分数解释但不等于独立FP32质量验收；不能声称两引擎输出等价或通用性能排名。两套Runtime、kernel和调度不同，VMM预留分别为SG256GB/Ember64GB，虚拟地址预留差不是物理显存收益；未清磁盘/JIT缓存，SAVE不计LOAD启动。指标是阻塞API完成吞吐，不是HTTP/SSE或纯decode速率；SGLang失败后未采集请求后的显存，本表使用两边均已取得的预热清缓存后快照。归因基于已有日志和冻结源码，没有追加GPU实验或算子/分配器profile；workspace声明差额不是NVML逐项归账，SG图准备增量也不是相对Ember的净差额。启动内部计时存在嵌套和边界差异，不能直接相加；执行/调度候选尚无单独消融，不能给出各自占吞吐收益的百分比。
