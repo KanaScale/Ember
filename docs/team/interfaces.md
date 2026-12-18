@@ -6,9 +6,9 @@
 
 - [模型入口](../../ember/models/adapter.py)的 `task_capability(model_type, task='generate', tp=1, config=None)` 返回 `family / entry / supported / reason` 及查询参数，`require_task` 用同一原因拒绝不支持的组合。生成、混合文本、向量和重排分别使用 `generate / hybrid / embed / rerank`。执行器延迟导入，张量形状与后端约束在绑定时检查。
 - 直接注册现有适配器入口会继承算子声明。外部专家实现声明 `operators={'ffn':'expert','layout':'routed-gqa-v1'}` 并与执行类一致。`startup_like` 仅提示启动策略。[拓扑](../../ember/distributed/topology.py)和[布局](../../ember/distributed/layout.py)按声明规划。别名保留独立归档身份，错误布局的旧归档需要重新 SAVE。
-- [HTTP 计量](../../ember/stream_output.py)按推理 POST 创建一条记录，结束时结算一次，含流式响应。`/metrics` 的 `ember_v1_*` 总量覆盖原生和兼容入口。新增 `ember_http_completed_total{task,outcome}` 区分 ok、rejected、timeout、cancelled、disconnect 和 error。`errors_total` 包含各类非成功终态。
+- [HTTP 计量](../../ember/serving/metrics.py)按推理 POST 创建一条记录，结束时结算一次，含流式响应。`/metrics` 的 `ember_v1_*` 总量覆盖原生和兼容入口。新增 `ember_http_completed_total{task,outcome}` 区分 ok、rejected、timeout、cancelled、disconnect 和 error。`errors_total` 包含各类非成功终态。
 - 在 `ember_http_` 下，`waits_total{task,reason}` 记首次阻塞或拒绝原因，`prefix_total{task,result}` 和 `cached_tokens_total{task}` 记首次准入的前缀结果。`replica_requests_total` 和 `last_replica_generation` 按实际副本槽位记录，`last_release_number` 记录最近完成请求的数字发布序号。
-- [原生生成](../../ember/cli.py)、[兼容生成](../../ember/serving.py)及 Python 提交可选顶层非空字符串 `cache_salt`。省略沿用原有共享方式。隔离键与适配器、视觉身份共同决定前缀复用，覆盖合批、DP 路由、设备和主机缓存、持久化前缀、混合状态与动态视觉复用。手工预取和导出时给 `prefetch_kv`、`export_kv` 传相同键，导入沿用票据身份。原始模型 token 不变，指标标签不记录隔离键。
+- [原生生成](../../ember/serving/server.py)、[兼容生成](../../ember/serving/openai.py)及 Python 提交可选顶层非空字符串 `cache_salt`。省略沿用原有共享方式。隔离键与适配器、视觉身份共同决定前缀复用，覆盖合批、DP 路由、设备和主机缓存、持久化前缀、混合状态与动态视觉复用。手工预取和导出时给 `prefetch_kv`、`export_kv` 传相同键，导入沿用票据身份。原始模型 token 不变，指标标签不记录隔离键。
 
 **范围**　隔离键由调用方提供，需由可信服务层决定租户归属。池化任务不复用生成 KV，独立分离部署与外部 MTP 接口未扩展。验证见 [P72–P73](../experiments/2026-12-18-capability-service.md)。
 
@@ -17,7 +17,7 @@
 [P69–P70](../experiments/2026-12-18-precision-mixed.md) 沿用模型声明、框架继承原则。
 
 - [规划器](../../ember/execution/planning.py)在 SAVE 时按 INT8 专家声明和 `1 < attention_tp < expert_parallel` 选用延迟残差与 `tp-logical-routes-v1`，持久化 `logical_partitions=attention_tp`。每个路由槽只有一个物理贡献者，FP32 汇集后按逻辑专家分区求和、转换激活精度再相加。LOAD 拒绝缺少该契约的旧嵌套归档，需重新 SAVE。原 TP 与 EP 共组归档继续复用。
-- [混合调度](../../ember/scheduling/speculation.py)由 `--mixed-speculation` 或 `ParallelConfig(mixed_speculation=True)` 开启，默认关闭，复用原目标图。请求用 `speculative_tokens` 指定草稿上限。先保留普通解码和预填充预算，按请求剩余长度、页内可写空间及投影容量分配草稿。验证行和兼容分块一起前向，仅投影验证行和需要采样的分块末行。有独立执行空间与解码图时并行重放普通贪心行，其余沿原路径推进。
+- [混合调度](../../ember/sampling/speculation.py)由 `--mixed-speculation` 或 `ParallelConfig(mixed_speculation=True)` 开启，默认关闭，复用原目标图。请求用 `speculative_tokens` 指定草稿上限。先保留普通解码和预填充预算，按请求剩余长度、页内可写空间及投影容量分配草稿。验证行和兼容分块一起前向，仅投影验证行和需要采样的分块末行。有独立执行空间与解码图时并行重放普通贪心行，其余沿原路径推进。
 - 查找草稿不消费目标 KV 映射。目标执行前先完成页复制，回复校验后才发布进度。无效验证结果恢复 RNG 并回到原计划，拒绝后缀留在未提交区。每请求的 `speculation` 记录提议、接受、回滚和混合步数，同一步的普通行和预填充块计数在各投机请求中重复，汇总时按步去重。
 
 [P71 混合投机尾段](../experiments/2026-12-18-mixed-tail.md)扩展两个独立选项。默认均关闭。
@@ -32,7 +32,7 @@
 - [适配器](../../ember/models/adapter.py)的 `register_model` 支持 `operators`。内置入口自动取类声明。扩展类可声明 `layout='dense-gqa-v1'`、`qk_norm='rms'` 和 `residual='bfloat16'`。公共选择器分别判断归并归一化、预填充 QKV 和短解码融合，构建模型时核实实际配置。注册修订号与声明写入归档身份。startup_like 只提供启动特征。
 - [头切分](../../ember/weights/projection.py)按连续查询分组返回本地首个 KV 头和整头个数。Q 能按 TP 和 KV 头数整分，KV 与 TP 之一能整除另一方时可切分或复制。混合模型单独校验线性头与 MLP。权重、缓存和 MTP 共用归属，SAVE 保存切片和复制布局。
 - 混合任务 SAVE 可用 `--hybrid-context-bucket 512 --max-context 8192`。LOAD 自动读取短桶和页大小。每个[输入包](../../ember/execution/context_packet.py)存五列元数据及每页首槽，预填充共用一个页表。短桶与完整桶共用状态、缓存和图生命周期。
-- 混合任务以 `--mode load --task hybrid --tp-size 2 --dp-size 2 --cache-aware-routing` 启动[副本池](../../ember/distributed/replica_pool.py)。复用一份 TP 归档，按连续设备分组。每组独立持有队列、KV、递归状态、采样与视觉缓存。路由估算考虑递归快照，最终命中由调度器确定。失败组排空后在原卡重建并执行一次生成探针。
+- 混合任务以 `--mode load --task hybrid --tp-size 2 --dp-size 2 --cache-aware-routing` 启动[副本池](../../ember/engine/replica_pool.py)。复用一份 TP 归档，按连续设备分组。每组独立持有队列、KV、递归状态、采样与视觉缓存。路由估算考虑递归快照，最终命中由调度器确定。失败组排空后在原卡重建并执行一次生成探针。
 - MoE 用 `--tp-size 2 --ep-size 4` 创建两个连续[注意力组](../../ember/distributed/attention_groups.py)。默认共享行。另选 `--ep-attention-dp` 在 SAVE 固定各组独立解码行，LOAD 可加 `--ep-decode-relay`。组内复制请求和本地接力槽，专家组按组号合并组首提供的行。外层 DP 仍以完整 EP 组为单位。
 
 混合 DP 当前使用 TP2/TP4 的只读 LOAD 归档。短桶需要独立 SAVE。嵌套 TP/EP 采用复制词表和非交错专家，尚不支持分片词表、重排专家或交错 BF16 融合路径。各配置按实测范围使用。
@@ -43,7 +43,7 @@
 
 - [图文 TP](../../ember/distributed/visual_group.py) 使用 `--task hybrid --tp-size 2 --vision-cache-mib 1 --vision-token-budget 192 --prefill-chunk-size 32`。SAVE 记录视觉分块的通信工作区行数，LOAD 的分块大小须匹配。TP 纯文本旧归档需要重新 SAVE 才能接视觉。默认 `--vision-placement owner` 仅 rank 0 加载视觉塔，其他 rank 接收元数据，通过已有集合通信取得特征。`replicate` 使用同一归档在每个 rank 编码。请求结束、超时和取消均释放各 rank 的视觉特征引用。视觉预算按请求收取，同轮相同图片只传一份特征。
 - [专家流量](../../ember/execution/expert_traffic.py) 由空闲诊断 `expert_profile(ids)` 返回各 rank 的 traffic。每层每个输入 token 按目标 rank 去重。共享输入无需再派发。packed_bytes 是包含 64 位行号的逻辑载荷，pack_restore_ms 不含生成索引、跨卡传输或排队。现有归并和 SAVE 布局保持不变。
-- [版本发布](../../ember/distributed/releases.py) 先 stage 并 publish 稳定版，再 stage 候选版。`pool.canary(name,10)` 将约 10% 的新请求分配给候选版。Python 传 `route_key`，HTTP 在模型查询和推理请求中传相同 `X-Ember-Route-Key` 固定分组。无键按请求轮转。切换或回退会清除灰度配置。候选不健康时停止新派发，已开始的流不重放。运维调用 `pool.repair(name)` 等待旧请求退出并在原设备重新构建，探针通过才加入可用集合。恢复后按需再次灰度或发布。构建函数和探针要能重复调用，代次为 `名称@序号`，只在本池内唯一。
+- [版本发布](../../ember/engine/releases.py) 先 stage 并 publish 稳定版，再 stage 候选版。`pool.canary(name,10)` 将约 10% 的新请求分配给候选版。Python 传 `route_key`，HTTP 在模型查询和推理请求中传相同 `X-Ember-Route-Key` 固定分组。无键按请求轮转。切换或回退会清除灰度配置。候选不健康时停止新派发，已开始的流不重放。运维调用 `pool.repair(name)` 等待旧请求退出并在原设备重新构建，探针通过才加入可用集合。恢复后按需再次灰度或发布。构建函数和探针要能重复调用，代次为 `名称@序号`，只在本池内唯一。
 - [外部前缀](../../ember/cache/external_prefix.py) 的 `FileStore(path,capacity_bytes=160*1024**2)` 对可信 POSIX 本地目录中的已发布条目按最近使用时间回收。开启容量时，同目录所有写入方应统一配置。临时写入空间与已打开的旧文件独立于配额。读策略使用 `prefetch_kv(ids,recompute_ms=68,lead_ms=120)`，两个值分别表示预计可省的重算时间和调用到请求到达的预计间隔，单位为毫秒。外部层在同一副本、同一版本和相同前缀长度上用成功恢复的端到端时间做移动平均。无估计时优先重算，可用无成本参数的显式预取做首个样本。短命中按长度折算，残余读取成本低于可省时间才读取。已在设备命中、文件失效或跳过时返回 0。查看 `host_cache.external` 的 restore_ms、decisions 和 evictions。
 
 ## 模型能力继承与混合任务控制
@@ -60,7 +60,7 @@
 
 - [混合模型 TP](../../ember/distributed/hybrid_group.py) 使用 `--task hybrid --tp-size 2` 或 `TextConfig(...,tp_size=2)`。SAVE 与 LOAD 指向同一归档根目录，按 `rank_N` 分开持久化。[权重范围](../../ember/weights/hybrid_slices.py)在 SAVE 根据局部头数确定，LOAD 复用。协调进程维护请求与槽位，rank 持有局部 KV、卷积历史和递归矩阵。注意力输出和 MLP 下投影归约，嵌入及词表头复制。
 - [图文聊天](../../ember/execution/hybrid_chat.py) 在 TP1 配置 `--vision-cache-mib 1 --vision-token-budget 164`。安装 vision 可选依赖，模型目录提供 `chat_template.jinja`。`/v1/chat/completions` 的 user 内容按顺序传 text 和 image_url 部件，url 使用 PNG、JPEG 或 WebP 的 base64 data URI。模板渲染后与原生 `<image>` 输入共享位置规划和编码缓存。单条超限拒绝，总量超限排队，完成或中止后释放。省略预算时使用最大批量乘上下文长度。
-- [ReleasePool](../../ember/distributed/releases.py) 用 `stage_resident(name,config,devices,probe)` 或 `stage_replicas(...)` 准备独立设备组。探针接收引擎并返回成功标志。`publish(name)` 切换新请求，`request_engine()` 在解析至最后一次 HTTP 写入期间固定版本。`rollback()` 回上一版，`quarantine(name,reason)` 隔离故障版，`retire(name)` 等待旧请求排空。已派发请求不自动重试，所有代次不可用时 HTTP 返回 503。退出调用 `close()`。
+- [ReleasePool](../../ember/engine/releases.py) 用 `stage_resident(name,config,devices,probe)` 或 `stage_replicas(...)` 准备独立设备组。探针接收引擎并返回成功标志。`publish(name)` 切换新请求，`request_engine()` 在解析至最后一次 HTTP 写入期间固定版本。`rollback()` 回上一版，`quarantine(name,reason)` 隔离故障版，`retire(name)` 等待旧请求排空。已派发请求不自动重试，所有代次不可用时 HTTP 返回 503。退出调用 `close()`。
 - [外部前缀](../../ember/cache/external_prefix.py) 在空闲的 DistributedEngine 上调用 `enable_host_cache(16,store=FileStore(path),version='r1',staging_mib=256)`，用 `prefetch_kv(ids).result()` 获取已恢复 token 数，0 表示走正常请求路径。重复且超过主机预算的整页和被逐出条目可异步写出。自定义后端实现 `publish(ticket,version)` 和 `read(layout,version,tokens,limit)`，返回就绪 KVTicket 或 None。一个副本同时最多一个外部暂存任务。关闭用 `enable_host_cache(0)`。
 
 **边界**　混合 TP 限 CUDA，头数和中间维度须可整分，已验 TP2。图文只支持贪心和内联图像。代次共存需要互不重叠的设备。持久层沿用 KVLayout 的共享页文本限制，路径仅供可信本地实例使用，模型或适配器语义变化时必须更换不可复用的版本名。省略 version 时使用已绑定的 release_id。文件未加密，可选本地配额与最近使用回收。详见[P51–P54](../experiments/2026-12-18-scale.md)。
@@ -80,8 +80,8 @@ export EMBER_NONFUSED_INIT_PLAN=1
 common=(--model "$MODEL" --archive "$ARCHIVE" --tp-size 4 --decode-fastpath --weight-packing
         --overlap-weight-loading --pack-tp-buffers --max-batch 64 --max-context 8192
         --block-size 16 --num-blocks 12289 --prefill-chunk-size 512 --prompt "中国的首都是")
-EMBER_WEIGHT_INDEX=1 python -m ember.cli "${common[@]}" --mode save --mla-fusion
-python -m ember.cli "${common[@]}" --mode load
+EMBER_WEIGHT_INDEX=1 python -m ember "${common[@]}" --mode save --mla-fusion
+python -m ember "${common[@]}" --mode load
 ```
 
 `--mla-fusion` 只在 SAVE 时选择。启用后每步共享旋转角，并把 Q/K 旋转、补零和潜向量写入合为一次逐层调用。新归档在各 rank 保存 `mla_startup.json` 和三个 cubin。LOAD 继承配置，校验设备、布局、源码摘要和二进制校验和，直接绑定预填充所需函数。未启用时按原路径运行。测量使用的传输库、CPU 绑定和全部环境变量见[实验记录](../experiments/2026-12-17-mla.md)。
@@ -156,9 +156,9 @@ export LD_LIBRARY_PATH=/home/kanascale/envs/foundry-native-deps/lib
 A=$PWD/experiments/runs/text-tasks-20261217/v3
 common=(--mode load --max-batch 4 --max-context 128)
 # 每条命令分别启动一个服务
-"$B" -m ember.cli "${common[@]}" --task hybrid --model "$M/Qwen3.5-0.8B" --archive "$PWD/experiments/runs/text-tasks-20261217/batch2/hybrid/archive" --block-size 4 --num-blocks 129 --prefill-chunk-size 16 --port 8000
-"$B" -m ember.cli "${common[@]}" --task embed --model "$M/Qwen3-Embedding-0.6B" --archive "$A/embed/archive" --port 8001
-"$B" -m ember.cli "${common[@]}" --task rerank --model "$M/Qwen3-Reranker-0.6B" --archive "$A/rerank/archive" --port 8002
+"$B" -m ember "${common[@]}" --task hybrid --model "$M/Qwen3.5-0.8B" --archive "$PWD/experiments/runs/text-tasks-20261217/batch2/hybrid/archive" --block-size 4 --num-blocks 129 --prefill-chunk-size 16 --port 8000
+"$B" -m ember "${common[@]}" --task embed --model "$M/Qwen3-Embedding-0.6B" --archive "$A/embed/archive" --port 8001
+"$B" -m ember "${common[@]}" --task rerank --model "$M/Qwen3-Reranker-0.6B" --archive "$A/rerank/archive" --port 8002
 ```
 
 换模型或改变归档形状时用新目录和 `--mode save` 启动一次，结束进程后改用 `--mode load`。CPU 走 `--task-device cpu --mode eager`。HTTP 示例使用 JSON 请求体。
@@ -182,7 +182,7 @@ curl -s http://127.0.0.1:8002/v1/rerank -H 'Content-Type: application/json' -d '
 [实测与证据](../experiments/2026-12-17-hybrid-vision.md)使用 Qwen3.5-0.8B 的完整权重。服务沿用上方的环境变量。新归档按最大批宽和分块上限选择解码及预填充形状。旧 v3 归档保留逐行解码语义。
 
 ```bash
-"$B" -m ember.cli --task hybrid --model "$M/Qwen3.5-0.8B" --mode load \
+"$B" -m ember --task hybrid --model "$M/Qwen3.5-0.8B" --mode load \
   --archive "$PWD/experiments/runs/text-tasks-20261217/vision2/vision/archive" \
   --max-batch 4 --max-context 256 --block-size 4 --num-blocks 257 \
   --prefill-chunk-size 32 --vision-cache-mib 1 --port 8003
@@ -236,7 +236,7 @@ Python 对应 `ParallelConfig(**opts, w8a8=True, kv_dtype='fp8', attention_windo
 
 ```python
 from ember.distributed.config import ParallelConfig
-from ember.distributed.engine import DistributedEngine
+from ember.engine.coordinator import DistributedEngine
 
 config = ParallelConfig(model=model_dir, max_inflight_requests=64, max_inflight_tokens=65536)
 engine = DistributedEngine(config, lora_adapters={"a": prepared_a, "b": prepared_b})
@@ -268,7 +268,7 @@ future.abort()  # 请求方提前离开时调用
 
 ## 文本采样与约束
 
-[采样](../../ember/scheduling/sampling.py) · [词表投影](../../ember/execution/score_rows.py) · [约束](../../ember/scheduling/constraints.py) · [投机解码](../../ember/scheduling/speculation.py) · [验收](../experiments/2026-12-17-service-stages.md)
+[采样](../../ember/sampling/sampler.py) · [词表投影](../../ember/execution/score_rows.py) · [约束](../../ember/sampling/constraints.py) · [投机解码](../../ember/sampling/speculation.py) · [验收](../experiments/2026-12-17-service-stages.md)
 
 ```python
 reply = engine.generate(prompt, 64, temperature=0.8, top_p=0.95, top_k=40,
@@ -280,7 +280,7 @@ obj = engine.generate(prompt, 64, json_schema={
     "required": ["city"], "additionalProperties": False})
 ```
 
-- [设备采样](../../ember/execution/device_sampling.py)默认 `sampling_backend="auto"`。温度大于零时，普通温度、top-k、top-p、logit_bias、最短长度与停止条件支持设备选择。控制端按请求产生随机数，Worker 复用 TP 对称缓冲区分块合并词表，由 rank 0 在 GPU 上选 token。显式 `cpu` 走全分数路径。带惩罚或词表超出 FP32 精确 ID 范围时，自动模式保留 CPU 选择，显式 `gpu` 拒绝不支持的组合。
+- [设备采样](../../ember/sampling/device.py)默认 `sampling_backend="auto"`。温度大于零时，普通温度、top-k、top-p、logit_bias、最短长度与停止条件支持设备选择。控制端按请求产生随机数，Worker 复用 TP 对称缓冲区分块合并词表，由 rank 0 在 GPU 上选 token。显式 `cpu` 走全分数路径。带惩罚或词表超出 FP32 精确 ID 范围时，自动模式保留 CPU 选择，显式 `gpu` 拒绝不支持的组合。
 - [分数图](../experiments/2026-12-17-scored-decode.md)使用共享注意力、BF16 算子资源和分片词表头。在现有分布式 SAVE 参数中加 `--score-graph`，或传 `ParallelConfig(score_graph=True, ...)`。LOAD 从归档自动识别。词表投影写入[共享缓冲区](../../ember/execution/score_buffer.py)，原有图继续输出贪心 ID。全行采样的解码批可在下次重放前读取本地分数。查看 `rank_startup[].stages.score_buffer` 和 `rank_final[].score_replays`。未使用该归档时，沿用图外打分路径。
 - 分数图部署可在 GPU 上返回 `logprobs` 和最多 20 个候选，使用 FP64 归一化和 FP32 回传。XGrammar 在控制端按请求推进状态，仅向 rank 0 发送稀疏合法 ID 或压缩位图。支持同时指定约束、温度和 Logprobs。`sampling_backend="cpu"` 可作为选择对照。
 - 普通文本调用沿用贪心图与 token 流水。附带采样参数时，调度器沿用原 KV 页与抢占机制，按本次实际产生 token 的行选择投影路径。无适配器的纯贪心子批复用原执行路径。混批共享一次投影，CPU 选择行回传完整分数，普通贪心行每个词表分片只返回最高分和全局 token ID，同分选较小 ID。CPU 路径在控制端应用 `logit_bias`、重复惩罚、频率及出现惩罚、温度，再做 top-k 和 top-p 截断。返回的是截断前经处理分布的对数概率，最多列出 20 个候选。温度 0 取最大值。`stop_token_ids` 和 `stop` 分别按 token 及解码后的文本停止，`text` 去除命中的停止串，`token_ids` 留下实际生成记录。
@@ -288,7 +288,7 @@ obj = engine.generate(prompt, 64, json_schema={
 
 ## 流式响应、量化专家与版本切换
 
-[流式输出](../../ember/stream_output.py)使用每请求 8 项累计快照队列，写满时合并旧快照，保留最终结果。支持 DecodeStream 的分词器仅消费新增 token。/metrics 的 `ember_v1_` 前缀下，`queue_seconds` 从提交到准入，`first_token_seconds` 到生产首 token，`tpot_seconds` 按每请求首尾生产间隔计算，`stream_write_seconds` 记录每次事件写出。客户端首个非空文本另计。写超时 5 秒，断开后取消在途请求。
+[流式输出](../../ember/serving/stream.py)使用每请求 8 项累计快照队列，写满时合并旧快照，保留最终结果。支持 DecodeStream 的分词器仅消费新增 token。/metrics 的 `ember_v1_` 前缀下，`queue_seconds` 从提交到准入，`first_token_seconds` 到生产首 token，`tpot_seconds` 按每请求首尾生产间隔计算，`stream_write_seconds` 记录每次事件写出。客户端首个非空文本另计。写超时 5 秒，断开后取消在途请求。
 
 `python -m ember.weights.quantize_experts SOURCE NEW_DIR` 离线转换 Qwen3 MoE 专家并输出 `expert-plan.json`。配置中的 `ember_experts` 选择[稀疏算子](../../ember/models/int8_experts.py)，专家使用偏置 128 的 uint8 与逐输出行 BF16 比例，其余权重沿用原布局。转换后重新 SAVE。当前与 BF16 fused MoE 互斥。
 
@@ -298,14 +298,14 @@ obj = engine.generate(prompt, 64, json_schema={
 
 ```python
 result = engine.generate(prompt, 32, speculative_tokens=4)
-from ember.scheduling.speculation import DraftModel
+from ember.sampling.speculation import DraftModel
 draft = DraftModel(draft_directory)  # CPU Qwen3，分词器须相同
 result = engine.generate(prompt, 32, draft_model=draft, speculative_tokens=4)
 ```
 
-默认按最长重复后缀查找候选。[多请求查找](../../ember/execution/draft_lookup.py)在 rank 0 的 GPU 上比较各行历史，等长匹配选最近出现的位置。单请求仍使用 CPU 查找。可选独立草稿模型共享权重，每个请求保留独立草稿 KV。
+默认按最长重复后缀查找候选。[多请求查找](../../ember/sampling/draft_lookup.py)在 rank 0 的 GPU 上比较各行历史，等长匹配选最近出现的位置。单请求仍使用 CPU 查找。可选独立草稿模型共享权重，每个请求保留独立草稿 KV。
 
-同批全为投机请求且无待执行预填充时，[批量验证](../../ember/scheduling/speculation.py)在请求各自的私有页内准备提案，并限制总验证行数。目标模型一次分块预填充验证多条请求，只发布匹配前缀和首个修正或奖励 token。各行独立处理 EOS、拒绝和长度上限。页尾或无候选时回到单步解码。结果的 `speculation` 记录 `proposed`、`accepted`、`verifications`，发生 GPU 查找或目标验证时另记 `gpu_lookups`、`max_verify_batch`。支持贪心及 `temperature`、`top_k`、`top_p`、`seed`。非贪心按请求在协调器合并各 rank 词表分片，按 [p/q 接受概率和正残差](../../ember/scheduling/rejection.py) 校正。查表草稿视为点分布。验证返回损坏时恢复随机状态，保留页复制责任并回退到普通单步，计入 `rollbacks`。
+同批全为投机请求且无待执行预填充时，[批量验证](../../ember/sampling/speculation.py)在请求各自的私有页内准备提案，并限制总验证行数。目标模型一次分块预填充验证多条请求，只发布匹配前缀和首个修正或奖励 token。各行独立处理 EOS、拒绝和长度上限。页尾或无候选时回到单步解码。结果的 `speculation` 记录 `proposed`、`accepted`、`verifications`，发生 GPU 查找或目标验证时另记 `gpu_lookups`、`max_verify_batch`。支持贪心及 `temperature`、`top_k`、`top_p`、`seed`。非贪心按请求在协调器合并各 rank 词表分片，按 [p/q 接受概率和正残差](../../ember/sampling/rejection.py) 校正。查表草稿视为点分布。验证返回损坏时恢复随机状态，保留页复制责任并回退到普通单步，计入 `rollbacks`。
 
 Qwen3.5 需在 SAVE 与 LOAD 两端同时使用 `--task hybrid --mtp` 或 `TextConfig(..., task='hybrid', mtp=True)`，批宽、上下文和缓存参数须一致。CLI 单条提示自动投机。Python `submit_generation` 与 HTTP `/v1/completions` 传 `speculative_tokens=1` 才启用，TP1 投机请求可带温度、种子、top-k 和 top-p。图像请求独立处理。查看 `/stats` 的 `capabilities`、`graph_keys`、`buckets` 和 `mtp` 核对选择、重放、占槽与校正耗时。
 
@@ -325,7 +325,7 @@ Qwen3.5 需在 SAVE 与 LOAD 两端同时使用 `--task hybrid --mtp` 或 `TextC
 
 ## HTTP 文本服务
 
-[兼容接口](../../ember/serving.py)随分布式 HTTP 入口启用，保留 `/generate`、`/generate_stream`。在 `/generate` 使用可选 `sampling` 对象传入文本采样参数。`/v1/models` 返回部署目录名。聊天使用本地分词器的模板，默认关闭思考，支持 `enable_thinking`。未设温度的常规请求为贪心。示例中的端口应与启动配置一致。
+[兼容接口](../../ember/serving/openai.py)随分布式 HTTP 入口启用，保留 `/generate`、`/generate_stream`。在 `/generate` 使用可选 `sampling` 对象传入文本采样参数。`/v1/models` 返回部署目录名。聊天使用本地分词器的模板，默认关闭思考，支持 `enable_thinking`。未设温度的常规请求为贪心。示例中的端口应与启动配置一致。
 
 ```bash
 curl http://127.0.0.1:8000/v1/chat/completions \
@@ -352,13 +352,13 @@ CUDA_VISIBLE_DEVICES="" python -m ember.weights.quantize \
 
 ## 图文输入
 
-[模型拆分](../../ember/weights/vision.py) · [独立 CPU 编码](../../ember/vision.py) · [视觉输入行](../../ember/models/visual_tokens.py) · [CPU 对照](../../tests/test_vision.py)
+[模型拆分](../../ember/weights/vision.py) · [独立 CPU 编码](../../ember/multimodal/encoder.py) · [视觉输入行](../../ember/models/visual_tokens.py) · [CPU 对照](../../tests/test_vision.py)
 
 ```bash
 CUDA_VISIBLE_DEVICES="" python -m ember.weights.vision \
   --model "$LLAVA" --output "$VLM" --bf16 --max-images 4
 # 部署时先在相同配置完成 SAVE，再加载对应的图文归档
-python -m ember.cli --model "$VLM" --mode load --archive "$VLM_ARCHIVE" \
+python -m ember --model "$VLM" --mode load --archive "$VLM_ARCHIVE" \
   --tp-size 4 --max-context 2048 --num-blocks 1025 --prompt 'USER: <image> What color is it? ASSISTANT:' --image "$PNG"
 ```
 
@@ -433,13 +433,28 @@ engine.unload_adapter("finance")
 
 | 原入口 | 当前入口 |
 | --- | --- |
-| `ember.tp_engine.TensorParallelEngine` | `ember.distributed.engine.DistributedEngine` |
+| `python -m ember.cli` | `python -m ember` |
+| `ember.distributed.engine.DistributedEngine` | `ember.engine.coordinator.DistributedEngine` |
+| `ember.distributed.dp_engine.DataParallelEngine` | `ember.engine.dp_engine.DataParallelEngine` |
+| `ember.distributed.{resident,replica_pool,routing,releases,disaggregated}` | `ember.engine` 下的同名模块 |
+| `ember.vision` | `ember.multimodal.encoder`、`ember.multimodal.session` |
+| `ember.stream_output` | `ember.serving.stream`、`ember.serving.metrics` |
+| `ember.serving` 中的处理函数 | `ember.serving.openai`、`ember.serving.http` |
+| `ember.scheduling.{constraints,speculation,rejection}` | `ember.sampling` 下的同名模块 |
+| `ember.scheduling.mtp_sampling` | `ember.sampling.mtp` |
+| `ember.execution.device_sampling`、`ember.execution.draft_lookup` | `ember.sampling.device`、`ember.sampling.draft_lookup` |
+| `ember.engine.Engine` | `ember.legacy.engine.Engine` |
+| `ember.execution.execution_plan` | `ember.execution.decode`、`ember.execution.prefill` |
+| `ember.scheduling.sampling` | `ember.sampling.sampler` |
+| `ember.tp_engine.TensorParallelEngine` | `ember.engine.coordinator.DistributedEngine` |
 | `ember.tp_contract.TPConfig` | `ember.distributed.config.ParallelConfig` |
 | `ember.tp_collective.TPCollective` | `ember.distributed.collective.Collective` |
 | `python -m ember.tp_worker` | `python -m ember.distributed.worker` |
-| `ember.dp_engine.DataParallelEngine` | `ember.distributed.dp_engine.DataParallelEngine` |
+| `ember.dp_engine.DataParallelEngine` | `ember.engine.dp_engine.DataParallelEngine` |
 
-表中旧入口保留为兼容转发。其他内部模块按[源码导航](project.md#源码导航)导入。工作组仍使用 `EMBER_TP_PARENT` 监督父进程，归档仍使用 `ember-tp-v2`。CLI 参数、配置字段及 TP 专属模型符号保持原名。
+旧转发模块已移除。安装后使用 `ember` 或 `python -m ember`，Python 代码请更新导入。其他内部模块按[源码导航](project.md#源码导航)导入。工作组仍使用 `EMBER_TP_PARENT` 监督父进程，归档仍使用 `ember-tp-v2`。CLI 参数、配置字段及 TP 专属模型符号保持原名。
+
+[数值与资源检查](../../ember/diagnostics/)随包提供。开发环境的一次性探针通过 `EMBER_WORKER_PROBES=experiments.worker_probes` 显式加载本地可信模块，默认服务无需实验目录。
 
 ## Decode 图桶
 
@@ -552,7 +567,7 @@ worker 引擎用 [DecodeBuckets](../../ember/execution/decode_buckets.py) 统一
 
 ### DP4 启动期权重 AllGather
 
-[DataParallelEngine](../../ember/distributed/dp_engine.py) 在 LOAD 时默认自动选择 NVLink 汇集。需要同机多个 TP1 稠密副本、同一权重索引摘要、连续无补齐且能按副本数均分的 BF16 视图、支持共享映射的原生传输库，以及 NVML 确认各卡之间均支持 NVLink P2P。新 SAVE 在权重索引回执中写入 stripe_unit，表示各连续视图 BF16 元素数的最大公约数，0 表示不支持条带传输。旧回执在 LOAD 读取一次索引推导。各 worker 仍校验自己的索引、参数与源文件。旧库缺失汇集接口、没有索引、拓扑不适用或探测不可用时沿用独立加载。显式 `EMBER_DP_WEIGHT_GATHER=0` 关闭，`1` 强制选择并由调用方保证硬件和库可用。运行时故障直接报错。
+[DataParallelEngine](../../ember/engine/dp_engine.py) 在 LOAD 时默认自动选择 NVLink 汇集。需要同机多个 TP1 稠密副本、同一权重索引摘要、连续无补齐且能按副本数均分的 BF16 视图、支持共享映射的原生传输库，以及 NVML 确认各卡之间均支持 NVLink P2P。新 SAVE 在权重索引回执中写入 stripe_unit，表示各连续视图 BF16 元素数的最大公约数，0 表示不支持条带传输。旧回执在 LOAD 读取一次索引推导。各 worker 仍校验自己的索引、参数与源文件。旧库缺失汇集接口、没有索引、拓扑不适用或探测不可用时沿用独立加载。显式 `EMBER_DP_WEIGHT_GATHER=0` 关闭，`1` 强制选择并由调用方保证硬件和库可用。运行时故障直接报错。
 
 [映射与同步](../../ember/weights/replica_gather.py) 通过私有 Unix 域套接字交换 CUDA VMM 句柄，每卡两个 64 MiB 临时设备槽，对端只读。[原生加载器](../../runtime/weight_transfer/transfer.cpp) 只提交本卡负责的 H2D 份额，轮转读取各卡的槽，直接写入最终参数。第 N 轮发布进度前完成本轮 H2D 及上轮全部读取。各卡都进入本轮后，上一轮的设备槽才可复用。最后一轮读完后统一退出并解除映射。运行期指标中 `bytes` 为实际 H2D 字节，`dp_peer_bytes` 为按布局计算的对端接收字节，另用硬件计数验证。
 
@@ -560,11 +575,11 @@ worker 引擎用 [DecodeBuckets](../../ember/execution/decode_buckets.py) 统一
 
 ## 单 GPU 现代 worker Runtime
 
-`ember.cli --tp-size 1`默认使用`DistributedEngine`和共享 worker 的SAVE/LOAD、调度及图生命周期；`--legacy-single-engine`明确回到原`Engine`及其旧归档，两种归档不能混用。单rank`Collective`使用本地稳定buffer、无跨卡归约或候选gather，仍由共同`ExecutionResources`持有；非融合BF16/FlashInfer fastpath可使用TP1 InitPlan及权重加载/H2D流水。`EMBER_EARLY_CUDA_INIT`、`EMBER_MODEL_META_PREWARM`及已验证Qwen3-32B/H20签名的`EMBER_EXACT_CUTE_NORM`默认开启，旧v1 norm归档须按原合同关闭或重新SAVE。prefill/decode并发、worker准备、整段及页尾prefill图现允许TP1显式开启，单rank图资源登记跳过不存在的gather buffer。新归档与验收见[累计实验](../experiments/2026-12-10-tp1-full-optimizations.md)，原默认路径见[TP1实验](../experiments/2026-12-10-tp1-modern-runtime-startup.md)。
+`ember --tp-size 1`默认使用`DistributedEngine`和共享 worker 的SAVE/LOAD、调度及图生命周期；`--legacy-single-engine`明确回到原`Engine`及其旧归档，两种归档不能混用。单rank`Collective`使用本地稳定buffer、无跨卡归约或候选gather，仍由共同`ExecutionResources`持有；非融合BF16/FlashInfer fastpath可使用TP1 InitPlan及权重加载/H2D流水。`EMBER_EARLY_CUDA_INIT`、`EMBER_MODEL_META_PREWARM`及已验证Qwen3-32B/H20签名的`EMBER_EXACT_CUTE_NORM`默认开启，旧v1 norm归档须按原合同关闭或重新SAVE。prefill/decode并发、worker准备、整段及页尾prefill图现允许TP1显式开启，单rank图资源登记跳过不存在的gather buffer。新归档与验收见[累计实验](../experiments/2026-12-10-tp1-full-optimizations.md)，原默认路径见[TP1实验](../experiments/2026-12-10-tp1-modern-runtime-startup.md)。
 
 ## 原生 DP 副本
 
-`ember.cli --dp-size N --tp-size T` 在单个 HTTP 服务内运行 N 个 Ember `DistributedEngine`；未设置 EP 时每副本 T 个 rank，设置 `--ep-size E` 后每副本 `max(T,E)` 个 rank。每个副本的 worker 环境只暴露 `CUDA_VISIBLE_DEVICES` 中对应的设备，rank 仍为组内序号。DP 入口按在途请求数选副本、轮转处理平局，保留原请求结果和流式事件格式；`/stats`与`/profile`报告各副本，Ready须所有副本完成。启动前一次规划所有 rank 的 CPU，独立副本得到不重复的核心；tokenizer 首次懒导入与 GPU worker 启动重叠。启动线程保持存活到 worker 关闭，以满足 Linux 父线程死亡信号的生命周期要求。
+`ember --dp-size N --tp-size T` 在单个 HTTP 服务内运行 N 个 Ember `DistributedEngine`；未设置 EP 时每副本 T 个 rank，设置 `--ep-size E` 后每副本 `max(T,E)` 个 rank。每个副本的 worker 环境只暴露 `CUDA_VISIBLE_DEVICES` 中对应的设备，rank 仍为组内序号。DP 入口按在途请求数选副本、轮转处理平局，保留原请求结果和流式事件格式；`/stats`与`/profile`报告各副本，Ready须所有副本完成。启动前一次规划所有 rank 的 CPU，独立副本得到不重复的核心；tokenizer 首次懒导入与 GPU worker 启动重叠。启动线程保持存活到 worker 关闭，以满足 Linux 父线程死亡信号的生命周期要求。
 
 DP SAVE 在根目录创建 `dp_i` worker 组归档，所有副本成功后提交 `ember-dp-v1` 的 `complete.json`；LOAD 先检验 DP 数量、组宽度、模型/执行配置及每个子归档 SHA256，再沿原归档合同恢复。设备 ID 不进入图归档身份，同型号硬件可以迁移；旧单 worker 归档与 DP 根归档不可互换。`--legacy-single-engine`不支持 DP。实现位于 `dp_engine.py`，GPU 资格与启动时间见[原生 DP 实验](../experiments/2026-12-10-native-dp-startup.md)。
 

@@ -32,7 +32,7 @@ with ResidentRuntime() as runtime:
     runtime.unload()
 ```
 
-1. [控制端](../../ember/distributed/resident.py)匹配模型、并行配置和归档计划。预恢复复用 LRU 和空闲预算，完成后没有调度器，未对外发布 Ready。
+1. [控制端](../../ember/engine/resident.py)匹配模型、并行配置和归档计划。预恢复复用 LRU 和空闲预算，完成后没有调度器，未对外发布 Ready。
 2. [Worker](../../ember/distributed/worker.py)只为权重预留固定地址，按 SAVE 布局创建视图。[图恢复](../../ember/graphs/graph_manager.py)重放初始化计划并恢复 decode 和 prefill 的图对象，跳过分片读取与权重流水线。释放临时物理映射后等待激活。
 3. [工作区](../../ember/resources/resident_scratch.py)按 Schema 的物理槽打包两套激活区、注意力工作区和私有 prefill 工作区。保留整数页表、计划、通信与图对象。预热窗口按槽偏移和设备映射粒度确定。激活时与权重传输重叠恢复工作区，按合同清零，经同步和全组确认后服务。
 

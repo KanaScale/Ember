@@ -17,13 +17,13 @@
 | 当前入口 | 已有能力 | 统一合同需要补足的内容 |
 | --- | --- | --- |
 | [init_contract.py](../../ember/graphs/init_contract.py)、[execution_backend.py](../../ember/execution/execution_backend.py) | `InitResource(name, policy, requires)`、有序依赖检查；`BoundInitPlan` 持有 prepare/reset 回调 | 依赖目前是资源名称，缺少地址、内容、通信就绪等条件；没有资源范围、访问关系和完成凭据；声明没有逐项驱动执行 |
-| [execution_plan.py](../../ember/execution/execution_plan.py) | ExecutionPlan 拥有输入和 attention，GraphEntry 持有图输入、workspace、输出；provider 汇总权重/KV/通信地址 | 缺少统一容量、别名、读写范围、内容版本和图引用约束；地址字典不能直接供规划器证明复用 |
+| [decode.py](../../ember/execution/decode.py) | ExecutionPlan 拥有输入和 attention，GraphEntry 持有图输入、workspace、输出；provider 汇总权重/KV/通信地址 | 缺少统一容量、别名、读写范围、内容版本和图引用约束；地址字典不能直接供规划器证明复用 |
 | [graph_manager.py](../../ember/graphs/graph_manager.py) | 集中 capture/SAVE/LOAD/replay；恢复核对地址；逐图交接 | 构造阶段直接分配 bucket 资源；缺少先声明需求、后物化的接缝；图对资源的保活关系依赖对象引用和关闭顺序 |
 | [resource_manifest.py](../../ember/resources/resource_manifest.py)、[binding_identity.py](../../ember/bindings/binding_identity.py) | 历史绑定路径已有 `StorageSpec`、显式 alias、范围/对齐检查、lease、回滚、generation/context 校验 | CPU catalog 不跟踪 GPU 访问，close 要求调用方先 drain；未进入原生 TP 主线；`initialized` 是单一状态，不足以表达异步和多种就绪条件 |
 | [tp_collective.py](../../ember/distributed/collective.py)、[tp_worker.py](../../ember/distributed/worker.py) | 当前 peer/signal 表、owned stream、全组 Ready、先销毁图再释放通信；部分输出可借用到下一次 collective | 远端访问、借用内容有效期与地址保活缺少共同表示；不能仅凭本 rank event 判断 peer 可释放 |
 | [weight_pipeline.py](../../ember/weights/weight_pipeline.py)、[restore_init.py](../../ember/graphs/restore_init.py) | 双缓冲 pinned host slot、H2D 完成后归还、真实分配事件记录重放 | 可接入共同的完成条件与资源描述；已有时序不能因 schema 拓扑排序而改变 |
 | [kv_cache.py](../../ember/cache/kv_cache.py)、[scheduler.py](../../ember/scheduling/scheduler.py) | 固定物理 KV、逻辑页增长、prefix 引用、COW copy pin、压力重算 | 应暴露池容量和执行所需页租约；分页与缓存算法继续由原模块负责，不将每个 token 变成全局 catalog 操作 |
-| [tp_engine.py](../../ember/distributed/engine.py)、[prefill_attention.py](../../ember/execution/prefill_attention.py) | 同一迭代先完成 decode，再执行 batched prefill；prefill wrapper 在图存储冻结后创建 | 可以声明阶段互斥与 workspace 需求；需要覆盖 plan、warmup、capture、诊断等访问，而非只分析正式 replay |
+| [tp_engine.py](../../ember/engine/coordinator.py)、[prefill_attention.py](../../ember/execution/prefill_attention.py) | 同一迭代先完成 decode，再执行 batched prefill；prefill wrapper 在图存储冻结后创建 | 可以声明阶段互斥与 workspace 需求；需要覆盖 plan、warmup、capture、诊断等访问，而非只分析正式 replay |
 
 历史 `ResourceCatalog` 的 `resolve(access=...)` 校验单个 view，尚不是跨操作读写或别名冲突分析。它的 CPU 测试也不能证明真实 GPU 生命周期安全。复用其已验证的声明、身份和 lease 规则，避免将历史全图绑定 pipeline 整体迁入原生引擎。
 

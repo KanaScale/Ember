@@ -235,9 +235,9 @@ class MTP:
         stats = dict(source='mtp',proposed=0,accepted=0,rollbacks=0)
         if sampler.temp:
             if self.pos.is_cuda:
-                from ember.scheduling.mtp_sampling import probabilities, draw, correct
+                from ember.sampling.mtp import probabilities, draw, correct
             else:
-                from ember.scheduling.rejection import distribution, draw, correct
+                from ember.sampling.rejection import distribution, draw, correct
         def sample(logits):
             if sampler.temp:
                 if logits.is_cuda:

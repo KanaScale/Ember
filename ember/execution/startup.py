@@ -19,16 +19,16 @@ def import_snapshot():
                'ember.weights.graph_lora','ember.weights.lora_kernel',
                'ember.models.weight_only', 'ember.models.weight_only_kernel', 'ember.models.w8a8_kernel', 'ember.cache.layer_attention', 'ember.cache.window_plan', 'ember.cache.window_memory', 'ember.cache.window_schedule',
                'ember.cache.recurrent', 'ember.scheduling.recurrent', 'ember.models.gated_delta', 'ember.models.qwen3_5',
-               'ember.execution.expert_trace','ember.execution.expert_traffic','ember.execution.expert_placement','ember.scheduling.mtp_sampling',
+               'ember.execution.expert_trace','ember.execution.expert_traffic','ember.execution.expert_placement','ember.sampling.mtp',
                'ember.distributed.attention_groups','ember.execution.context_packet',
                'ember.distributed.hybrid_group','ember.weights.hybrid_slices','ember.execution.hybrid_chat',
-               'ember.distributed.releases','ember.cache.external_prefix','jinja2','ember.distributed.draft_group','ember.distributed.visual_group',
-               'ember.models.mtp', 'ember.scheduling.rejection', 'ember.models.int8_experts',
-               'ember.models.int8_expert_kernel', 'ember.weights.adapter_versions', 'ember.stream_output',
-               'ember.models.dynamic_vision', 'ember.models.pooled_text', 'ember.execution.text_protocol', 'ember.execution.text_execution', 'ember.distributed.text_worker', 'ember.cache.latent', 'ember.cache.split_kv', 'ember.cache.transfer', 'ember.cache.transfer_worker', 'ember.cache.host_prefix', 'ember.distributed.routing', 'ember.distributed.disaggregated', 'ember.distributed.replica_pool', 'ember.models.minicpm3', 'ember.models.mla_prepare', 'ember.execution.mla_startup', 'ember.execution.split_image', 'ember.graphs.serial_prefill', 'ember.vision',
+               'ember.engine.releases','ember.cache.external_prefix','jinja2','ember.distributed.draft_group','ember.distributed.visual_group',
+               'ember.models.mtp', 'ember.sampling.rejection', 'ember.models.int8_experts',
+               'ember.models.int8_expert_kernel', 'ember.weights.adapter_versions', 'ember.serving.stream',
+               'ember.models.dynamic_vision', 'ember.models.pooled_text', 'ember.execution.text_protocol', 'ember.execution.text_execution', 'ember.distributed.text_worker', 'ember.cache.latent', 'ember.cache.split_kv', 'ember.cache.transfer', 'ember.cache.transfer_worker', 'ember.cache.host_prefix', 'ember.engine.routing', 'ember.engine.disaggregated', 'ember.engine.replica_pool', 'ember.models.minicpm3', 'ember.models.mla_prepare', 'ember.execution.mla_startup', 'ember.execution.split_image', 'ember.graphs.serial_prefill', 'ember.multimodal.encoder',
                'ember.weights.quantize', 'ember.models.visual_tokens', 'PIL',
-               'ember.scheduling.sampling','ember.execution.device_sampling','ember.execution.score_buffer','ember.execution.score_rows','ember.scheduling.constraints',
-               'ember.scheduling.speculation','ember.execution.draft_lookup','ember.serving','xgrammar','jsonschema')
+               'ember.sampling.sampler','ember.sampling.device','ember.execution.score_buffer','ember.execution.score_rows','ember.sampling.constraints',
+               'ember.sampling.speculation','ember.sampling.draft_lookup','ember.serving','xgrammar','jsonschema')
     return dict(count=len(sys.modules), loaded=[k for k in watched if k in sys.modules])
 
 

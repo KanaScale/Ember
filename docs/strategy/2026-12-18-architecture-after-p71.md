@@ -10,10 +10,10 @@
 
 | 层次 | 现有实现 |
 | --- | --- |
-| 生命周期 | [启动计划](../../ember/execution/startup.py)、[执行规划](../../ember/execution/planning.py)、[图管理](../../ember/graphs/graph_manager.py)、[常驻运行时](../../ember/distributed/resident.py)。SAVE 规划权重与资源、捕获并归档，LOAD 恢复执行镜像及图，常驻 Worker 可停放兼容镜像 |
-| 执行与调度 | [调度器](../../ember/scheduling/scheduler.py)、[调度策略](../../ember/execution/policy.py)、[采样](../../ember/scheduling/sampling.py)。连续批处理、分块预填充、抢占、准入、优先级、取消、超时、结构化输出和投机路径 |
+| 生命周期 | [启动计划](../../ember/execution/startup.py)、[执行规划](../../ember/execution/planning.py)、[图管理](../../ember/graphs/graph_manager.py)、[常驻运行时](../../ember/engine/resident.py)。SAVE 规划权重与资源、捕获并归档，LOAD 恢复执行镜像及图，常驻 Worker 可停放兼容镜像 |
+| 执行与调度 | [调度器](../../ember/scheduling/scheduler.py)、[调度策略](../../ember/execution/policy.py)、[采样](../../ember/sampling/sampler.py)。连续批处理、分块预填充、抢占、准入、优先级、取消、超时、结构化输出和投机路径 |
 | 状态与并行 | 分页 KV、前缀复用、弹性显存、主机和文件缓存、滑窗与递归状态。TP、DP、EP、注意力与专家独立分组。P65 已处理 KV 头复制，P66 已加入按有效历史选择短桶，P68–P69 已核对 TP2/EP4 专家归并 |
-| 服务与模型 | Dense、MoE、MLA、混合注意力、图文、向量、重排、量化、LoRA。已有流式服务、[副本路由](../../ember/distributed/routing.py)、[本机副本修复](../../ember/distributed/replica_pool.py)、[灰度与回滚](../../ember/distributed/releases.py)。P67 已把混合任务接入副本池 |
+| 服务与模型 | Dense、MoE、MLA、混合注意力、图文、向量、重排、量化、LoRA。已有流式服务、[副本路由](../../ember/engine/routing.py)、[本机副本修复](../../ember/engine/replica_pool.py)、[灰度与回滚](../../ember/engine/releases.py)。P67 已把混合任务接入副本池 |
 
 ## 当前实现的具体断点
 
@@ -23,8 +23,8 @@ h20 主工作区 `7d4aca8` 加 P71 工作区，审查前两端均为 282 个差�
 | --- | --- | --- |
 | [专家布局](../../ember/distributed/layout.py)与[模型注册](../../ember/models/adapter.py) | 读取 `extensions-20261218/moe-int8` 的 128 专家配置。四个 Worker，原名 `qwen3_moe` 在 TP4 和 TP2 都得到 expert / EP4。用同一 `Qwen3MoeEPAdapter` 注册 `audit_experts`，指定相同启动特征。仅替换内存模型类型和对应注册声明，TP4 校验通过却得到 tensor / EP1，TP2 则被拒绝 | 现有注册入口面向 Dense。[拓扑](../../ember/distributed/topology.py)、CLI、模型校验与专家规划仍按名称识别专家，扩展点尚未覆盖 MoE |
 | [任务入口](../../ember/execution/text_protocol.py) | 同一 CUDA 配置，混合任务 TP2 通过，向量和重排 TP2 被拒绝。BERT 向量和 Qwen3.5 MoE 混合任务不在任务映射中 | 生成与任务侧使用不同注册和能力判断。[现有池化](../../ember/models/pooled_text.py)是 Qwen3 因果末位表示或 yes/no 投影。需通用编码器、池化及分类头才能扩展到其他任务 |
-| [HTTP](../../ember/cli.py)与[指标](../../ember/stream_output.py) | 用真实处理器、内存请求和返回已完成 Future 的模拟引擎请求一次 /v1/embeddings。响应 200，前后 `ember_v1_requests_total` 都为 0。生成接口的 [options](../../ember/serving.py) 拒绝 n=2 和 cache_salt | 向量与重排走独立 respond_task，未共用生成请求计量。已有排队、首 token、TPOT、流写入直方图，缺跨任务统一统计和排队原因 |
-| [并行边界](../../ember/distributed/topology.py) | DP2×TP4 需要 8 卡，TP2/EP4 需要 4 卡。TP8 被拒绝，拓扑没有 PP 和 CP 参数。[进程创建](../../ember/distributed/engine.py)依赖本地管道和文件会合 | 八卡可放两个副本，单副本执行宽度上限仍为四卡。现有 [PD 分离](../../ember/distributed/disaggregated.py)按请求阶段分工，流水线并行还要按层切分 |
+| [HTTP](../../ember/serving/server.py)与[指标](../../ember/serving/metrics.py) | 用真实处理器、内存请求和返回已完成 Future 的模拟引擎请求一次 /v1/embeddings。响应 200，前后 `ember_v1_requests_total` 都为 0。生成接口的 [options](../../ember/serving/openai.py) 拒绝 n=2 和 cache_salt | 向量与重排走独立 respond_task，未共用生成请求计量。已有排队、首 token、TPOT、流写入直方图，缺跨任务统一统计和排队原因 |
+| [并行边界](../../ember/distributed/topology.py) | DP2×TP4 需要 8 卡，TP2/EP4 需要 4 卡。TP8 被拒绝，拓扑没有 PP 和 CP 参数。[进程创建](../../ember/engine/coordinator.py)依赖本地管道和文件会合 | 八卡可放两个副本，单副本执行宽度上限仍为四卡。现有 [PD 分离](../../ember/engine/disaggregated.py)按请求阶段分工，流水线并行还要按层切分 |
 
 ## 与正式版的差距
 

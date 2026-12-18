@@ -36,7 +36,7 @@ with ResidentRuntime() as runtime:
 
 1. [通用预热](../../ember/distributed/resident_worker.py)并行准备 CPU 端 tokenizer 类与每卡独立进程、CUDA 主上下文、后端导入和 Gloo。首次 LOAD 按已选模型绑定权重、两套通信资源和图，仍经过全组 Ready。
 2. [卸载](../../ember/distributed/worker.py)排空服务，等待两个流与所有 rank，重置通信状态，撤销 KV 和[权重根](../../ember/weights/weight_vmm.py)的物理映射。每卡保留同一虚拟地址、通信对象、10 张 decode 图和 22 张 prefill 图。清掉可释放的临时缓存后，诊断请求不再让下一次 KV 容量从 449 降到 446 组。
-3. [重载](../../ember/distributed/resident.py)按配置、模型身份与归档执行计划匹配。命中时重读索引传输计划、校验分片并重新填充全部权重，创建新的调度器、请求状态与 KV 预算。两代权重的基址一致。每卡均提交 245 次 H2D，共 16,382,076,928 字节。
+3. [重载](../../ember/engine/resident.py)按配置、模型身份与归档执行计划匹配。命中时重读索引传输计划、校验分片并重新填充全部权重，创建新的调度器、请求状态与 KV 预算。两代权重的基址一致。每卡均提交 245 次 H2D，共 16,382,076,928 字节。
 4. 默认保留一个镜像。可通过 `max_images` 限制活跃加停放的镜像数，按 LRU 淘汰。显式 `prepare()` 可另外准备一组通用 Worker。`idle_budget_mib` 在停放时按最满设备的 CUDA 用量淘汰停放组。`unload(retain=False)` 释放当前组，退出上下文关闭全部进程。
 
 ## 验证与复算

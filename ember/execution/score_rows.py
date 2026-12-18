@@ -18,7 +18,7 @@ def pack_scores(values, greedy, start, vocab, selection=None, *, draws=(), colle
     pieces = []
     excluded = set(greedy)
     if draws:
-        from .device_sampling import sample
+        from ember.sampling.device import sample
         tokens = sample(values, draws, vocab, collective)
         if tokens is not None:
             pieces.append(tokens.float())

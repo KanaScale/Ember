@@ -28,7 +28,7 @@ Ember 通过 Framework + Runtime co-design，将 CUDA Graph Persistence & Restor
 
 ## 当前实现
 
-- TP 和 EP 共用 [DistributedEngine](ember/distributed/engine.py) 与 [GPU worker](ember/distributed/worker.py)，DP 管理独立副本。支持 Qwen3 Dense、Qwen3 MoE 和 Llama。
+- TP 和 EP 共用 [DistributedEngine](ember/engine/coordinator.py) 与 [GPU worker](ember/distributed/worker.py)，DP 管理独立副本。支持 Qwen3 Dense、Qwen3 MoE 和 Llama。
 - [量化部署](docs/team/interfaces.md#量化部署)、[图文输入](docs/team/interfaces.md#图文输入)和 [LoRA](docs/team/interfaces.md#功能依赖与-lora)已接入。[GPU 实测范围](docs/experiments/2026-12-16-quantization-vision.md)包含 INT4、受控视觉输入和 LoRA 切换。另见[整模型量化与预训练图文并发](docs/experiments/2026-12-17-precision-llava.md)。
 - 模型适配、执行计划、图生命周期分离；后端声明初始化合同。native capture、Foundry SAVE、Foundry LOAD 是显式生命周期分支，LOAD 不回退 capture。
 - 固定物理 KV storage 上的动态页管理、压力回收重算、prefix cache/COW、连续批处理与真正的 batched prefill。

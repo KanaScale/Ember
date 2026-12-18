@@ -7,7 +7,7 @@ import traceback
 from time import perf_counter
 
 from ember.cache.recurrent import RecurrentState, RecurrentPlan
-from ember.distributed.engine import _WorkerGroup
+from .worker_group import WorkerGroup
 from ember.scheduling.recurrent import RecurrentScheduler
 
 
@@ -23,7 +23,7 @@ class SlotOwner(RecurrentState):
         self.ops.append((slot,None))
 
 
-class HybridGroup(_WorkerGroup):
+class HybridGroup(WorkerGroup):
     mtp = draws = None
     def __init__(self,c,codec,marks,*,devices=None):
         self._temporary = tempfile.TemporaryDirectory(prefix='ember-hybrid-')

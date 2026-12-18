@@ -1,6 +1,6 @@
 # 当前状态与接续点
 
-2026-12-18 实验与测试已整理。根目录 `archives/`、`experiments/` 和 `tests/` 仅保留在工作站与 h20，完整回归依赖本地实验工具。h20 CPU 1002 项、312 个子测试通过，Node.js 客户端在 Windows 补验通过，7 项 GPU 测试未运行。
+2026-12-18 [包结构调整](project.md#源码导航)已完成，运行入口为 `ember` 或 `python -m ember`。旧导入参见[迁移表](interfaces.md#分布式执行入口)。`archives/`、`experiments/`、`tests/` 仅保留在工作站与 h20，暂停研究位于 `experiments/research/`。CPU 1004 项和 312 个子测试、CUDA 7 项、Node.js 流式客户端均通过。[TP4、EP4、DP4 LOAD](../experiments/2026-12-18-package-layout.md) 共 229 份输出一致，单次稳态吞吐变化 −0.22% 至 +0.01%。
 
 2026-12-18 [启动归因](../experiments/2026-12-18-import-attribution.md)。原版 SGLang + Foundry 至 Ready 32.308 秒，并行拉起后 24.595 秒，累计移植后 19.225 秒，加 P0 后 16.659 秒，单加 P2 至 16.933 秒。Ember 4.819 秒，Worker 主线程约 2.86 秒导入与主上下文初始化几乎完全重叠。保留原有路径，未改生产代码。
 2026-12-18 按用户决定暂停混合投机优化，保留 P70、P71 代码、归档和实验，原默认开关不变。下方同前缀差异与自适应建议暂停推进。P34 优化和跨 rank 模板继续暂停。[对照 vLLM 0.35.0、SGLang 1.0.0](../strategy/2026-12-18-architecture-after-p71.md)后，单机生成主链已基本齐备。[P72–P73](../experiments/2026-12-18-capability-service.md)已修复专家别名规划和向量请求漏计，加入静态任务查询、请求终态、等待原因、缓存隔离键与副本代次观测。H20 TP2 / EP4 别名与原名 256/256 token 相同，TP4 HTTP 两次未命中、两次命中、一次拒绝。默认 C64 稳态约 1,898 token/s，P72 Ready 4.815 s，P73 两测 5.014 / 4.903 s，启动差异原因未定。[P73 后五组同卡评测](../experiments/2026-12-18-cross-engine.md)已完成。Ember 新进程 Ready 4.861 s，稳态 1,898.9 token/s，Ready 17.73 GiB/卡、长请求峰值 31.80 GiB/卡。五组长请求逐 token 一致。vLLM + Foundry 一处预热大小写差异与自身 SAVE 相同。混合投机和 P34 优化继续暂停。

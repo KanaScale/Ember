@@ -16,7 +16,7 @@
 
 ## 实现与拒绝条件
 
-- [`DecodeRecipe`](../../ember/research/decode_resources.py) 仅含 batch、head 数、head dimension、FA2 实现类型、dtype、page size、layout；不含 rank 地址或保存的计划向量。四 rank 产生相同的每形状 recipe identity。
+- [`DecodeRecipe`](https://github.com/KanaScale/Ember/blob/b103bcb94242372b4dddaf41d20b0d69f1ed199b/ember/research/decode_resources.py) 仅含 batch、head 数、head dimension、FA2 实现类型、dtype、page size、layout；不含 rank 地址或保存的计划向量。四 rank 产生相同的每形状 recipe identity。
 - [`semantic_decode_preparation.py`](https://github.com/KanaScale/Ember/blob/cb730800e0c270fc534abe09fee73e9e2af5c3f7/experiments/semantic_decode_preparation.py) 通过源码哈希固定 SGLang backend 和 FlashInfer planner。它从当前 wrapper 提取 float/int workspace、indptr、indices、last-page-length，tensor-core 路径还包括 qo-indptr，校验当前逻辑设备、owner、类型、连续性和容量。
 - 内核实现通过当前进程的 FlashInfer module registry 解析；没有复制其他 rank 的模块对象、workspace 内容、裸地址或 `_plan_info`。
 - 对照组按原路径初始化并记录本地资源布局；候选组必须逐形状匹配独立对照进程的地址、大小、类型和 owner。这个检查承认仍依赖固定 VMM 布局，不能表述为支持任意重定位。

@@ -23,7 +23,7 @@
 
 ## 接入和复核
 
-- [TPConfig](../../ember/distributed/config.py) 默认在 TP4、有整批 token 预算和弹性显存预算、准备重叠且未使用持久化混合骨干或 EP 注意力 DP 时启用。复用[调度器](../../ember/distributed/engine.py)已有的 `pack` 按目标分块回收前缀，[前缀缓存](../../ember/cache/prefix_cache.py)按叶节点和驻留页数初筛，保留子树、引用、复制源和评分检查。[图外混合注意力](../../ember/execution/prefill_attention.py)只在单行查询过半且自动选择 FA3 时改用 FA2。开关不改变归档。三次开启组分别扩展 91、92、88 个分块，每个 rank 各改选 128 次，关闭组均为零。
+- [TPConfig](../../ember/distributed/config.py) 默认在 TP4、有整批 token 预算和弹性显存预算、准备重叠且未使用持久化混合骨干或 EP 注意力 DP 时启用。复用[调度器](../../ember/engine/coordinator.py)已有的 `pack` 按目标分块回收前缀，[前缀缓存](../../ember/cache/prefix_cache.py)按叶节点和驻留页数初筛，保留子树、引用、复制源和评分检查。[图外混合注意力](../../ember/execution/prefill_attention.py)只在单行查询过半且自动选择 FA3 时改用 FA2。开关不改变归档。三次开启组分别扩展 91、92、88 个分块，每个 rank 各改选 128 次，关闭组均为零。
 - h20 GPU 4–7、CPU 90–179，BF16、context 4096、热权重。沿用 [P0-2](2026-12-12-p02-external.md) 的原生稳定版配置，SGLang KV 196608、vLLM 208896 token，SGLang 两轮 JIT 缓存均未改变。Ember 使用原 `archive-aot`、LOAD 32008 MiB、449 组 KV、mixed 2048、4 ms 接纳、双 InitPlan、AOT、合并 TP 缓冲区、early meta 和原生 H2D。正常 `benchmarks.ember_server` 启动，消融加 `--disable-turnover`。
 - 同机单调时钟，1+4 条短请求后发 128 条 2048 入、1024 出的请求。八次运行的 133 条文本均与参考一致，每条长请求均有 1024 次 usage 增量。四次 Ember 的 131232 个 token ID 均与原热组一致，每个 rank 恢复 7 张 decode 和 22 张 prefill 图，零 LOAD 捕获、零抢占。115 项 CPU 测试和两个卡组共六种启动配置检查通过。
 - [驱动](../../experiments/external_startup.py) · [复算](../../experiments/tp_production_report.py) · [逐组数据、配置及 claim](../../experiments/results/tp-production-20261212/analysis.json) · [策略测试](../../tests/test_tp_turnover.py)。h20 工作区下 `experiments/runs/tp-production-20261212/` 保留原始记录。各次前后身份一致，HEAD `d30644f`，未提交 diff `0c1c708f53ca`，驱动 `d34ac44cd3`，Runtime v4 `61afdcf610d3`，归档清单 `330eb3c8627c`。三次 claim 均已释放。

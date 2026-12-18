@@ -117,7 +117,7 @@ class ProtocolTests(unittest.TestCase):
 
 
     def test_steady_window_counts_tokens_and_in_flight_requests(self):
-        from experiments.load_init_ablation.steady import window
+        from benchmarks.steady import window
         requests = {k: dict(start=0, end=10**10, text_sha256=k) for k in 'ab'}
         records = [dict(prompt_sha256=k, text_sha256=k, token_ids=[1,2,3,4],
                         perf_ns=[n * 10**9 for n in range(i, 9, 2)])

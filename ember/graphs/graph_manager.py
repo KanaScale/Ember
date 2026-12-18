@@ -18,7 +18,7 @@ import torch
 from ember.cache.kv_cache import PagedKVStore
 from ember.scheduling.scheduler import StepPlan
 from ember.execution.decode_buckets import DecodeBuckets
-from ember.execution.execution_plan import DecodeExecutionPlan, GraphEntry, pack_step_inputs
+from ember.execution.decode import DecodeExecutionPlan, GraphEntry, pack_step_inputs
 from .persistence import foundry_runtime_identity, validate_ember_archive_runtime
 
 Mode = Literal["eager", "native", "save", "load"]

@@ -8,7 +8,7 @@
 
 已实现：
 
-- [`graph63_missing_calls.py`](../../ember/research/graph63_missing_calls.py) 从旧图与旧 trace 严格枚举 390 个缺口节点，逐节点记录家族、所需当前 Framework 来源及 ABI 槽尺寸；129 个 push 的 80B 槽指定现有 `PushGroupReady.current_packed(rank, sequence, call_id)`。旧图中的家族序号只是对照线索，真实 `sequence/call_id` 必须由当前 Framework 配方确认。其余槽明示需要合格 binary 的 ABI decoder，不能把旧 8B 值猜成指针。
+- [`graph63_missing_calls.py`](https://github.com/KanaScale/Ember/blob/b103bcb94242372b4dddaf41d20b0d69f1ed199b/ember/research/graph63_missing_calls.py) 从旧图与旧 trace 严格枚举 390 个缺口节点，逐节点记录家族、所需当前 Framework 来源及 ABI 槽尺寸；129 个 push 的 80B 槽指定现有 `PushGroupReady.current_packed(rank, sequence, call_id)`。旧图中的家族序号只是对照线索，真实 `sequence/call_id` 必须由当前 Framework 配方确认。其余槽明示需要合格 binary 的 ABI decoder，不能把旧 8B 值猜成指针。
 - [`trace_graph63_missing_calls.py`](https://github.com/KanaScale/Ember/blob/cb730800e0c270fc534abe09fee73e9e2af5c3f7/experiments/trace_graph63_missing_calls.py) 在代表 rank 0 的 index 63 完整 SAVE 中，以图节点 handle 的前后差采集 RMSNorm、FlashInfer attention、push、embedding、all-gather、softcap 的实际调用作用域、张量形状/地址诊断、层号等。`foundry_tp4_pull_probe.py` 的 opt-in scope 和 `run_gemm_call_export.py --missing-graph63` 已接线；默认执行不变。采集文件明确标记 `full_capture_used`，不用于非代表 rank 绑定。
 - [`build_graph63_missing_recipes.py`](https://github.com/KanaScale/Ember/blob/cb730800e0c270fc534abe09fee73e9e2af5c3f7/experiments/build_graph63_missing_recipes.py) 对新 SAVE 的 1095 节点、完整边/PDL、函数/launch/ABI 静态字段与旧图逐项核对后，才把 live scope 转成 `node_id → call_id`。缺节点、重叠归属、scope 错配、结构漂移直接拒绝。
 - 离线来源矩阵（本地材料，未纳入 Git：`experiments/results/local-2026-11-30-graph63-semantic-recipe/missing-source-intent.json`） 已生成 390 行、原始文件 SHA256 和每槽来源意图；`call_id=null`，状态为 `offline_source_intent_only`，不宣称已做现场语义映射或目标 rank 当前绑定。

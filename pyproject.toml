@@ -20,7 +20,7 @@ foundry = ["foundry-core>=0.1.0rc5,<0.2"]
 elastic-kv = ["cuda-bindings>=12.8"]
 
 [project.scripts]
-ember = "ember.cli:main"
+ember = "ember.entrypoints.cli:main"
 
 [tool.setuptools.packages.find]
 include = ["ember*"]

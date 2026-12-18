@@ -30,7 +30,7 @@
 
 ## 路径与证据
 
-[引擎](../../ember/distributed/engine.py)复用 TP 的调度预算、合批和 `mixed_chunks`，在所有 rank 仍持有完整 KV、输入 token 已在主机且没有待回收 decode 时同步混合采样。一旦有行进入所属 rank 独立 decode，整步沿用原图和设备 token 接力。[调度器](../../ember/scheduling/scheduler.py)只将复制的 prefill KV 发布为共享前缀，避免后续请求命中其他 rank 未写入的生成段。同步与异步的部分页复用均有[回归测试](../../tests/test_ep_turnover.py)。
+[引擎](../../ember/engine/coordinator.py)复用 TP 的调度预算、合批和 `mixed_chunks`，在所有 rank 仍持有完整 KV、输入 token 已在主机且没有待回收 decode 时同步混合采样。一旦有行进入所属 rank 独立 decode，整步沿用原图和设备 token 接力。[调度器](../../ember/scheduling/scheduler.py)只将复制的 prefill KV 发布为共享前缀，避免后续请求命中其他 rank 未写入的生成段。同步与异步的部分页复用均有[回归测试](../../tests/test_ep_turnover.py)。
 
 修复共享前缀前，正式 pack 为 1680.9，8192 预算为 1945.6，混合后为 1916.8。四条完整提示正好占满预算，混入 decode 后 prefill 从 12 批变成 13 批。增至 8208 后恢复 12 批，吞吐 1938.7。整波为 2114.4。最终代码重新测量了表中四组。
 

@@ -39,7 +39,7 @@
 
 最终需设置 EMBER_EP_EXECUTION_FUSION=1、EMBER_EP_SMALL_EXPERTS=1，完整路由融合随已合格decode路径生效。ep_execution沿用v4；ep_decode_moe升级v5，记录原生专家tile与固定顺序合并。关闭小专家开关可使用路由融合v4归档；不混用旧v3路由归档。最终归档为服务器 experiments/runs/ep-next-small-20261211/archive-small-experts，complete SHA256为e9b5370515bdaef3134f6c87ff81511408e682cb8123b1ea5d507a0228134c10。小专家默认0，保留已有路径；后续此配置性能实验须显式开启两项已验收能力。
 
-生产：[moe_route.py](../../ember/models/moe_route.py)、[small_moe.py](../../ember/models/small_moe.py)、[expert_parallel.py](../../ember/models/expert_parallel.py)、[execution_plan.py](../../ember/execution/execution_plan.py)。
+生产：[moe_route.py](../../ember/models/moe_route.py)、[small_moe.py](../../ember/models/small_moe.py)、[expert_parallel.py](../../ember/models/expert_parallel.py)、[decode.py](../../ember/execution/decode.py)。
 入口：[路由对照](https://github.com/KanaScale/Ember/blob/cb730800e0c270fc534abe09fee73e9e2af5c3f7/experiments/runtime_ep_route_logits_ab.py)、[最终对照](https://github.com/KanaScale/Ember/blob/cb730800e0c270fc534abe09fee73e9e2af5c3f7/experiments/runtime_ep_small_experts_ab.py)、[外部复测](https://github.com/KanaScale/Ember/blob/cb730800e0c270fc534abe09fee73e9e2af5c3f7/experiments/runtime_ep_current_external.py)、[trace分析](https://github.com/KanaScale/Ember/blob/cb730800e0c270fc534abe09fee73e9e2af5c3f7/experiments/runtime_ep_decode_breakdown.py)、[GPU回归](../../tests/test_ep_execution_numerics.py)。
 
 服务器runs：ep-next-gap-20261211保存初始trace/分解、同输入探针、最新release及原始源码备份；ep-next-tc-20261211保存失败attention；ep-next-route-20261211保存路由SAVE/LOAD；ep-next-small-20261211保存最终comparison、身份/dirty.patch、CPU/GPU测试及清理；ep-next-small-profile-20261211保存最终trace；ep-current-external-20261211保存两套独立对照。服务器主工作区HEAD为b95805039828cc7091abbbb8705f81e63eac64b3，既有dirty保留，各测量阶段前后身份一致。GPU0–3已清空，无新增claim；既有北京时间21–23点reserve保留。

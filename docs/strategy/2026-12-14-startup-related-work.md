@@ -29,7 +29,7 @@
 | 已被图引用的地址和捕获前分配 | SAVE 在捕获前单独记录预热引起的驱动分配。LOAD 对照[后端版本和资源顺序](../../ember/execution/execution_backend.py)，由 [Runtime](../../runtime/native_restore/apply.py) 核对重放前后的地址偏移。符合条件的路径省去复现这些分配所需的模型前向。[记录入口](../../ember/graphs/restore_init.py) |
 | 只在当前进程有效的状态 | 重新建立通信关系和 cuBLAS 工作区，重置可变 KV 与通信状态，单独绑定 FlashInfer 的 prefill 计划。[worker](../../ember/distributed/worker.py) · [图交接](../../ember/graphs/graph_manager.py) |
 | 首请求仍会用到的图外算子 | SAVE 收集[实际使用的模块](../../ember/execution/flashinfer_aot.py)。LOAD 用私有 KV 槽和空闲工作区[准备首次调用](../../ember/execution/prefill_prime.py)，避开真实权重和活跃 KV。依[已验证的布局](../../ember/resources/workspace_plan.py)选择在构图期间或重放结束后执行。 |
-| 本次部署才能确定的内容和容量 | 最终图可以先交接。权重、算子和各 rank 就绪后，在启用弹性 KV 时按[最紧张 rank 的余量](../../ember/cache/capacity_plan.py)确定共同物理额度，再[统一发布 Ready](../../ember/distributed/engine.py)。同一归档的[受控额度对照](../experiments/2026-12-14-kv-ceiling.md)覆盖 225–289 组。 |
+| 本次部署才能确定的内容和容量 | 最终图可以先交接。权重、算子和各 rank 就绪后，在启用弹性 KV 时按[最紧张 rank 的余量](../../ember/cache/capacity_plan.py)确定共同物理额度，再[统一发布 Ready](../../ember/engine/coordinator.py)。同一归档的[受控额度对照](../experiments/2026-12-14-kv-ceiling.md)覆盖 225–289 组。 |
 
 **最能解释协同设计的反例。** DP4 在构图期提前调用图外算子，四个副本的分配游标都多出 2 MiB，Foundry 拒绝恢复。保留校验，把调用移到地址重放结束后、权重等待前，恢复成功。TP4 可借用现有工作区，在构图时执行。该轮短请求 TTFT 由 224.23 降至 45.85 毫秒，稳态 1883.16 → 1882.60 token/s。[跨配置实验](../experiments/2026-12-13-parallel-capabilities.md)
 

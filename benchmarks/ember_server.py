@@ -206,7 +206,7 @@ def main():
         raise KeyboardInterrupt
     signal.signal(signal.SIGTERM, stop)
     from ember.distributed.config import ParallelConfig
-    from ember.distributed.engine import DistributedEngine
+    from ember.engine.coordinator import DistributedEngine
     engine = DistributedEngine(ParallelConfig(**config), profile=args.profile)
     try:
         if evidence:

@@ -13,7 +13,7 @@
 - SGLang 根据 `.ert` 枚举图，保留既有 capture 顺序与跨 shape 的 9 template / 55 member 构建流程；虚拟 `.json` 名称只用于原有命名与索引协议，磁盘上没有对应的完整节点 JSON。
 - TP4 通信校验直接读取二进制 section view。普通基线也使用同一二进制校验，不把删除 JSON 读取的收益只留给模板组。
 
-格式与 CPU 视图实现见 [`direct_template.py`](../../ember/research/direct_template.py)，Runtime 补丁见 [`prepare_foundry_direct_template.py`](../../experiments/prepare_foundry_direct_template.py) 与 [`direct_template_reader.inc`](../../experiments/direct_template_reader.inc)。这仍是 **capture-backed**：参数来自既有全 rank capture；尚未解决整模型语义绑定或减少非代表 rank capture。
+格式与 CPU 视图实现见 [`direct_template.py`](https://github.com/KanaScale/Ember/blob/b103bcb94242372b4dddaf41d20b0d69f1ed199b/ember/research/direct_template.py)，Runtime 补丁见 [`prepare_foundry_direct_template.py`](../../experiments/prepare_foundry_direct_template.py) 与 [`direct_template_reader.inc`](../../experiments/direct_template_reader.inc)。这仍是 **capture-backed**：参数来自既有全 rank capture；尚未解决整模型语义绑定或减少非代表 rank capture。
 
 ## 构建身份与 CPU 前置验证
 

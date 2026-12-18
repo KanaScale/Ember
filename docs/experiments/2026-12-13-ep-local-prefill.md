@@ -16,7 +16,7 @@
 
 Ember 的[原实现](2026-12-13-ep-production.md)已切分专家权重，prefill 却把相同请求发往所有 rank。以一波 16 条 2048 token 为例，单 rank 原来执行约 32768 行注意力，现在只需 8192 行。预热和正式阶段合计，各 rank 实测从 98042 降到 24576 行。每 rank 仍处理全局路由和本地专家。
 
-- [协调器](../../ember/distributed/engine.py)在空闲槽位上按轮转一次分配请求和后续 decode 槽，按相同顺序切分 chunk 和页表。worker 在本卡完成嵌入、注意力、残差及 KV 写入。局部 KV 不发布为共享前缀。
+- [协调器](../../ember/engine/coordinator.py)在空闲槽位上按轮转一次分配请求和后续 decode 槽，按相同顺序切分 chunk 和页表。worker 在本卡完成嵌入、注意力、残差及 KV 写入。局部 KV 不发布为共享前缀。
 - [MoE](../../ember/models/expert_parallel.py)在专家计算前用 [multimem AllGather](../../ember/distributed/collective.py) 汇集隐藏行，复用预留的归约缓冲。专家输出按原 multimem AllReduce 求和，只复制本卡行。采样复用 decode 的分片词表投影，各 rank 按请求 ID 回传结果。
 - 小批量专家前向复用归约缓冲作为 gather 目的地，64 KiB 以内使用单次 multimem 归约。四个 rank 的本地 batch 4 图均由 921 节点降到 825 个，Memcpy 从 146 降到 50，48 层都使用了新归约。分片 prefill 不变时，这组 decode 改动额外提升 2.15%。
 

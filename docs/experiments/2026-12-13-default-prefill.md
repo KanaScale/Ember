@@ -6,7 +6,7 @@
 
 [统一调度策略](../../ember/execution/policy.py)在初始化时解析参数。开启准备重叠和混合前向、未启用专用混合主干或 EP 注意力 DP、整批预算超过 512 行时，省略两个参数即启用动态策略。其余配置自动保持原路径。沿用[原有负载保护与首 token 截止时间判断](2026-12-13-deadline-prefill.md)，复用已有 SAVE。
 
-| [CLI](../../ember/cli.py) 参数 | 适用配置的行为 |
+| [CLI](../../ember/entrypoints/cli.py) 参数 | 适用配置的行为 |
 | --- | --- |
 | 两项均省略 | 默认限额 512，TTFT 预算 2000 ms，每步估计 100 ms |
 | `--streaming-prefill-tokens 0` | 不限额，复现旧默认 |

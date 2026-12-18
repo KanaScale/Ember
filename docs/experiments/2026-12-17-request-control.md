@@ -12,7 +12,7 @@
 
 同一提示，7 条普通请求和 1 条温度 0.8、种子 31 的采样请求。对该行的首选 token 施加 −100 偏置，区分两种输出。预热 8 × 16 token，测量 8 × 256 token。h20 以 Worker 回复到达控制端的单调时钟取中间 128 个完整 decode 步，共 1024 个 token，计入步间选择和调度。分数回传按四个 rank 的有效载荷计。三组有效并发 8，零抢占，2048 个 token 逐行逐位置完全一致。
 
-[投影](../../ember/execution/score_rows.py)保持原批次形状。普通行复用已有分片最大值算子，每行每 rank 返回两个 FP32 值，采样行保留全词表。[选择逻辑](../../ember/scheduling/sampling.py)仅对真实输出行编号，按 rank 顺序合并，纯贪心子批复用原执行路径。另验长提示带 Logprobs 中途加入和先结束，两条输出均与独立生成一致。
+[投影](../../ember/execution/score_rows.py)保持原批次形状。普通行复用已有分片最大值算子，每行每 rank 返回两个 FP32 值，采样行保留全词表。[选择逻辑](../../ember/sampling/sampler.py)仅对真实输出行编号，按 rank 顺序合并，纯贪心子批复用原执行路径。另验长提示带 Logprobs 中途加入和先结束，两条输出均与独立生成一致。
 
 ## 普通文本 LOAD
 
@@ -27,7 +27,7 @@
 
 ## 请求生命周期与证据
 
-- [调度线程](../../ember/distributed/engine.py)统一处理取消与超时。GPU 验证同批两条贪心请求取消一条、另一条正常完成，采样请求到期、回环 SSE 首次输出后断连、非流式 504。清空前缀后恢复初始 14367 个可分配物理页，引用和请求记录归零，仅剩固定映射，后续输出一致。最终版合并同批超时的同步，8 条请求均已开始输出后按 80 ms 时限退出。
+- [调度线程](../../ember/engine/coordinator.py)统一处理取消与超时。GPU 验证同批两条贪心请求取消一条、另一条正常完成，采样请求到期、回环 SSE 首次输出后断连、非流式 504。清空前缀后恢复初始 14367 个可分配物理页，引用和请求记录归零，仅剩固定映射，后续输出一致。最终版合并同批超时的同步，8 条请求均已开始输出后按 80 ms 时限退出。
 - [CPU 测试](../../tests/test_request_control.py)覆盖排队、在途 relay、共享前缀、图像槽、DP 计数、混排行、填充、同分和大 token ID。h20 246 项及 28 个子测试通过，Windows 补验 Node.js。首轮预检误用逻辑容量衡量物理页，改为同时核对初始余量、所有引用和固定映射。第二轮数数提示两种选择相同，改用固定偏置。两次预检数据保留。
 - `7d4aca8` 加逐组工作区差异，复用 `resident-20261215/archive`（`ffdf0cf2abbb`），权重页全热，Foundry v4，双 InitPlan、AOT、执行镜像、原生传输、通信打包、ReduceNorm、混合前向、弹性 KV。LOAD 预算参数 32008 MiB，449 组 KV，零在线捕获、零预热前向。
 - h20 原始目录 `experiments/runs/service-20261217`，有效组为 `p9r/p10d/p11/p11r`。[预检](../../experiments/service_stages.py) · [入口](../../experiments/feature_validation.py) · [复算](../../experiments/request_report.py)。执行 `python -B -m experiments.request_report <新目录>` 核对输出、计时、显存和身份。两端 `experiments/results/requests-final-20261217` 保留汇总、原始 token、哈希和 5 次 claim 的释放记录，原预约保留。

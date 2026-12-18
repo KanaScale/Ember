@@ -26,7 +26,7 @@
 
 | 贡献 | 已有机制 | 还要证明什么 |
 | --- | --- | --- |
-| 持久化感知的启动流水线 | [框架](../ember/distributed/worker.py)在权重存储稳定后提前发起传输。[图管理器](../ember/graphs/graph_manager.py)按初始化合同恢复图，在执行前等待传输完成。[协调器](../ember/distributed/engine.py)并行准备 tokenizer，统一发布 Ready。 | [InitPlan 与等待位置消融](experiments/2026-12-12-load-init-pair.md)和[图外编译前移](experiments/2026-12-12-first-use.md)已完成。[五组对照](experiments/2026-12-14-startup-prime.md)已验证提前准备的价值。相对独立异步空间方案的额外加速尚无稳定证据。 |
+| 持久化感知的启动流水线 | [框架](../ember/distributed/worker.py)在权重存储稳定后提前发起传输。[图管理器](../ember/graphs/graph_manager.py)按初始化合同恢复图，在执行前等待传输完成。[协调器](../ember/engine/coordinator.py)并行准备 tokenizer，统一发布 Ready。 | [InitPlan 与等待位置消融](experiments/2026-12-12-load-init-pair.md)和[图外编译前移](experiments/2026-12-12-first-use.md)已完成。[五组对照](experiments/2026-12-14-startup-prime.md)已验证提前准备的价值。相对独立异步空间方案的额外加速尚无稳定证据。 |
 | 统一资源生命周期 Schema | [资源描述](../ember/resources/resource_schema.py)与[运行时绑定](../ember/resources/resource_runtime.py)分离。区分逻辑资源、内容、地址、异步访问和物理驻留五种生命周期。图租约保护地址，最后一次访问完成后才允许覆盖旧值。 | 相同规则能否覆盖串行工作区、跨算子激活和并发执行，并在重叠访问时拒绝不安全的共享。 |
 | 持久化感知的存储规划 | [规划器](../ember/resources/resource_plan.py)按后端能力、串行域和读写依赖安排槽位。[串行计算](../ember/resources/blas_workspace.py)可让七个 decode 桶、prefill 和 cuBLAS 共用 128 MiB，[并发 prefill](../ember/execution/prefill_overlap.py)使用独立空间。 | 将更多布局决策前移到 SAVE，量化 LOAD 仍需规划的成本。固定 KV 的独立贡献见[当前版本的显存归因](experiments/2026-12-13-memory-attribution.md)。 |
 | 跨阶段延迟绑定与弹性服务 | SAVE 记录[初始化依赖](../ember/execution/execution_backend.py)和[分配事件](../runtime/native_restore/apply.py)。[LOAD](../ember/graphs/graph_manager.py) 区分地址就绪与权重内容就绪，重绑进程状态，按各 rank 最小余量确定[物理 KV 额度](../ember/cache/capacity_plan.py)。请求期由[调度器](../ember/scheduling/scheduler.py)控制接纳和[物理映射](../ember/cache/kv_vmm.py)。 | 同一[归档合同](../ember/distributed/config.py)跨预算复用时，相比为每个预算单独准备归档，能否保住首个正确结果时间和稳态服务效率。 |

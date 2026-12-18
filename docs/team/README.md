@@ -1,5 +1,7 @@
 # Ember 单会话接手入口
 
+2026-12-18 [包结构与导入迁移](interfaces.md#分布式执行入口)已完成。源码从[目录职责](project.md#源码导航)进入，验证见[三组 LOAD 对照](../experiments/2026-12-18-package-layout.md)。
+
 2026-12-18 [P71 后架构复核](../strategy/2026-12-18-architecture-after-p71.md)。用户已暂停混合投机优化，保留原实现、默认关闭和历史证据。[P72–P73](../experiments/2026-12-18-capability-service.md)已补齐专家声明继承与跨入口计量。[同卡横评](../experiments/2026-12-18-cross-engine.md)已完成，见启动、吞吐和显存实测。
 
 2026-12-18 [P71 低重复与混合流量验证](../experiments/2026-12-18-mixed-traffic.md)。保留验证图和前瞻，使用前先看输出差异与负载边界。

@@ -1,6 +1,5 @@
 """One qualified short-request interoperability check per existing backend.
 
-Reuse the historical runner's environment, readiness and owned-process cleanup.
 This is a protocol check, not a cross-framework performance experiment.
 """
 import argparse
@@ -11,10 +10,10 @@ import os
 from pathlib import Path
 import signal
 import subprocess
-import sys
 import time
 import traceback
 
+from . import processes
 from .core import ROOT, read, write, prepare, plan, digest
 from .runner import execute, verify_lease
 from .report import summarize
@@ -68,8 +67,6 @@ def main(default_scenario='short_decode', purpose='protocol-smoke-only'):
         parser.error('Run from the canonical h20 worktree')
     def stop(signum, frame): raise KeyboardInterrupt
     signal.signal(signal.SIGTERM, stop)
-    sys.path.insert(0, str(ROOT/'experiments'))
-    import three_way_metrics as legacy
     from ember.distributed.config import ParallelConfig
     cfg = read(args.comparison_config)
     if args.gpus not in ([0,1,2,3], [4,5,6,7]):
@@ -86,7 +83,7 @@ def main(default_scenario='short_decode', purpose='protocol-smoke-only'):
     if remaining < 180: raise RuntimeError('Insufficient allocation time for startup and cleanup')
     signal.signal(signal.SIGALRM, stop)
     signal.alarm(int(min(1800, remaining-90)))
-    if legacy.gpu_processes(args.gpus):
+    if processes.gpu_processes(args.gpus):
         raise RuntimeError('Serving GPUs already have processes; do not disturb them')
     source = Path(cfg['output'])
     contract = read(source/'runs/p0-short_decode-ember/configuration.json')['contract']
@@ -108,7 +105,7 @@ def main(default_scenario='short_decode', purpose='protocol-smoke-only'):
     write(out/'suite.json', suite)
     prepare(out/'suite.json', Path(cfg['historical_fixture']), out/'prepared')
     head = subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
-    write(out/'identity-before.json', legacy.identity(cfg))
+    write(out/'identity-before.json', processes.identity(cfg))
     reference_rows = read(source/f'runs/p0-{args.scenario}-ember/summary.json')['measurement']['requests']
     fixture_case = next(c for c in read(Path(cfg['historical_fixture']))['cases'] if c['name']==args.scenario)
     references = {p['text']: r['tokens'] for p,r in zip(fixture_case['prompts'], reference_rows)}
@@ -121,11 +118,11 @@ def main(default_scenario='short_decode', purpose='protocol-smoke-only'):
     try:
         for arm in args.arms:
             verify_lease(args.allocation_id, args.gpus)
-            if legacy.gpu_processes(args.gpus): raise RuntimeError('GPUs not clear before next arm')
+            if processes.gpu_processes(args.gpus): raise RuntimeError('GPUs not clear before next arm')
             directory=out/arm;directory.mkdir()
             port=int(suite['targets'][arm]['url'].rsplit(':',1)[1])
             if arm=='ember':
-                env=legacy.environment(cfg,'ember')
+                env=processes.environment(cfg,'ember')
                 cmd=[cfg['ember_python'],'-m','benchmarks.ember_server','--config',str(out/'ember-tp.json'),
                      '--model-name',suite['model'],'--port',str(port),'--ignore-eos',
                      '--allocation-id',args.allocation_id,'--evidence-dir',str(directory/'load-evidence')]
@@ -140,8 +137,8 @@ def main(default_scenario='short_decode', purpose='protocol-smoke-only'):
                                         for arg in spec['args']]]
                 revision = spec['version']
             elif arm=='sglang':
-                env=legacy.environment(cfg,'sglang_plain')
-                cmd=legacy.command(dict(cfg,port=port),'sglang_plain','native',directory)
+                env=processes.environment(cfg,'sglang_plain')
+                cmd=processes.sglang_command(dict(cfg, port=port), 'sglang_plain', 'native')
                 for flag in ('--disable-custom-all-reduce','--enable-torch-symm-mem','--enforce-disable-flashinfer-allreduce-fusion'):
                     cmd.remove(flag)
                 cmd[cmd.index('--chunked-prefill-size')+1]=str(cfg['native_chunk_size'])
@@ -175,7 +172,7 @@ print(json.dumps(versions))'''
                 with (directory/'server.log').open('w') as log:
                     proc=subprocess.Popen(cmd,cwd=ROOT,env=env,stdout=log,stderr=subprocess.STDOUT,start_new_session=True)
                     write(directory/'process.json',{'pid':proc.pid})
-                    legacy.wait_ready(proc,suite['targets'][arm]['url'],'ember' if arm=='ember' else 'sglang_plain')
+                    processes.wait_ready(proc,suite['targets'][arm]['url'],'ember' if arm=='ember' else 'sglang_plain')
                     if memory is not None:
                         ready_memory=memory.sample()
                         memory.start()
@@ -203,13 +200,13 @@ print(json.dumps(versions))'''
                 try:
                     if memory is not None:memory.stop(directory/'memory-samples.jsonl')
                 finally:
-                    if proc is not None:legacy.stop_server(proc,args.gpus,known)
+                    if proc is not None:processes.stop_server(proc,args.gpus,known)
                 write(directory/'result.json',result)
             results.append(result);print(json.dumps(result),flush=True)
         if runs:summarize(runs,out/'report')
     finally:
-        write(out/'identity-after.json',legacy.identity(cfg))
-        write(out/'cleanup.json',{'gpu_processes':legacy.gpu_processes(args.gpus),'created_claims':[],
+        write(out/'identity-after.json',processes.identity(cfg))
+        write(out/'cleanup.json',{'gpu_processes':processes.gpu_processes(args.gpus),'created_claims':[],
                                 'released_claims':[],'reservation_retained':args.allocation_id})
         write(out/'results.json',results)
     if not all(r['passed'] for r in results) or len(results)!=len(args.arms):

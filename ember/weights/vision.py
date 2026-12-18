@@ -90,7 +90,7 @@ def prepare(model, output, max_images=1, *, bf16=False):
             writer.add(tensor, weight.bfloat16() if bf16 else weight)
         else:
             raise ValueError(f'unsupported LLaVA parameter {key}')
-    from ember.vision import check_encoder
+    from ember.multimodal.encoder import check_encoder
     check_encoder(desc, settings, visual)
     save_vision(writer, desc, settings, visual)
     if bf16:

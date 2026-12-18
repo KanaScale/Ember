@@ -226,7 +226,7 @@ class TaskExecution:
             return [None]*len(keys)
         if not self.draws:
             return scores.argmax(-1).tolist()
-        from .device_sampling import sample
+        from ember.sampling.device import sample
         greedy=(0.,0,1.,0.,{},(),None,None)
         specs=[(i,self.draws.get(k,greedy)) for i,k in enumerate(keys)]
         packed=iter(sample(scores,specs,scores.size(-1),None).tolist())

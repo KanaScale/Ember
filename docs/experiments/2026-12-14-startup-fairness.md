@@ -42,7 +42,7 @@ TP4 基础 LOAD 到完整 LOAD 合计节省 **9.769 秒（63.0%）**。其中后
 | vLLM 0.35.0 | 6.562 | 28.635 | 45.572 | 45.599 | 45.846 | 1781.3 | 1771.2 | 31947.7 |
 | vLLM 调用方分词 | 6.864 | 25.125 | 41.725 | 41.749 | 41.997 | 1781.0 | 1767.2 | 31953.7 |
 
-- **分词与文本输出。** 轻量组跳过引擎内置 tokenizer，调用方在计时区间内读取同一 tokenizer.json、编码输入、最终统一解码。SGLang 省 2.038 秒，vLLM 省 3.850 秒，稳态各变化不到 0.02%。Ember 完整组实际加载 Qwen2Tokenizer 用 1.646 秒，和 worker 并行。见[分词器选择](../../ember/execution/startup.py)与[派发代码](../../ember/distributed/engine.py)。
+- **分词与文本输出。** 轻量组跳过引擎内置 tokenizer，调用方在计时区间内读取同一 tokenizer.json、编码输入、最终统一解码。SGLang 省 2.038 秒，vLLM 省 3.850 秒，稳态各变化不到 0.02%。Ember 完整组实际加载 Qwen2Tokenizer 用 1.646 秒，和 worker 并行。见[分词器选择](../../ember/execution/startup.py)与[派发代码](../../ember/engine/coordinator.py)。
 - **运行前准备。** SGLang 标准组 TP0 记录权重加载 4.85 秒、prefill 捕获 11.18 秒、decode 捕获 1.52 秒。只关 prefill 捕获后首条快 9.439 秒，稳态 −0.82%。vLLM 记录加载权重 4.65 秒，显存探测、KV 初始化和预热阶段共 8.25 秒，日志还记录图捕获约 4 秒和 torch.compile 0.24 秒。
 - **持久化对照。** 同版上游 SGLang 仅切换在线捕获与 Foundry LOAD，各 rank 恢复 7 张 decode 图。Ready 早 1.846 秒，但首请求自身由 0.565 秒增至 1.310 秒，实际只早交付 **1.101 秒**。直接比稳定版与上游 Foundry 会混入版本、图范围、通信与 KV 容量差异。
 

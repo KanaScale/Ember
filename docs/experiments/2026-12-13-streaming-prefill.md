@@ -9,7 +9,7 @@
 ## 为什么会停顿
 
 1. [P0-3 原始回放](2026-12-13-p03-service.md)中，客户端 1469 次超过 100 ms 的间隔在服务端也全部超过 100 ms。两个观测点的间隔差绝对值中位数为 0.032 ms，最大 0.409 ms。1469 次都与 1024 或 2048 token 输入等待首 token 的区间重叠。
-2. 当间隔只与一条新请求等待首 token 的时间重叠，并且结束时刻与它首次出词相差不到 3 ms 时，输入 128 / 512 / 1024 token 对应的间隔中位数依次为 23.8 / 74.0 / 141.8 ms。[混合前向](../../ember/distributed/engine.py)把每条 decode 的一行与新 prompt 放进同一次前向。整批最多 2048 行，长 prefill 会推迟同批全部 decode 的下一次出词。
+2. 当间隔只与一条新请求等待首 token 的时间重叠，并且结束时刻与它首次出词相差不到 3 ms 时，输入 128 / 512 / 1024 token 对应的间隔中位数依次为 23.8 / 74.0 / 141.8 ms。[混合前向](../../ember/engine/coordinator.py)把每条 decode 的一行与新 prompt 放进同一次前向。整批最多 2048 行，长 prefill 会推迟同批全部 decode 的下一次出词。
 3. [新调度规则](../../ember/scheduling/scheduler.py)先为 decode 留好行，只在需要混合前向、无待接纳请求且至少四分之一槽位空闲时，将这一步所有 prefill 合计限制在 512 token。64 槽时，限额仅在活动请求数不超过 48 时生效。纯 prefill、纯 decode、排队或高占用时保留原路径和整批预算。统一由 [SchedulePlan](../../ember/execution/policy.py) 选择，复用原 SAVE。
 
 ## 实测

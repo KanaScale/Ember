@@ -26,7 +26,7 @@ def prepare(connection, rank, request, early_cuda):
     preload_tp_backend()
     from ember.execution.image_ops import BoundImage
     from ember.execution.image_startup import Operators
-    from ember.execution.execution_plan import DecodeExecutionPlan
+    from ember.execution.decode import DecodeExecutionPlan
     from ember.weights.native_weights import prepare_plan
     from cuda.bindings import driver
     if early_cuda is None:

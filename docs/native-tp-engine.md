@@ -39,14 +39,14 @@ Llama 不使用 Q/K Norm，支持 default/llama3 静态 RoPE 和多 EOS；禁止
 先取得 GPU scheduler 有效分配，再设置 `CUDA_VISIBLE_DEVICES` 为分配设备。合格环境为 Linux、H20、Torch `2.14.1+cu130` / CUDA `13.0`、FlashInfer `0.7.4` 与报告指纹对应 Foundry；基础依赖下限不是全部版本的运行保证。
 
 ```bash
-python -m ember.cli --model /path/to/Qwen3 --tp-size 4 \
+python -m ember --model /path/to/Qwen3 --tp-size 4 \
   --mode save --archive /path/to/new-archive --attention flashinfer \
   --max-batch 16 --max-context 64 --num-blocks 40 \
   --decode-fastpath --decode-fusion --prefill-chunk-size 128 \
   --worker-log-dir /path/to/save-logs --prompt 'The capital of France is'
 
 # SAVE 退出后在新进程 LOAD，保持模型、容量、执行与 Runtime 身份相同。
-python -m ember.cli --model /path/to/Qwen3 --tp-size 4 \
+python -m ember --model /path/to/Qwen3 --tp-size 4 \
   --mode load --archive /path/to/new-archive --attention flashinfer \
   --max-batch 16 --max-context 64 --num-blocks 40 \
   --decode-fastpath --decode-fusion --prefill-chunk-size 128 \

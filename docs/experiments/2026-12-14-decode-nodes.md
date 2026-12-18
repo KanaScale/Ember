@@ -15,7 +15,7 @@
 
 ### B39→40 的两种相反效应
 
-本机 FlashInfer FA2 的 Tensor Core Decode 使用 `attention/scheduler.cuh` 的 `PrefillBinarySearchKVChunkSize`。78 SM、每 SM 预算 2 个线程块、每 rank 2 个 KV 头，分段预算为 2 × 78 / 2 = 78。当前每行一个 query tile，按共同段长切分，最小段长 8 页。[填充行](../../ember/execution/execution_plan.py)各占一页和一个分段名额。以等长 4096 token 为例：
+本机 FlashInfer FA2 的 Tensor Core Decode 使用 `attention/scheduler.cuh` 的 `PrefillBinarySearchKVChunkSize`。78 SM、每 SM 预算 2 个线程块、每 rank 2 个 KV 头，分段预算为 2 × 78 / 2 = 78。当前每行一个 query tile，按共同段长切分，最小段长 8 页。[填充行](../../ember/execution/decode.py)各占一页和一个分段名额。以等长 4096 token 为例：
 
 - 39 行用 B39，39 × 2 = 78，段长 2048。换 B40 需要 79 个名额，计划改为每条一段 4096。Attention 主核增加 1.723 ms，合并少 0.129 ms。
 - 36 行用 B40，36 × 2 + 4 = 76，仍可分两段。Attention 加合并仅增加 0.025 ms。

@@ -247,7 +247,7 @@ class TextWorker:
                 raise ValueError('distributed MTP requires greedy sampling')
             if opts.keys()-allowed:
                 raise ValueError('unsupported hybrid sampling options')
-            from ember.scheduling.sampling import Sampler
+            from ember.sampling.sampler import Sampler
             body[kind] = Sampler(self.tokenizer,self.tokenizer.cfg['vocab_size'],ids,
                                   self.stop_tokens.ids,**opts)
         return self._put([ids],body,priority,timeout_ms)

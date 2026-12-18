@@ -1,5 +1,6 @@
 # 核心实验与证据索引
 
+- [2026-12-18 · 包结构调整](2026-12-18-package-layout.md)。TP4、EP4、DP4 的输出、LOAD 启动、稳态吞吐与显存对照。
 - [2026-12-18 · 启动归因](2026-12-18-import-attribution.md) · [导入时间线](../figures/2026-12-18-import-attribution.svg)。并行拉起、移植、注册与可选依赖的六组对照。
 - [2026-12-18 · P73 后的五组引擎对照](2026-12-18-cross-engine.md) · [交互曲线](../figures/2026-12-18-cross-engine.html)。同卡比较 Ember、vLLM、SGLang 及两种 Foundry 集成的启动、C64 稳态和实际显存。
 - [2026-12-18 · P72–P73](2026-12-18-capability-service.md)。专家别名 SAVE / LOAD、HTTP 终态与缓存隔离、C64 启动复核。
