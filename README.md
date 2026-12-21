@@ -50,6 +50,32 @@ ember --model /path/to/Qwen3 --tp-size 4 --mode native \
 
 不传 `--prompt` 时提供 HTTP `/generate`、`/generate_stream`、`/health`、`/stats` 和 `/profile`；`--profile` 启用详细计时。未指定 TP 的单 GPU 原型仍保留，其能力不应与原生 TP 路径混用。
 
+在服务器的另一个终端查看服务状态，无需激活推理环境。
+
+```bash
+URL=http://127.0.0.1:8000
+curl -fsS "$URL/health"
+curl -fsS "$URL/stats" | python3 -m json.tool
+```
+
+### 自动选择 SAVE / LOAD 优化
+
+文本生成 CLI 默认在 SAVE 读取模型声明，通过 NVML 检查已分配的 H20 和组内 NVLink，再按本地注意力形状及后端指纹选择优化。LOAD 继承新归档的模型路径、并行度、图布局与调度参数。以下示例使用 BF16、TP4、C64。先配置匹配的 Foundry、FlashInfer、`nvidia-ml-py`、弹性 KV 依赖和原生库。
+
+```bash
+export EMBER_BLAS_WORKSPACE_LIBRARY=/path/to/ember_blas_workspace.so
+export EMBER_WEIGHT_TRANSFER_LIBRARY=/path/to/libember_transfer-v2.so
+archive=./archives/qwen3-32b-tp4
+python -m ember --mode save --model /path/to/Qwen3-32B --tp-size 4 \
+  --max-batch 64 --max-context 4096 --device-memory-budget-mib 24576 \
+  --archive "$archive" --prompt 'The capital of France is' --max-new-tokens 16
+python -m ember --mode load --archive "$archive" --load-device-memory-budget-mib 32008 --port 8000
+```
+
+- 在 SAVE 的输出中核对 `image=True` 和 `shared_blas=True`。LOAD 后查看 `/stats` 的 `rank_startup[].stages`，检查 `native_bootstrap`、`weight_restore` 和 `optimizations`。
+- 单项消融可在 SAVE 加 `--no-prefill-graphs` 或 `--no-weight-packing`，并使用新目录。LOAD 可单独设置 `EMBER_NATIVE_LOAD=0`、`EMBER_TOKENIZER_OVERLAP=0` 或 `--no-mixed-forward`。显式参数优先，`--no-auto-startup` 切回手工配置。
+- 未匹配已验收组合时保留原配置。旧归档仍需指定 `--model` 和未记录的运行参数。渐进式权重加载默认关闭。底层 Python `ParallelConfig` 保持显式配置。
+
 ## 核心结果与阅读顺序
 
 最新 TinyLlama TP4 单轮对照：原始 SGLang + Foundry LOAD 的 Engine API 启动 15.804526s、输出吞吐 423.71 token/s；Ember 上一轮合格结果为 11.756603s、571.47 token/s。两组均为 25→32 token、并发 1，完整 32 token 相同；不是同期交错 A/B，API 启动不含外部模块导入，不是完整进程启动。详见[原始基线对照](docs/experiments/2026-12-05-stock-tinyllama.md)。

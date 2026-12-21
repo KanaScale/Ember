@@ -7,7 +7,9 @@ import time
 
 
 def send(handler, code, data, mime='application/json'):
-    body = data if isinstance(data,bytes) else json.dumps(data,ensure_ascii=False,allow_nan=False).encode()
+    body = data if isinstance(data, bytes) else (
+        json.dumps(data, ensure_ascii=False, allow_nan=False).encode() + b'\n'
+    )
     handler.send_response(code)
     handler.send_header('Content-Type',mime)
     handler.send_header('Content-Length',str(len(body)))

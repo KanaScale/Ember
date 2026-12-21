@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass
 import math
+import os
 from pathlib import Path
 from typing import Literal
 import json
@@ -499,7 +500,7 @@ def model_identity(directory):
     return identity
 
 
-def commit_archive(root, identity, ranks, execution_plan=None):
+def commit_archive(root, identity, ranks, execution_plan=None, *, config=None):
     """Publish only after every worker has finished writing its rank archive."""
     root = Path(root)
     world_size = identity["configuration"]["world_size"]
@@ -510,6 +511,14 @@ def commit_archive(root, identity, ranks, execution_plan=None):
         if not (directory / "ember.json").is_file():
             raise ValueError("rank archive has not completed")
     record = {"format": "ember-tp-v2", "identity": identity, "ranks": ranks}
+    if config is not None:
+        # Relocatable defaults, outside the graph ABI. Never persist library paths or process environment.
+        record['launch'] = dict(model=os.path.abspath(config.model),
+                                fixed_weights=os.getenv('EMBER_RESIDENT_WEIGHTS') == '1',
+                                admission_window_ms=config.admission_window_ms,
+                                prefill_token_relay=config.prefill_token_relay,
+                                mixed_forward=config.mixed_forward, batch_token_budget=config.batch_token_budget,
+                                ep_prefill_dp=config.ep_prefill_dp, ep_decode_relay=config.ep_decode_relay)
     if execution_plan is not None:
         record["execution_plan"] = execution_plan
     temporary = root / "complete.json.tmp"

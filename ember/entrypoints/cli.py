@@ -9,7 +9,26 @@ from .arguments import build_parser
 
 def main(argv: list[str] | None = None) -> None:
     parser = build_parser()
+    if argv is None:
+        import sys
+        argv = sys.argv[1:]
     args = parser.parse_args(argv)
+    if args.task == 'generate' and args.mode in ('save', 'load') and args.auto_startup and not args.legacy_single_engine:
+        from .deployment import configure, environment
+        options = {item.partition('=')[0] for item in argv}
+        explicit = {action.dest for action in parser._actions if options.intersection(action.option_strings)}
+        try:
+            changes = configure(args, explicit)
+        except (ValueError, OSError) as exc:
+            parser.error(str(exc))
+        with environment(changes):
+            return _run(parser, args)
+    return _run(parser, args)
+
+
+def _run(parser, args):
+    if not args.model:
+        parser.error('--model is required unless LOAD has a saved model path')
     if args.mtp and args.task != 'hybrid':
         parser.error('--mtp requires --task hybrid')
     if args.task_sampling and args.task!='hybrid':
@@ -112,7 +131,8 @@ def main(argv: list[str] | None = None) -> None:
         parser.error('MLA fusion, quantized execution and attention windows require the worker runtime')
     if args.decode_buckets and not use_worker_runtime:
         parser.error('--decode-buckets requires the worker runtime')
-    fastpath = False if pure_ep else args.decode_fastpath or (args.tp_size == 1 and use_worker_runtime)
+    fastpath = not pure_ep and (args.decode_fastpath if args.decode_fastpath is not None
+                                else args.tp_size == 1 and use_worker_runtime)
     args.attention = args.attention or ("flashinfer" if use_worker_runtime else "torch")
     if args.attention == 'auto':
         if not use_worker_runtime or (args.mode == 'load' and not args.archive):

@@ -319,7 +319,8 @@ class DistributedEngine(WorkerGroup, RequestAdmission):
                         self.bucket_ready_ranks.setdefault(int(bucket), []).append(reply['rank'])
             if config.mode == "save":
                 commit_archive(config.archive, self.identity, self.rank_startup,
-                               self.group_plan.archive(self.identity, self.attention_profile, self.rank_startup))
+                               self.group_plan.archive(self.identity, self.attention_profile, self.rank_startup),
+                               config=config)
                 if path := os.getenv('EMBER_PROGRESSIVE_PLAN'):
                     from ember.weights.progressive import compile_archive
                     compile_archive(Path(config.archive), Path(path))

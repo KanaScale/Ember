@@ -38,12 +38,7 @@ def make_handler(engine):
             else:
                 self.send_error(404)
                 return
-            body = json.dumps(payload).encode()
-            self.send_response(200)
-            self.send_header("Content-Type", "application/json")
-            self.send_header("Content-Length", str(len(body)))
-            self.end_headers()
-            self.wfile.write(body)
+            return send(self, 200, payload)
 
         def do_POST(self):
             if self.path not in ('/generate','/generate_stream','/v1/completions','/v1/chat/completions',
@@ -166,12 +161,7 @@ def make_handler(engine):
                 return
             if status==200:
                 record.output=len(result.get('token_ids',()))
-            body = json.dumps(result, ensure_ascii=False).encode()
-            self.send_response(status)
-            self.send_header("Content-Type", "application/json; charset=utf-8")
-            self.send_header("Content-Length", str(len(body)))
-            self.end_headers()
-            self.wfile.write(body)
+            return send(self, status, result, "application/json; charset=utf-8")
 
     return Handler
 
