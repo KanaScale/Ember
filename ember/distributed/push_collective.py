@@ -15,13 +15,14 @@ from ember.execution.capabilities import SMALL_REDUCTION_BYTES
 class PushReduction:
     limit_bytes = SMALL_REDUCTION_BYTES
 
-    def __init__(self, group, rank, world_size):
+    def __init__(self, group, rank, world_size, *, flat=False):
         from sglang.kernels.ops.communication.all_reduce import Communicator, PushPlane
         from sglang.kernels.jit.utils import load_jit, make_cpp_args
         import sglang.kernels
         self.rank, self.world_size = rank, world_size
         self.blocks = torch.cuda.get_device_properties(torch.cuda.current_device()).multi_processor_count
-        self.storage = symm.empty(2 * world_size * self.limit_bytes, device='cuda', dtype=torch.uint8)
+        from .collective import flat_storage
+        self.storage = flat_storage(2 * world_size * self.limit_bytes, torch.uint8, flat)
         self.handle = symm.rendezvous(self.storage, group.group_name)
         self.storage.zero_()
         self.views = [self.handle.get_buffer(r, (2 * world_size, self.limit_bytes), torch.uint8)

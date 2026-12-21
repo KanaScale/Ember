@@ -45,7 +45,12 @@ class Primary:
 
 if __name__ == '__main__':
     rank = int(sys.argv[sys.argv.index('--rank') + 1])
+    inherited = None
+    if mask := os.environ.pop('EMBER_RANK_START_CPUS', None):
+        inherited = os.sched_getaffinity(0)
+        os.sched_setaffinity(0, set(map(int, mask.split(','))) & inherited)
     primary = Primary(rank, os.environ['EMBER_WEIGHT_TRANSFER_LIBRARY'])
+    primary.state['inherited_cpus'] = inherited
     try:
         from .worker import main
         main(early_cuda=(primary, primary.state))

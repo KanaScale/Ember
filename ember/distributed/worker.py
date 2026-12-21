@@ -8,9 +8,10 @@ from .config import ParallelConfig
 
 
 def run(connection, rank, config, identity, rendezvous, early_cuda=None,
-        group_plan=None, saved_attention=None, replica_group=None, lora=None, adapters=None):
+        group_plan=None, saved_attention=None, replica_group=None, lora=None, adapters=None, layer_plan=None):
     from .worker_runtime import WorkerRuntime
     runtime = WorkerRuntime(rank, config, identity, group_plan)
+    runtime.layers = layer_plan[rank] if layer_plan else None
     runtime.run(connection, rendezvous, early_cuda, saved_attention, replica_group, lora, adapters)
 
 
@@ -40,7 +41,7 @@ def main(*, early_cuda=None):
                 return
         run(connection, args.rank, ParallelConfig(**request["config"]), request["identity"],
             request["rendezvous"], early_cuda, request["group_plan"], request["saved_attention"],
-            request["replica_group"], request.get("lora"), request.get("adapters"))
+            request["replica_group"], request.get("lora"), request.get("adapters"), request.get("layer_plan"))
     except BaseException:
         message = traceback.format_exc()
         try:

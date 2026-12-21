@@ -98,19 +98,23 @@ class Stack:
             positions = torch.arange(start, start + len(ids), device=ids.device)
         return self._run(ids, positions, slots, cache, prefill_attention, add_norm, kv_only)
 
-    def _run(self, ids, positions, slots, cache, attention, normalize, kv_only):
-        from flashinfer.activation import silu_and_mul
-        mm, reduce = torch.mm, self.collective.linear_reduce
-        if (routing := getattr(self, 'lora_rows', None)) is not None:
-            mm = routing.mm
-            reduce = lambda x,w: routing.reduce(self.collective,x,w)
+    def _run(self, ids, positions, slots, cache, attention, normalize, kv_only, *, segments=None):
+        if segments is None:
+            blocks = enumerate(self.blocks)
+        else:
+            blocks = segments(self.blocks)
         rows = ids.shape[0]
         residual = self.embed_tokens(ids)
         value = self.input_buffer[:rows]
         first = self.blocks[0][0]
         self.first.prepared.run(value, residual, first.weight, first.eps)
+        from flashinfer.activation import silu_and_mul
+        mm, reduce = torch.mm, self.collective.linear_reduce
+        if (routing := getattr(self, 'lora_rows', None)) is not None:
+            mm = routing.mm
+            reduce = lambda x,w: routing.reduce(self.collective,x,w)
         last = len(self.blocks) - 1
-        for i, (pre, packed, q, k, out, post, gate, down, qkv, attn, up, active) in enumerate(self.blocks):
+        for i, (pre, packed, q, k, out, post, gate, down, qkv, attn, up, active) in blocks:
             if i:
                 value, residual = normalize(value, residual, pre, True)
             z = mm(value, packed, out=qkv[:rows])

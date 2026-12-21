@@ -48,6 +48,7 @@ struct Load {
     bool admitted = false;
     std::shared_future<int> available = mapping.get_future().share();
     std::future<int> result;
+    std::unique_ptr<LayerEvents> layers;
 
     Load(Primary *p, CUdeviceptr ptr, size_t n, bool fresh)
         : primary(p), base(ptr), bytes(n), reserve(fresh) {}
@@ -95,12 +96,16 @@ struct Load {
         mapping.set_value(e); // Publish the address. Content is not ready yet.
         if (e) return e;
         if (!admission.get_future().get()) return -5;
+        struct Finish {
+            LayerEvents *events;
+            ~Finish() { if (events) events->finish(); }
+        } finish{layers.get()};
         cudaStream_t stream{};
         if ((e = cudaStreamCreateWithFlags(&stream, cudaStreamNonBlocking))) return e;
         char *host = nullptr;
         e = cudaMallocHost(reinterpret_cast<void **>(&host), slot*2);
         if (!e) {
-            e = ember_transfer_planned(plan, count, host, host+slot, slot, threads, stream,
+            e = transfer_planned(layers.get(), plan, count, host, host+slot, slot, threads, stream,
                                        &stats.io, reinterpret_cast<char *>(base), bytes, files, nfiles);
             stats.read = planned_clock[0];
             stats.first = planned_clock[1];
@@ -151,6 +156,22 @@ extern "C" void *ember_load_start(Primary *p, size_t base, size_t bytes, int res
                                  plan, count, slot, threads, files, nfiles);
         return job.release();
     } catch (...) { return nullptr; }
+}
+extern "C" int ember_load_layers(Load *job, const size_t *records, size_t n) {
+    if (job->admitted || !n) return -1;
+    try {
+        job->layers = std::make_unique<LayerEvents>();
+        job->layers->records.assign(records, records+n);
+        job->layers->events.resize(n);
+        return 0;
+    } catch (...) { return -1; }
+}
+extern "C" int ember_load_wait_layer(Load *job, size_t i, cudaStream_t stream) {
+    auto &layers = *job->layers;
+    std::unique_lock<std::mutex> lock(layers.mutex);
+    layers.changed.wait(lock, [&]{return layers.published > i || layers.finished;});
+    if (i >= layers.published) return -1;
+    return cudaStreamWaitEvent(stream, layers.events[i], 0);
 }
 extern "C" void ember_load_admit(Load *job) {
     job->admitted = true;

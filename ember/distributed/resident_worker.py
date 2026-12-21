@@ -112,7 +112,7 @@ class ResidentBinding:
                 return request
             connection.send(_memory(self.rank))
 
-    def reload(self, request, native_library, *, primary=None):
+    def reload(self, request, native_library, *, primary=None, runtime=None, connection=None):
         import torch
         import torch.distributed as dist
         from .config import ParallelConfig
@@ -128,7 +128,9 @@ class ResidentBinding:
         with ExitStack() as cleanup:
             if primary is not None:
                 from ember.weights.native_load import NativeLoad
-                pipeline = NativeLoad(primary, self.archive, self.config, self.plan, self.rank, self.weights)
+                layers = request.get('layer_plan')
+                pipeline = NativeLoad(primary, self.archive, self.config, self.plan, self.rank, self.weights,
+                                      layers=layers[self.rank] if layers else None)
                 cleanup.callback(pipeline.close)
                 root_ready = pipeline.adopt(self.mapping, self.weights.plan.slots[0].nbytes)
             else:
@@ -158,6 +160,9 @@ class ResidentBinding:
             prefill.tokens = prefill.replays = 0
             for entry in prefill.entries:
                 entry.replays = 0
+            if request.get('layer_plan'):
+                from ember.execution.progressive import run
+                run(runtime, pipeline, connection.recv())
             pipeline.finish_transfer()
         torch.cuda.synchronize()
         dist.barrier()

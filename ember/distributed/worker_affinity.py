@@ -4,6 +4,20 @@ from pathlib import Path
 import subprocess
 
 
+def startup_masks(topology, width, readers):
+    """Partition a single NUMA cpuset without splitting SMT siblings."""
+    cores = {}
+    if len({node for _, node, _, _ in topology}) != 1:
+        return ()
+    for cpu, _, socket, core in sorted(topology):
+        cores.setdefault((socket, core), []).append(cpu)
+    if len(cores) < width * (readers + 2):
+        return ()
+    groups = list(cores.values())
+    return tuple([cpu for core in groups[i*len(groups)//width:(i+1)*len(groups)//width]
+                  for cpu in core] for i in range(width))
+
+
 def select_worker_cpus(rank_nodes, topology):
     """Topology entries are (logical CPU, NUMA node, socket, physical core)."""
     cores = {}

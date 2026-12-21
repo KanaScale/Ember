@@ -11,8 +11,22 @@ import torch.distributed as dist
 import torch.distributed._symmetric_memory as symm
 
 
+def flat_storage(elements, dtype, direct):
+    if not direct:
+        return symm.empty(elements, dtype=dtype, device='cuda')
+    # Same allocator, device and pool as symm.empty. Packed storage is always
+    # one-dimensional with unit stride, so no symbolic shape inference.
+    device = torch.device('cuda')
+    allocate = symm._SymmetricMemory.empty_strided_p2p
+    if symm._should_use_implicit_mempool():
+        with torch.cuda.use_mem_pool(symm.get_mem_pool(device)):
+            return allocate((elements,), (1,), dtype, device)
+    return allocate((elements,), (1,), dtype, device)
+
+
 class Collective:
     reduce_norm = None
+    flat_binding = False
     def __init__(self, group, capacity, dtype=torch.bfloat16, *, fastpath=False, gather_capacity=0,
                  push_reduce=False, borrow_reduce_output=False, gather_dtype=None,
                  prefill_borrow_reduce_output=False, pack_gather=False, topology=None, ep_one_shot=False,
@@ -88,11 +102,11 @@ class Collective:
             else:
                 offset = (self.capacity + 7) // 8 * 8
                 elements = offset + 2 * self.gather_capacity
-            storage = symm.empty(elements, dtype=self.dtype, device="cuda")
+            storage = flat_storage(elements, self.dtype, self.flat_binding)
             self.buffer = storage[:self.capacity]
             self.gather_buffer = storage[offset:].view(self.gather_dtype)
         else:
-            storage = self.buffer = symm.empty(self.capacity, dtype=self.dtype, device="cuda")
+            storage = self.buffer = flat_storage(self.capacity, self.dtype, self.flat_binding)
         allocated = time.perf_counter()
         self.handle = symm.rendezvous(storage, self.group.group_name)
         bound = time.perf_counter()
@@ -107,7 +121,7 @@ class Collective:
         if self.pack_gather:
             self.gather_handle = self.handle
         elif self.gather_capacity:
-            self.gather_buffer = symm.empty(self.gather_capacity, dtype=self.gather_dtype, device="cuda")
+            self.gather_buffer = flat_storage(self.gather_capacity, self.gather_dtype, self.flat_binding)
             self.gather_handle = symm.rendezvous(self.gather_buffer, self.group.group_name)
             self.gather_buffer.zero_()
             torch.cuda.synchronize()
@@ -116,7 +130,7 @@ class Collective:
             self.multicast_gather = bool(self.gather_handle.multicast_ptr)
         if self.use_push:
             from .push_collective import PushReduction
-            self.push = PushReduction(self.group, self.rank, self.world_size)
+            self.push = PushReduction(self.group, self.rank, self.world_size, flat=self.flat_binding)
         gathered = time.perf_counter()
         if saved is not None:
             # Always bind fresh peers and signal pads. Only SAVE exercises the
@@ -327,9 +341,13 @@ class Collective:
         resources.handle('tp:rendezvous', (self.handle, self.gather_handle, self.push, self.group),
                          owner='tp-collective', pointers=pointers)
 
-    def reset_for_restore(self):
+    def reset_for_restore(self, *, private_prefill=False):
         """Same post-initialization state on SAVE and LOAD; no model collective."""
-        torch.cuda.synchronize()
+        if private_prefill:
+            torch.cuda.current_stream().synchronize()
+            self.stream.synchronize()
+        else:
+            torch.cuda.synchronize()
         dist.barrier(self.group)
         with torch.cuda.stream(self.stream):
             self.buffer.zero_()

@@ -4,6 +4,9 @@
 #include <chrono>
 #include <cstring>
 #include <unistd.h>
+#include <condition_variable>
+#include <mutex>
+#include <vector>
 
 struct FileSpan { int fd; size_t offset; };
 
@@ -133,7 +136,39 @@ extern "C" void ember_planned_clock(double *out) {
     std::memcpy(out, planned_clock, sizeof(planned_clock));
 }
 
-extern "C" int ember_transfer_planned(const char *data, size_t count, char *a, char *b,
+// One producer and one consumer per activation. Publish only recorded events:
+// waiting for an unrecorded CUDA event would silently pass the dependency.
+struct LayerEvents {
+    std::vector<size_t> records;
+    std::vector<cudaEvent_t> events;
+    std::mutex mutex;
+    std::condition_variable changed;
+    size_t published = 0;
+    bool finished = false;
+
+    int record(size_t index, cudaStream_t stream) {
+        if (published == records.size() || records[published] != index) return 0;
+        auto &event = events[published];
+        int e = cudaEventCreateWithFlags(&event, cudaEventDisableTiming);
+        if (!e) e = cudaEventRecord(event, stream);
+        if (!e) {
+            std::lock_guard<std::mutex> guard(mutex);
+            ++published;
+            changed.notify_one();
+        }
+        return e;
+    }
+    void finish() {
+        std::lock_guard<std::mutex> guard(mutex);
+        finished = true;
+        changed.notify_one();
+    }
+    ~LayerEvents() {
+        for (auto event : events) if (event) cudaEventDestroy(event);
+    }
+};
+
+static int transfer_planned(LayerEvents *layers, const char *data, size_t count, char *a, char *b,
         size_t capacity, int threads, cudaStream_t stream, Stats *stats,
         char *base, size_t size, const FileSpan *files, size_t nfiles) {
     std::fill_n(planned_clock, 3, 0.);
@@ -150,6 +185,7 @@ extern "C" int ember_transfer_planned(const char *data, size_t count, char *a, c
         end = r.dst + r.bytes;
         if (!r.width) {
             error = used || r.copy_bytes ? -3 : int(cudaMemsetAsync(base + r.dst, 0, r.bytes, stream));
+            if (!error && layers) error = layers->record(i+1, stream);
             continue;
         }
         if (r.file >= nfiles || r.partner > nfiles || r.bytes > capacity - used ||
@@ -183,6 +219,7 @@ extern "C" int ember_transfer_planned(const char *data, size_t count, char *a, c
         if (r.copy_bytes) {
             error = used == r.copy_bytes ? int(submit(base + end - used, host, used, stream, stats)) : -3;
             if (!error && stats->chunks == 1) planned_clock[1] = monotonic_seconds();
+            if (!error && layers) error = layers->record(i+1, stream);
             used = 0;
         }
     }
@@ -191,6 +228,12 @@ extern "C" int ember_transfer_planned(const char *data, size_t count, char *a, c
     planned_clock[2] = monotonic_seconds();
     stats->wait += elapsed(start);
     return error ? error : (used || !count ? -3 : done);
+}
+
+extern "C" int ember_transfer_planned(const char *data, size_t count, char *a, char *b,
+        size_t capacity, int threads, cudaStream_t stream, Stats *stats,
+        char *base, size_t size, const FileSpan *files, size_t nfiles) {
+    return transfer_planned(nullptr,data,count,a,b,capacity,threads,stream,stats,base,size,files,nfiles);
 }
 
 #ifdef EMBER_NATIVE_LOAD

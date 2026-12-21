@@ -35,7 +35,7 @@ class NativeLoad:
     """
     started = True
 
-    def __init__(self, primary, archive, config, plan, rank, layout, *, hold=False):
+    def __init__(self, primary, archive, config, plan, rank, layout, *, hold=False, layers=None):
         if layout.backing != BACKING or layout.expected_base != BACKING['address']:
             raise ValueError('native LOAD requires a fixed weight VMM SAVE')
         self.base = layout.expected_base
@@ -66,11 +66,24 @@ class NativeLoad:
                                                      data, count, slot, threads, table, len(table))
             if not self.handle:
                 raise RuntimeError('cannot start native LOAD')
+            if layers:
+                indices = sorted({index for _, index in layers})
+                records = (ct.c_size_t * len(indices))(*indices)
+                self.lib.ember_load_layers.argtypes = [ct.c_void_p, ct.POINTER(ct.c_size_t), ct.c_size_t]
+                self.lib.ember_load_wait_layer.argtypes = [ct.c_void_p, ct.c_size_t, ct.c_void_p]
+                if indices[-1] > count or self.lib.ember_load_layers(self.handle, records, len(indices)):
+                    raise ValueError('invalid native layer milestones')
+                self.cuts = [(end, indices.index(i)) for end, i in layers]
+                self.metrics['layer_records'] = layers
             if not hold:
                 self.admit()
         except BaseException:
             self.close()
             raise
+
+    def wait_layer(self, index, stream):
+        if self.lib.ember_load_wait_layer(self.handle, index, stream.cuda_stream):
+            raise RuntimeError('incomplete progressive weight transfer')
 
     def admit(self):
         self.metrics['admit_monotonic'] = time.perf_counter()

@@ -94,15 +94,17 @@ class PagedChunkAttention:
                             num_kv_heads, head_dim, dtype, started)
 
     def plan_batch(self, chunks, block_tables, *, page_size, num_qo_heads,
-                   num_kv_heads, head_dim, dtype, mixed=False):
+                   num_kv_heads, head_dim, dtype, mixed=False, retain_metadata=False):
         started = time.perf_counter()
         if self.turnover:
             prefer = mixed and sum(len(c.token_ids)==1 for c in chunks)*2 > len(chunks)
             self.wrapper.prefer_fa2 = prefer
         metadata = batch_page_metadata(chunks, block_tables, page_size, self.request_capacity)
-        self._plan_metadata(metadata, page_size, num_qo_heads, num_kv_heads, head_dim, dtype, started)
+        self._plan_metadata(metadata, page_size, num_qo_heads, num_kv_heads, head_dim, dtype, started,
+                            retain_metadata=retain_metadata)
 
-    def _plan_metadata(self, metadata, page_size, num_qo_heads, num_kv_heads, head_dim, dtype, started):
+    def _plan_metadata(self, metadata, page_size, num_qo_heads, num_kv_heads, head_dim, dtype, started,
+                       *, retain_metadata=False):
         torch = self.torch
         qo, kv, indices, last = metadata
         metadata_done = time.perf_counter()
@@ -127,7 +129,7 @@ class PagedChunkAttention:
             causal=True,
             q_data_type=torch.bfloat16 if dtype==torch.float8_e4m3fn else dtype,
             kv_data_type=dtype,
-            non_blocking=False,
+            non_blocking=retain_metadata,
         )
         finished = time.perf_counter()
         self.plan_calls += 1

@@ -44,7 +44,7 @@ class PrefillGraphEntry:
 
 
 class PrefillGraphs:
-    def __init__(self, prefill, overlap, mode, *, saved_layouts=None):
+    def __init__(self, prefill, overlap, mode, *, saved_layouts=None, private_prefill=False):
         if not qualified_backend_files() or torch.cuda.get_device_capability() != (9,0):
             raise ValueError('prefill graphs require the audited H20 backend')
         self.prefill,self.overlap = prefill,overlap
@@ -95,7 +95,11 @@ class PrefillGraphs:
             self.prepare_buckets()
         self.capture_blocks=max(2*((prefill.config.prefill_chunk_size+prefill.config.block_size-1)//prefill.config.block_size),
             max(block for e in self.entries for table in e.tables for block in table)+1)
-        torch.cuda.synchronize()
+        if private_prefill:
+            # The planner owns only the current stream and its own integer storage.
+            torch.cuda.current_stream().synchronize()
+        else:
+            torch.cuda.synchronize()
 
     def _bind_slot(self, entry, saved_layouts):
         # Always create the process-local module and device plan. SAVE established

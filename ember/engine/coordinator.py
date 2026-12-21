@@ -6,7 +6,7 @@ StepPlan. Requests become visible only after a full-group readiness commit.
 from __future__ import annotations
 
 from concurrent.futures import Future
-from dataclasses import asdict
+from dataclasses import asdict, dataclass
 import os
 from pathlib import Path
 import queue
@@ -26,6 +26,14 @@ from ember.models.adapter import task_capability
 from ember.distributed.worker_group import WorkerGroup
 from .admission import RequestAdmission
 from .deployment import deployment_identity, load_plan
+
+
+@dataclass(frozen=True)
+class InitialRequest:
+    prompt: str
+    max_new_tokens: int = 32
+    sink: object = None
+    ignore_eos: bool = False
 
 
 class GenerationFuture(Future):
@@ -53,6 +61,9 @@ def _deadline(timeout_ms, arrival_ns):
 
 
 class DistributedEngine(WorkerGroup, RequestAdmission):
+    initial_future = _layers = None
+    initial_futures = ()
+    _initial_steps = 0
     replica_group = None
     _resident = parked = None
     _park_on_close = False
@@ -74,7 +85,12 @@ class DistributedEngine(WorkerGroup, RequestAdmission):
 
     def __init__(self, config: ParallelConfig, *, tokenizer=None, log_dir=None, profile=False,
                  devices=None, cpu_plan=None, tokenizer_class_future=None, replica_group=None, _resident=None, lora=None,
-                 lora_adapters=None):
+                 lora_adapters=None, initial_request=None, initial_requests=()):
+        if initial_request is not None:
+            if initial_requests:
+                raise ValueError('choose one initial request interface')
+            initial_requests = (initial_request,)
+        arrival = time.perf_counter_ns() if initial_requests else None
         self._resident = _resident
         self._park_on_close = _resident is not None
         self.replica_group = replica_group
@@ -150,6 +166,18 @@ class DistributedEngine(WorkerGroup, RequestAdmission):
                     Path(config.archive).mkdir(parents=True, exist_ok=False)
             self.layout = self.group_plan.layout
             self.startup_stages = {}
+            if initial_requests and (path := os.getenv('EMBER_PROGRESSIVE_PLAN')):
+                from ember.weights.progressive import bind
+                if not (config.mode == 'load' and self.group_plan.images and config.uses_init_plan
+                        and config.prefill_decode_overlap and config.prefill_graphs and config.elastic_kv
+                        and self.group_plan.startup.prefill_init and self.group_plan.startup.prefill_aot
+                        and not getattr(self.group_plan.startup, 'image_family', '')
+                        and not (self.group_plan.startup.serial_shapes or self.layout.private_rows
+                                 or self._vision or self._lora or self._adapters
+                                 or replica_group or config.reclaim_windows or config.lora_graph)
+                        and os.getenv('EMBER_NATIVE_LOAD') == '1' and os.getenv('EMBER_IMAGE_STARTUP') == 'full'):
+                    raise ValueError('progressive LOAD requires a native dense image with private prefill')
+                self._layers = bind(Path(path), self.group_plan)
             def prepare_tokenizer():
                 nonlocal tokenizer
                 stage = time.perf_counter()
@@ -177,6 +205,24 @@ class DistributedEngine(WorkerGroup, RequestAdmission):
             self.startup_stages['workers_dispatched_seconds'] = time.perf_counter() - started
             if tokenizer_overlap:
                 prepare_tokenizer()
+            if initial_requests:
+                items = []
+                for spec in initial_requests:
+                    tokens = tuple(self.tokenizer.encode(spec.prompt, add_special_tokens=True))
+                    eos = None if spec.ignore_eos else self.stop_tokens.resolve(self.tokenizer.eos_token_id)
+                    req = Request(uuid.uuid4().hex, tokens, spec.max_new_tokens, eos, arrival_ns=arrival)
+                    if req.capacity_tokens > config.max_context:
+                        raise ValueError('initial request exceeds max_context')
+                    items.append((req, GenerationFuture(self._queue, req.request_id), spec.sink, arrival / 1e9))
+                if self._admission:
+                    self._admission.reserve(items)
+                if self._layers:
+                    from ember.execution.progressive import preview
+                    from ember.distributed.config import validate_archive
+                    saved = validate_archive(config.archive, self.identity)['ranks']
+                    packet = preview([item[0] for item in items], config, saved)
+                    self._initial_steps = len(packet['batches'])
+                    self._send_all(packet)
             if late_affinity:
                 from ember.distributed.worker_affinity import host_topology, placement
                 begin = time.perf_counter()
@@ -224,7 +270,7 @@ class DistributedEngine(WorkerGroup, RequestAdmission):
             if schedule.graph_policy:
                 routes = ()
                 if config.graph_schedule:
-                    ranks = record['ranks'] if config.mode == 'load' else self.rank_startup
+                    ranks = self.rank_startup
                     routes = ranks[0]['stages']['mixed_row_routes']
                 self.scheduler.configure_graph_schedule(schedule.graph_policy, routes)
                 self.scheduler.prefix.leaf_candidates = schedule.kv_leaf_candidates
@@ -256,6 +302,10 @@ class DistributedEngine(WorkerGroup, RequestAdmission):
                             config.decode_plan.lookup,[r['stages']['live_kv_slots'] for r in self.rank_startup])
                 else:
                     self.scheduler.blocks.configure_residency(self._kv_residency)
+            if self._initial_steps:
+                if self.memory_budget and packet['groups'] > self.memory_budget['kv_group_limit']:
+                    raise RuntimeError('startup batch exceeds the bound KV budget')
+                self._kv_residency.mapped.update(range(packet['groups']))
             # Graphs may restore incrementally, but publish executable buckets
             # only after weights, runtime state and prefill are ready on all ranks.
             self.bucket_ready_ranks = {}
@@ -270,6 +320,9 @@ class DistributedEngine(WorkerGroup, RequestAdmission):
             if config.mode == "save":
                 commit_archive(config.archive, self.identity, self.rank_startup,
                                self.group_plan.archive(self.identity, self.attention_profile, self.rank_startup))
+                if path := os.getenv('EMBER_PROGRESSIVE_PLAN'):
+                    from ember.weights.progressive import compile_archive
+                    compile_archive(Path(config.archive), Path(path))
             for connection,cpu in zip(self._connections,self.worker_cpu_plan['rank_cpus']):
                 connection.send({"op":"commit_ready","host_cpu":cpu})
             ready = self._receive_all(config.timeout)
@@ -280,6 +333,13 @@ class DistributedEngine(WorkerGroup, RequestAdmission):
             if 'imports' in self.startup_stages:
                 self.startup_stages['imports']['ready'] = import_snapshot()
             self.state = "ready"
+            if initial_requests:
+                self.initial_futures = tuple(item[1] for item in items)
+                self.initial_future = self.initial_futures[0]
+                self._admit(items)
+                for future in self.initial_futures:
+                    if future.done():
+                        future.result()
             self.startup_seconds = time.perf_counter() - started
             self._thread = threading.Thread(target=self._work, name="ember-distributed-scheduler", daemon=True)
             self._thread.start()
@@ -301,6 +361,8 @@ class DistributedEngine(WorkerGroup, RequestAdmission):
             request['lora'] = self._lora
         if self._adapters:
             request['adapters'] = self._adapters
+        if self._layers:
+            request['layer_plan'] = self._layers
         self._send_all(request)
 
     def _rpc(self, op, **kwargs):
@@ -495,6 +557,7 @@ class DistributedEngine(WorkerGroup, RequestAdmission):
     def _work(self):
         policy = self.config.schedule
         iteration_options = policy.iteration_options(self.scheduler.max_batch)
+        initial = max(self._initial_steps, int(self.initial_future is not None))
         draining = False
         if self.profile:
             from ember.scheduling.scheduling_profile import SchedulingProfile
@@ -517,7 +580,7 @@ class DistributedEngine(WorkerGroup, RequestAdmission):
                     if items is None:
                         break
                     draining = self._admit_idle(items)
-                while True:
+                while not initial:
                     try:
                         items = self._queue.get_nowait()
                     except queue.Empty:
@@ -526,6 +589,8 @@ class DistributedEngine(WorkerGroup, RequestAdmission):
                         draining = True
                         break
                     self._admit(items)
+                if initial:
+                    initial -= 1
                 if self._deadlines:
                     self._expire()
                 if not self.scheduler.has_work:

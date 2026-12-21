@@ -41,7 +41,14 @@ class WorkerGroup:
             if not env.get('EMBER_WEIGHT_TRANSFER_LIBRARY') or env.get('EMBER_EARLY_CUDA_INIT', '1') != '1':
                 raise ValueError('native LOAD requires the transfer library and early CUDA')
             module = "ember.distributed.bootstrap"
+        masks = ()
+        if (module == 'ember.distributed.bootstrap' and getattr(self, '_layers', None)
+                and env.get('EMBER_LOAD_HOST_FAST') == '1' and self.config.worker_cpu_affinity):
+            from .worker_affinity import startup_masks, host_topology
+            masks = startup_masks(host_topology(),width,int(env.get('EMBER_WEIGHT_CPU_THREADS', '1')))
         for rank in range(width):
+            if masks:
+                env['EMBER_RANK_START_CPUS'] = ','.join(map(str, masks[rank]))
             log = (self.log_dir / f"rank_{rank}.log").open("w", encoding="utf-8")
             self._logs.append(log)
             parent, child = Pipe(duplex=True)

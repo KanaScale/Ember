@@ -55,7 +55,7 @@ def serve(connection, runtime):
     while True:
         command = connection.recv()
         prepared_decode,prepared_prefill = (preparation.prepare(command,pipeline)
-            if preparation is not None else (None,None))
+            if preparation is not None and runtime.initial_row is None else (None,None))
         # Drain before VMM updates, attention.plan, shared input/workspace
         # writes, diagnostics, or teardown. Only DMA-safe host input and an
         # inactive prefill planning slot may be prepared before this boundary.
@@ -136,7 +136,8 @@ def serve(connection, runtime):
                 # worker submits kernels and the GPU executes them.
                 reply({"samples": {}, "queued": True})
             with torch.cuda.stream(collective.stream):
-                cache.copy_pages(command["copies"])
+                if runtime.initial_row is None:
+                    cache.copy_pages(command["copies"])
                 if joint:
                     overlap.arm()
                     graphs.execute(command['decode_plan'], use_graph=config.mode != 'eager', sample=rank == 0,
@@ -146,8 +147,12 @@ def serve(connection, runtime):
             ep_local = command.get('ep_local', False)
             ep_local_batches += int(ep_local)
             mixed_decode = command.get('mixed_decode')
-            logits = prefill.batch(chunks, command["block_tables"],prepared=prepared_prefill,
-                                   token_relay=token_relay, mixed_decode=mixed_decode, ep_local=ep_local)
+            if runtime.initial_row is not None:
+                from ember.execution.progressive import project
+                logits = project(runtime, command)
+            else:
+                logits = prefill.batch(chunks, command["block_tables"],prepared=prepared_prefill,
+                                       token_relay=token_relay, mixed_decode=mixed_decode, ep_local=ep_local)
             with torch.cuda.stream(collective.stream):
                 if prefill_ticket is not None:
                     ids = logits if prefill.greedy_output else logits.argmax(dim=-1)

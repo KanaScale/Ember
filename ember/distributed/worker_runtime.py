@@ -12,6 +12,7 @@ from .initialization import _prepare_backend_imports, _prepare_triton_key, bind_
 
 class WorkerRuntime:
     """Own one rank through graph handover, service and optional resident reloads."""
+    layers = initial_row = None
 
     def __init__(self, rank, config, identity, group_plan):
         self.rank = rank
@@ -26,7 +27,7 @@ class WorkerRuntime:
             self._load_model(replica_group, cleanup)
             self._allocate_storage(saved_attention, cleanup)
             self._bind_decode()
-            self._bind_prefill()
+            self._bind_prefill(connection, cleanup)
             self._materialize(cleanup)
             self._finish_prefill()
             self._publish(lora, adapters)
@@ -89,6 +90,19 @@ class WorkerRuntime:
 
     def _initialize(self, early_cuda, rendezvous, lora, cleanup):
         """Overlap early transfer and import work with primary-context initialization."""
+        self.trace = None
+        if self.layers and os.getenv('EMBER_LOAD_TRACE') == '1':
+            import resource
+            import sys
+            samples = {}
+            def mark(name):
+                usage = resource.getrusage(resource.RUSAGE_THREAD)
+                samples[name] = dict(t=time.perf_counter(),cpu=time.thread_time(),
+                    runnable_ns=int(Path('/proc/thread-self/schedstat').read_text().split()[1]),
+                    major=usage.ru_majflt,minor=usage.ru_minflt,preempt=usage.ru_nivcsw,
+                    symbolic='torch.fx.experimental.symbolic_shapes' in sys.modules)
+            self.trace = mark
+            mark('entry')
         def open_image():
             from ember.execution.image import ExecutionImage, require_supported
             require_supported(self.config, self.group_plan, self.identity['model']['model_type'])
@@ -108,9 +122,11 @@ class WorkerRuntime:
             if not self.deferred:
                 self.saved_layout = WeightLayout.restore(self.image.contracts['weight_layout'], self.snapshot.record['resources'])
                 self.incoming = NativeLoad(self.primary, self.snapshot.path, self.config, self.group_plan, self.rank, self.saved_layout,
-                                      hold=not self.resident)
+                                      hold=not self.resident, layers=self.layers)
                 cleanup.callback(self.incoming.close)
             submitted = time.perf_counter() - begin
+        if self.trace:
+            self.trace('before_torch')
 
         prepare_key = self.config.mode == 'load' and not self.bind_ops and (self.prefill_aot or self.startup.artifacts.moe_aot)
         if prepare_key:
@@ -138,6 +154,9 @@ class WorkerRuntime:
             return original_capture_begin(graph, *args, **kwargs)
         torch.cuda.CUDAGraph.capture_begin = observed_capture_begin
         self.stages = {'startup_plan': asdict(self.startup)}
+        if self.trace:
+            self.trace('torch')
+            self.stages.update(host_trace=samples, startup_cpus=sorted(os.sched_getaffinity(0)))
         self.started = time.perf_counter()
         if self.image_layout and self.primary is None:
             self.image = open_image()
@@ -181,6 +200,11 @@ class WorkerRuntime:
         if self.image is not None:
             self.global_config = self.image.config
             self.collective = communication.bind(None, self.global_config.hidden_size, self.dtype, (self.rank, self.config.world_size))
+            if self.layers and os.getenv('EMBER_LOAD_HOST_FAST') == '1':
+                import torch.distributed._symmetric_memory as symm
+                self.collective.flat_binding = (hasattr(symm, '_should_use_implicit_mempool')
+                    and hasattr(symm, 'get_mem_pool') and hasattr(symm._SymmetricMemory, 'empty_strided_p2p'))
+                self.stages['flat_binding'] = self.collective.flat_binding
         elif self.startup.early_meta:
             begin = time.perf_counter()
             self.adapter, self.collective = declare(None, (self.rank, self.config.world_size))
@@ -190,12 +214,18 @@ class WorkerRuntime:
             # Host modules only. Keep CUDA bindings after device selection and
             # FlashInfer imports after exact CuTe selects its package layout.
             begin = time.perf_counter()
-            # Symmetric memory's first contiguous-stride check also needs this on image LOAD.
-            import torch.fx.experimental.symbolic_shapes
+            if self.trace:
+                self.trace('before_host')
+            if self.image is None or not self.collective.flat_binding:
+                import torch.fx.experimental.symbolic_shapes
+            if self.trace:
+                self.trace('strides')
             import cutlass
             import tvm_ffi
             import jinja2
             self.stages['aot_host_imports'] = time.perf_counter() - begin
+            if self.trace:
+                self.trace('host')
         if self.startup.early_backend:
             from ember.models.exact_cute_norm import preload_tp_backend
             begin = time.perf_counter()
@@ -203,6 +233,12 @@ class WorkerRuntime:
             self.stages['backend_imports'] = time.perf_counter() - begin
             self.stages['torch_cuda_before_device'] = torch.cuda.is_initialized()
         if self.incoming is not None and not self.resident:
+            if self.trace:
+                self.trace('backend')
+            if inherited := self.primary.state.get('inherited_cpus'):
+                # Keep reader teams disjoint but let Gloo and graph builders
+                # use the launcher's entire NUMA mask during rendezvous.
+                os.sched_setaffinity(0, inherited)
             self.incoming.admit()
         self.prepared_reader = None
         if self.restore != 'model':
@@ -234,6 +270,8 @@ class WorkerRuntime:
 
         self.group = bind_device(self.rank, self.config, early_cuda, self.resident, self.startup,
                                  rendezvous, self.rank_archive, self.snapshot, self.stages, self.started)
+        if self.trace:
+            self.trace('bound')
         if self.snapshot is not None:
             self.stages['archive_verified_monotonic'] = self.snapshot.verified_at
         if self.meta_model is None and self.image is None:
@@ -470,6 +508,8 @@ class WorkerRuntime:
             self.stages['reduce_norm'] = time.perf_counter() - begin
         self.lifecycle.advance("communication_ready")
         self.stages['communication_monotonic'] = time.perf_counter()
+        if self.trace:
+            self.trace('peers')
         self.stages['communication_ready'] = self.stages['communication_monotonic'] - self.started
         self.compatibility = {
             # TorchVersion is a str subclass. Pickling it imports torch in an
@@ -592,7 +632,7 @@ class WorkerRuntime:
         finally:
             self.prefill.graphs = saved_graphs
 
-    def _bind_prefill(self):
+    def _bind_prefill(self, connection=None, cleanup=None):
         self.prefill = None
         if self.startup.artifacts.serial_shapes:
             from ember.graphs.serial_prefill import SerialPrefillGraphs
@@ -605,6 +645,20 @@ class WorkerRuntime:
             from ember.graphs.prefill_graphs import PrefillGraphs
             self.prefill,self.overlap,prefill_workspace = self._create_prefill()
             self.stages['prefill_plan_monotonic'] = time.perf_counter()
+            initial_job = None
+            if self.layers:
+                from ember.execution.progressive import start, resume, join, enqueue_tail
+                from ember.models.exact_cute_norm import prefill_norm_artifacts
+                packet = connection.recv()
+                self.stages['image_kernels'] = self.operators.bind(self.model, self.cache, self.collective)
+                prefill_norm_artifacts(self.model, Path(self.rank_archive), saving=False)
+                during_build = self.startup.prime_prefill and self.attention_policy.prime_during_build
+                early = bool(packet['batches']) and (not during_build or
+                        sum(len(c.token_ids) for c in packet['batches'][0][0]) > self.config.prefill_chunk_size)
+                if early:
+                    # Preserve live pages. Group zero is cleared on VMM commit.
+                    self.graphs.init_plan.reset = lambda: self.collective.reset_for_restore(private_prefill=True)
+                    initial_job = start(self, self.weights, packet, background=True)
             saved_layouts = None
             if (self.snapshot is not None and self.prefill_init_plan and not self.config.mixed_backbone
                     and (self.image is not None or os.environ.get('EMBER_SAVED_PREFILL_PLANS') == '1')):
@@ -612,7 +666,23 @@ class WorkerRuntime:
                 if contract['version'] != 1 or contract['slots'] != 2:
                     raise ValueError('unsupported prefill graph contract')
                 saved_layouts = contract['plan_layouts']
-            self.prefill.graphs = PrefillGraphs(self.prefill, self.overlap, self.config.mode, saved_layouts=saved_layouts)
+            try:
+                self.prefill.graphs = PrefillGraphs(self.prefill, self.overlap, self.config.mode,
+                                                    saved_layouts=saved_layouts, private_prefill=initial_job is not None)
+            finally:
+                if initial_job is not None:
+                    initial_events = initial_job.result()
+            if self.layers and not during_build and early:
+                join(self, self.weights, initial_events)
+                resume(self, self.weights, packet['batches'][1:])
+            queued = (initial_job is not None and during_build and len(packet['batches']) == 2
+                      and os.getenv('EMBER_LOAD_QUEUE_TAIL') == '1')
+            if queued:
+                from concurrent.futures import ThreadPoolExecutor
+                pool = ThreadPoolExecutor(1, thread_name_prefix='prefill-tail')
+                cleanup.callback(pool.shutdown)
+                tail = pool.submit(enqueue_tail, self, self.weights, packet['batches'][1])
+                pool.shutdown(wait=False)
             self.stages['prefill_plan_source'] = 'archive' if saved_layouts is not None else 'online'
             self.stages['prefill_plan_calls'] = sum(e.attention.plan_calls for e in self.prefill.graphs.entries
                                               if not e.mixed)
@@ -620,6 +690,8 @@ class WorkerRuntime:
             self.graphs.prefill_graphs = self.prefill.graphs
             self.execution.resource_providers += (self.prefill.graphs,)
         self.stages['prefill_bound_monotonic'] = time.perf_counter()
+        if self.trace:
+            self.trace('plans')
         self.stages['prefill_graphs_ready'] = self.stages['prefill_bound_monotonic'] - self.started
         if self.prefill_init_plan and self.config.mode == 'save':
             self.graphs.prefill_startup_warmup = lambda: self._warm_prefill_startup(before_capture=True)
@@ -634,13 +706,26 @@ class WorkerRuntime:
             # eager op. Wait until the recorded allocation region is closed.
             self.graphs.prime_after_restore = not self.attention_policy.prime_during_build
             def prime():
-                if self.bind_ops:
+                if self.layers and during_build:
+                    if early:
+                        if not queued:
+                            join(self, self.weights, initial_events)
+                            resume(self, self.weights, packet['batches'][1:])
+                    else:
+                        start(self, self.weights, packet)
+                if self.bind_ops and not self.layers:
                     begin = time.perf_counter()
                     self.stages['image_kernels'] = self.operators.bind(self.model, self.cache, self.collective)
                     self.stages['image_kernel_bind'] = time.perf_counter() - begin
                 prime_prefill(self.model, self.cache, self.collective.stream, prefill_workspace)
             self.graphs.prime_eager = prime
-        elif self.bind_ops:
+            if self.layers and during_build and early and queued:
+                def finish_tail():
+                    self.weights.metrics['progressive']['tail_wait'] = time.perf_counter()
+                    tail.result()
+                    join(self, self.weights, initial_events)
+                self.graphs.join_prefill = finish_tail
+        elif self.bind_ops and not self.layers:
             self.stages['image_kernels'] = self.operators.bind(self.model, self.cache, self.collective)
 
     def _materialize(self, cleanup):
@@ -651,6 +736,8 @@ class WorkerRuntime:
             self.imports['before_materialize'] = import_snapshot()
         self.stages['before_materialize'] = time.perf_counter() - self.started
         self.graphs.materialize(self.compatibility, weight_pipeline=self.weights)
+        if self.trace:
+            self.trace('restored')
         # Transfer drained. The model now owns the root until graph teardown.
         cleanup.pop_all()
         # Startup callbacks own rank state and are never used after materialization.
@@ -674,7 +761,7 @@ class WorkerRuntime:
             prefill_norm_artifacts(self.model,Path(self.rank_archive),saving=self.config.mode=='save',
                                    rms_only=True,all_hidden=True)
             self.stages['standalone_norm'] = dict(width=self.model.config.hidden_size,seconds=time.perf_counter()-stage)
-        if self.prefill_aot:
+        if self.prefill_aot and not self.layers:
             from ember.models.exact_cute_norm import prefill_norm_artifacts
             stage = time.perf_counter()
             prefill_norm_artifacts(self.model, Path(self.rank_archive), saving=self.config.mode == 'save')
@@ -790,6 +877,8 @@ class WorkerRuntime:
             self.stages['private_blas_bytes'] = torch.cuda.memory_allocated() - before
         self.stages["prefill_ready"] = time.perf_counter() - self.started
         torch.cuda.synchronize()
+        if self.initial_row:
+            torch.cuda.empty_cache()
 
     def _bind_adapters(self, plans, stats):
         import torch
@@ -885,7 +974,8 @@ class WorkerRuntime:
                 from ember.weights.lora import prefetch
                 pending_adapter = prefetch(request['lora'])
             adapters = request.get('adapters')
-            timing = self.binding.reload(request, self.native_weights, primary=self.primary)
+            timing = self.binding.reload(request, self.native_weights, primary=self.primary,
+                                         runtime=self, connection=connection)
             if self.audit:
                 self.imports = dict(reloaded=import_snapshot())
             # Reload has replaced all pages, including any previously merged projections.

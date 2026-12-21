@@ -1,5 +1,13 @@
 # 当前状态与接续点
 
+2026-12-21 已暂停[渐进式权重加载](../strategy/2026-12-20-progressive-weight.md)研究，保留实现，默认关闭。新进程与常驻重载均须设置 `EMBER_PROGRESSIVE_PLAN` 并传入 `initial_request` 或 `initial_requests` 才启用。未设置组表路径时，启动请求在 Ready 后按常规流程执行。
+
+2026-12-20 `progressive-weight` 已验证[新进程启动前段与图恢复竞争](../experiments/2026-12-20-progressive-contention.md)。Qwen3-32B TP4 双请求，显式启用一维通信缓冲区直接绑定、启动绑核和辅助线程提交第二块。原渐进 → 完整 5.231 → 4.848 s，独立常规 LOAD → 完整复核 6.214 → 5.523 s。各组 133 条一致，C64 稳态 +0.62% / −0.38%，五次临时分配已释放。两次完整组相差 675 ms，主机调度与图恢复长尾仍待分离，保持显式启用。
+
+2026-12-20 `progressive-weight` 已接入[长提示和启动批次](../experiments/2026-12-20-progressive-batch.md)。新进程 Qwen3-32B TP4，2,880 + 1,088 token，通信就绪到整批首 token 缩短 257 / 222 ms。创建进程到整批首 token 首轮晚 266 ms，反序早 246 ms，净收益未定。各组 133 条一致，稳态 +0.24% / −0.09%，KV 容量少 64 MiB/卡。保留显式入口，四次临时分配已释放。
+
+2026-12-20 `progressive-weight` 分支已完成[渐进式权重加载与首请求验证](../experiments/2026-12-20-progressive-weight.md)。Qwen3-32B BF16 TP4 保留图重载首 token 1.480 → 1.339 s，32 token 1.744 → 1.590 s，稳态 1896.0 → 1895.9 token/s。新进程首版和调整版分别晚 392 / 54 ms，保持显式启用。六组各 133 条输出一致，零抢占，请求峰值 32563.69 MiB/卡。三次临时分配已释放。
+
 2026-12-18 [包结构调整](project.md#源码导航)已完成，运行入口为 `ember` 或 `python -m ember`。旧导入参见[迁移表](interfaces.md#分布式执行入口)。`archives/`、`experiments/`、`tests/` 仅保留在工作站与 h20，暂停研究位于 `experiments/research/`。CPU 1004 项和 312 个子测试、CUDA 7 项、Node.js 流式客户端均通过。[TP4、EP4、DP4 LOAD](../experiments/2026-12-18-package-layout.md) 共 229 份输出一致，单次稳态吞吐变化 −0.22% 至 +0.01%。
 
 2026-12-18 [启动归因](../experiments/2026-12-18-import-attribution.md)。原版 SGLang + Foundry 至 Ready 32.308 秒，并行拉起后 24.595 秒，累计移植后 19.225 秒，加 P0 后 16.659 秒，单加 P2 至 16.933 秒。Ember 4.819 秒，Worker 主线程约 2.86 秒导入与主上下文初始化几乎完全重叠。保留原有路径，未改生产代码。

@@ -17,6 +17,7 @@ class PrefillOverlap:
             fastpath=True, prefill_borrow_reduce_output=True,
             pack_gather=original.pack_gather,
             gather_capacity=original.gather_capacity, gather_dtype=original.gather_dtype)
+        self.collective.flat_binding = original.flat_binding
         if saved is not None or record:
             self.collective.prepare(saved=saved, record=record)
         else:

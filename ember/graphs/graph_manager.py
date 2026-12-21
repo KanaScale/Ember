@@ -29,6 +29,7 @@ class GraphManager:
     prime_eager = None
     prime_after_restore = False
     defer_weights = False
+    join_prefill = None
     lora_graph = None
     adapter_entries = None
     score_buffer = None
@@ -271,6 +272,9 @@ class GraphManager:
                     self._prime_eager()
                 self._finish_restore_foundry(pending)
                 self.materialize_seconds['restore_handover_monotonic'] = time.perf_counter()
+                if self.join_prefill is not None:
+                    self.join_prefill()
+                    self.join_prefill = None
                 if self.prime_eager is not None and self.prime_after_restore:
                     self._prime_eager()
                 # All execs can be materialized without reading any weight value.
