@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1200" viewBox="0 0 1800 1200"><title>三种推理引擎的启动时间线</title>
+<rect x="0" y="0" width="1800" height="1200" rx="0" fill="white"/>
+<text x="54" y="73" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="44" fill="#102f45" text-anchor="start">三种推理引擎的启动时间线</text>
+<text x="58" y="118" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" font-size="24" fill="#45627c" text-anchor="start">Qwen3-32B BF16  /  H20 × 4  /  TP4  /  新进程启动  /  权重页缓存已热</text>
+<text x="1740" y="72" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="33" fill="#102f45" text-anchor="end">2026-12-23</text>
+<text x="1740" y="116" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" font-size="22" fill="#45627c" text-anchor="end">反序复核   /   同卡组顺序运行</text>
+<rect x="55" y="149" width="1690" height="62" rx="10" fill="#edf4f8"/>
+<rect x="78" y="170" width="32" height="20" rx="4" fill="#102f45"/>
+<text x="125" y="188" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" font-size="21" fill="#102f45" text-anchor="start">进程启动至就绪</text>
+<rect x="420" y="170" width="32" height="20" rx="4" fill="#2867b4"/>
+<text x="467" y="188" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" font-size="21" fill="#102f45" text-anchor="start">主进程导入框架</text>
+<rect x="755" y="170" width="32" height="20" rx="4" fill="#007f74"/>
+<text x="802" y="188" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" font-size="21" fill="#102f45" text-anchor="start">子进程与后端初始化</text>
+<rect x="1165" y="170" width="32" height="20" rx="4" fill="#c45a13"/>
+<text x="1212" y="188" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" font-size="21" fill="#102f45" text-anchor="start">权重加载</text>
+<rect x="1450" y="170" width="32" height="20" rx="4" fill="#7550b3"/>
+<text x="1497" y="188" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" font-size="21" fill="#102f45" text-anchor="start">图恢复或捕获</text>
+<text x="300" y="259" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" font-size="20" fill="#45627c" text-anchor="middle">0 s</text>
+<path d="M300 278 L300 996" fill="none" stroke="#c8d6e1" stroke-width="1.25" stroke-dasharray="4 5"/>
+<text x="441.5" y="259" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" font-size="20" fill="#45627c" text-anchor="middle">10 s</text>
+<path d="M441.5 278 L441.5 996" fill="none" stroke="#c8d6e1" stroke-width="1.25" stroke-dasharray="4 5"/>
+<text x="583" y="259" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" font-size="20" fill="#45627c" text-anchor="middle">20 s</text>
+<path d="M583 278 L583 996" fill="none" stroke="#c8d6e1" stroke-width="1.25" stroke-dasharray="4 5"/>
+<text x="724.5" y="259" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" font-size="20" fill="#45627c" text-anchor="middle">30 s</text>
+<path d="M724.5 278 L724.5 996" fill="none" stroke="#c8d6e1" stroke-width="1.25" stroke-dasharray="4 5"/>
+<text x="866" y="259" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" font-size="20" fill="#45627c" text-anchor="middle">40 s</text>
+<path d="M866 278 L866 996" fill="none" stroke="#c8d6e1" stroke-width="1.25" stroke-dasharray="4 5"/>
+<text x="1007.5" y="259" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" font-size="20" fill="#45627c" text-anchor="middle">50 s</text>
+<path d="M1007.5 278 L1007.5 996" fill="none" stroke="#c8d6e1" stroke-width="1.25" stroke-dasharray="4 5"/>
+<text x="1149" y="259" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" font-size="20" fill="#45627c" text-anchor="middle">60 s</text>
+<path d="M1149 278 L1149 996" fill="none" stroke="#c8d6e1" stroke-width="1.25" stroke-dasharray="4 5"/>
+<text x="1290.5" y="259" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" font-size="20" fill="#45627c" text-anchor="middle">70 s</text>
+<path d="M1290.5 278 L1290.5 996" fill="none" stroke="#c8d6e1" stroke-width="1.25" stroke-dasharray="4 5"/>
+<text x="1432" y="259" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" font-size="20" fill="#45627c" text-anchor="middle">80 s</text>
+<path d="M1432 278 L1432 996" fill="none" stroke="#c8d6e1" stroke-width="1.25" stroke-dasharray="4 5"/>
+<text x="58" y="260" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="23" fill="#102f45" text-anchor="start">引擎与版本</text>
+<text x="1738" y="259" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="23" fill="#102f45" text-anchor="end">累计时间</text>
+<text x="56" y="315" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="36" fill="#007f74" text-anchor="start">Ember</text>
+<text x="58" y="356" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" font-size="20" fill="#45627c" text-anchor="start">LOAD · Foundry v4</text>
+<rect x="300" y="290" width="65.68338368845002" height="26" rx="4" fill="#102f45"/>
+<path d="M365.68338368845 317 L365.68338368845 505" fill="none" stroke="#102f45" stroke-width="1.4" stroke-dasharray="5 6"/>
+<text x="1740" y="316" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="36" fill="#007f74" text-anchor="end">4.642 s</text>
+<text x="1739" y="357" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" font-size="20" fill="#45627c" text-anchor="end">首 token  4.706 s</text>
+<text x="1739" y="395" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" font-size="20" fill="#45627c" text-anchor="end">32 token  4.956 s</text>
+<rect x="300.85735106115" y="339.5" width="0.42644411095000123" height="21" rx="0.21322205547500062" fill="#2867b4"/>
+<text x="383.68338368845" y="357" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="20" fill="#2867b4" text-anchor="start">主进程导入  30 ms</text>
+<rect x="301.30362267565" y="385.5" width="43.28165345037337" height="21" rx="4" fill="#007f74"/>
+<text x="383.68338368845" y="403" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="20" fill="#007f74" text-anchor="start">引擎构造至设备就绪  3.059 s</text>
+<rect x="344.695569834346" y="431.5" width="18.69243195443414" height="21" rx="4" fill="#c45a13"/>
+<text x="383.68338368845" y="449" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="20" fill="#c45a13" text-anchor="start">权重读取与 H2D  1.321 s</text>
+<rect x="360.0974783821497" y="477.5" width="4.686620122520253" height="21" rx="2.3433100612601265" fill="#7550b3"/>
+<text x="383.68338368845" y="495" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="20" fill="#7550b3" text-anchor="start">图恢复与交接  331 ms</text>
+<path d="M55 517 L1745 517" fill="none" stroke="#c8d6e1" stroke-width="1" stroke-dasharray="none"/>
+<text x="56" y="557" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="36" fill="#102f45" text-anchor="start">vLLM</text>
+<text x="58" y="598" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" font-size="20" fill="#45627c" text-anchor="start">0.35.0 · 原生引擎</text>
+<rect x="300" y="532" width="639.91384537895" height="26" rx="4" fill="#102f45"/>
+<path d="M939.91384537895 559 L939.91384537895 747" fill="none" stroke="#102f45" stroke-width="1.4" stroke-dasharray="5 6"/>
+<text x="1740" y="558" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="36" fill="#102f45" text-anchor="end">45.224 s</text>
+<text x="1739" y="599" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" font-size="20" fill="#45627c" text-anchor="end">首 token  45.249 s</text>
+<text x="1739" y="637" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" font-size="20" fill="#45627c" text-anchor="end">32 token  45.496 s</text>
+<rect x="300.85105349045" y="581.5" width="91.2998964533" height="21" rx="4" fill="#2867b4"/>
+<text x="408.15094994375" y="599" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="20" fill="#2867b4" text-anchor="start">主进程导入  6.452 s</text>
+<rect x="461.33906858555" y="625.5" width="278.24109997454997" height="25" rx="4" fill="#007f74"/>
+<text x="600.459618572825" y="644.5" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="17" fill="white" text-anchor="middle">EngineCore 至设备就绪</text>
+<text x="753.5801685601" y="645" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="20" fill="#007f74" text-anchor="start">19.664 s</text>
+<rect x="745.7459104738" y="673.5" width="61.14617365155004" height="21" rx="4" fill="#c45a13"/>
+<text x="729.7459104738" y="691" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="20" fill="#c45a13" text-anchor="end">权重加载  4.321 s</text>
+<rect x="853.51649662395" y="719.5" width="60.919913354499954" height="21" rx="4" fill="#7550b3"/>
+<text x="837.51649662395" y="737" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="20" fill="#7550b3" text-anchor="end">CUDA Graph 捕获  4.305 s</text>
+<path d="M55 759 L1745 759" fill="none" stroke="#c8d6e1" stroke-width="1" stroke-dasharray="none"/>
+<text x="56" y="799" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="36" fill="#102f45" text-anchor="start">SGLang</text>
+<text x="58" y="840" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" font-size="20" fill="#45627c" text-anchor="start">1.0.1 · 原生引擎</text>
+<rect x="300" y="774" width="1077.09539415015" height="26" rx="4" fill="#102f45"/>
+<path d="M1377.09539415015 801 L1377.09539415015 989" fill="none" stroke="#102f45" stroke-width="1.4" stroke-dasharray="5 6"/>
+<text x="1740" y="800" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="36" fill="#102f45" text-anchor="end">76.120 s</text>
+<text x="1739" y="841" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" font-size="20" fill="#45627c" text-anchor="end">首 token  76.208 s</text>
+<text x="1739" y="879" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" font-size="20" fill="#45627c" text-anchor="end">32 token  76.435 s</text>
+<rect x="300.84360631715" y="823.5" width="346.45301498395" height="21" rx="4" fill="#2867b4"/>
+<text x="663.2966213011" y="841" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="20" fill="#2867b4" text-anchor="start">主进程导入  24.484 s</text>
+<rect x="654.6499842895" y="867.5" width="371.23500249130007" height="25" rx="4" fill="#007f74"/>
+<text x="840.2674855351501" y="886.5" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="17" fill="white" text-anchor="middle">调度器启动与并行初始化</text>
+<text x="1039.8849867808" y="887" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="20" fill="#007f74" text-anchor="start">26.236 s</text>
+<rect x="1096.026268327" y="915.5" width="64.4474943601499" height="21" rx="4" fill="#c45a13"/>
+<text x="1080.026268327" y="933" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="20" fill="#c45a13" text-anchor="end">权重加载  4.555 s</text>
+<rect x="1186.2075212766" y="961.5" width="184.14401254610016" height="21" rx="4" fill="#7550b3"/>
+<text x="1170.2075212766" y="979" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="20" fill="#7550b3" text-anchor="end">Prefill 与 Decode 图捕获  13.014 s</text>
+<rect x="55" y="1022" width="1690" height="92" rx="12" fill="#ebf5f5"/>
+<text x="80" y="1079" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="26" fill="#102f45" text-anchor="start">Ember 就绪时，vLLM 和 SGLang 的主进程都还在导入框架。</text>
+<text x="1716" y="1079" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="23" fill="#007f74" text-anchor="end">就绪用时比   1.00  ∶  9.74  ∶  16.40</text>
+<text x="55" y="1166" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" font-size="20" fill="#45627c" text-anchor="start">各组从创建进程前起计。粗条为总用时，细条为关键窗口，空白处可能有其他工作。Ember 的离线 SAVE 耗时未计入。</text></svg>

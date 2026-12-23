@@ -1,5 +1,9 @@
 # 当前状态与接续点
 
+2026-12-23 [优化组合冲突与已有解法](../strategy/2026-12-23-optimization-conflicts.md)整理 38 项交互。启动侧优先看跳过 Prefill 预热后缺失的后端状态，服务侧有 KV 回收策略与混合注意力选型的四格消融。依据已有记录，未新增 GPU 实验。
+
+2026-12-23 [启动缓存排查](../experiments/2026-12-23-startup-cache.md)。Qwen3-32B TP4 新进程 LOAD 9.897 / 4.642 秒。依赖文件冷启动会推迟权重读取，全部驻留的权重在刚预读后和再次访问时也有明显差异。后续同机重启对照应统一各框架预热流程，分别记录依赖缓存和权重访问历史。[反序复测时间线](../../figures/timeline/comparison.png)。
+
 2026-12-21 已暂停[渐进式权重加载](../strategy/2026-12-20-progressive-weight.md)研究，保留实现，默认关闭。新进程与常驻重载均须设置 `EMBER_PROGRESSIVE_PLAN` 并传入 `initial_request` 或 `initial_requests` 才启用。未设置组表路径时，启动请求在 Ready 后按常规流程执行。
 
 2026-12-20 `progressive-weight` 已验证[新进程启动前段与图恢复竞争](../experiments/2026-12-20-progressive-contention.md)。Qwen3-32B TP4 双请求，显式启用一维通信缓冲区直接绑定、启动绑核和辅助线程提交第二块。原渐进 → 完整 5.231 → 4.848 s，独立常规 LOAD → 完整复核 6.214 → 5.523 s。各组 133 条一致，C64 稳态 +0.62% / −0.38%，五次临时分配已释放。两次完整组相差 675 ms，主机调度与图恢复长尾仍待分离，保持显式启用。
