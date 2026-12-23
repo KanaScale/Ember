@@ -134,9 +134,9 @@ print(check('commit', 'commit', 'comm'))
 
 ## 如何验证系统贡献
 
-建议优先做一项小对照。在同一归档、模型、服务能力和显存预算下，给基线保留异步传输、图恢复、AOT、简单连续区间预留和独立异步池。对照 Ember 的方案，先核对地址、内容、输出与实际生效的并行窗口，再比较从新进程到首条正确结果、请求峰值和稳态吞吐。若两边表现相当，继续检验能否用同一条规则跨布局避免人工修补。
+[图外准备实验的 C 组](../experiments/2026-12-14-startup-prime.md)已经同时采用简单连续区间预留和独立异步池，和完整 Ember 的启动表现接近。接下来应检验同一套规则能否跨布局推导必要的恢复动作，避免逐项人工修补。[初始化副作用原型](../experiments/2026-12-23-init-effects.md)给出了第一组 CPU 验证和时间收益筛选。
 
-**证据范围。** 本地 `25161ba` 与 h20 `0d2268b` 的 `ember/` 和 `runtime/` Git 树相同，两个目录均无未提交改动。计时来自各链接的历史版本，本次只复算记录和运行 CPU 检查。时间戳描述主机观测顺序，不能据此计算 GPU 内核重叠量。外部系统按论文和公开实现对照，未实际拼装。已有[简单预留](../experiments/2026-12-14-startup-counterfactual.md)与独立池分别达到相近水平，尚无这两种简化手段联合对照。当前证据支持这些冲突存在、Ember 已处理具体路径，尚不足以证明自动推导完整启动计划、机制首创或必须重写推理引擎。
+**证据范围。** 本地 `25161ba` 与 h20 `0d2268b` 的 `ember/` 和 `runtime/` Git 树相同，两个目录均无未提交改动。计时来自各链接的历史版本，本次只复算记录和运行 CPU 检查。时间戳描述主机观测顺序，不能据此计算 GPU 内核重叠量。外部系统按论文和公开实现对照，未实际拼装。[简单预留](../experiments/2026-12-14-startup-counterfactual.md)及其与独立池的联合对照均已完成。当前证据支持这些冲突存在、Ember 已处理具体路径，尚不足以证明自动推导完整启动计划、机制首创或必须重写推理引擎。
 
 [^image-load]: 本地原始数据见 `experiments/results/image-startup-20261215-bind/analysis.json`，计时定义见 `experiments/native_load_report.py#L22`。
 [^prepared]: 本地探针结果见 `experiments/results/prepared-image-20261215/analysis.json#L331`，检查逻辑见 `experiments/prepared_image.py#L82`。

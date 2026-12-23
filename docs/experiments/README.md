@@ -1,5 +1,6 @@
 # 核心实验与证据索引
 
+- [2026-12-23 · LOAD 初始化副作用分析](2026-12-23-init-effects.md) · [CPU 原型](../research/init_effects/effects.py)。复算六次启动，区分重复写入、必要绑定与跨卡等待。
 - [2026-12-23 · 启动时间与主机缓存](2026-12-23-startup-cache.md) · [三框架时间线](../../figures/timeline/comparison.png)。区分依赖文件缓存、权重预读和再次访问对新进程启动的影响。
 - [2026-12-21 · Ember、vLLM 与 SGLang 吐词正确性](2026-12-21-token-correctness.md)。92 条受控请求、4 条开放生成及同前缀逐位置复核。
 - [2026-12-18 · 包结构调整](2026-12-18-package-layout.md)。TP4、EP4、DP4 的输出、LOAD 启动、稳态吞吐与显存对照。
