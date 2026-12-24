@@ -1,12 +1,14 @@
 # 当前状态与接续点
 
+2026-12-24 [三框架启动复测](../experiments/2026-12-24-startup-timeline.md)。Qwen3-32B TP4 热缓存新进程，Ember、SGLang、vLLM 分别在 4.814、44.183、45.741 秒就绪。各组 133 条输出一致。[时间线与分阶段数据](../../figures/timeline/)。
+
 2026-12-23 [Ember 优化机制与已有先例](../strategy/2026-12-23-optimization-precedents.md)整理 31 项机制。首项用权重传输说明如何消除实现引入的真实依赖。另见 [vLLM 延迟导入与间接依赖实测](../experiments/2026-12-23-vllm-imports.md)。
 
 2026-12-23 [LOAD 初始化副作用分析](../experiments/2026-12-23-init-effects.md)已做 CPU 原型和六组历史回执复算。模型识别出五处候选清零，保留后端绑定、协议与屏障。首次复位整段消失的假想汇合收益为 0–10.61 ms，未改生产或做 GPU 验收。
 
 2026-12-23 [优化组合冲突与已有解法](../strategy/2026-12-23-optimization-conflicts.md)整理 38 项交互。启动侧优先看跳过 Prefill 预热后缺失的后端状态，服务侧有 KV 回收策略与混合注意力选型的四格消融。依据已有记录，未新增 GPU 实验。
 
-2026-12-23 [启动缓存排查](../experiments/2026-12-23-startup-cache.md)。Qwen3-32B TP4 新进程 LOAD 9.897 / 4.642 秒。依赖文件冷启动会推迟权重读取，全部驻留的权重在刚预读后和再次访问时也有明显差异。后续同机重启对照应统一各框架预热流程，分别记录依赖缓存和权重访问历史。[反序复测时间线](../../figures/timeline/comparison.png)。
+2026-12-23 [启动缓存排查](../experiments/2026-12-23-startup-cache.md)。Qwen3-32B TP4 新进程 LOAD 9.897 / 4.642 秒。依赖文件冷启动会推迟权重读取，全部驻留的权重在刚预读后和再次访问时也有明显差异。后续同机重启对照应统一各框架预热流程，分别记录依赖缓存和权重访问历史。
 
 2026-12-21 已暂停[渐进式权重加载](../strategy/2026-12-20-progressive-weight.md)研究，保留实现，默认关闭。新进程与常驻重载均须设置 `EMBER_PROGRESSIVE_PLAN` 并传入 `initial_request` 或 `initial_requests` 才启用。未设置组表路径时，启动请求在 Ready 后按常规流程执行。
 

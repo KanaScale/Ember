@@ -1,0 +1,92 @@
+﻿引擎,阶段或事件,开始 (s),结束 (s),窗口 (s),计时来源
+Ember,主进程导入框架,0.0599686,0.090008,0.0300395,marks.import_begin → imports
+Ember,引擎构造与派发 Worker,0.0913736,0.154094,0.0627204,construct + workers_dispatched_seconds
+Ember,CUDA 主上下文初始化,0.1208362,2.7366739,2.6158376,primary_started → primary_ready
+Ember,主进程加载分词器,0.1540951,1.8905139,1.7364188,construct + tokenizer_started_seconds + tokenizer_seconds
+Ember,其中导入 Transformers,0.1546567,1.3447717,1.190115,import:transformers
+Ember,读取并校验执行镜像,0.1954359,0.2460582,0.0506224,ExecutionImage.__init__
+Ember,Worker 导入 PyTorch,0.250471,1.6410519,1.3905809,import:torch
+Ember,导入后的后端准备与等待,1.6410519,3.0901565,1.4491047,torch.return → bind_device.enter
+Ember,上下文就绪至设备就绪,2.7366739,3.170604,0.4339301,primary_ready → device
+Ember,进程组与 Foundry 初始化,3.170604,3.4478443,0.2772403,device → foundry_ready
+Ember,权重读取与异步 H2D,3.1724019,4.3916581,1.2192561,read_dispatch → dma_done
+Ember,模型绑定与 KV 准备,3.5845606,3.6424811,0.0579205,_load_model.enter → _allocate_storage.return
+Ember,主通信与归一化准备,3.6426581,3.9773821,0.3347241,_bind_decode.enter → communication
+Ember,绑定 Prefill 资源,4.0626462,4.3731221,0.3104759,WorkerRuntime._bind_prefill
+Ember,资源绑定与状态恢复,4.3731873,4.5516078,0.1784205,_materialize.enter → restore_submit
+Ember,Foundry 图恢复与交接,4.5516078,4.751152,0.1995443,restore_submit → restore_handover
+Ember,图外算子准备,4.5577053,4.7027026,0.1449973,GraphManager._prime_eager
+Ember,汇合至四卡就绪,4.751152,4.8137344,0.0625823,"max(dma_done,restore_handover) → ready"
+Ember,重放 InitPlan,4.5462047,4.5468434,0.0006387,restore_initialization
+Ember,创建 KV 存储,3.6078625,3.6156297,0.0077672,PagedKVStore.__init__
+Ember,绑定权重视图,3.5930306,3.5955345,0.0025038,weight_views_begin → weight_views_end
+Ember,权重地址映射完成,2.7410197,2.7410197,0.0,weight_pipeline.mapped
+Ember,首次 H2D,3.1775453,3.1775453,0.0,weight_pipeline.first_h2d
+Ember,启动权重读取线程,0.2502401,0.2502401,0.0,weight_pipeline.reader_start
+Ember,放行读取线程,3.0900521,3.0900521,0.0,weight_pipeline.admit
+Ember,开始映射权重地址,2.7367909,2.7367909,0.0,weight_pipeline.map_begin
+Ember,权重数据就绪,4.4099788,4.4099788,0.0,weight_pipeline.data_ready
+Ember,进入脚本,0.0599199,0.0599199,0,entry
+Ember,调用构造函数,0.0913736,0.0913736,0,construct
+Ember,引擎就绪,4.8137344,4.8137344,0,ready
+Ember,发出首条请求,4.815349,4.815349,0,sent
+Ember,首个 token,4.8794436,4.8794436,0,first
+Ember,首条 32 token 完成,5.1299624,5.1299624,0,done
+Ember,首条请求 TTFT,4.815349,4.8794436,0.0640946,sent → first
+vLLM,主进程导入框架,0.0599883,6.5768821,6.5168938,marks.import_begin → imports
+vLLM,其中导入 PyTorch,0.061148,1.081782,1.020634,import:torch
+vLLM,其中导入 Transformers,1.7061247,2.7135543,1.0074296,import:transformers
+vLLM,引擎配置与启动准备,6.5851105,11.4348174,4.8497069,construct → Process.start(EngineCore)
+vLLM,EngineCore 启动与导入,11.4348174,17.9586393,6.5238219,Process.start → EngineCore.__init__
+vLLM,Worker 启动与导入,17.9701903,25.0924362,7.122246,first worker start → last WorkerProc.__init__
+vLLM,其中导入 PyTorch,18.0347713,19.0784525,1.0436812,import:torch
+vLLM,设备与分布式初始化,26.1654228,31.3687497,5.203327,Worker.init_device
+vLLM,其中分布式环境初始化,28.5521507,30.96763,2.4154793,init_worker_distributed_environment
+vLLM,构造模型对象,31.369361,31.813827,0.444466,BaseModelLoader.create_model
+vLLM,加载模型权重,31.8139184,36.402741,4.5888227,DefaultModelLoader.load_weights
+vLLM,探测模型运行开销,36.5460083,37.92497,1.3789617,Worker.determine_available_memory
+vLLM,初始化 KV Cache,37.9335671,37.9652638,0.0316967,Worker.initialize_from_config
+vLLM,算子预热与调优,38.0411734,38.6931125,0.6519391,kernel_warmup
+vLLM,模型执行预热,38.6932415,39.1736052,0.4803637,warmup_kernels
+vLLM,KV 容量探测预热,39.2470761,39.6191809,0.3721048,run_kv_cache_sizing_warmup
+vLLM,CUDA Graph 捕获,39.6898502,43.9130353,4.2231851,GPUModelRunner.capture_model
+vLLM,捕获结束至引擎就绪,43.9130353,45.7413659,1.8283306,capture_model.return → ready
+vLLM,EngineCore 导入 PyTorch,11.5604228,12.5698483,1.0094256,import:torch
+vLLM,生成引擎配置,6.5851138,7.3061683,0.7210546,EngineArgs.create_engine_config
+vLLM,图管理器捕获,39.7213601,43.4939454,3.7725853,CudaGraphManager.capture
+vLLM,调整 KV 容量,44.9163282,44.9464357,0.0301076,Worker.extend_kv_cache
+vLLM,进入脚本,0.0599276,0.0599276,0,entry
+vLLM,调用构造函数,6.5851105,6.5851105,0,construct
+vLLM,引擎就绪,45.7413659,45.7413659,0,ready
+vLLM,发出首条请求,45.7429528,45.7429528,0,sent
+vLLM,首个 token,45.7691998,45.7691998,0,first
+vLLM,首条 32 token 完成,46.0167379,46.0167379,0,done
+vLLM,首条请求 TTFT,45.7429528,45.7691998,0.0262469,sent → first
+SGLang,主进程导入框架,0.0592831,9.7655609,9.7062778,marks.import_begin → imports
+SGLang,其中导入 PyTorch,0.2147576,1.255971,1.0412133,import:torch
+SGLang,其中导入 Transformers,2.6058642,3.4677562,0.8618919,import:transformers
+SGLang,其中导入 FlashInfer,6.0213812,7.1793786,1.1579974,import:flashinfer
+SGLang,启动参数与派发前准备,9.7655609,10.0762206,0.3106598,imports → Engine._launch_scheduler_processes
+SGLang,调度进程启动与导入,10.2657484,20.64346,10.3777116,first scheduler Process.start → last Scheduler.__init__
+SGLang,主进程分词器管理器,10.9266577,12.0148103,1.0881526,TokenizerManager.__init__
+SGLang,调度进程导入 PyTorch,11.1595291,12.2583134,1.0987842,import:torch
+SGLang,调度进程导入 FlashInfer,17.2086336,18.4796871,1.2710535,import:flashinfer
+SGLang,并行环境初始化,20.646789,22.567424,1.9206349,init_parallel_runtime
+SGLang,调度进程分词器,22.5681173,23.5273644,0.9592471,Scheduler.init_tokenizer
+SGLang,分词器就绪至模型构造,23.5273644,24.6709927,1.1436283,Scheduler.init_tokenizer.return → construct_model.enter
+SGLang,构造模型对象,24.6709927,24.8617827,0.19079,DefaultModelLoader.construct_model
+SGLang,加载模型权重,24.8618053,29.3644113,4.5026061,DefaultModelLoader.load_weights
+SGLang,权重加载结束至建池前,29.3644113,30.3691258,1.0047144,load_weights.return → init_memory_pools.enter
+SGLang,初始化缓存池,30.3691258,30.8193105,0.4501847,Scheduler.init_memory_pools
+SGLang,初始化注意力后端,30.8193386,30.893182,0.0738434,Scheduler.init_all_attention_backends
+SGLang,Prefill 图捕获,31.0154482,42.1288582,11.11341,capture_prefill_graph
+SGLang,Decode 图捕获,42.1289575,43.7339946,1.6050371,capture_decode_graph
+SGLang,捕获结束至引擎就绪,43.7339946,44.1825609,0.4485663,capture_decode_graph.return → ready
+SGLang,图捕获外层调用,30.8932742,43.7341615,12.8408873,capture_cuda_graphs
+SGLang,进入脚本,0.0592191,0.0592191,0,entry
+SGLang,调用构造函数,9.7849991,9.7849991,0,construct
+SGLang,引擎就绪,44.1825609,44.1825609,0,ready
+SGLang,发出首条请求,44.1845043,44.1845043,0,sent
+SGLang,首个 token,44.2713093,44.2713093,0,first
+SGLang,首条 32 token 完成,44.4980404,44.4980404,0,done
+SGLang,首条请求 TTFT,44.1845043,44.2713093,0.086805,sent → first

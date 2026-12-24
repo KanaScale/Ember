@@ -1,7 +1,10 @@
 # 核心实验与证据索引
 
+启动实验前先核对[启动复现清单](startup-checklist.md)，统一缓存准备和计时边界。
+
+- [2026-12-24 · 三框架启动复测](2026-12-24-startup-timeline.md) · [同轴时间线](../../figures/timeline/comparison.png)。统一预热后，Ember、SGLang、vLLM 分别在 4.814、44.183、45.741 秒就绪。
 - [2026-12-23 · LOAD 初始化副作用分析](2026-12-23-init-effects.md) · [CPU 原型](../research/init_effects/effects.py)。复算六次启动，区分重复写入、必要绑定与跨卡等待。
-- [2026-12-23 · 启动时间与主机缓存](2026-12-23-startup-cache.md) · [三框架时间线](../../figures/timeline/comparison.png)。区分依赖文件缓存、权重预读和再次访问对新进程启动的影响。
+- [2026-12-23 · 启动时间与主机缓存](2026-12-23-startup-cache.md)。区分依赖文件缓存、权重预读和再次访问对新进程启动的影响。
 - [2026-12-21 · Ember、vLLM 与 SGLang 吐词正确性](2026-12-21-token-correctness.md)。92 条受控请求、4 条开放生成及同前缀逐位置复核。
 - [2026-12-18 · 包结构调整](2026-12-18-package-layout.md)。TP4、EP4、DP4 的输出、LOAD 启动、稳态吞吐与显存对照。
 - [2026-12-18 · 启动归因](2026-12-18-import-attribution.md) · [导入时间线](../figures/2026-12-18-import-attribution.svg)。并行拉起、移植、注册与可选依赖的六组对照。

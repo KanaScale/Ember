@@ -20,6 +20,6 @@ Qwen3-32B BF16，H20 × 4，TP4，Ember `0d2268b`，Foundry v4，`archive-p17a`�
 
 ## 反序复测时间线
 
-按 SGLang → vLLM → Ember 的顺序在同一组卡上运行。[同轴对比](../../figures/timeline/comparison.png) · [Ember](../../figures/timeline/ember-startup.png) · [vLLM](../../figures/timeline/vllm-startup.png) · [SGLang](../../figures/timeline/sglang-startup.png)
+按 SGLang → vLLM → Ember 的顺序在同一组卡上运行。[同轴对比](https://github.com/KanaScale/Ember/blob/65a2a83bfe0f69c7f2dc49b7490adc067dab0729/figures/timeline/comparison.png) · [Ember](https://github.com/KanaScale/Ember/blob/65a2a83bfe0f69c7f2dc49b7490adc067dab0729/figures/timeline/ember-startup.png) · [vLLM](https://github.com/KanaScale/Ember/blob/65a2a83bfe0f69c7f2dc49b7490adc067dab0729/figures/timeline/vllm-startup.png) · [SGLang](https://github.com/KanaScale/Ember/blob/65a2a83bfe0f69c7f2dc49b7490adc067dab0729/figures/timeline/sglang-startup.png)
 
 每组一次，四次诊断各校验 5 条请求，token ID 和文本均与参考一致。原始两轮缺少同期读盘量和内核页状态记录。补测支持上述解释，但无法单独量化页激活开销。两项对照会改变阶段重叠，不能直接相加或将 4.642 秒视作完全冷启动的稳定值。

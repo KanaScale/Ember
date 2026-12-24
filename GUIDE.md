@@ -165,7 +165,7 @@ curl -fsS http://127.0.0.1:8002/v1/rerank -H 'Content-Type: application/json' \
 
 ## 7. 验证性能
 
-- **启动**　同机记录进程启动到 `/health` 首次 ready 的墙钟时间。`startup_seconds` 是引擎内部计时。SAVE 成本单列，优化前后统一比较 LOAD。
+- **启动**　复现约 5 秒结果时，先核对[启动复现清单](docs/experiments/startup-checklist.md)。同机从创建新进程前计时，分别记录引擎 Ready、首 token 和首条完成。HTTP 服务另测到 `/health` 首次就绪，`startup_seconds` 是引擎内部计时。SAVE 和缓存准备成本单列，优化前后统一比较 LOAD。
 - **服务**　按[压测指南](benchmarks/README.md)固定模型、硬件、并行度、显存预算、负载、预热与稳态窗口。检查输出、有效并发、输出 token/s、首 token 延迟、每 token 延迟、抢占和请求期显存。
 - **工具自检**　`python -m unittest discover -s benchmarks/tests -p 'test_*.py'` 应显示 `OK`。模型实测范围见[实验索引](docs/experiments/README.md)。
 
