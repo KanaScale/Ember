@@ -1,5 +1,7 @@
 # Ember TP4 的算子依赖与启动时间
 
+后续补测见[原生 vLLM 与 Ember 复用同版算子的吞吐对照](2026-12-29-vllm-throughput.md)。
+
 **TP4 两套算子的 Ready 相差 42 ms。** 默认组 4.775 s，vLLM 算子组 4.818 s。TP4 的融合归约要用 FlashInfer 通信，仍会导入 CUTLASS 和 TVM FFI。[TP2 省下的 1.088 s](2026-12-29-vllm-operators.md) 在这里没有复现。固定算子和归档，把等待权重的时点从接管地址后延到图交接后，两套方案各省 742 和 471 ms。
 
 ![TP4 三组正常 LOAD 时间线](../figures/2026-12-29-operator-tp4.svg)

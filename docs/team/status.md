@@ -1,5 +1,7 @@
 # 当前状态与接续点
 
+2026-12-29 [原生 vLLM 与 Ember 复用同版算子](../experiments/2026-12-29-vllm-throughput.md)。Qwen3-32B BF16 TP4 C64，原生 vLLM 0.36.0 为 1782.3 token/s，Ember 复用同版算子为 1780.9 token/s（−0.075%）。128 条长请求输出完全一致。Ember 默认组为 1903.3 token/s，切换算子后增加的 2.366 s 中有 1.718 s 出现在满批连续解码段。原生组 claim 已释放。
+
 2026-12-29 [TP4 两套算子的启动拆解](../experiments/2026-12-29-vllm-operators-tp4.md)。Qwen3-32B BF16 TP4 C64，默认组 Ready 4.775 s。vLLM 算子组按需导入融合通信后从 5.521 s 降到 4.818 s，仍依赖 CUTLASS 与 TVM FFI。固定算子延后等待权重分别省 742 / 471 ms。正常 LOAD 稳态 1903.3 / 1780.9 token/s，跨后端 131,232 个 token 有 1 个大小写差异。临时等待点改动已撤，claim 已释放。
 
 2026-12-29 [算子切换的 LOAD 时间线](../experiments/2026-12-29-vllm-operators.md)。同一 TP2 对照中，vLLM 算子组提前 1.280 s 放行权重，放行后到 Ready 多用 0.192 s，净提前 1.088 s。Worker 省去 CUTLASS 与 TVM FFI 导入约 915 ms，符号形状导入推迟至通信分配。仅补追踪，未改引擎。
