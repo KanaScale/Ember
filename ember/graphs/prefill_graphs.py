@@ -71,7 +71,8 @@ class PrefillGraphs:
             entries=[]
             for slot in range(1 if verification else 2):
                 attention = PagedChunkAttention(workspace=overlap.workspace,step_resources=overlap.step,
-                    groups=prefill.cache.groups,graph_options=dict(
+                    groups=prefill.cache.groups, fa3_config=prefill.attention.fa3_config, graph_shape=(rows, batch),
+                    graph_options=None if prefill.attention.fa3_config is not None else dict(
                     use_cuda_graph=True,max_total_num_rows=rows,
                     qo_indptr_buf=torch.empty(batch+1,dtype=torch.int32,device='cuda'),
                     paged_kv_indptr_buf=torch.empty(batch+1,dtype=torch.int32,device='cuda'),
@@ -107,6 +108,10 @@ class PrefillGraphs:
         rows, batch = entry.shape
         self.plan(entry, entry.chunks, entry.tables)
         wrapper = entry.attention.wrapper
+        if wrapper._backend == 'vllm-fa3':
+            if saved_layouts is not None and saved_layouts.get(entry.name) != list(wrapper._plan_info):
+                raise ValueError('FA3 page table geometry differs from SAVE')
+            return
         # BF16 queries with E4M3 KV use the FA2 planner even for long chunks.
         backend = 'fa2' if (self.prefill.cache.key.dtype==torch.float8_e4m3fn
                             or (rows + batch - 1) // batch <= 64) else 'fa3'
@@ -286,7 +291,8 @@ class PrefillGraphs:
                 'slack':buckets.MAX_SLACK,'fa2':'packed-split-plan-up-to-32-requests',
                 'fa3':[2048,32] if self.large_pair else [],'slot_zero':'skip-kv-store','output':'dynamic-sampling-rows'})
         resources.contract('prefill_graphs',{'version':1,'shapes':[list(s) for s in self.shapes],
-            'slots':2,'sampling':False,'attention_backend':('fa2' if self.prefill.cache.key.dtype==torch.float8_e4m3fn
+            'slots':2,'sampling':False,'attention_backend':('vllm-fa3' if self.prefill.attention.fa3_config is not None
+                else 'fa2' if self.prefill.cache.key.dtype==torch.float8_e4m3fn
                 else 'auto-fa2-fa3' if self.prefill.config.prefill_tail_graphs else 'fa3'),
             'pool':'private-prefill' if self.shared_pool else 'per-graph-pool',
             'plan_layouts':{e.name:list(e.layout or e.attention.wrapper._plan_info) for e in self.entries}})

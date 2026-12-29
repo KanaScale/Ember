@@ -5,15 +5,15 @@ from pathlib import Path
 import torch
 
 
-def _sources():
+def _sources(external=False):
     root = Path(__file__).resolve().parents[1]
-    return {f: sha256((root/f).read_bytes()).hexdigest() for f in (
-        'execution/greedy_kernels.py', 'models/prefill_prepare.py', 'models/residual_norm.py')}
+    operators = ('execution/vllm_ops.py',) if external else ('models/prefill_prepare.py', 'models/residual_norm.py')
+    return {f: sha256((root/f).read_bytes()).hexdigest() for f in ('execution/greedy_kernels.py', *operators)}
 
 
-def _signature(c, cache, width, rank, world):
+def _signature(c, cache, width, rank, world, external=False):
     storage = dict(kv_dtype=str(cache.key.dtype)) if cache.key.dtype==torch.float8_e4m3fn else {}
-    return dict(**storage, torch=str(torch.__version__), cuda=torch.version.cuda, sources=_sources(),
+    return dict(**storage, torch=str(torch.__version__), cuda=torch.version.cuda, sources=_sources(external),
                 capability=list(torch.cuda.get_device_capability()), rank=rank, world=world,
                 width=width, vocab=c.vocab_size, dim=c.head_dim, heads=c.num_attention_heads,
                 kv_heads=c.num_key_value_heads, eps=c.rms_norm_eps, theta=c.rope_theta,
@@ -51,23 +51,24 @@ def _compile_selection(emit,c,width,primary):
 
 def compile_startup(path, model, cache, primary, private):
     """Triton specializes on the exact local layout. Only pointer arguments remain."""
-    from ember.models.prefill_prepare import _prepare
-
     c, width = model.config, model.lm_head.out_features
-    signature = _signature(c, cache, width, primary.rank, primary.world_size)
-    h, k, dim = c.num_attention_heads, c.num_key_value_heads, c.head_dim
-    bf, idx = torch.bfloat16, torch.int64
+    external = hasattr(model, 'dense_ops')
+    signature = _signature(c, cache, width, primary.rank, primary.world_size, external)
     kernels = {}
 
     emit = _writer(path,kernels)
 
-    for kv_only in (False, True):
-        emit('kv' if kv_only else 'qkv', _prepare.warmup(
-            bf, bf, bf, idx, idx, bf, cache.key.dtype, cache.value.dtype, h, k, dim, c.rms_norm_eps, c.rope_theta,
-            (h+2*k)*dim, signature['key_stride'], signature['value_stride'], kv_only, False, False,
-            num_warps=4, enable_fp_fusion=False, grid=(1, k if kv_only else h+k)), 8)
+    if not external:
+        from ember.models.prefill_prepare import _prepare
+        h, k, dim = c.num_attention_heads, c.num_key_value_heads, c.head_dim
+        bf, idx = torch.bfloat16, torch.int64
+        for kv_only in (False, True):
+            emit('kv' if kv_only else 'qkv', _prepare.warmup(
+                bf, bf, bf, idx, idx, bf, cache.key.dtype, cache.value.dtype, h, k, dim, c.rms_norm_eps, c.rope_theta,
+                (h+2*k)*dim, signature['key_stride'], signature['value_stride'], kv_only, False, False,
+                num_warps=4, enable_fp_fusion=False, grid=(1, k if kv_only else h+k)), 8)
     _compile_selection(emit,c,width,primary)
-    return dict(version=1, decode=getattr(primary, 'image_plan', None),
+    return dict(version=2 if external else 1, decode=getattr(primary, 'image_plan', None),
                 prefill=getattr(private, 'image_plan', None),
                 kernels=kernels, signature=signature)
 
@@ -81,15 +82,18 @@ class Operators:
         self.path, self.plan = path, plan
         self.modules = []
         self.functions = {}
-        if set(plan['kernels']) != self.names:
+        expected = {'candidate', 'select'} if plan.get('version', 1) == 2 else self.names
+        if set(plan['kernels']) != expected:
             raise ValueError('incomplete image kernel set')
         for name, desc in plan['kernels'].items():
             if sha256((path/(name+'.cubin')).read_bytes()).hexdigest() != desc['sha256']:
                 raise ValueError(f'image kernel checksum mismatch: {name}')
 
     def bind(self, model, cache, group):
+        if (self.plan.get('version', 1) == 2) != hasattr(model, 'dense_ops'):
+            raise ValueError('image operator backend differs from SAVE')
         if self.plan['signature'] != _signature(model.config, cache, model.lm_head.out_features,
-                                                 group.rank, group.world_size):
+                                                 group.rank, group.world_size, hasattr(model, 'dense_ops')):
             raise ValueError('image kernel signature differs from SAVE')
         return self._load()
 

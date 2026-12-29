@@ -1,4 +1,4 @@
-"""Optional FlashInfer attention over Ember's existing paged KV storage."""
+"""Plan attention over Ember's paged KV storage."""
 
 from __future__ import annotations
 
@@ -50,9 +50,9 @@ class PagedChunkAttention:
     request_capacity = 0
 
     def __init__(self, *, workspace_bytes: int = 128 * 1024 * 1024, workspace=None, step_resources=None,
-                 graph_options=None, request_capacity=0, turnover=False, groups=()):
+                 graph_options=None, request_capacity=0, turnover=False, groups=(), fa3_config=None,
+                 graph_shape=None):
         import torch
-        from flashinfer.prefill import BatchPrefillWithPagedKVCacheWrapper
 
         self.torch = torch
         self.step_resources = step_resources
@@ -62,17 +62,22 @@ class PagedChunkAttention:
         elif (workspace.dtype != torch.uint8 or not workspace.is_cuda
               or not workspace.is_contiguous() or workspace.numel() < workspace_bytes):
             raise ValueError('invalid externally bound prefill workspace')
-        wrapper = BatchPrefillWithPagedKVCacheWrapper
-        self.turnover = turnover and graph_options is None
-        if self.turnover:
-            wrapper = _mixed_wrapper(wrapper)
-        def planner():
-            return wrapper(workspace, kv_layout="NHD", **(graph_options or {}))
-        if groups:
-            from ember.cache.layer_attention import LayerAttention
-            self.wrapper = LayerAttention(planner,groups)
+        self.fa3_config = fa3_config
+        self.turnover = turnover and graph_options is None and fa3_config is None
+        if fa3_config is not None:
+            from .vllm_ops import PagedFA3
+            rows, batch = graph_shape or (None, fa3_config.max_batch)
+            self.wrapper = PagedFA3(fa3_config, batch, graph_rows=rows)
         else:
-            self.wrapper = planner()
+            from flashinfer.prefill import BatchPrefillWithPagedKVCacheWrapper
+            wrapper = _mixed_wrapper(BatchPrefillWithPagedKVCacheWrapper) if self.turnover else BatchPrefillWithPagedKVCacheWrapper
+            def planner():
+                return wrapper(workspace, kv_layout="NHD", **(graph_options or {}))
+            if groups:
+                from ember.cache.layer_attention import LayerAttention
+                self.wrapper = LayerAttention(planner,groups)
+            else:
+                self.wrapper = planner()
         self.workspace = workspace
         self.plan_calls = 0
         self.plan_seconds = 0.0

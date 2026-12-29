@@ -12,7 +12,7 @@ def enabled(name):
 def import_snapshot():
     """Inspect already loaded modules only, without triggering capability probes."""
     import sys
-    watched = ('torch', 'triton', 'transformers', 'torchvision', 'peft', 'flashinfer',
+    watched = ('torch', 'triton', 'transformers', 'torchvision', 'peft', 'flashinfer', 'vllm',
                'flashinfer.fused_moe', 'flashinfer.gemm', 'ember.models.dense_tp',
                'ember.models.qwen3_moe', 'ember.models.expert_parallel',
                'ember.execution.moe_aot', 'ember.weights.expert_slices', 'ember.weights.lora', 'ember.weights.batched_lora',
@@ -134,7 +134,8 @@ class StartupArtifacts:
                 and not config.lora_graph and not config.score_graph and not enabled('PACKED_WEIGHTS')
                 and os.environ.get('EMBER_EXECUTION_IMAGE')!='0' and os.environ.get('EMBER_WEIGHT_INDEX')!='0'):
             family = adapter.image_family or ''
-        return cls(prefill or bool(shapes), enabled('PREFILL_AOT'), enabled('FLASHINFER_AOT'),
+        flash = enabled('FLASHINFER_AOT') and getattr(config, 'operator_backend', 'ember') == 'ember'
+        return cls(prefill or bool(shapes), enabled('PREFILL_AOT'), flash,
                    enabled('MOE_AOT'), enabled('WEIGHT_INDEX') or bool(family),
                    _ep_prefill_aot(config, model),standalone,family,shapes)
 
@@ -210,13 +211,15 @@ class StartupPlan:
         if library and not (on_storage and config.dtype == 'bfloat16'
                             and (config.decode_fastpath or artifacts.weight_index)):
             raise ValueError('native transfer requires early BF16 loading with dense views or a SAVE index')
+        dense_aot = artifacts.flashinfer_aot or (artifacts.prefill_aot and
+                    getattr(config, 'operator_backend', 'ember') == 'vllm')
         preload_host = ((early_meta or image) and startup_overlap(config)
-                        and (artifacts.flashinfer_aot or artifacts.moe_aot or artifacts.standalone_norm))
+                        and (dense_aot or artifacts.moe_aot or artifacts.standalone_norm))
         caps = config.capabilities
         overlap_comm = (preload_host and config.decode_reduce_norm
                         and os.environ.get('EMBER_COMM_OVERLAP', '1') == '1')
         read_files = bool(preload_host and library and artifacts.weight_index)
-        dense_ready = preload_host and artifacts.flashinfer_aot and caps.dense_prefill
+        dense_ready = preload_host and dense_aot and caps.dense_prefill
         # Full local replicas need the storage callback as soon as possible.
         # Let their normal imports overlap H2D, independently of eager priming.
         prefer_transfer = on_storage and caps.reduction == 'local'

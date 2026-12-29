@@ -49,6 +49,8 @@ def build_parser() -> argparse.ArgumentParser:
                         help='TP: add KV blocks from schema-proven workspace savings; num-blocks is the minimum')
     parser.add_argument("--dtype", choices=("bfloat16", "float16"), default="bfloat16")
     parser.add_argument("--attention", choices=("auto", "torch", "flashinfer"))
+    parser.add_argument("--operator-backend", choices=("ember", "vllm"),
+                        help="Dense CUDA operators for SAVE (LOAD inherits the archive selection)")
     parser.add_argument("--graph-prefill", action="store_true",
                         help="replay FlashInfer one-token graphs during prefill and mixed steps")
     parser.add_argument("--full-prefill", action="store_true",

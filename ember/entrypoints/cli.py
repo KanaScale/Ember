@@ -27,6 +27,8 @@ def main(argv: list[str] | None = None) -> None:
 
 
 def _run(parser, args):
+    if args.operator_backend == 'vllm' and (args.task != 'generate' or args.legacy_single_engine):
+        parser.error('vLLM operators require the distributed generation engine')
     if not args.model:
         parser.error('--model is required unless LOAD has a saved model path')
     if args.mtp and args.task != 'hybrid':
@@ -209,6 +211,7 @@ def _run(parser, args):
             max_batch=args.max_batch, max_context=args.max_context, block_size=args.block_size,
             decode_buckets=args.decode_buckets,
             num_blocks=args.num_blocks, attention=args.attention, base_addr=args.base_addr,
+            operator_backend=args.operator_backend,
             auto_kv_capacity=args.auto_kv_capacity,
             elastic_kv=args.elastic_kv,
             device_memory_budget_mib=args.device_memory_budget_mib,

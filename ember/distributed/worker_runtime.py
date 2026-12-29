@@ -68,6 +68,9 @@ class WorkerRuntime:
             raise ValueError('DP weight AllGather requires native indexed LOAD')
         self.prefill_init_plan = self.startup.artifacts.prefill_init
         self.prefill_aot = self.startup.artifacts.prefill_aot
+        self.external_ops = self.config.operator_backend == 'vllm'
+        if self.external_ops and self.layers:
+            raise ValueError('progressive loading requires the original operator image')
         self.flashinfer_aot = self.startup.artifacts.flashinfer_aot
         self.ep_prefill_aot = (self.startup.artifacts.ep_prefill_aot and
                           (self.config.mode == 'save' or os.environ.get('EMBER_EP_PREFILL_AOT', '1') != '0'))
@@ -167,8 +170,8 @@ class WorkerRuntime:
         self.operators = self.init = None
         if self.bind_comm or self.bind_ops:
             self.init = self.image.program.get('startup')
-            if not self.init or self.init['version'] != 1:
-                raise ValueError('missing image startup plan; create a new SAVE')
+            if not self.init or self.init['version'] != (2 if self.external_ops else 1):
+                raise ValueError('missing or incompatible image operator plan; create a new SAVE')
             if self.bind_comm and not (self.init.get('decode') and self.init.get('prefill')):
                 raise ValueError('execution image has no packed communication plan')
             if self.bind_ops:
@@ -210,7 +213,7 @@ class WorkerRuntime:
             self.adapter, self.collective = declare(None, (self.rank, self.config.world_size))
             self.meta_model = self.adapter.create_meta_model(self.collective, self.dtype)
             self.stages['early_model_meta'] = time.perf_counter() - begin
-        if self.startup.preload_host:
+        if self.startup.preload_host and not self.external_ops:
             # Host modules only. Keep CUDA bindings after device selection and
             # FlashInfer imports after exact CuTe selects its package layout.
             begin = time.perf_counter()
@@ -227,9 +230,19 @@ class WorkerRuntime:
             if self.trace:
                 self.trace('host')
         if self.startup.early_backend:
-            from ember.models.exact_cute_norm import preload_tp_backend
             begin = time.perf_counter()
-            preload_tp_backend(communication=self.startup.overlap_comm)
+            if self.external_ops:
+                from ember.execution.vllm_ops import preload
+                preload()
+                # Only the fused TP reduction needs FlashInfer. Without an
+                # archived SM90 target, let it bind after device selection.
+                if (self.startup.overlap_comm and self.init
+                        and self.init['signature']['capability'] == [9, 0]):
+                    from ember.models.exact_cute_norm import preload_tp_backend
+                    preload_tp_backend(dense=False)
+            else:
+                from ember.models.exact_cute_norm import preload_tp_backend
+                preload_tp_backend(communication=self.startup.overlap_comm)
             self.stages['backend_imports'] = time.perf_counter() - begin
             self.stages['torch_cuda_before_device'] = torch.cuda.is_initialized()
         if self.incoming is not None and not self.resident:
@@ -344,7 +357,8 @@ class WorkerRuntime:
                 self.stages['image_bound_monotonic'] = time.perf_counter()
             else:
                 from ember.execution.image_ops import BoundImage
-                self.model = BoundImage(self.image, self.saved_layout, self.operators)
+                self.model = BoundImage(self.image, self.saved_layout, self.operators,
+                                        operator_config=self.config if self.external_ops else None)
             self.stages['execution_image'] = self.model.report()
         else:
             self.model = self.adapter.create_model(self.collective, self.dtype, deferred=self.delayed_weights, meta_model=self.meta_model,
@@ -352,7 +366,9 @@ class WorkerRuntime:
         if self.config.w8a8:
             from ember.models.weight_only import bind_w8a8
             self.stages['w8a8'] = bind_w8a8(self.model)
-        if self.prefill_aot and self.model.prepared_norm.contract.get('binding') != 'direct-installed-cute-functions-v1':
+        if self.external_ops:
+            self.stages['operator_backend'] = self.model.dense_ops.contract
+        elif self.prefill_aot and self.model.prepared_norm.contract.get('binding') != 'direct-installed-cute-functions-v1':
             raise ValueError('prefill AOT requires the qualified exact CuTe norm backend')
         if self.flashinfer_aot:
             from ember.execution.flashinfer_aot import stage_libraries
@@ -408,7 +424,7 @@ class WorkerRuntime:
             if not self.attention_policy.tensor_core or torch.cuda.get_device_capability() < (8,9):
                 raise ValueError('FP8 KV requires tensor core paged attention and E4M3 support')
             self.stages['kv_storage'] = dict(dtype=kv_type, scale=1., query=self.config.dtype)
-        if self.image_layout and not self.portable and not self.attention_policy.tensor_core:
+        if (self.external_ops or self.image_layout and not self.portable) and not self.attention_policy.tensor_core:
             raise ValueError('execution image requires fused paged tensor-core decode')
         if self.image is not None:
             if self.config.memory_isolation == 'attention':
@@ -486,6 +502,8 @@ class WorkerRuntime:
             from ember.resources.step_resources import StepResources
             self.step_resources = StepResources(self.bucket,self.capacity,self.config.max_context,self.config.block_size,
                                             workspace_scope(),adapter_slots=bool(self.config.lora_graph))
+            if self.external_ops:
+                self.step_resources.padding_slot = -1
 
     def _bind_decode(self):
         import torch
@@ -742,7 +760,7 @@ class WorkerRuntime:
         cleanup.pop_all()
         # Startup callbacks own rank state and are never used after materialization.
         self.graphs.prime_eager = self.graphs.prefill_startup_warmup = None
-        if self.config.mode=='load' and not self.cache.groups and os.environ.get('EMBER_DECODE_LIVE_KV')=='1':
+        if not self.external_ops and self.config.mode=='load' and not self.cache.groups and os.environ.get('EMBER_DECODE_LIVE_KV')=='1':
             from ember.execution.live_kv import bind_live_kv
             self.execution.live_kv = bind_live_kv(self.execution, self.graphs.entries)
         self.stages['live_kv_buckets'] = list(self.execution.live_kv)
@@ -761,7 +779,7 @@ class WorkerRuntime:
             prefill_norm_artifacts(self.model,Path(self.rank_archive),saving=self.config.mode=='save',
                                    rms_only=True,all_hidden=True)
             self.stages['standalone_norm'] = dict(width=self.model.config.hidden_size,seconds=time.perf_counter()-stage)
-        if self.prefill_aot and not self.layers:
+        if self.prefill_aot and not self.layers and not self.external_ops:
             from ember.models.exact_cute_norm import prefill_norm_artifacts
             stage = time.perf_counter()
             prefill_norm_artifacts(self.model, Path(self.rank_archive), saving=self.config.mode == 'save')

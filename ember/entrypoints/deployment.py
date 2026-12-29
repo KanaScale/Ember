@@ -10,7 +10,7 @@ from ember.distributed.topology import ParallelTopology
 # Only declarative fields may come from an archive. Library paths, Python modules and
 # device selection always belong to the current installation.
 _CAPTURED = """
-    max_context max_batch block_size num_blocks base_addr region_size dtype attention
+    max_context max_batch block_size num_blocks base_addr region_size dtype attention operator_backend
     prefill_chunk_size auto_kv_capacity elastic_kv device_memory_budget_mib
     decode_fastpath decode_fusion decode_reduce_norm borrow_reduce_output
     operator_resources weight_packing pack_tp_buffers shared_blas_workspace
@@ -167,9 +167,10 @@ def _save(a, default, flag, library):
     prefill = flag('PREFILL_INIT_PLAN', init and graphs)
     cute = (os.getenv('EMBER_EXACT_CUTE_NORM', '1') == '1' and os.getenv('FLASHINFER_USE_CUDA_NORM') != '1'
             and os.getenv('CUTE_DSL_ARCH', 'sm_90a') == 'sm_90a')
-    aot = flag('PREFILL_AOT', prefill and qkv and cute)
-    flash = flag('FLASHINFER_AOT', aot)
-    image = flag('EXECUTION_IMAGE', multi and indexed and packed and parallel and flash
+    external = a.operator_backend == 'vllm'
+    aot = flag('PREFILL_AOT', prefill and qkv and (cute or external))
+    dense_aot = aot if external else flag('FLASHINFER_AOT', aot)
+    image = flag('EXECUTION_IMAGE', multi and indexed and packed and parallel and dense_aot
                  and os.getenv('EMBER_WEIGHT_TRANSFER_PLAN', '1') == '1' and bool(library))
     if image:
         flag('RESIDENT_WEIGHTS', True)

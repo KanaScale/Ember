@@ -1,5 +1,11 @@
 # 当前状态与接续点
 
+2026-12-29 [TP4 两套算子的启动拆解](../experiments/2026-12-29-vllm-operators-tp4.md)。Qwen3-32B BF16 TP4 C64，默认组 Ready 4.775 s。vLLM 算子组按需导入融合通信后从 5.521 s 降到 4.818 s，仍依赖 CUTLASS 与 TVM FFI。固定算子延后等待权重分别省 742 / 471 ms。正常 LOAD 稳态 1903.3 / 1780.9 token/s，跨后端 131,232 个 token 有 1 个大小写差异。临时等待点改动已撤，claim 已释放。
+
+2026-12-29 [算子切换的 LOAD 时间线](../experiments/2026-12-29-vllm-operators.md)。同一 TP2 对照中，vLLM 算子组提前 1.280 s 放行权重，放行后到 Ready 多用 0.192 s，净提前 1.088 s。Worker 省去 CUTLASS 与 TVM FFI 导入约 915 ms，符号形状导入推迟至通信分配。仅补追踪，未改引擎。
+
+2026-12-29 [两套算子下的启动收益](../experiments/2026-12-29-vllm-operators.md)。SAVE 选 `--operator-backend ember|vllm`，LOAD 继承。Qwen3-32B BF16 TP2 C32，延后等待权重分别省 770 / 724 ms，四组各 69 条输出一致。默认组与 vLLM 算子组正常 LOAD 的 Ready 为 4.442 / 3.354 s，稳态 874.8 / 823.4 token/s。后者低 5.9%，保留为可选对照，默认仍为 Ember。临时补丁已撤，claim 已释放。
+
 2026-12-24 [三框架启动复测](../experiments/2026-12-24-startup-timeline.md)。Qwen3-32B TP4 热缓存新进程，Ember、SGLang、vLLM 分别在 4.814、44.183、45.741 秒就绪。各组 133 条输出一致。[时间线与分阶段数据](../../figures/timeline/)。
 
 2026-12-23 [Ember 优化机制与已有先例](../strategy/2026-12-23-optimization-precedents.md)整理 31 项机制。首项用权重传输说明如何消除实现引入的真实依赖。另见 [vLLM 延迟导入与间接依赖实测](../experiments/2026-12-23-vllm-imports.md)。

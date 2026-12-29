@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1340" height="788" viewBox="0 0 1340 788" role="img" aria-labelledby="title desc">
+<title id="title">Ember TP4 LOAD 启动时间线</title><desc id="desc">默认组在 4.775 秒就绪。vLLM 算子组缩小通信导入范围后从 5.521 秒降至 4.818 秒。三组权重均在图交接前就绪。</desc>
+<rect width="1340" height="788" fill="white"/>
+<g font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif">
+<text x="36" y="51" text-anchor="start" font-size="32" font-weight="700" fill="#112C40">TP4 按需导入通信依赖后，vLLM 算子组提前 703 ms 就绪</text>
+<text x="37" y="88" text-anchor="start" font-size="18" font-weight="400" fill="#4D6576">Ember    /    Qwen3-32B BF16    /    H20 × 4    /    热缓存新进程 LOAD     ·     同机计时，各事件取四卡最晚完成时刻</text>
+<path d="M171 136L171 693" stroke="#DFE7ED" stroke-width="1.5" stroke-dasharray=""/>
+<text x="171" y="127" text-anchor="middle" font-size="16" font-weight="400" fill="#4D6576">0.0</text>
+<path d="M268 136L268 693" stroke="#DFE7ED" stroke-width="1.5" stroke-dasharray=""/>
+<text x="268" y="127" text-anchor="middle" font-size="16" font-weight="400" fill="#4D6576">0.5</text>
+<path d="M365 136L365 693" stroke="#DFE7ED" stroke-width="1.5" stroke-dasharray=""/>
+<text x="365" y="127" text-anchor="middle" font-size="16" font-weight="400" fill="#4D6576">1.0</text>
+<path d="M462 136L462 693" stroke="#DFE7ED" stroke-width="1.5" stroke-dasharray=""/>
+<text x="462" y="127" text-anchor="middle" font-size="16" font-weight="400" fill="#4D6576">1.5</text>
+<path d="M559 136L559 693" stroke="#DFE7ED" stroke-width="1.5" stroke-dasharray=""/>
+<text x="559" y="127" text-anchor="middle" font-size="16" font-weight="400" fill="#4D6576">2.0</text>
+<path d="M656 136L656 693" stroke="#DFE7ED" stroke-width="1.5" stroke-dasharray=""/>
+<text x="656" y="127" text-anchor="middle" font-size="16" font-weight="400" fill="#4D6576">2.5</text>
+<path d="M753 136L753 693" stroke="#DFE7ED" stroke-width="1.5" stroke-dasharray=""/>
+<text x="753" y="127" text-anchor="middle" font-size="16" font-weight="400" fill="#4D6576">3.0</text>
+<path d="M850 136L850 693" stroke="#DFE7ED" stroke-width="1.5" stroke-dasharray=""/>
+<text x="850" y="127" text-anchor="middle" font-size="16" font-weight="400" fill="#4D6576">3.5</text>
+<path d="M947 136L947 693" stroke="#DFE7ED" stroke-width="1.5" stroke-dasharray=""/>
+<text x="947" y="127" text-anchor="middle" font-size="16" font-weight="400" fill="#4D6576">4.0</text>
+<path d="M1044 136L1044 693" stroke="#DFE7ED" stroke-width="1.5" stroke-dasharray=""/>
+<text x="1044" y="127" text-anchor="middle" font-size="16" font-weight="400" fill="#4D6576">4.5</text>
+<path d="M1141 136L1141 693" stroke="#DFE7ED" stroke-width="1.5" stroke-dasharray=""/>
+<text x="1141" y="127" text-anchor="middle" font-size="16" font-weight="400" fill="#4D6576">5.0</text>
+<path d="M1238 136L1238 693" stroke="#DFE7ED" stroke-width="1.5" stroke-dasharray=""/>
+<text x="1238" y="127" text-anchor="middle" font-size="16" font-weight="400" fill="#4D6576">5.5</text>
+<text x="36" y="127" text-anchor="start" font-size="16" font-weight="400" fill="#4D6576">时间（秒）</text>
+<text x="36" y="170" text-anchor="start" font-size="21" font-weight="700" fill="#112C40">Ember 默认算子</text>
+<text x="1104.4" y="170" text-anchor="end" font-size="20" font-weight="700" fill="#112C40">Ready  4.775 s</text>
+<text x="36" y="214" text-anchor="start" font-size="17" font-weight="600" fill="#4D6576">启动主线程</text>
+<text x="36" y="272" text-anchor="start" font-size="17" font-weight="600" fill="#4D6576">权重流水</text>
+<rect x="171" y="186" width="305.6" height="43" rx="4" fill="#DFE8F2"><title>进程启动至 PyTorch 就绪 · 0–1579.252 ms</title></rect>
+<text x="324.2" y="214" text-anchor="middle" font-size="17" font-weight="600" fill="#112C40">进程启动至 PyTorch 就绪</text>
+<rect x="477.4" y="186" width="289.5" height="43" rx="4" fill="#A44B17"><title>依赖与后端准备  1.497 s · 1579.252–3075.849 ms</title></rect>
+<text x="622.55" y="214" text-anchor="middle" font-size="17" font-weight="600" fill="white">依赖与后端准备  1.497 s</text>
+<rect x="767.7" y="186" width="275.5" height="43" rx="4" fill="#365C99"><title>模型、通信与图准备 · 3075.849–4500.015 ms</title></rect>
+<text x="905.85" y="214" text-anchor="middle" font-size="17" font-weight="600" fill="white">模型、通信与图准备</text>
+<rect x="1044" y="186" width="40.6" height="43" rx="4" fill="#5A4487"><title>恢复 · 4500.015–4713.646 ms</title></rect>
+<text x="1064.7" y="214" text-anchor="middle" font-size="15" font-weight="600" fill="white">恢复</text>
+<rect x="1085.4" y="186" width="11.2" height="43" rx="4" fill="#DCE4EA"><title> · 4713.646–4775.187 ms</title></rect>
+<rect x="669.1" y="244" width="97.8" height="43" rx="4" fill="#FEEDD8"><title>待放行 · 2567.738–3075.849 ms</title></rect>
+<text x="718.4000000000001" y="272" text-anchor="middle" font-size="16" font-weight="600" fill="#A44B17">待放行</text>
+<rect x="767.7" y="244" width="262.0" height="43" rx="4" fill="#107C73"><title>读取与传输  1.355 s · 3075.849–4430.567 ms</title></rect>
+<text x="899.1" y="272" text-anchor="middle" font-size="16" font-weight="600" fill="white">读取与传输  1.355 s</text>
+<path d="M767.7 183L767.7 293" stroke="#A44B17" stroke-width="1.5" stroke-dasharray="4 3"/>
+<path d="M1097.4 176L1097.4 287" stroke="#112C40" stroke-width="1.5" stroke-dasharray="3 3"/>
+<text x="767.7" y="313" text-anchor="middle" font-size="17" font-weight="600" fill="#A44B17">放行  3.076 s</text>
+<text x="1030.5" y="313" text-anchor="middle" font-size="17" font-weight="600" fill="#107C73">权重到齐  4.431 s</text>
+<text x="36" y="355" text-anchor="start" font-size="21" font-weight="700" fill="#112C40">vLLM 算子 · 原导入</text>
+<text x="1249" y="355" text-anchor="end" font-size="20" font-weight="700" fill="#112C40">Ready  5.521 s</text>
+<text x="36" y="399" text-anchor="start" font-size="17" font-weight="600" fill="#4D6576">启动主线程</text>
+<text x="36" y="457" text-anchor="start" font-size="17" font-weight="600" fill="#4D6576">权重流水</text>
+<rect x="171" y="371" width="302.2" height="43" rx="4" fill="#DFE8F2"><title>进程启动至 PyTorch 就绪 · 0–1561.903 ms</title></rect>
+<text x="322.5" y="399" text-anchor="middle" font-size="17" font-weight="600" fill="#112C40">进程启动至 PyTorch 就绪</text>
+<rect x="474" y="371" width="469.7" height="43" rx="4" fill="#A44B17"><title>依赖与后端准备  2.425 s · 1561.903–3987.088 ms</title></rect>
+<text x="709.25" y="399" text-anchor="middle" font-size="17" font-weight="600" fill="white">依赖与后端准备  2.425 s</text>
+<rect x="944.5" y="371" width="231.7" height="43" rx="4" fill="#365C99"><title>模型、通信与图准备 · 3987.088–5185.479 ms</title></rect>
+<text x="1060.75" y="399" text-anchor="middle" font-size="17" font-weight="600" fill="white">模型、通信与图准备</text>
+<rect x="1177" y="371" width="57.9" height="43" rx="4" fill="#5A4487"><title>恢复 · 5185.479–5487.963 ms</title></rect>
+<text x="1206.35" y="399" text-anchor="middle" font-size="15" font-weight="600" fill="white">恢复</text>
+<rect x="1235.7" y="371" width="5.5" height="43" rx="4" fill="#DCE4EA"><title> · 5487.963–5520.565 ms</title></rect>
+<rect x="709.4" y="429" width="234.3" height="43" rx="4" fill="#FEEDD8"><title>已映射，等待放行 · 2775.128–3987.088 ms</title></rect>
+<text x="826.95" y="457" text-anchor="middle" font-size="16" font-weight="600" fill="#A44B17">已映射，等待放行</text>
+<rect x="944.5" y="429" width="253.3" height="43" rx="4" fill="#107C73"><title>读取与传输  1.310 s · 3987.088–5296.994 ms</title></rect>
+<text x="1071.55" y="457" text-anchor="middle" font-size="16" font-weight="600" fill="white">读取与传输  1.310 s</text>
+<path d="M944.5 368L944.5 478" stroke="#A44B17" stroke-width="1.5" stroke-dasharray="4 3"/>
+<path d="M1242 361L1242 472" stroke="#112C40" stroke-width="1.5" stroke-dasharray="3 3"/>
+<text x="944.5" y="498" text-anchor="middle" font-size="17" font-weight="600" fill="#A44B17">放行  3.987 s</text>
+<text x="1198.6" y="498" text-anchor="middle" font-size="17" font-weight="600" fill="#107C73">权重到齐  5.297 s</text>
+<text x="36" y="540" text-anchor="start" font-size="21" font-weight="700" fill="#112C40">vLLM 算子 · 按需导入</text>
+<text x="1112.6" y="540" text-anchor="end" font-size="20" font-weight="700" fill="#112C40">Ready  4.818 s</text>
+<text x="36" y="584" text-anchor="start" font-size="17" font-weight="600" fill="#4D6576">启动主线程</text>
+<text x="36" y="642" text-anchor="start" font-size="17" font-weight="600" fill="#4D6576">权重流水</text>
+<rect x="171" y="556" width="273.5" height="43" rx="4" fill="#DFE8F2"><title>进程启动至 PyTorch 就绪 · 0–1413.69 ms</title></rect>
+<text x="308.15" y="584" text-anchor="middle" font-size="17" font-weight="600" fill="#112C40">进程启动至 PyTorch 就绪</text>
+<rect x="445.3" y="556" width="296.8" height="43" rx="4" fill="#A44B17"><title>依赖与后端准备  1.534 s · 1413.69–2947.899 ms</title></rect>
+<text x="594.1" y="584" text-anchor="middle" font-size="17" font-weight="600" fill="white">依赖与后端准备  1.534 s</text>
+<rect x="742.9" y="556" width="308.6" height="43" rx="4" fill="#365C99"><title>模型、通信与图准备 · 2947.899–4542.777 ms</title></rect>
+<text x="897.5999999999999" y="584" text-anchor="middle" font-size="17" font-weight="600" fill="white">模型、通信与图准备</text>
+<rect x="1052.3" y="556" width="46.1" height="43" rx="4" fill="#5A4487"><title>恢复 · 4542.777–4784.571 ms</title></rect>
+<text x="1075.75" y="584" text-anchor="middle" font-size="15" font-weight="600" fill="white">恢复</text>
+<rect x="1099.2" y="556" width="5.6" height="43" rx="4" fill="#DCE4EA"><title> · 4784.571–4817.662 ms</title></rect>
+<rect x="660.6" y="614" width="81.5" height="43" rx="4" fill="#FEEDD8"><title>待放行 · 2523.737–2947.899 ms</title></rect>
+<text x="701.75" y="642" text-anchor="middle" font-size="16" font-weight="600" fill="#A44B17">待放行</text>
+<rect x="742.9" y="614" width="213.4" height="43" rx="4" fill="#107C73"><title>读取与传输  1.104 s · 2947.899–4052.062 ms</title></rect>
+<text x="850" y="642" text-anchor="middle" font-size="16" font-weight="600" fill="white">读取与传输  1.104 s</text>
+<path d="M742.9 553L742.9 663" stroke="#A44B17" stroke-width="1.5" stroke-dasharray="4 3"/>
+<path d="M1105.6 546L1105.6 657" stroke="#112C40" stroke-width="1.5" stroke-dasharray="3 3"/>
+<text x="742.9" y="683" text-anchor="middle" font-size="17" font-weight="600" fill="#A44B17">放行  2.948 s</text>
+<text x="957.1" y="683" text-anchor="middle" font-size="17" font-weight="600" fill="#107C73">权重到齐  4.052 s</text>
+<path d="M36 710L1302 710" stroke="#DFE7ED" stroke-width="1.5" stroke-dasharray=""/>
+<text x="36" y="751" text-anchor="start" font-size="18" font-weight="400" fill="#4D6576">三组权重都在图交接前到齐。紫色表示图恢复，浅灰表示图交接至 Ready。主线程和权重传输并行推进。</text>
+</g>
+</svg>

@@ -2,6 +2,12 @@
 
 这是当前原生分布式接口导航，不是稳定 SDK。符号以源码为准；更改格式/布局必须同步调用方、测试和归档身份。已暂停的跨 rank 研究接口单独保留在[历史绑定契约](legacy-binding-contracts.md)，退役恢复开关见[阶段归档](../experiments/native-engine-history.md)。
 
+## 稠密算子与图归档
+
+- SAVE 使用 `--operator-backend ember|vllm`，默认 `ember`，沿用既有身份。LOAD 从归档继承选择，显式冲突会拒绝。切换后端须另做 SAVE。
+- [Worker 算子绑定](../../ember/execution/vllm_ops.py)只加载核心扩展和 FA3，`EMBER_VLLM_OPS_DIR` 指向安装或解压后的 `vllm/`。未指定时通过发行包元数据定位。协调端和默认路径无需安装 vLLM。两份扩展摘要、注册签名及数据布局进入执行资源契约。执行镜像的图外内核计划 v1 保存四个 cubin，v2 只保存选词的两个。
+- Ember 继续拥有权重、页分配、通信、选词和图生命周期。配置里的 `attention=flashinfer` 沿用原有分页资源规划，实际执行查看 `rank_startup[].stages.optimizations.attention` 与 `stages.operator_backend`。FA3 每步写一次固定地址的页表、有效长度和查询偏移，每层共享，补齐行使用负写槽。详见[接入记录](../experiments/2026-12-29-vllm-operators.md)。
+
 ## 模型能力声明与请求计量
 
 - [模型入口](../../ember/models/adapter.py)的 `task_capability(model_type, task='generate', tp=1, config=None)` 返回 `family / entry / supported / reason` 及查询参数，`require_task` 用同一原因拒绝不支持的组合。生成、混合文本、向量和重排分别使用 `generate / hybrid / embed / rerank`。执行器延迟导入，张量形状与后端约束在绑定时检查。

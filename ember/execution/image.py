@@ -30,7 +30,8 @@ def require_supported(c, plan, model_type):
             and c.decode_fastpath and not c.decode_fusion and c.attention == 'flashinfer'
             and c.operator_resources and c.prefill_qkv_fusion and c.prefill_decode_overlap
             and not c.mixed_backbone and not c.ep_attention_dp and plan.layout.attention_tp > 1
-            and a.prefill_init and a.prefill_aot and a.flashinfer_aot and a.weight_index):
+            and a.prefill_init and a.prefill_aot and a.weight_index
+            and (a.flashinfer_aot or getattr(c, 'operator_backend', 'ember') == 'vllm')):
         raise ValueError('execution image requires packed Qwen3 TP, paged fused QKV, overlap, AOT and indexed weights')
 
 
@@ -42,7 +43,10 @@ def compile_image(path, model, arena, plan, index, rank, *, startup=None):
         if family!=FAMILY:
             raise ValueError('unknown execution image family')
         return _publish(path,model,plan,index,rank,family,lower(model),startup)
-    from ember.models.prefill_prepare import prepare_prefill
+    if hasattr(model, 'dense_ops'):
+        prepare_prefill = model.dense_ops.prepare
+    else:
+        from ember.models.prefill_prepare import prepare_prefill
     from ember.models.tp_fastpath import VocabParallelModel
     c = model.config
     if (not isinstance(model, VocabParallelModel) or not c.qk_norm or c.attention_bias
@@ -58,7 +62,7 @@ def compile_image(path, model, arena, plan, index, rank, *, startup=None):
     blocks = []
     for layer in model.model.layers:
         a, m = layer.self_attn, layer.mlp
-        if not (a.prefill_qkv_prepare is prepare_prefill and a.decode_qkv_prepare is prepare_prefill
+        if not (a.prefill_qkv_prepare == prepare_prefill and a.decode_qkv_prepare == prepare_prefill
                 and m.fused and a.o_proj.direct_reduce and m.down_proj.direct_reduce):
             raise ValueError('unsupported dense image kernel')
         blocks.append(dict(

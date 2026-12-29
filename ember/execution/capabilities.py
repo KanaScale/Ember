@@ -65,14 +65,15 @@ def optimization_report(config, startup, attention, collective, stages, graphs):
         why = 'LOAD only'
     elif not startup.artifacts.prefill_init:
         why = 'live prefill initialization'
-    elif not (startup.preload_host and startup.artifacts.flashinfer_aot and
+    elif not (startup.preload_host and (startup.artifacts.flashinfer_aot or
+              (startup.artifacts.prefill_aot and config.operator_backend == 'vllm')) and
               config.capabilities.dense_prefill and startup.transfer):
         why = 'requires dense FlashInfer AOT and overlapped transfer'
     else:
         why = 'disabled by EMBER_TP_PRIME'
     return {
         'version': 1,
-        'attention': attention.name,
+        'attention': 'vllm-fa3' if getattr(config, 'operator_backend', 'ember') == 'vllm' else attention.name,
         'tensor_core': decision(attention.tensor_core, 'qualified local geometry' if attention.tensor_core
                                 else 'saved SIMT or unqualified local geometry/backend'),
         'shared_scratch': decision(attention.shared_float, 'serial scratch' if attention.shared_float

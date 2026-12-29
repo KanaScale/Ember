@@ -96,6 +96,7 @@ class ParallelConfig:
     verification_shapes: tuple = ()  # SAVE pairs of (verification rows, sequences).
     mixed_lookahead: bool = False  # Opportunistic greedy verification in vacated decode lanes.
     mixed_speculation: bool = False  # Runtime row policy, same target graph archive.
+    operator_backend: str | None = None
 
     @property
     def uses_turnover(self):
@@ -151,13 +152,15 @@ class ParallelConfig:
             object.__setattr__(self,'attention',backend)
         rows = self.ep_local_batch or self.max_batch
         sizes = self.decode_buckets
-        if self.mode == 'load' and (self.reclaim_windows is None or self.attention_windows is None or self.kv_dtype is None
+        if self.mode == 'load' and (self.operator_backend is None or self.reclaim_windows is None or self.attention_windows is None or self.kv_dtype is None
                 or self.w8a8 is None or self.mla_fusion is None or self.score_graph is None
                 or self.lora_graph is None or (rows==64 and not sizes)):
             # Resolve once before sending the expanded layout to workers.
             manifest = Path(self.archive) / 'complete.json'
             if manifest.is_file():
                 saved = json.loads(manifest.read_bytes())['identity']['configuration']
+                if self.operator_backend is None:
+                    object.__setattr__(self, 'operator_backend', saved.get('operator_backend', 'ember'))
                 if rows==64 and not sizes:
                     sizes = saved.get('decode_buckets', power_of_two_buckets(rows))
                 if self.lora_graph is None:
@@ -174,6 +177,19 @@ class ParallelConfig:
                     object.__setattr__(self,'w8a8',saved.get('w8a8',False))
                 if self.score_graph is None:
                     object.__setattr__(self,'score_graph',saved.get('score_graph',False))
+        if self.operator_backend is None:
+            object.__setattr__(self, 'operator_backend', 'ember')
+        if self.operator_backend not in ('ember', 'vllm'):
+            raise ValueError('unknown dense operator backend')
+        if self.operator_backend == 'vllm' and not (
+                self.mode in ('save', 'load') and self.block_size == 16 and self.dtype == 'bfloat16'
+                and self.kv_dtype in (None, 'auto') and self.optimized
+                and self.decode_fastpath and self.prefill_qkv_fusion and self.operator_resources
+                and self.overlap_weight_loading and self.attention == 'flashinfer'
+                and not (self.ep_fused_moe or self.mixed_backbone or self.attention_windows
+                         or self.mla_fusion or self.w8a8 or self.lora_graph or self.fa3_fence)):
+            raise ValueError('vLLM operators require dense BF16 TP SAVE/LOAD with 16-token pages, '
+                             'operator resources, QKV fusion and overlapped weights')
         if self.reclaim_windows and (not self.elastic_kv or not self.device_memory_budget_mib or
                                     self.memory_isolation=='kv' or self.ep_attention_dp):
             raise ValueError('window reclamation requires budgeted elastic KV with shared pages')
@@ -341,6 +357,8 @@ class ParallelConfig:
 
     def compatibility(self):
         result = asdict(self)
+        if self.operator_backend == 'ember':
+            result.pop('operator_backend')
         if self.adapter_spec is None:
             result.pop('adapter_spec')
         if self.decode_plan.sizes != power_of_two_buckets(self.ep_local_batch or self.max_batch):

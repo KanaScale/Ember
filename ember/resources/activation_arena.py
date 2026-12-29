@@ -29,8 +29,7 @@ class ArenaMLP(PackedMLP):
         activated = self.output_buffer.narrow(0, 0, gate_up.numel() // gate_up.shape[-1]).view(
             *gate_up.shape[:-1], self.down_proj.in_features)
         if self.fused:
-            from flashinfer.activation import silu_and_mul
-            silu_and_mul(gate_up, out=activated)
+            self.activate(gate_up, out=activated)
         else:
             gate, up = gate_up.chunk(2, dim=-1)
             # Match the original SiLU rounding before multiplication.
@@ -71,6 +70,12 @@ class ActivationArena:
             str(parameter.dtype).removeprefix('torch.'),share=share,operator_resources=operator_resources)
         self._allocate(scope, parameter, scratch)
         for index, layer in enumerate(layers):
+            if layer.mlp.fused:
+                if hasattr(model, 'dense_ops'):
+                    layer.mlp.activate = model.dense_ops.activate
+                else:
+                    from flashinfer.activation import silu_and_mul
+                    layer.mlp.activate = silu_and_mul
             bindings = [(layer.self_attn.qkv_proj,ArenaLinear,'qkv','torch.mm/addmm'),
                         (layer.mlp.gate_up_proj,ArenaLinear,'gate_up','torch.mm/addmm'),
                         (layer.mlp,ArenaMLP,'activated','silu_and_mul')]

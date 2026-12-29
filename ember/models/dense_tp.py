@@ -210,7 +210,7 @@ def allocate_dense_tp(config, collective, *, device="cuda", dtype=torch.bfloat16
                       decode_fastpath=False, weight_packing=False, attention_tp_size=None,
                       ep_fused_moe=False, ep_attention_dp=False, on_storage=None, meta_model=None,
                       expert_options=None, prefill_aot=False, weight_layout=None, image_layout=False,
-                      standalone_norm=False,fixed_weights=False):
+                      standalone_norm=False,fixed_weights=False, operator_config=None):
     """Publish stable parameters before binding operators and RoPE buffers."""
     profile = os.environ.get('EMBER_MODEL_STAGE_PROFILE') == '1'
     if profile:
@@ -278,7 +278,12 @@ def allocate_dense_tp(config, collective, *, device="cuda", dtype=torch.bfloat16
             and (config.hidden_size, config.intermediate_size, config.num_hidden_layers,
                  config.num_attention_heads, config.num_key_value_heads, config.head_dim)
                 == (5120, 25600, 64, 64, 8, 128))
-        model.prepared_norm = PreparedNorm(device, exact_cute=exact_cute or standalone_norm)
+        if operator_config is not None:
+            from ember.execution.vllm_ops import DenseOperators
+            model.dense_ops = DenseOperators(operator_config, model.config, device)
+            model.prepared_norm = model.dense_ops
+        else:
+            model.prepared_norm = PreparedNorm(device, exact_cute=exact_cute or standalone_norm)
         for module in model.modules():
             if isinstance(module, FusedRMSNorm):
                 module.prepared = model.prepared_norm

@@ -46,6 +46,8 @@ def packet_plan(layouts, dtype, *, host):
 
 
 class StepResources:
+    padding_slot = 0
+
     def __init__(self, max_batch, max_tokens, max_context, block_size, scope, *, device='cuda', adapter_slots=False):
         import torch
         from .resource_runtime import BoundResourceSet, TensorSlotProvider
@@ -131,6 +133,8 @@ class StepResources:
         if 'adapters' in view and (ids := getattr(plan,'adapter_slots',())):
             view['adapters'][:len(ids)] = ids
         view['lengths'][:] = 1
+        if self.padding_slot and len(plan.tasks) < batch:
+            view['slots'][len(plan.tasks):batch] = self.padding_slot
         contexts = view['contexts'].reshape(self.max_batch,self.max_context)
         for row,task in enumerate(plan.tasks):
             view['tokens'][row],view['positions'][row],view['slots'][row] = host_token(task.token_id),task.position,task.write_slot

@@ -166,7 +166,12 @@ class DecodeExecutionPlan:
         from ember.resources.execution_resources import ExecutionResources
         from ember.resources.resource_runtime import workspace_scope
         resources = ExecutionResources(workspace_scope())
-        if self.tensor_core_decode:
+        if hasattr(self.model, 'dense_ops'):
+            resources.contract('decode_attention', {
+                'version': 1, 'backend': 'vllm-fa3', 'use_tensor_cores': True,
+                'num_splits': 1, 'max_context': self.max_context,
+            })
+        elif self.tensor_core_decode:
             resources.contract('decode_attention', {
                 'version': 1, 'backend': 'flashinfer-fa2', 'use_tensor_cores': True,
                 'disable_split_kv': False, 'query_tokens_per_request': 1,
@@ -202,6 +207,8 @@ class DecodeExecutionPlan:
             resources.contract('decode_qkv_prepare', decode_prepare)
         if prepared_norm is not None:
             resources.contract('norm_dispatch', prepared_norm.contract)
+        if hasattr(self.model, 'dense_ops'):
+            self.model.dense_ops.register_resources(resources)
         weights = self.model.weights.items() if image else self.model.named_parameters(remove_duplicate=False)
         for name, tensor in weights:
             resources.tensor(f'weight:{name}', tensor, owner='model', content='reload')
@@ -303,6 +310,11 @@ class DecodeExecutionPlan:
             entry.context_slots = entry.input_device[4 * batch:].view(batch, self.max_context)
             entry.input_ready = torch.cuda.Event()
         if self.attention_backend == "flashinfer" and decode_bucket and not self.native_decode:
+            if hasattr(self.model, 'dense_ops'):
+                from .vllm_ops import PagedFA3
+                entry.decode_attention = PagedFA3(self.workspace_config, batch, decode=True)
+                self._plan_attention(entry, list(range(batch+1)), [0]*batch, [1]*batch)
+                return entry
             from flashinfer.decode import BatchDecodeWithPagedKVCacheWrapper
 
             max_pages = batch * ((self.max_context + self.cache.geometry.block_size - 1)

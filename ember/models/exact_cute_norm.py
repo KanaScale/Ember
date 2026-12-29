@@ -1,4 +1,4 @@
-"""Load the installed CuTe norm functions without FlashInfer's package barrels."""
+"""Load the installed TP bindings without FlashInfer's package barrels."""
 import hashlib
 import importlib
 import importlib.machinery
@@ -28,9 +28,9 @@ def _package(name, path):
 
 
 @cache
-def prepare_exact_cute():
+def _prepare_packages():
     if 'flashinfer' in sys.modules:
-        raise RuntimeError('exact CuTe norm must bind before FlashInfer imports')
+        raise RuntimeError('direct TP bindings must be prepared before FlashInfer imports')
     root = Path(importlib.util.find_spec('flashinfer').origin).parent
     for name, path in (
         ('flashinfer', root),
@@ -39,23 +39,33 @@ def prepare_exact_cute():
         ('flashinfer.cute_dsl', root / 'cute_dsl'),
     ):
         _package(name, path)
+    return root
+
+
+@cache
+def prepare_exact_cute():
+    root = _prepare_packages()
     rms = importlib.import_module('flashinfer.norm.kernels.rmsnorm')
     fused = importlib.import_module('flashinfer.norm.kernels.fused_add_rmsnorm')
     return root, rms, fused
 
 
-def preload_tp_backend(*, communication=True):
+def preload_tp_backend(*, communication=True, dense=True):
     """Import the SM90 host bindings without probing CUDA on the default device."""
-    prepare_exact_cute()
-    # The exact norm contract only supports SM90. Device capability and the
-    # archived JIT target are checked when binding on the selected rank.
+    if dense:
+        prepare_exact_cute()
+    else:
+        _prepare_packages()
+    # The exact norm contract or the archived operator plan specifies SM90.
+    # Device capability is checked when binding on the selected rank.
     infer_arch = 'FLASHINFER_CUDA_ARCH_LIST' not in os.environ
     if infer_arch:
         os.environ['FLASHINFER_CUDA_ARCH_LIST'] = '9.0a'
     try:
         if communication:
             import flashinfer.comm
-        from flashinfer.decode import BatchDecodeWithPagedKVCacheWrapper
+        if dense:
+            from flashinfer.decode import BatchDecodeWithPagedKVCacheWrapper
     finally:
         if infer_arch:
             del os.environ['FLASHINFER_CUDA_ARCH_LIST']

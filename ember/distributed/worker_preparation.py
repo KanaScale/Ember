@@ -12,7 +12,7 @@ class WorkerPreparation:
         # H2D writes target private integer plans and metadata. Execution still
         # uses the existing serial float workspace for either backend.
         if (not qualified_backend_files() or torch.cuda.get_device_capability() != (9, 0)
-                or prefill.attention.wrapper._backend not in ('fa2', 'fa3')):
+                or prefill.attention.wrapper._backend not in ('fa2', 'fa3', 'vllm-fa3')):
             raise ValueError('worker preparation requires the audited H20 FlashInfer backend')
         self.prefill, self.graphs = prefill, graphs
         self.stream = torch.cuda.Stream()
@@ -20,6 +20,7 @@ class WorkerPreparation:
         pair = prefill.graphs.mixed_pair if prefill.graphs is not None else ()
         self.attentions = [e.attention for e in pair] if pair else [
             prefill.attention, PagedChunkAttention(workspace=prefill.attention.workspace,
+                fa3_config=prefill.attention.fa3_config,
                 step_resources=prefill.step_resources, turnover=prefill.config.schedule.mixed_fa2,
                 groups=prefill.cache.groups)]
         self.slot = 1

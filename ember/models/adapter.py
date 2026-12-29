@@ -51,6 +51,10 @@ class DenseTPAdapter:
             if torch.cuda.get_device_capability() != (9, 0):
                 raise ValueError('EP fused MoE requires SM90')
         kwargs = dict(dtype=dtype, weight_packing=c.weight_packing, **self._structure())
+        if getattr(c, 'operator_backend', 'ember') == 'vllm':
+            if not deferred or not all(fusion_support(self.operators).values()):
+                raise ValueError('vLLM operators require a deferred dense GQA layout with QK RMSNorm')
+            kwargs['operator_config'] = c
         model = (allocate_dense_tp(self.config, collective, on_storage=on_storage, meta_model=meta_model,
                                    prefill_aot=self.plan.startup.prefill_aot, weight_layout=weight_layout,
                                    standalone_norm=self.plan.startup.standalone_norm,
@@ -61,7 +65,11 @@ class DenseTPAdapter:
             for layer in model.model.layers:
                 layer.self_attn.decode_fusion = True
         if c.prefill_qkv_fusion:
-            from .prefill_prepare import prepare_prefill
+            ops = getattr(model, 'dense_ops', None)
+            if ops is None:
+                from .prefill_prepare import prepare_prefill
+            else:
+                prepare_prefill = ops.prepare
             if model.config.head_dim!=128 or model.config.rope_scaling is not None:
                 raise ValueError('prefill_qkv_fusion requires head_dim 128 and unscaled RoPE')
             for layer in model.model.layers:
@@ -70,6 +78,8 @@ class DenseTPAdapter:
                 'operations':['qk-rmsnorm','rope','kv-write'],'norm_boundary':'bfloat16',
                 'kv_layout':'tensor-strides','query_owner':'graph-pool-or-eager',
                 'head_dim':128,'rope_theta':model.config.rope_theta}
+            if ops is not None:
+                model.prefill_prepare_contract.update(ops.qkv_contract)
         if c.prefill_kv_only:
             model.prefill_kv_only = True
             model.prefill_prepare_contract['non_sampling_exit'] = 'last-layer-kv-write'

@@ -27,7 +27,7 @@ class BoundImage:
     from_image = True
     greedy_output = True
 
-    def __init__(self, image, layout, operators=None):
+    def __init__(self, image, layout, operators=None, *, operator_config=None):
         from ember.models.prepared_norm import PreparedNorm
         self.config, self.program = image.config, image.program
         self.operators = operators
@@ -35,7 +35,12 @@ class BoundImage:
         self.weights = layout.tensors()
         self.prefill_prepare_contract = image.contracts['prefill_qkv_prepare']
         self.prefill_kv_only = self.program['kv_only']
-        self.prepared_norm = PreparedNorm('cuda', exact_cute=True)
+        if operator_config is not None:
+            from .vllm_ops import DenseOperators
+            self.dense_ops = DenseOperators(operator_config, self.config, 'cuda')
+            self.prepared_norm = self.dense_ops
+        else:
+            self.prepared_norm = PreparedNorm('cuda', exact_cute=True)
         self.first_norm = SimpleNamespace(prepared=self.prepared_norm)
 
     def bind(self, collective, tensors):
@@ -62,11 +67,17 @@ class Stack:
 
     def __init__(self, image, collective, tensors):
         p, w, c = image.program, image.weights, image.config
-        if image.operators is None:
-            from ember.models.prefill_prepare import prepare_prefill
-            self.prepare = prepare_prefill
+        if hasattr(image, 'dense_ops'):
+            self.prepare = image.dense_ops.prepare
+            self.activate = image.dense_ops.activate
         else:
-            self.prepare = image.operators.prepare
+            from flashinfer.activation import silu_and_mul
+            self.activate = silu_and_mul
+            if image.operators is None:
+                from ember.models.prefill_prepare import prepare_prefill
+                self.prepare = prepare_prefill
+            else:
+                self.prepare = image.operators.prepare
         self.collective = collective
         self.geometry = (c.num_attention_heads, c.num_key_value_heads, c.head_dim, c.rms_norm_eps, c.rope_theta)
         table = w[p['embedding']]
@@ -108,7 +119,7 @@ class Stack:
         value = self.input_buffer[:rows]
         first = self.blocks[0][0]
         self.first.prepared.run(value, residual, first.weight, first.eps)
-        from flashinfer.activation import silu_and_mul
+        silu_and_mul = self.activate
         mm, reduce = torch.mm, self.collective.linear_reduce
         if (routing := getattr(self, 'lora_rows', None)) is not None:
             mm = routing.mm

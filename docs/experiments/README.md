@@ -2,6 +2,10 @@
 
 启动实验前先核对[启动复现清单](startup-checklist.md)，统一缓存准备和计时边界。
 
+- [2026-12-29 · TP4 两套算子的启动拆解](2026-12-29-vllm-operators-tp4.md)。融合通信依赖、权重等待点、稳态吞吐和同前缀选词差异。
+
+- [2026-12-29 · 两套算子下的权重等待对照](2026-12-29-vllm-operators.md)。Qwen3-32B TP2，直接绑定 vLLM 0.36.0 的六个算子入口，核对启动、吞吐与输出。
+
 - [2026-12-24 · 三框架启动复测](2026-12-24-startup-timeline.md) · [同轴时间线](../../figures/timeline/comparison.png)。统一预热后，Ember、SGLang、vLLM 分别在 4.814、44.183、45.741 秒就绪。
 - [2026-12-23 · LOAD 初始化副作用分析](2026-12-23-init-effects.md) · [CPU 原型](../research/init_effects/effects.py)。复算六次启动，区分重复写入、必要绑定与跨卡等待。
 - [2026-12-23 · 启动时间与主机缓存](2026-12-23-startup-cache.md)。区分依赖文件缓存、权重预读和再次访问对新进程启动的影响。
