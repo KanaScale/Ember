@@ -645,6 +645,12 @@ Llama default/llama3 RoPE 在物化时建立固定 FP32 频率，前向不替换
 
 ### LOAD 原生权重传输
 
+独立权重传输支持在 `WeightPipeline` 中显式传 `mapped=MappedTransfer(directory, depth=2)`。用 `python -m ember.weights.mapped_transfer ARCHIVE DIRECTORY` 从已校验的 SAVE 传输计划生成窗口，复用原始权重文件。每个窗口最多 512 MiB，`depth=1` 串行，`depth=2` 流水。限无配对、无补零的紧凑权重读取。需独立文件传输及支持只读页注册的新库，不与写合并、独立提交、TP 协同读取或 DP gather 组合。默认关闭。[TP2 数据与计时](../experiments/2026-12-26-weight-mmap.md)
+
+`EMBER_TP_READ_PLAN` 指向同机 TP 协同读取计划，默认未设置。SAVE 从各 rank 的传输计划中找出能拼成完整文件行的分片，LOAD 核对各 rank 的计划摘要，创建本次启动专用的共享锁页槽。每个 rank 读取一部分完整行，直接填入各自目标槽，等整块到齐后各卡独立提交 H2D。`weight_pipeline` 记录 `tp_cooperative`、`tp_shared_blocks`、`tp_shared_bytes`、`tp_preadv_calls`、`tp_read_seconds` 和 `tp_sync_seconds`，后两项已计入 `host_prepare_seconds`。`EMBER_WEIGHT_READ_512K=1` 可单独放大连续读取步长。协同槽与写合并互斥，DP gather 暂不适用。[TP2 结果和用法](../experiments/2026-12-26-weight-coop.md)
+
+传输计划支持两个独立实验开关，默认均为 `0`，继续使用原 SAVE 归档。`EMBER_WEIGHT_WC=1` 分配写合并锁页槽，`EMBER_WEIGHT_ASYNC_SUBMIT=1` 让填槽和 CUDA 提交分线程执行。后者的 `copy_wait_seconds` 包含与填槽重叠的 DMA 事件等待。用新编译的库设置 `EMBER_WEIGHT_TRANSFER_LIBRARY`，在 `weight_pipeline` 中核对 `write_combined`、`async_submit` 和 `transfer_plan`。[TP2 实测及实现](../experiments/2026-12-26-weight-overlap.md)
+
 BF16 TP4 dense fastpath 在 InitPlan、紧凑参数、重叠读权重、`EMBER_WEIGHT_TRANSFER_OVERLAP=1` 和 `EMBER_WEIGHT_ON_STORAGE=1` 下，可将 `EMBER_WEIGHT_TRANSFER_LIBRARY` 设为可信的离线构建库绝对路径。LOAD 将映射的 1D/2D 同类型权重视图批量交给 [C++ 传输循环](../../runtime/weight_transfer/transfer.cpp)，保持原双槽和最终参数地址。传输线程排空独立流后释放槽，主线程在图交接后检查传输错误并提交全组 Ready。默认关闭，无需新 SAVE，见[构建与实测](../experiments/2026-12-12-native-transfer.md)。
 
 ### TP4 对称内存布局

@@ -4,7 +4,7 @@ import os
 import sys
 import time
 
-from .native_weights import FileSpan, Stats
+from .native_weights import FileSpan, Stats, transfer_options
 from .weight_index import IndexedWeights
 from .weight_transfer import SLOT_BYTES
 from .weight_vmm import BACKING
@@ -51,12 +51,13 @@ class NativeLoad:
             raise ValueError('native LOAD requires positive reader width')
         self.reader = reader = IndexedWeights(archive, config.model, None, rank, config.world_size,
                                                plan.weight_indices[rank], plan.weight_transfers[rank])
-        self.handle = None
+        self.handle = self.tp = None
         try:
             reader.prepare_host(SLOT_BYTES, layout.views)
             data, count, descriptors, table, slot, _ = reader.host_plan
             self.metrics = dict(native_bootstrap=True, native=True, indexed=True, file_reads=True,
                                 transfer_plan=True, reader_threads=threads, planned_fragments=count,
+                                **transfer_options(self.lib),
                                 native_descriptors=descriptors, host_staging_bytes=2*slot,
                                 host_staging_live_bytes=2*slot, bind_stages=reader.timings,
                                 reader_start_monotonic=time.perf_counter(), before_torch='torch' not in sys.modules)
@@ -66,6 +67,12 @@ class NativeLoad:
                                                      data, count, slot, threads, table, len(table))
             if not self.handle:
                 raise RuntimeError('cannot start native LOAD')
+            if 'EMBER_TP_READ_FD' in os.environ:
+                from .tp_read import TPRead
+                self.tp = TPRead.attach(reader, slot)
+                self.lib.ember_load_set_tp.argtypes = [ct.c_void_p, ct.POINTER(TPRead)]
+                self.lib.ember_load_set_tp.restype = None
+                self.lib.ember_load_set_tp(self.handle, self.tp.bind(count))
             if layers:
                 indices = sorted({index for _, index in layers})
                 records = (ct.c_size_t * len(indices))(*indices)
@@ -110,6 +117,8 @@ class NativeLoad:
             error = self.lib.ember_load_finish(self.handle, ct.byref(stats))
             if error:
                 raise RuntimeError(f'native planned weight transfer failed: {error}')
+            if self.tp is not None:
+                self.metrics.update(self.tp.metrics())
             io = stats.io
             self.metrics.update(bytes=io.bytes, chunks=io.chunks, host_prepare_seconds=io.fill,
                                 copy_submit_seconds=io.submit, copy_wait_seconds=io.wait,
@@ -125,7 +134,7 @@ class NativeLoad:
     def close(self):
         if self.handle:
             self.lib.ember_load_close(self.handle)
-            self.handle = None
+            self.handle = self.tp = None
         if self.reader is not None:
             self.reader.close()
             self.reader = None

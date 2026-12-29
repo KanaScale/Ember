@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1220" height="582" viewBox="0 0 1220 582" role="img"><title>Online work with warm compilation caches and restored graphs</title>
+<rect x="0" y="0" width="1220" height="582" fill="#ffffff"/>
+<text x="24" y="32" font-family="Arial, DejaVu Sans, sans-serif" font-weight="700" font-size="23" text-anchor="start" fill="#162a3e">(a)  vLLM 0.35.0 with cached AOT artifacts</text>
+<text x="24" y="69" font-family="Arial, DejaVu Sans, sans-serif" font-weight="400" font-size="18" text-anchor="start" fill="#455b70">Selected stages</text>
+<text x="580" y="69" font-family="Arial, DejaVu Sans, sans-serif" font-weight="400" font-size="18" text-anchor="end" fill="#455b70">Time (s)</text>
+<path d="M241.0 82L241.0 276" stroke="#96adbd" stroke-width="1.2"/>
+<text x="241.0" y="69" font-family="Arial, DejaVu Sans, sans-serif" font-weight="400" font-size="17" text-anchor="middle" fill="#455b70">0</text>
+<path d="M302.5 82L302.5 276" stroke="#d5dfe6" stroke-width="1.2"/>
+<text x="302.5" y="69" font-family="Arial, DejaVu Sans, sans-serif" font-weight="400" font-size="17" text-anchor="middle" fill="#455b70">3</text>
+<path d="M364.0 82L364.0 276" stroke="#d5dfe6" stroke-width="1.2"/>
+<text x="364.0" y="69" font-family="Arial, DejaVu Sans, sans-serif" font-weight="400" font-size="17" text-anchor="middle" fill="#455b70">6</text>
+<path d="M425.5 82L425.5 276" stroke="#d5dfe6" stroke-width="1.2"/>
+<text x="425.5" y="69" font-family="Arial, DejaVu Sans, sans-serif" font-weight="400" font-size="17" text-anchor="middle" fill="#455b70">9</text>
+<path d="M487.0 82L487.0 276" stroke="#d5dfe6" stroke-width="1.2"/>
+<text x="487.0" y="69" font-family="Arial, DejaVu Sans, sans-serif" font-weight="400" font-size="17" text-anchor="middle" fill="#455b70">12</text>
+<text x="24" y="106" font-family="Arial, DejaVu Sans, sans-serif" font-weight="400" font-size="19" text-anchor="start" fill="#162a3e">Model construction</text>
+<path d="M241 99L250.11155300000001 99" stroke="#087975" stroke-width="4"/>
+<circle cx="250.11155300000001" cy="99" r="6.7" fill="#087975"/>
+<text x="580" y="106" font-family="Arial, DejaVu Sans, sans-serif" font-weight="700" font-size="20" text-anchor="end" fill="#087975">0.444</text>
+<text x="24" y="146" font-family="Arial, DejaVu Sans, sans-serif" font-weight="400" font-size="19" text-anchor="start" fill="#162a3e">Memory profiling</text>
+<path d="M241 139L269.26871485 139" stroke="#087975" stroke-width="4"/>
+<circle cx="269.26871485" cy="139" r="6.7" fill="#087975"/>
+<text x="580" y="146" font-family="Arial, DejaVu Sans, sans-serif" font-weight="700" font-size="20" text-anchor="end" fill="#087975">1.379</text>
+<text x="24" y="186" font-family="Arial, DejaVu Sans, sans-serif" font-weight="400" font-size="19" text-anchor="start" fill="#162a3e">KV cache setup</text>
+<path d="M241 179L241.64978235 179" stroke="#087975" stroke-width="4"/>
+<circle cx="241.64978235" cy="179" r="6.7" fill="#087975"/>
+<text x="580" y="186" font-family="Arial, DejaVu Sans, sans-serif" font-weight="700" font-size="20" text-anchor="end" fill="#087975">0.032</text>
+<text x="24" y="226" font-family="Arial, DejaVu Sans, sans-serif" font-weight="400" font-size="19" text-anchor="start" fill="#162a3e">Warm-up (3 stages)</text>
+<path d="M241 219L271.8403558 219" stroke="#087975" stroke-width="4"/>
+<circle cx="271.8403558" cy="219" r="6.7" fill="#087975"/>
+<text x="580" y="226" font-family="Arial, DejaVu Sans, sans-serif" font-weight="700" font-size="20" text-anchor="end" fill="#087975">1.504</text>
+<text x="24" y="266" font-family="Arial, DejaVu Sans, sans-serif" font-weight="400" font-size="19" text-anchor="start" fill="#162a3e">Graph capture</text>
+<path d="M241 259L327.57529455 259" stroke="#b44b16" stroke-width="4"/>
+<circle cx="327.57529455" cy="259" r="6.7" fill="#b44b16"/>
+<text x="580" y="266" font-family="Arial, DejaVu Sans, sans-serif" font-weight="700" font-size="20" text-anchor="end" fill="#b44b16">4.223</text>
+<text x="636" y="32" font-family="Arial, DejaVu Sans, sans-serif" font-weight="700" font-size="23" text-anchor="start" fill="#162a3e">(b)  SGLang 1.0.1 with a warm JIT cache</text>
+<text x="636" y="69" font-family="Arial, DejaVu Sans, sans-serif" font-weight="400" font-size="18" text-anchor="start" fill="#455b70">Selected stages</text>
+<text x="1192" y="69" font-family="Arial, DejaVu Sans, sans-serif" font-weight="400" font-size="18" text-anchor="end" fill="#455b70">Time (s)</text>
+<path d="M853.0 82L853.0 276" stroke="#96adbd" stroke-width="1.2"/>
+<text x="853.0" y="69" font-family="Arial, DejaVu Sans, sans-serif" font-weight="400" font-size="17" text-anchor="middle" fill="#455b70">0</text>
+<path d="M914.5 82L914.5 276" stroke="#d5dfe6" stroke-width="1.2"/>
+<text x="914.5" y="69" font-family="Arial, DejaVu Sans, sans-serif" font-weight="400" font-size="17" text-anchor="middle" fill="#455b70">3</text>
+<path d="M976.0 82L976.0 276" stroke="#d5dfe6" stroke-width="1.2"/>
+<text x="976.0" y="69" font-family="Arial, DejaVu Sans, sans-serif" font-weight="400" font-size="17" text-anchor="middle" fill="#455b70">6</text>
+<path d="M1037.5 82L1037.5 276" stroke="#d5dfe6" stroke-width="1.2"/>
+<text x="1037.5" y="69" font-family="Arial, DejaVu Sans, sans-serif" font-weight="400" font-size="17" text-anchor="middle" fill="#455b70">9</text>
+<path d="M1099.0 82L1099.0 276" stroke="#d5dfe6" stroke-width="1.2"/>
+<text x="1099.0" y="69" font-family="Arial, DejaVu Sans, sans-serif" font-weight="400" font-size="17" text-anchor="middle" fill="#455b70">12</text>
+<text x="636" y="106" font-family="Arial, DejaVu Sans, sans-serif" font-weight="400" font-size="19" text-anchor="start" fill="#162a3e">Model construction</text>
+<path d="M853 99L856.911195 99" stroke="#087975" stroke-width="4"/>
+<circle cx="856.911195" cy="99" r="6.7" fill="#087975"/>
+<text x="1192" y="106" font-family="Arial, DejaVu Sans, sans-serif" font-weight="700" font-size="20" text-anchor="end" fill="#087975">0.191</text>
+<text x="636" y="146" font-family="Arial, DejaVu Sans, sans-serif" font-weight="400" font-size="19" text-anchor="start" fill="#162a3e">Cache pool setup</text>
+<path d="M853 139L862.22878635 139" stroke="#087975" stroke-width="4"/>
+<circle cx="862.22878635" cy="139" r="6.7" fill="#087975"/>
+<text x="1192" y="146" font-family="Arial, DejaVu Sans, sans-serif" font-weight="700" font-size="20" text-anchor="end" fill="#087975">0.450</text>
+<text x="636" y="186" font-family="Arial, DejaVu Sans, sans-serif" font-weight="400" font-size="19" text-anchor="start" fill="#162a3e">Attention setup</text>
+<path d="M853 179L854.5137897 179" stroke="#087975" stroke-width="4"/>
+<circle cx="854.5137897" cy="179" r="6.7" fill="#087975"/>
+<text x="1192" y="186" font-family="Arial, DejaVu Sans, sans-serif" font-weight="700" font-size="20" text-anchor="end" fill="#087975">0.074</text>
+<text x="636" y="226" font-family="Arial, DejaVu Sans, sans-serif" font-weight="400" font-size="19" text-anchor="start" fill="#162a3e">Prefill graph capture</text>
+<path d="M853 219L1080.824905 219" stroke="#b44b16" stroke-width="4"/>
+<circle cx="1080.824905" cy="219" r="6.7" fill="#b44b16"/>
+<text x="1192" y="226" font-family="Arial, DejaVu Sans, sans-serif" font-weight="700" font-size="20" text-anchor="end" fill="#b44b16">11.113</text>
+<text x="636" y="266" font-family="Arial, DejaVu Sans, sans-serif" font-weight="400" font-size="19" text-anchor="start" fill="#162a3e">Decode graph capture</text>
+<path d="M853 259L885.90326055 259" stroke="#b44b16" stroke-width="4"/>
+<circle cx="885.90326055" cy="259" r="6.7" fill="#b44b16"/>
+<text x="1192" y="266" font-family="Arial, DejaVu Sans, sans-serif" font-weight="700" font-size="20" text-anchor="end" fill="#b44b16">1.605</text>
+<path d="M607 10L607 277" stroke="#d5dfe6" stroke-width="1.3"/>
+<path d="M24 296L1194 296" stroke="#aebdc9" stroke-width="1.6"/>
+<text x="24" y="337" font-family="Arial, DejaVu Sans, sans-serif" font-weight="700" font-size="23" text-anchor="start" fill="#162a3e">(c)  vLLM + Foundry (fork)</text>
+<text x="1193" y="337" font-family="Arial, DejaVu Sans, sans-serif" font-weight="400" font-size="20" text-anchor="end" fill="#455b70">7 decode graphs restored per GPU, no new captures</text>
+<text x="32" y="383" font-family="Arial, DejaVu Sans, sans-serif" font-weight="400" font-size="19" text-anchor="start" fill="#455b70">Launch</text>
+<text x="905.7597292156828" y="383" font-family="Arial, DejaVu Sans, sans-serif" font-weight="700" font-size="20" text-anchor="end" fill="#285787">Engine ready   23.069 s</text>
+<text x="1186" y="383" font-family="Arial, DejaVu Sans, sans-serif" font-weight="700" font-size="20" text-anchor="end" fill="#162a3e">First token   30.468 s</text>
+<rect x="32" y="400" width="873.7597292156828" height="49" fill="#285787"/>
+<rect x="905.8804017505847" y="400" width="280.1195982494153" height="49" fill="#b44b16"/>
+<text x="468.8798646078414" y="432" font-family="Arial, DejaVu Sans, sans-serif" font-weight="700" font-size="21" text-anchor="middle" fill="#ffffff">Engine initialization</text>
+<text x="1045.9402008752922" y="432" font-family="Arial, DejaVu Sans, sans-serif" font-weight="700" font-size="19" text-anchor="middle" fill="#ffffff">First request TTFT   7.396 s</text>
+<path d="M905.7597292156828 390L905.7597292156828 452" stroke="#162a3e" stroke-width="2"/>
+<path d="M1186 390L1186 452" stroke="#162a3e" stroke-width="2"/>
+<path d="M905.8804017505847 452L905.8804017505847 469" stroke="#b44b16" stroke-width="1.5"/>
+<text x="915.8804017505847" y="476" font-family="Arial, DejaVu Sans, sans-serif" font-weight="400" font-size="18" text-anchor="start" fill="#455b70">Request sent at 23.072 s</text>
+<text x="24" y="510" font-family="Arial, DejaVu Sans, sans-serif" font-weight="400" font-size="20" text-anchor="start" fill="#162a3e">After Ready, all four ranks loaded cached AOT artifacts. The log also recorded a Triton JIT compilation.</text>
+<path d="M24 531L1194 531" stroke="#d5dfe6" stroke-width="1.3"/>
+<text x="24" y="561" font-family="Arial, DejaVu Sans, sans-serif" font-weight="400" font-size="18" text-anchor="start" fill="#455b70">Qwen3-32B BF16, TP4 on H20. Separate warm-cache launches. Panels (a) and (b) exclude weight loading.</text>
+</svg>

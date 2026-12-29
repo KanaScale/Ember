@@ -1,0 +1,279 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="520pt" height="404pt" viewBox="0 0 520 404" font-family="Arial, Liberation Sans, sans-serif" role="img" aria-labelledby="title desc">
+<title id="title">SGLang startup timeline</title>
+<desc id="desc">A new SGLang process with a warm host cache reaches engine readiness at 44.183 s and emits its first token at 44.271 s. Time starts immediately before process creation. Nested and concurrent intervals share the same time axis.</desc>
+<rect x="0.000000" y="0.00000" width="520.000000" height="404.00000" fill="#FFFFFF"/>
+<g id="experiment">
+<text x="5.00000" y="18.227000" font-size="16.6" fill="#142939" font-weight="700" text-anchor="start">SGLang startup timeline</text>
+<text x="5.00000" y="30.915250" font-size="8.45" fill="#425969" font-weight="400" text-anchor="start">Qwen3-32B (BF16)   ·   4 × NVIDIA H20   ·   TP4   ·   New process, warm host cache</text>
+<text x="392.00000" y="17.761250" font-size="15.25" fill="#096F69" font-weight="700" text-anchor="middle">44.183 s</text>
+<text x="392.00000" y="30.967000" font-size="8.6" fill="#425969" font-weight="400" text-anchor="middle">Engine ready</text>
+<text x="477.00000" y="17.761250" font-size="15.25" fill="#142939" font-weight="700" text-anchor="middle">44.271 s</text>
+<text x="477.00000" y="30.967000" font-size="8.6" fill="#425969" font-weight="400" text-anchor="middle">First token</text>
+<path d="M345.00000 4.00000 L345.00000 33.00000" stroke="#AEBFCB" stroke-width="0.5" fill="none"/>
+<path d="M435.00000 4.00000 L435.00000 33.00000" stroke="#AEBFCB" stroke-width="0.5" fill="none"/>
+</g>
+<g id="launch-path">
+<rect x="2.000000" y="38.00000" width="516.000000" height="20.00000" fill="#EFF3F6"/>
+<text x="6.00000" y="51.070500" font-size="8.9" fill="#142939" font-weight="700" text-anchor="start">SGLang 1.0.1</text>
+<path d="M78.00000 41.00000 L78.00000 55.00000" stroke="#AEBFCB" stroke-width="0.45" fill="none"/>
+<text x="88.00000" y="50.846250" font-size="8.25" fill="#243847" font-weight="400" text-anchor="start">Launch schedulers</text>
+<path d="M167.87877 48.00000 L185.97873 48.00000" stroke="#425969" stroke-width="0.64" fill="none"/>
+<path d="M182.97873 46.25000 L185.97873 48.00000" stroke="#425969" stroke-width="0.64" fill="none"/>
+<path d="M182.97873 49.75000 L185.97873 48.00000" stroke="#425969" stroke-width="0.64" fill="none"/>
+<text x="196.60262" y="50.846250" font-size="8.25" fill="#243847" font-weight="400" text-anchor="start">Load weights</text>
+<path d="M255.84431 48.00000 L273.94427 48.00000" stroke="#425969" stroke-width="0.64" fill="none"/>
+<path d="M270.94427 46.25000 L273.94427 48.00000" stroke="#425969" stroke-width="0.64" fill="none"/>
+<path d="M270.94427 49.75000 L273.94427 48.00000" stroke="#425969" stroke-width="0.64" fill="none"/>
+<text x="284.56816" y="50.846250" font-size="8.25" fill="#243847" font-weight="400" text-anchor="start">Set up attention</text>
+<path d="M352.98636 48.00000 L371.08632 48.00000" stroke="#425969" stroke-width="0.64" fill="none"/>
+<path d="M368.08632 46.25000 L371.08632 48.00000" stroke="#425969" stroke-width="0.64" fill="none"/>
+<path d="M368.08632 49.75000 L371.08632 48.00000" stroke="#425969" stroke-width="0.64" fill="none"/>
+<text x="381.71021" y="50.846250" font-size="8.25" fill="#243847" font-weight="400" text-anchor="start">Capture prefill and decode graphs</text>
+</g>
+<g id="online-startup">
+<rect x="112.379412" y="80.00000" width="62.120178" height="238.50000" fill="#EDF3FA"/>
+<rect x="271.115554" y="80.00000" width="28.816678" height="238.50000" fill="#FDF2E6"/>
+<rect x="310.498868" y="80.00000" width="81.398697" height="238.50000" fill="#F1ECF7"/>
+<path d="M394.76839 80.00000 L394.76839 318.50000" stroke="#142939" stroke-width="0.65" stroke-dasharray="2.8 1.8" fill="none"/>
+<text x="5.00000" y="72.519000" font-size="10.2" fill="#142939" font-weight="700" text-anchor="start">(a) Engine startup</text>
+<text x="112.00000" y="71.880750" font-size="8.35" fill="#243847" font-weight="400" text-anchor="middle">0 s</text>
+<text x="144.00000" y="71.880750" font-size="8.35" fill="#243847" font-weight="400" text-anchor="middle">5 s</text>
+<text x="176.00000" y="71.880750" font-size="8.35" fill="#243847" font-weight="400" text-anchor="middle">10 s</text>
+<text x="208.00000" y="71.880750" font-size="8.35" fill="#243847" font-weight="400" text-anchor="middle">15 s</text>
+<text x="240.00000" y="71.880750" font-size="8.35" fill="#243847" font-weight="400" text-anchor="middle">20 s</text>
+<text x="272.00000" y="71.880750" font-size="8.35" fill="#243847" font-weight="400" text-anchor="middle">25 s</text>
+<text x="304.00000" y="71.880750" font-size="8.35" fill="#243847" font-weight="400" text-anchor="middle">30 s</text>
+<text x="336.00000" y="71.880750" font-size="8.35" fill="#243847" font-weight="400" text-anchor="middle">35 s</text>
+<text x="368.00000" y="71.880750" font-size="8.35" fill="#243847" font-weight="400" text-anchor="middle">40 s</text>
+<text x="400.00000" y="71.880750" font-size="8.35" fill="#243847" font-weight="400" text-anchor="middle">45 s</text>
+<text x="432.00000" y="71.880750" font-size="8.35" fill="#243847" font-weight="400" text-anchor="middle">50 s</text>
+<text x="479.00000" y="71.846250" font-size="8.25" fill="#243847" font-weight="700" text-anchor="end">Start (s)</text>
+<text x="515.00000" y="71.846250" font-size="8.25" fill="#243847" font-weight="700" text-anchor="end">End (s)</text>
+<path d="M3.00000 80.00000 L517.00000 80.00000" stroke="#142939" stroke-width="0.77" fill="none"/>
+<path d="M3.00000 318.50000 L517.00000 318.50000" stroke="#142939" stroke-width="0.77" fill="none"/>
+<path d="M3.00000 235.02500 L517.00000 235.02500" stroke="#AEBFCB" stroke-width="0.53" fill="none"/>
+<path d="M3.00000 282.72500 L517.00000 282.72500" stroke="#AEBFCB" stroke-width="0.53" fill="none"/>
+<g id="stage-01">
+<text x="5.00000" y="89.119250" font-size="9.15" fill="#B31D2B" font-weight="700" text-anchor="start">Framework import</text>
+<text x="479.00000" y="88.877750" font-size="8.45" fill="#243847" font-weight="700" text-anchor="end">0.059</text>
+<text x="515.00000" y="88.877750" font-size="8.45" fill="#243847" font-weight="700" text-anchor="end">9.766</text>
+<rect x="112.379412" y="81.26250" width="62.120178" height="9.40000" fill="#2A5E91" data-stage="1" data-start="0.0592831" data-end="9.7655609"/>
+<text x="143.43950" y="88.722500" font-size="8" fill="#FFFFFF" font-weight="700" text-anchor="middle">9.706 s</text>
+<text x="179.49959" y="88.774250" font-size="8.15" fill="#425969" font-weight="400" text-anchor="start">Main process</text>
+</g>
+<g id="stage-02">
+<path d="M8.00000 92.18750 L8.00000 97.88750" stroke="#526979" stroke-width="0.54" fill="none"/>
+<path d="M8.00000 97.88750 L12.50000 97.88750" stroke="#526979" stroke-width="0.54" fill="none"/>
+<text x="16.00000" y="100.871750" font-size="8.65" fill="#243847" font-weight="400" text-anchor="start">PyTorch import</text>
+<text x="479.00000" y="100.802750" font-size="8.45" fill="#243847" font-weight="400" text-anchor="end">0.215</text>
+<text x="515.00000" y="100.802750" font-size="8.45" fill="#243847" font-weight="400" text-anchor="end">1.256</text>
+<rect x="113.374449" y="93.56250" width="6.663766" height="8.65000" fill="#2A5E91" data-stage="2" data-start="0.2147576" data-end="1.255971"/>
+<text x="124.03821" y="100.751000" font-size="8.3" fill="#2A5E91" font-weight="700" text-anchor="start">1.041 s</text>
+</g>
+<g id="stage-03">
+<path d="M8.00000 97.88750 L8.00000 109.81250" stroke="#526979" stroke-width="0.54" fill="none"/>
+<path d="M8.00000 109.81250 L12.50000 109.81250" stroke="#526979" stroke-width="0.54" fill="none"/>
+<text x="16.00000" y="112.796750" font-size="8.65" fill="#243847" font-weight="400" text-anchor="start">Transformers import</text>
+<text x="479.00000" y="112.727750" font-size="8.45" fill="#243847" font-weight="400" text-anchor="end">2.606</text>
+<text x="515.00000" y="112.727750" font-size="8.45" fill="#243847" font-weight="400" text-anchor="end">3.468</text>
+<rect x="128.677531" y="105.48750" width="5.516109" height="8.65000" fill="#2A5E91" data-stage="3" data-start="2.6058642" data-end="3.4677562"/>
+<text x="138.19364" y="112.676000" font-size="8.3" fill="#2A5E91" font-weight="700" text-anchor="start">862 ms</text>
+</g>
+<g id="stage-04">
+<path d="M8.00000 109.81250 L8.00000 121.73750" stroke="#526979" stroke-width="0.54" fill="none"/>
+<path d="M8.00000 121.73750 L12.50000 121.73750" stroke="#526979" stroke-width="0.54" fill="none"/>
+<text x="16.00000" y="124.721750" font-size="8.65" fill="#243847" font-weight="400" text-anchor="start">FlashInfer import</text>
+<text x="479.00000" y="124.652750" font-size="8.45" fill="#243847" font-weight="400" text-anchor="end">6.021</text>
+<text x="515.00000" y="124.652750" font-size="8.45" fill="#243847" font-weight="400" text-anchor="end">7.179</text>
+<rect x="150.536840" y="117.41250" width="7.411183" height="8.65000" fill="#2A5E91" data-stage="4" data-start="6.0213812" data-end="7.1793786"/>
+<text x="161.94802" y="124.601000" font-size="8.3" fill="#2A5E91" font-weight="700" text-anchor="start">1.158 s</text>
+</g>
+<g id="stage-05">
+<text x="5.00000" y="136.646750" font-size="8.65" fill="#243847" font-weight="400" text-anchor="start">Launch preparation</text>
+<text x="479.00000" y="136.577750" font-size="8.45" fill="#243847" font-weight="400" text-anchor="end">9.766</text>
+<text x="515.00000" y="136.577750" font-size="8.45" fill="#243847" font-weight="400" text-anchor="end">10.076</text>
+<rect x="174.499590" y="129.33750" width="1.988222" height="8.65000" fill="#2A5E91" data-stage="5" data-start="9.7655609" data-end="10.0762206"/>
+<text x="180.48781" y="136.526000" font-size="8.3" fill="#2A5E91" font-weight="700" text-anchor="start">311 ms</text>
+</g>
+<g id="stage-06">
+<text x="5.00000" y="148.744250" font-size="9.15" fill="#B31D2B" font-weight="700" text-anchor="start">Scheduler startup</text>
+<text x="479.00000" y="148.502750" font-size="8.45" fill="#243847" font-weight="700" text-anchor="end">10.266</text>
+<text x="515.00000" y="148.502750" font-size="8.45" fill="#243847" font-weight="700" text-anchor="end">20.643</text>
+<rect x="177.700790" y="140.88750" width="66.417354" height="9.40000" fill="#2A5E91" data-stage="6" data-start="10.2657484" data-end="20.64346"/>
+<text x="210.90947" y="148.347500" font-size="8" fill="#FFFFFF" font-weight="700" text-anchor="middle">10.378 s</text>
+<text x="249.11814" y="148.399250" font-size="8.15" fill="#425969" font-weight="400" text-anchor="start">4 scheduler processes</text>
+</g>
+<g id="stage-07">
+<text x="5.00000" y="160.496750" font-size="8.65" fill="#243847" font-weight="400" text-anchor="start">Tokenizer manager</text>
+<text x="479.00000" y="160.427750" font-size="8.45" fill="#243847" font-weight="400" text-anchor="end">10.927</text>
+<text x="515.00000" y="160.427750" font-size="8.45" fill="#243847" font-weight="400" text-anchor="end">12.015</text>
+<rect x="181.930609" y="153.18750" width="6.964177" height="8.65000" fill="#096F69" data-stage="7" data-start="10.9266577" data-end="12.0148103"/>
+<text x="192.89479" y="160.376000" font-size="8.3" fill="#096F69" font-weight="700" text-anchor="start">1.088 s</text>
+<text x="226.58712" y="160.324250" font-size="8.15" fill="#425969" font-weight="400" text-anchor="start">Main process</text>
+</g>
+<g id="stage-08">
+<text x="5.00000" y="172.421750" font-size="8.65" fill="#243847" font-weight="400" text-anchor="start">PyTorch import</text>
+<text x="479.00000" y="172.352750" font-size="8.45" fill="#243847" font-weight="400" text-anchor="end">11.160</text>
+<text x="515.00000" y="172.352750" font-size="8.45" fill="#243847" font-weight="400" text-anchor="end">12.258</text>
+<rect x="183.420986" y="165.11250" width="7.032220" height="8.65000" fill="#2A5E91" data-stage="8" data-start="11.1595291" data-end="12.2583134"/>
+<text x="194.45321" y="172.301000" font-size="8.3" fill="#2A5E91" font-weight="700" text-anchor="start">1.099 s</text>
+<text x="228.14554" y="172.249250" font-size="8.15" fill="#425969" font-weight="400" text-anchor="start">Scheduler processes</text>
+</g>
+<g id="stage-09">
+<text x="5.00000" y="184.346750" font-size="8.65" fill="#243847" font-weight="400" text-anchor="start">FlashInfer import</text>
+<text x="479.00000" y="184.277750" font-size="8.45" fill="#243847" font-weight="400" text-anchor="end">17.209</text>
+<text x="515.00000" y="184.277750" font-size="8.45" fill="#243847" font-weight="400" text-anchor="end">18.480</text>
+<rect x="222.135255" y="177.03750" width="8.134742" height="8.65000" fill="#2A5E91" data-stage="9" data-start="17.2086336" data-end="18.4796871"/>
+<text x="234.27000" y="184.226000" font-size="8.3" fill="#2A5E91" font-weight="700" text-anchor="start">1.271 s</text>
+<text x="267.96233" y="184.174250" font-size="8.15" fill="#425969" font-weight="400" text-anchor="start">Scheduler processes</text>
+</g>
+<g id="stage-10">
+<text x="5.00000" y="196.271750" font-size="8.65" fill="#243847" font-weight="400" text-anchor="start">Parallel runtime</text>
+<text x="479.00000" y="196.202750" font-size="8.45" fill="#243847" font-weight="400" text-anchor="end">20.647</text>
+<text x="515.00000" y="196.202750" font-size="8.45" fill="#243847" font-weight="400" text-anchor="end">22.567</text>
+<rect x="244.139450" y="188.96250" width="12.292064" height="8.65000" fill="#096F69" data-stage="10" data-start="20.646789" data-end="22.567424"/>
+<text x="260.43151" y="196.151000" font-size="8.3" fill="#096F69" font-weight="700" text-anchor="start">1.921 s</text>
+</g>
+<g id="stage-11">
+<text x="5.00000" y="208.196750" font-size="8.65" fill="#243847" font-weight="400" text-anchor="start">Tokenizer setup</text>
+<text x="479.00000" y="208.127750" font-size="8.45" fill="#243847" font-weight="400" text-anchor="end">22.568</text>
+<text x="515.00000" y="208.127750" font-size="8.45" fill="#243847" font-weight="400" text-anchor="end">23.527</text>
+<rect x="256.435951" y="200.88750" width="6.139181" height="8.65000" fill="#096F69" data-stage="11" data-start="22.5681173" data-end="23.5273644"/>
+<text x="266.57513" y="208.076000" font-size="8.3" fill="#096F69" font-weight="700" text-anchor="start">959 ms</text>
+<text x="300.72543" y="208.024250" font-size="8.15" fill="#425969" font-weight="400" text-anchor="start">Scheduler processes</text>
+</g>
+<g id="stage-12">
+<text x="5.00000" y="220.121750" font-size="8.65" fill="#243847" font-weight="400" text-anchor="start">Before construction</text>
+<text x="479.00000" y="220.052750" font-size="8.45" fill="#243847" font-weight="400" text-anchor="end">23.527</text>
+<text x="515.00000" y="220.052750" font-size="8.45" fill="#243847" font-weight="400" text-anchor="end">24.671</text>
+<rect x="262.575132" y="212.81250" width="7.319221" height="8.65000" fill="#526979" data-stage="12" data-start="23.5273644" data-end="24.6709927"/>
+<text x="273.89435" y="220.001000" font-size="8.3" fill="#526979" font-weight="700" text-anchor="start">1.144 s</text>
+</g>
+<g id="stage-13">
+<text x="5.00000" y="232.046750" font-size="8.65" fill="#243847" font-weight="400" text-anchor="start">Model construction</text>
+<text x="479.00000" y="231.977750" font-size="8.45" fill="#243847" font-weight="400" text-anchor="end">24.671</text>
+<text x="515.00000" y="231.977750" font-size="8.45" fill="#243847" font-weight="400" text-anchor="end">24.862</text>
+<rect x="269.894353" y="224.73750" width="1.221056" height="8.65000" fill="#096F69" data-stage="13" data-start="24.6709927" data-end="24.8617827"/>
+<text x="275.11541" y="231.926000" font-size="8.3" fill="#096F69" font-weight="700" text-anchor="start">191 ms</text>
+</g>
+<g id="stage-14">
+<text x="5.00000" y="244.144250" font-size="9.15" fill="#B31D2B" font-weight="700" text-anchor="start">Weight loading</text>
+<text x="479.00000" y="243.902750" font-size="8.45" fill="#243847" font-weight="700" text-anchor="end">24.862</text>
+<text x="515.00000" y="243.902750" font-size="8.45" fill="#243847" font-weight="700" text-anchor="end">29.364</text>
+<rect x="271.115554" y="236.28750" width="28.816678" height="9.40000" fill="#AD500E" data-stage="14" data-start="24.8618053" data-end="29.3644113"/>
+<text x="267.11555" y="243.851000" font-size="8.3" fill="#AD500E" font-weight="700" text-anchor="end">4.503 s</text>
+</g>
+<g id="stage-15">
+<text x="5.00000" y="255.896750" font-size="8.65" fill="#243847" font-weight="400" text-anchor="start">Before pool setup</text>
+<text x="479.00000" y="255.827750" font-size="8.45" fill="#243847" font-weight="400" text-anchor="end">29.364</text>
+<text x="515.00000" y="255.827750" font-size="8.45" fill="#243847" font-weight="400" text-anchor="end">30.369</text>
+<rect x="299.932232" y="248.58750" width="6.430173" height="8.65000" fill="#526979" data-stage="15" data-start="29.3644113" data-end="30.3691258"/>
+<text x="295.93223" y="255.776000" font-size="8.3" fill="#526979" font-weight="700" text-anchor="end">1.005 s</text>
+</g>
+<g id="stage-16">
+<text x="5.00000" y="267.821750" font-size="8.65" fill="#243847" font-weight="400" text-anchor="start">KV pool setup</text>
+<text x="479.00000" y="267.752750" font-size="8.45" fill="#243847" font-weight="400" text-anchor="end">30.369</text>
+<text x="515.00000" y="267.752750" font-size="8.45" fill="#243847" font-weight="400" text-anchor="end">30.819</text>
+<rect x="306.362405" y="260.51250" width="2.881182" height="8.65000" fill="#096F69" data-stage="16" data-start="30.3691258" data-end="30.8193105"/>
+<text x="302.36241" y="267.701000" font-size="8.3" fill="#096F69" font-weight="700" text-anchor="end">450 ms</text>
+</g>
+<g id="stage-17">
+<text x="5.00000" y="279.746750" font-size="8.65" fill="#243847" font-weight="400" text-anchor="start">Attention backend</text>
+<text x="479.00000" y="279.677750" font-size="8.45" fill="#243847" font-weight="400" text-anchor="end">30.819</text>
+<text x="515.00000" y="279.677750" font-size="8.45" fill="#243847" font-weight="400" text-anchor="end">30.893</text>
+<rect x="309.243767" y="272.43750" width="0.472598" height="8.65000" fill="#096F69" data-stage="17" data-start="30.8193386" data-end="30.893182"/>
+<text x="305.24377" y="279.626000" font-size="8.3" fill="#096F69" font-weight="700" text-anchor="end">74 ms</text>
+</g>
+<g id="stage-18">
+<text x="5.00000" y="291.844250" font-size="9.15" fill="#B31D2B" font-weight="700" text-anchor="start">Prefill graph capture</text>
+<text x="479.00000" y="291.602750" font-size="8.45" fill="#243847" font-weight="700" text-anchor="end">31.015</text>
+<text x="515.00000" y="291.602750" font-size="8.45" fill="#243847" font-weight="700" text-anchor="end">42.129</text>
+<rect x="310.498868" y="283.98750" width="71.125824" height="9.40000" fill="#6A4A96" data-stage="18" data-start="31.0154482" data-end="42.1288582"/>
+<text x="346.06178" y="291.447500" font-size="8" fill="#FFFFFF" font-weight="700" text-anchor="middle">11.113 s</text>
+</g>
+<g id="stage-19">
+<text x="5.00000" y="303.769250" font-size="9.15" fill="#B31D2B" font-weight="700" text-anchor="start">Decode graph capture</text>
+<text x="479.00000" y="303.527750" font-size="8.45" fill="#243847" font-weight="700" text-anchor="end">42.129</text>
+<text x="515.00000" y="303.527750" font-size="8.45" fill="#243847" font-weight="700" text-anchor="end">43.734</text>
+<rect x="381.625328" y="295.91250" width="10.272237" height="9.40000" fill="#6A4A96" data-stage="19" data-start="42.1289575" data-end="43.7339946"/>
+<text x="377.62533" y="303.476000" font-size="8.3" fill="#6A4A96" font-weight="700" text-anchor="end">1.605 s</text>
+</g>
+<g id="stage-20">
+<text x="5.00000" y="315.521750" font-size="8.65" fill="#243847" font-weight="400" text-anchor="start">Final setup</text>
+<text x="479.00000" y="315.452750" font-size="8.45" fill="#243847" font-weight="400" text-anchor="end">43.734</text>
+<text x="515.00000" y="315.452750" font-size="8.45" fill="#243847" font-weight="400" text-anchor="end">44.183</text>
+<rect x="391.897565" y="308.21250" width="2.870824" height="8.65000" fill="#526979" data-stage="20" data-start="43.7339946" data-end="44.1825609"/>
+<text x="387.89757" y="315.401000" font-size="8.3" fill="#526979" font-weight="700" text-anchor="end">449 ms</text>
+<circle cx="394.768390" cy="312.53750" r="1.65" fill="#142939"/>
+</g>
+<g id="time-grid">
+<path d="M112.00000 80.60000 L112.00000 317.90000" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M144.00000 90.96250 L144.00000 93.57150" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M144.00000 102.20350 L144.00000 105.49650" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M144.00000 114.12850 L144.00000 317.90000" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M176.00000 80.60000 L176.00000 117.42150" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M176.00000 126.05350 L176.00000 129.03750" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M176.00000 138.28750 L176.00000 317.90000" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M208.00000 90.20050 L208.00000 129.34650" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M208.00000 137.97850 L208.00000 140.58750" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M208.00000 150.58750 L208.00000 153.19650" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M208.00000 161.82850 L208.00000 165.12150" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M208.00000 173.75350 L208.00000 317.90000" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M240.00000 80.60000 L240.00000 140.58750" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M240.00000 150.58750 L240.00000 153.27450" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M240.00000 161.75050 L240.00000 165.19950" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M240.00000 173.67550 L240.00000 177.04650" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M240.00000 185.67850 L240.00000 236.67150" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M240.00000 245.30350 L240.00000 317.90000" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M272.00000 80.60000 L272.00000 141.34950" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M272.00000 149.82550 L272.00000 153.27450" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M272.00000 161.75050 L272.00000 165.19950" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M272.00000 173.67550 L272.00000 177.12450" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M272.00000 185.60050 L272.00000 188.97150" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M272.00000 197.60350 L272.00000 200.89650" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M272.00000 209.52850 L272.00000 235.98750" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M272.00000 245.98750 L272.00000 248.59650" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M272.00000 257.22850 L272.00000 317.90000" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M304.00000 80.60000 L304.00000 141.34950" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M304.00000 149.82550 L304.00000 165.19950" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M304.00000 173.67550 L304.00000 177.12450" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M304.00000 185.60050 L304.00000 200.97450" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M304.00000 209.45050 L304.00000 224.74650" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M304.00000 233.37850 L304.00000 248.28750" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M304.00000 257.53750 L304.00000 272.44650" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M304.00000 281.07850 L304.00000 317.90000" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M336.00000 80.60000 L336.00000 177.12450" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M336.00000 185.60050 L336.00000 200.97450" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M336.00000 209.45050 L336.00000 283.68750" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M336.00000 293.68750 L336.00000 317.90000" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M368.00000 80.60000 L368.00000 200.97450" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M368.00000 209.45050 L368.00000 283.68750" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M368.00000 293.68750 L368.00000 296.29650" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M368.00000 304.92850 L368.00000 308.22150" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M400.00000 80.60000 L400.00000 317.90000" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M432.00000 80.60000 L432.00000 317.90000" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+</g>
+</g>
+<path d="M253.00000 326.00000 L253.00000 398.00000" stroke="#AEBFCB" stroke-width="0.55" fill="none"/>
+<g id="scheduler-overlap">
+<text x="5.00000" y="335.484500" font-size="10.1" fill="#142939" font-weight="700" text-anchor="start">(b) Scheduler and tokenizer overlap</text>
+<text x="5.00000" y="359.863500" font-size="8.3" fill="#243847" font-weight="400" text-anchor="start">Scheduler launch</text>
+<rect x="78.000000" y="351.00000" width="164.000000" height="12.00000" fill="#2A5E91"/>
+<text x="160.00000" y="359.846250" font-size="8.25" fill="#FFFFFF" font-weight="700" text-anchor="middle">10.378 s</text>
+<text x="5.00000" y="384.863500" font-size="8.3" fill="#243847" font-weight="400" text-anchor="start">Tokenizer</text>
+<rect x="88.444415" y="376.00000" width="17.196183" height="12.00000" fill="#096F69"/>
+<text x="109.64060" y="384.863500" font-size="8.3" fill="#096F69" font-weight="700" text-anchor="start">1.088 s</text>
+<path d="M88.44441 363.00000 L88.44441 376.00000" stroke="#096F69" stroke-width="0.55" stroke-dasharray="1.3 1.4" fill="none"/>
+<path d="M105.64060 363.00000 L105.64060 376.00000" stroke="#096F69" stroke-width="0.55" stroke-dasharray="1.3 1.4" fill="none"/>
+</g>
+<g id="capture-breakdown">
+<text x="263.00000" y="335.484500" font-size="10.1" fill="#142939" font-weight="700" text-anchor="start">(c) CUDA graph capture</text>
+<text x="515.00000" y="334.863500" font-size="8.3" fill="#425969" font-weight="400" text-anchor="end">12.719 s  (28.8% of startup)</text>
+<text x="263.00000" y="359.967000" font-size="8.6" fill="#243847" font-weight="400" text-anchor="start">Prefill</text>
+<rect x="303.000000" y="351.00000" width="141.554889" height="12.00000" fill="#6A4A96"/>
+<text x="515.00000" y="359.915250" font-size="8.45" fill="#6A4A96" font-weight="700" text-anchor="end">11.113 s</text>
+<text x="263.00000" y="384.967000" font-size="8.6" fill="#243847" font-weight="400" text-anchor="start">Decode</text>
+<rect x="303.000000" y="376.00000" width="20.443846" height="12.00000" fill="#6A4A96"/>
+<text x="515.00000" y="384.915250" font-size="8.45" fill="#6A4A96" font-weight="700" text-anchor="end">1.605 s</text>
+</g>
+</svg>

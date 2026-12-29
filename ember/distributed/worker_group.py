@@ -46,24 +46,38 @@ class WorkerGroup:
                 and env.get('EMBER_LOAD_HOST_FAST') == '1' and self.config.worker_cpu_affinity):
             from .worker_affinity import startup_masks, host_topology
             masks = startup_masks(host_topology(),width,int(env.get('EMBER_WEIGHT_CPU_THREADS', '1')))
-        for rank in range(width):
-            if masks:
-                env['EMBER_RANK_START_CPUS'] = ','.join(map(str, masks[rank]))
-            log = (self.log_dir / f"rank_{rank}.log").open("w", encoding="utf-8")
-            self._logs.append(log)
-            parent, child = Pipe(duplex=True)
-            try:
-                process = subprocess.Popen([sys.executable, "-m", module, "--rank", str(rank),
-                                            "--control-fd", str(child.fileno())],
-                                           env=env, stdout=log, stderr=subprocess.STDOUT,
-                                           start_new_session=True, pass_fds=(child.fileno(),))
-            except BaseException:
-                parent.close()
-                raise
-            finally:
-                child.close()
-            self._processes.append(process)
-            self._connections.append(parent)
+        from contextlib import nullcontext
+        shared = nullcontext()
+        if mode == 'load' and (path := env.get('EMBER_TP_READ_PLAN')):
+            from ember.weights.tp_read import open_group
+            if (not env.get('EMBER_WEIGHT_TRANSFER_LIBRARY') or self.replica_group is not None
+                    or len(self.group_plan.weight_transfers) != width
+                    or env.get('EMBER_WEIGHT_TRANSFER_PLAN') == '0'):
+                raise ValueError('cooperative reads require a local TP group and planned transfer')
+            shared = open_group(path, self.group_plan.weight_transfers)
+        with shared as handle:
+            shared_fds = ()
+            if handle is not None:
+                env['EMBER_TP_READ_FD'] = str(handle.fileno())
+                shared_fds = (handle.fileno(),)
+            for rank in range(width):
+                if masks:
+                    env['EMBER_RANK_START_CPUS'] = ','.join(map(str, masks[rank]))
+                log = (self.log_dir / f"rank_{rank}.log").open("w", encoding="utf-8")
+                self._logs.append(log)
+                parent, child = Pipe(duplex=True)
+                try:
+                    process = subprocess.Popen([sys.executable, "-m", module, "--rank", str(rank),
+                                                "--control-fd", str(child.fileno())],
+                                               env=env, stdout=log, stderr=subprocess.STDOUT,
+                                               start_new_session=True, pass_fds=(child.fileno(), *shared_fds))
+                except BaseException:
+                    parent.close()
+                    raise
+                finally:
+                    child.close()
+                self._processes.append(process)
+                self._connections.append(parent)
         # Private inherited descriptors identify the children; no TCP listener,
         # authentication handshake or accept backlog participates in startup.
         hellos = self._receive_all(timeout)

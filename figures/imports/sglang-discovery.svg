@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1450" height="790" viewBox="0 0 1450 790" role="img" aria-labelledby="title desc">
+<title id="title">延迟注册把全量扫描推到了首次查询</title><desc id="desc">SGLang 的默认注册和延迟全量注册均尝试动态导入 291 个模型模块。预先指定原生 Qwen3 后，查询无需再扫描整个目录。</desc>
+<rect x="0" y="0" width="1450" height="790" fill="white" rx="0"/>
+<text x="51" y="68" fill="#102f45" font-size="43" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" text-anchor="start">延迟注册把全量扫描推到了首次查询</text>
+<text x="1399" y="65" fill="#43627a" font-size="32" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" text-anchor="end">SGLang 1.0.1</text>
+<text x="53" y="115" fill="#43627a" font-size="25" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" text-anchor="start">Qwen3-32B   /   三组均解析到原生 Qwen3ForCausalLM</text>
+<text x="1399" y="113" fill="#43627a" font-size="24" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" text-anchor="end">CPU 新进程  /  每组一次</text>
+<path d="M52 144 H1398" fill="none" stroke="#cbdbe5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="53" y="169" width="25" height="22" fill="#205eaa" rx="2"/>
+<text x="91" y="189" fill="#102f45" font-size="25" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" text-anchor="start">导入注册表</text>
+<rect x="281" y="169" width="25" height="22" fill="#007268" rx="2"/>
+<text x="318" y="189" fill="#102f45" font-size="25" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" text-anchor="start">首次查询模型类</text>
+<text x="1194" y="189" fill="#102f45" font-size="24" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" text-anchor="end">合计耗时</text>
+<text x="1396" y="189" fill="#102f45" font-size="24" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" text-anchor="end">最终模块数</text>
+<path d="M305 240 V531" fill="none" stroke="#cbdbe5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="305" y="229" fill="#43627a" font-size="21" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" text-anchor="middle">0</text>
+<path d="M535 240 V531" fill="none" stroke="#cbdbe5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="535" y="229" fill="#43627a" font-size="21" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" text-anchor="middle">500</text>
+<path d="M765 240 V531" fill="none" stroke="#cbdbe5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="765" y="229" fill="#43627a" font-size="21" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" text-anchor="middle">1,000</text>
+<path d="M995 240 V531" fill="none" stroke="#cbdbe5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="995" y="229" fill="#43627a" font-size="21" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" text-anchor="middle">1,500 ms</text>
+<text x="52" y="279" fill="#102f45" font-size="27" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" text-anchor="start">默认全量注册</text>
+<text x="52" y="312" fill="#43627a" font-size="22" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" text-anchor="start">导入时扫描</text>
+<rect x="305" y="261" width="684.8894" height="42" fill="#205eaa" rx="0"/>
+<rect x="989.8894" y="261" width="0.0092" height="42" fill="#007268" rx="0"/>
+<text x="1194" y="291" fill="#102f45" font-size="26" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" text-anchor="end">1,488.92 ms</text>
+<text x="1395" y="292" fill="#102f45" font-size="29" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" text-anchor="end">341</text>
+<text x="325" y="291" fill="#ffffff" font-size="24" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" text-anchor="start">尝试导入 291 个模型模块</text>
+<text x="52" y="381" fill="#102f45" font-size="27" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" text-anchor="start">延迟全量注册</text>
+<text x="52" y="414" fill="#43627a" font-size="22" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" text-anchor="start">首次查询时扫描</text>
+<rect x="305" y="363" width="0.7636" height="42" fill="#205eaa" rx="0"/>
+<rect x="305.7636" y="363" width="701.7254" height="42" fill="#007268" rx="0"/>
+<text x="1194" y="393" fill="#102f45" font-size="26" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" text-anchor="end">1,527.15 ms</text>
+<text x="1395" y="394" fill="#102f45" font-size="29" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" text-anchor="end">341</text>
+<text x="325" y="393" fill="#ffffff" font-size="24" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" text-anchor="start">尝试导入 291 个模型模块</text>
+<text x="52" y="483" fill="#102f45" font-size="27" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" text-anchor="start">优先注册 Qwen3</text>
+<text x="52" y="516" fill="#43627a" font-size="22" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" text-anchor="start">直接命中模型类</text>
+<rect x="305" y="465" width="6.394" height="42" fill="#205eaa" rx="0"/>
+<rect x="311.394" y="465" width="0.0092" height="42" fill="#007268" rx="0"/>
+<text x="1194" y="495" fill="#102f45" font-size="26" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" text-anchor="end">13.92 ms</text>
+<text x="1395" y="496" fill="#102f45" font-size="29" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" text-anchor="end">13</text>
+<text x="325" y="495" fill="#102f45" font-size="24" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" text-anchor="start">跳过默认模型目录扫描</text>
+<rect x="52" y="560" width="1346" height="152" fill="#f0f5fa" rx="9"/>
+<text x="78" y="605" fill="#102f45" font-size="26" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" text-anchor="start">延迟注册后的首次查询</text>
+<text x="78" y="651" fill="#102f45" font-size="25" font-family="Consolas, Liberation Mono, monospace" font-weight="400" text-anchor="start">get_model_architecture  →  is_arch_supported  →  get_supported_archs  →  _load_default_models</text>
+<text x="78" y="690" fill="#102f45" font-size="25" font-family="Consolas, Liberation Mono, monospace" font-weight="400" text-anchor="start">→  import_model_classes  →  pkgutil.iter_modules  →  importlib.import_module  →  读取 EntryClass</text>
+<text x="53" y="758" fill="#43627a" font-size="22" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" text-anchor="start">仅计注册表导入与模型类查询。最终模块数为已加载的 sglang.srt.models.* 名称数，含查询前已有的 10 个。</text>
+</svg>

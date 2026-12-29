@@ -1,0 +1,14 @@
+% Requires \usepackage{graphicx}. Place ember-overview.pdf on the graphics path.
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{ember-overview.pdf}
+  \caption{\textbf{Ember architecture.}
+  (1) During SAVE, the framework plans execution for a deployment and the runtime
+  records the allocation events and CUDA graphs needed for restoration.
+  (2) During LOAD, each rank uses the archive to bind only the dependencies
+  required by its execution plan.
+  (3) Graph restoration needs stable weight addresses, so it can overlap
+  with weight transfer. The engine becomes ready when both paths complete
+  on all ranks.}
+  \label{fig:ember-overview}
+\end{figure*}

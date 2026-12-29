@@ -1,0 +1,271 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="520pt" height="404pt" viewBox="0 0 520 404" font-family="Arial, Liberation Sans, sans-serif" role="img" aria-labelledby="title desc">
+<title id="title">Ember startup timeline</title>
+<desc id="desc">A fresh process with a warm host cache reaches engine readiness at 4.814 s and emits its first token at 4.879 s. The time origin is immediately before process creation. Offline preparation is excluded. Overlapping operations use the same time axis. The two lower panels show double buffering and the last 422 ms of startup.</desc>
+<rect x="0.000000" y="0.00000" width="520.000000" height="404.00000" fill="#FFFFFF"/>
+<g id="experiment">
+<text x="5.00000" y="18.227000" font-size="16.6" fill="#142939" font-weight="700" text-anchor="start">Ember startup timeline</text>
+<text x="5.00000" y="30.915250" font-size="8.45" fill="#425969" font-weight="400" text-anchor="start">Qwen3-32B (BF16)   ·   4 × NVIDIA H20   ·   TP4   ·   New process, warm host cache</text>
+<text x="392.00000" y="17.761250" font-size="15.25" fill="#096F69" font-weight="700" text-anchor="middle">4.814 s</text>
+<text x="392.00000" y="30.967000" font-size="8.6" fill="#425969" font-weight="400" text-anchor="middle">Engine ready</text>
+<text x="477.00000" y="17.761250" font-size="15.25" fill="#142939" font-weight="700" text-anchor="middle">4.879 s</text>
+<text x="477.00000" y="30.967000" font-size="8.6" fill="#425969" font-weight="400" text-anchor="middle">First token</text>
+<path d="M345.00000 4.00000 L345.00000 33.00000" stroke="#AEBFCB" stroke-width="0.5" fill="none"/>
+<path d="M435.00000 4.00000 L435.00000 33.00000" stroke="#AEBFCB" stroke-width="0.5" fill="none"/>
+</g>
+<g id="offline-save">
+<rect x="2.000000" y="38.00000" width="516.000000" height="20.00000" fill="#EFF3F6"/>
+<text x="6.00000" y="51.070500" font-size="8.9" fill="#142939" font-weight="700" text-anchor="start">Offline SAVE</text>
+<text x="64.00000" y="50.794500" font-size="8.1" fill="#425969" font-weight="400" text-anchor="start">(untimed)</text>
+<path d="M107.00000 41.00000 L107.00000 55.00000" stroke="#AEBFCB" stroke-width="0.45" fill="none"/>
+<text x="144.00000" y="50.880750" font-size="8.35" fill="#243847" font-weight="400" text-anchor="middle">Plan resources</text>
+<path d="M178.00000 48.00000 L190.00000 48.00000" stroke="#425969" stroke-width="0.64" fill="none"/>
+<path d="M187.00000 46.25000 L190.00000 48.00000" stroke="#425969" stroke-width="0.64" fill="none"/>
+<path d="M187.00000 49.75000 L190.00000 48.00000" stroke="#425969" stroke-width="0.64" fill="none"/>
+<text x="265.00000" y="50.829000" font-size="8.2" fill="#243847" font-weight="400" text-anchor="middle">Compile, warm up and capture graphs</text>
+<path d="M339.00000 48.00000 L351.00000 48.00000" stroke="#425969" stroke-width="0.64" fill="none"/>
+<path d="M348.00000 46.25000 L351.00000 48.00000" stroke="#425969" stroke-width="0.64" fill="none"/>
+<path d="M348.00000 49.75000 L351.00000 48.00000" stroke="#425969" stroke-width="0.64" fill="none"/>
+<text x="435.00000" y="50.794500" font-size="8.1" fill="#243847" font-weight="400" text-anchor="middle">Store execution image, InitPlan and graphs</text>
+</g>
+<g id="online-load">
+<text x="5.00000" y="72.519000" font-size="10.2" fill="#142939" font-weight="700" text-anchor="start">(a) Online LOAD</text>
+<text x="112.00000" y="71.932500" font-size="8.5" fill="#243847" font-weight="400" text-anchor="middle">0 s</text>
+<text x="176.00000" y="71.932500" font-size="8.5" fill="#243847" font-weight="400" text-anchor="middle">1 s</text>
+<text x="240.00000" y="71.932500" font-size="8.5" fill="#243847" font-weight="400" text-anchor="middle">2 s</text>
+<text x="304.00000" y="71.932500" font-size="8.5" fill="#243847" font-weight="400" text-anchor="middle">3 s</text>
+<text x="368.00000" y="71.932500" font-size="8.5" fill="#243847" font-weight="400" text-anchor="middle">4 s</text>
+<text x="432.00000" y="71.932500" font-size="8.5" fill="#243847" font-weight="400" text-anchor="middle">5 s</text>
+<text x="479.00000" y="71.846250" font-size="8.25" fill="#243847" font-weight="700" text-anchor="end">Start (s)</text>
+<text x="515.00000" y="71.846250" font-size="8.25" fill="#243847" font-weight="700" text-anchor="end">End (s)</text>
+<rect x="119.733517" y="80.00000" width="167.413613" height="238.50000" fill="#EAF5F3"/>
+<rect x="315.033722" y="80.00000" width="78.032397" height="238.50000" fill="#FDF2E6"/>
+<rect x="403.302899" y="80.00000" width="12.770829" height="238.50000" fill="#F1ECF7"/>
+<path d="M420.07900 80.00000 L420.07900 318.50000" stroke="#142939" stroke-width="0.65" stroke-dasharray="2.8 1.8" fill="none"/>
+<path d="M3.00000 80.00000 L517.00000 80.00000" stroke="#142939" stroke-width="0.77" fill="none"/>
+<path d="M3.00000 212.50000 L517.00000 212.50000" stroke="#AEBFCB" stroke-width="0.53" fill="none"/>
+<path d="M3.00000 278.75000 L517.00000 278.75000" stroke="#AEBFCB" stroke-width="0.53" fill="none"/>
+<path d="M3.00000 318.50000 L517.00000 318.50000" stroke="#142939" stroke-width="0.77" fill="none"/>
+<g id="load-01">
+<text x="5.00000" y="89.781750" font-size="9.15" fill="#B31D2B" font-weight="700" text-anchor="start">Framework import</text>
+<text x="479.00000" y="89.540250" font-size="8.45" fill="#243847" font-weight="700" text-anchor="end">0.060</text>
+<text x="515.00000" y="89.540250" font-size="8.45" fill="#243847" font-weight="700" text-anchor="end">0.090</text>
+<rect x="115.837990" y="81.92500" width="1.922522" height="9.40000" fill="#2A5E91" data-stage="1" data-start="0.0599686" data-end="0.090008"/>
+<text x="121.76051" y="89.488500" font-size="8.3" fill="#2A5E91" font-weight="700" text-anchor="start">30 ms</text>
+<text x="152.29474" y="89.436750" font-size="8.15" fill="#425969" font-weight="400" text-anchor="start">Main process</text>
+</g>
+<g id="load-02">
+<text x="5.00000" y="102.859250" font-size="8.65" fill="#243847" font-weight="400" text-anchor="start">Worker launch</text>
+<text x="479.00000" y="102.790250" font-size="8.45" fill="#243847" font-weight="400" text-anchor="end">0.091</text>
+<text x="515.00000" y="102.790250" font-size="8.45" fill="#243847" font-weight="400" text-anchor="end">0.154</text>
+<rect x="117.847910" y="95.55000" width="4.014106" height="8.65000" fill="#2A5E91" data-stage="2" data-start="0.0913736" data-end="0.154094"/>
+<text x="125.86202" y="102.738500" font-size="8.3" fill="#2A5E91" font-weight="700" text-anchor="start">63 ms</text>
+<text x="156.39624" y="102.686750" font-size="8.15" fill="#425969" font-weight="400" text-anchor="start">4 workers</text>
+</g>
+<g id="load-03">
+<text x="5.00000" y="116.281750" font-size="9.15" fill="#B31D2B" font-weight="700" text-anchor="start">CUDA context setup</text>
+<text x="479.00000" y="116.040250" font-size="8.45" fill="#243847" font-weight="700" text-anchor="end">0.121</text>
+<text x="515.00000" y="116.040250" font-size="8.45" fill="#243847" font-weight="700" text-anchor="end">2.737</text>
+<rect x="119.733517" y="108.42500" width="167.413613" height="9.40000" fill="#096F69" data-stage="3" data-start="0.1208362" data-end="2.7366739"/>
+<text x="203.44032" y="115.885000" font-size="8" fill="#FFFFFF" font-weight="700" text-anchor="middle">2.616 s</text>
+<text x="292.14713" y="115.936750" font-size="8.15" fill="#425969" font-weight="400" text-anchor="start">Weight mapping at 2.741 s</text>
+</g>
+<g id="load-04">
+<text x="5.00000" y="129.359250" font-size="8.65" fill="#243847" font-weight="400" text-anchor="start">Tokenizer load</text>
+<text x="479.00000" y="129.290250" font-size="8.45" fill="#243847" font-weight="400" text-anchor="end">0.154</text>
+<text x="515.00000" y="129.290250" font-size="8.45" fill="#243847" font-weight="400" text-anchor="end">1.891</text>
+<rect x="121.862086" y="122.05000" width="111.130803" height="8.65000" fill="#2A5E91" data-stage="4" data-start="0.1540951" data-end="1.8905139"/>
+<text x="177.42749" y="129.135000" font-size="8" fill="#FFFFFF" font-weight="700" text-anchor="middle">1.736 s</text>
+</g>
+<g id="load-05">
+<path d="M8.00000 133.92500 L8.00000 139.62500" stroke="#526979" stroke-width="0.6" fill="none"/>
+<path d="M8.00000 139.62500 L12.50000 139.62500" stroke="#526979" stroke-width="0.6" fill="none"/>
+<text x="16.00000" y="142.609250" font-size="8.65" fill="#243847" font-weight="400" text-anchor="start">Transformers import</text>
+<text x="479.00000" y="142.540250" font-size="8.45" fill="#243847" font-weight="400" text-anchor="end">0.155</text>
+<text x="515.00000" y="142.540250" font-size="8.45" fill="#243847" font-weight="400" text-anchor="end">1.345</text>
+<rect x="121.898029" y="135.30000" width="76.167360" height="8.65000" fill="#2A5E91" data-stage="5" data-start="0.1546567" data-end="1.3447717"/>
+<text x="159.98171" y="142.385000" font-size="8" fill="#FFFFFF" font-weight="700" text-anchor="middle">1.190 s</text>
+</g>
+<g id="load-06">
+<text x="5.00000" y="155.859250" font-size="8.65" fill="#243847" font-weight="400" text-anchor="start">Execution image</text>
+<text x="479.00000" y="155.790250" font-size="8.45" fill="#243847" font-weight="400" text-anchor="end">0.195</text>
+<text x="515.00000" y="155.790250" font-size="8.45" fill="#243847" font-weight="400" text-anchor="end">0.246</text>
+<rect x="124.507898" y="148.55000" width="3.239827" height="8.65000" fill="#096F69" data-stage="6" data-start="0.1954359" data-end="0.2460582"/>
+<text x="131.74772" y="155.738500" font-size="8.3" fill="#096F69" font-weight="700" text-anchor="start">51 ms</text>
+<text x="162.28195" y="155.686750" font-size="8.15" fill="#425969" font-weight="400" text-anchor="start">Load and validate per-rank plans</text>
+</g>
+<g id="load-07">
+<text x="5.00000" y="169.109250" font-size="8.65" fill="#243847" font-weight="400" text-anchor="start">PyTorch import</text>
+<text x="479.00000" y="169.040250" font-size="8.45" fill="#243847" font-weight="400" text-anchor="end">0.250</text>
+<text x="515.00000" y="169.040250" font-size="8.45" fill="#243847" font-weight="400" text-anchor="end">1.641</text>
+<rect x="128.030144" y="161.80000" width="88.997178" height="8.65000" fill="#2A5E91" data-stage="7" data-start="0.250471" data-end="1.6410519"/>
+<text x="172.52873" y="168.885000" font-size="8" fill="#FFFFFF" font-weight="700" text-anchor="middle">1.391 s</text>
+<text x="222.02732" y="168.936750" font-size="8.15" fill="#425969" font-weight="400" text-anchor="start">Worker processes</text>
+</g>
+<g id="load-08">
+<text x="5.00000" y="182.359250" font-size="8.65" fill="#243847" font-weight="400" text-anchor="start">Backend setup &amp; wait</text>
+<text x="479.00000" y="182.290250" font-size="8.45" fill="#243847" font-weight="400" text-anchor="end">1.641</text>
+<text x="515.00000" y="182.290250" font-size="8.45" fill="#243847" font-weight="400" text-anchor="end">3.090</text>
+<rect x="217.027322" y="175.05000" width="92.742694" height="8.65000" fill="#2A5E91" data-stage="8" data-start="1.6410519" data-end="3.0901565"/>
+<text x="263.39867" y="182.135000" font-size="8" fill="#FFFFFF" font-weight="700" text-anchor="middle">1.449 s</text>
+</g>
+<g id="load-09">
+<text x="5.00000" y="195.609250" font-size="8.65" fill="#243847" font-weight="400" text-anchor="start">Device setup</text>
+<text x="479.00000" y="195.540250" font-size="8.45" fill="#243847" font-weight="400" text-anchor="end">2.737</text>
+<text x="515.00000" y="195.540250" font-size="8.45" fill="#243847" font-weight="400" text-anchor="end">3.171</text>
+<rect x="287.147130" y="188.30000" width="27.771526" height="8.65000" fill="#096F69" data-stage="9" data-start="2.7366739" data-end="3.170604"/>
+<text x="283.14713" y="195.488500" font-size="8.3" fill="#096F69" font-weight="700" text-anchor="end">434 ms</text>
+<text x="247.99684" y="195.436750" font-size="8.15" fill="#425969" font-weight="400" text-anchor="end">Reads enabled at 3.090 s</text>
+</g>
+<g id="load-10">
+<text x="5.00000" y="208.859250" font-size="8.65" fill="#243847" font-weight="400" text-anchor="start">Process group &amp; Foundry</text>
+<text x="479.00000" y="208.790250" font-size="8.45" fill="#243847" font-weight="400" text-anchor="end">3.171</text>
+<text x="515.00000" y="208.790250" font-size="8.45" fill="#243847" font-weight="400" text-anchor="end">3.448</text>
+<rect x="314.918656" y="201.55000" width="17.743379" height="8.65000" fill="#096F69" data-stage="10" data-start="3.170604" data-end="3.4478443"/>
+<text x="310.91866" y="208.738500" font-size="8.3" fill="#096F69" font-weight="700" text-anchor="end">277 ms</text>
+</g>
+<g id="load-11">
+<text x="5.00000" y="222.281750" font-size="9.15" fill="#B31D2B" font-weight="700" text-anchor="start">Weight loading</text>
+<text x="479.00000" y="222.040250" font-size="8.45" fill="#243847" font-weight="700" text-anchor="end">3.172</text>
+<text x="515.00000" y="222.040250" font-size="8.45" fill="#243847" font-weight="700" text-anchor="end">4.392</text>
+<rect x="315.033722" y="214.42500" width="78.032397" height="9.40000" fill="#AD500E" data-stage="11" data-start="3.1724019" data-end="4.3916581"/>
+<text x="354.04992" y="221.885000" font-size="8" fill="#FFFFFF" font-weight="700" text-anchor="middle">1.219 s</text>
+<text x="310.03372" y="221.954000" font-size="8.2" fill="#243847" font-weight="400" text-anchor="end">8 readers, 245 async H2D copies per GPU</text>
+</g>
+<g id="load-12">
+<text x="5.00000" y="235.359250" font-size="8.65" fill="#243847" font-weight="400" text-anchor="start">Model &amp; KV binding</text>
+<text x="479.00000" y="235.290250" font-size="8.45" fill="#243847" font-weight="400" text-anchor="end">3.585</text>
+<text x="515.00000" y="235.290250" font-size="8.45" fill="#243847" font-weight="400" text-anchor="end">3.642</text>
+<rect x="341.411878" y="228.05000" width="3.706912" height="8.65000" fill="#096F69" data-stage="12" data-start="3.5845606" data-end="3.6424811"/>
+<text x="337.41188" y="235.238500" font-size="8.3" fill="#096F69" font-weight="700" text-anchor="end">58 ms</text>
+<text x="306.87765" y="235.186750" font-size="8.15" fill="#425969" font-weight="400" text-anchor="end">515 weight views per GPU</text>
+</g>
+<g id="load-13">
+<text x="5.00000" y="248.609250" font-size="8.65" fill="#243847" font-weight="400" text-anchor="start">Collectives &amp; norm.</text>
+<text x="479.00000" y="248.540250" font-size="8.45" fill="#243847" font-weight="400" text-anchor="end">3.643</text>
+<text x="515.00000" y="248.540250" font-size="8.45" fill="#243847" font-weight="400" text-anchor="end">3.977</text>
+<rect x="345.130118" y="241.30000" width="21.422336" height="8.65000" fill="#096F69" data-stage="13" data-start="3.6426581" data-end="3.9773821"/>
+<text x="341.13012" y="248.488500" font-size="8.3" fill="#096F69" font-weight="700" text-anchor="end">335 ms</text>
+</g>
+<g id="load-14">
+<text x="5.00000" y="261.859250" font-size="8.65" fill="#243847" font-weight="400" text-anchor="start">Prefill setup</text>
+<text x="479.00000" y="261.790250" font-size="8.45" fill="#243847" font-weight="400" text-anchor="end">4.063</text>
+<text x="515.00000" y="261.790250" font-size="8.45" fill="#243847" font-weight="400" text-anchor="end">4.373</text>
+<rect x="372.009357" y="254.55000" width="19.870458" height="8.65000" fill="#096F69" data-stage="14" data-start="4.0626462" data-end="4.3731221"/>
+<text x="368.00936" y="261.738500" font-size="8.3" fill="#096F69" font-weight="700" text-anchor="end">310 ms</text>
+<text x="332.85906" y="261.686750" font-size="8.15" fill="#425969" font-weight="400" text-anchor="end">22 graph plans per GPU</text>
+</g>
+<g id="load-15">
+<text x="5.00000" y="275.109250" font-size="8.65" fill="#243847" font-weight="400" text-anchor="start">State restoration</text>
+<text x="479.00000" y="275.040250" font-size="8.45" fill="#243847" font-weight="400" text-anchor="end">4.373</text>
+<text x="515.00000" y="275.040250" font-size="8.45" fill="#243847" font-weight="400" text-anchor="end">4.552</text>
+<rect x="391.883987" y="267.80000" width="11.418912" height="8.65000" fill="#096F69" data-stage="15" data-start="4.3731873" data-end="4.5516078"/>
+<text x="387.88399" y="274.988500" font-size="8.3" fill="#096F69" font-weight="700" text-anchor="end">178 ms</text>
+<text x="352.73369" y="274.936750" font-size="8.15" fill="#425969" font-weight="400" text-anchor="end">InitPlan replay in 0.6 ms, no warm-up passes</text>
+</g>
+<g id="load-16">
+<text x="5.00000" y="288.531750" font-size="9.15" fill="#B31D2B" font-weight="700" text-anchor="start">CUDA graph restore</text>
+<text x="479.00000" y="288.290250" font-size="8.45" fill="#243847" font-weight="700" text-anchor="end">4.552</text>
+<text x="515.00000" y="288.290250" font-size="8.45" fill="#243847" font-weight="700" text-anchor="end">4.751</text>
+<rect x="403.302899" y="280.67500" width="12.770829" height="9.40000" fill="#6A4A96" data-stage="16" data-start="4.5516078" data-end="4.751152"/>
+<text x="399.30290" y="288.238500" font-size="8.3" fill="#6A4A96" font-weight="700" text-anchor="end">200 ms</text>
+<text x="364.15261" y="288.186750" font-size="8.15" fill="#425969" font-weight="400" text-anchor="end">Includes Foundry handoff</text>
+</g>
+<g id="load-17">
+<text x="5.00000" y="301.609250" font-size="8.65" fill="#243847" font-weight="400" text-anchor="start">Eager kernel setup</text>
+<text x="479.00000" y="301.540250" font-size="8.45" fill="#243847" font-weight="400" text-anchor="end">4.558</text>
+<text x="515.00000" y="301.540250" font-size="8.45" fill="#243847" font-weight="400" text-anchor="end">4.703</text>
+<rect x="403.693139" y="294.30000" width="9.279827" height="8.65000" fill="#096F69" data-stage="17" data-start="4.5577053" data-end="4.7027026"/>
+<text x="399.69314" y="301.488500" font-size="8.3" fill="#096F69" font-weight="700" text-anchor="end">145 ms</text>
+</g>
+<g id="load-18">
+<text x="5.00000" y="314.859250" font-size="8.65" fill="#243847" font-weight="400" text-anchor="start">Rank sync.</text>
+<text x="479.00000" y="314.790250" font-size="8.45" fill="#243847" font-weight="400" text-anchor="end">4.751</text>
+<text x="515.00000" y="314.790250" font-size="8.45" fill="#243847" font-weight="400" text-anchor="end">4.814</text>
+<rect x="416.073728" y="307.55000" width="4.005274" height="8.65000" fill="#526979" data-stage="18" data-start="4.751152" data-end="4.8137344"/>
+<text x="412.07373" y="314.738500" font-size="8.3" fill="#526979" font-weight="700" text-anchor="end">63 ms</text>
+<circle cx="420.079002" cy="311.87500" r="1.65" fill="#142939"/>
+</g>
+<g id="time-grid">
+<path d="M112.00000 80.60000 L112.00000 317.90000" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M176.00000 80.60000 L176.00000 82.38700" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M176.00000 90.86300 L176.00000 95.63700" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M176.00000 104.11300 L176.00000 108.12500" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M176.00000 118.12500 L176.00000 121.37500" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M176.00000 131.37500 L176.00000 134.62500" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M176.00000 144.62500 L176.00000 148.63700" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M176.00000 157.11300 L176.00000 161.12500" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M176.00000 171.12500 L176.00000 188.38700" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M176.00000 196.86300 L176.00000 214.86100" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M176.00000 223.38900 L176.00000 317.90000" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M240.00000 80.60000 L240.00000 108.12500" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M240.00000 118.12500 L240.00000 148.63700" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M240.00000 157.11300 L240.00000 161.88700" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M240.00000 170.36300 L240.00000 174.37500" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M240.00000 184.37500 L240.00000 188.38700" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M240.00000 196.86300 L240.00000 214.86100" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M240.00000 223.38900 L240.00000 228.13700" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M240.00000 236.61300 L240.00000 267.88700" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M240.00000 276.36300 L240.00000 317.90000" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M304.00000 80.60000 L304.00000 108.88700" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M304.00000 117.36300 L304.00000 174.37500" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M304.00000 184.37500 L304.00000 187.62500" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M304.00000 197.62500 L304.00000 201.55900" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M304.00000 210.19100 L304.00000 214.86100" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M304.00000 223.38900 L304.00000 228.13700" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M304.00000 236.61300 L304.00000 254.63700" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M304.00000 263.11300 L304.00000 267.88700" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M304.00000 276.36300 L304.00000 281.13700" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M304.00000 289.61300 L304.00000 317.90000" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M368.00000 80.60000 L368.00000 108.88700" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M368.00000 117.36300 L368.00000 214.12500" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M368.00000 224.12500 L368.00000 254.55900" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M368.00000 263.19100 L368.00000 267.80900" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M368.00000 276.44100 L368.00000 317.90000" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+<path d="M432.00000 80.60000 L432.00000 317.90000" stroke="#A9BAC6" stroke-width="0.42" stroke-dasharray="1.55 1.7" fill="none"/>
+</g>
+</g>
+<path d="M253.00000 326.00000 L253.00000 398.00000" stroke="#AEBFCB" stroke-width="0.55" fill="none"/>
+<g id="weight-pipeline">
+<text x="5.00000" y="335.484500" font-size="10.1" fill="#142939" font-weight="700" text-anchor="start">(b) Double-buffered weight transfer</text>
+<text x="244.00000" y="334.777250" font-size="8.05" fill="#425969" font-weight="400" text-anchor="end">Schematic</text>
+<text x="5.00000" y="349.880750" font-size="8.35" fill="#425969" font-weight="400" text-anchor="start">Each GPU alternates between two 64 MiB pinned buffers.</text>
+<text x="5.00000" y="368.949750" font-size="8.55" fill="#243847" font-weight="400" text-anchor="start">CPU read</text>
+<rect x="54.000000" y="359.00000" width="45.900000" height="14.00000" fill="#2A5E91"/>
+<text x="76.95000" y="368.760000" font-size="8.0" fill="#FFFFFF" font-weight="700" text-anchor="middle">Block 1 (A)</text>
+<rect x="101.700000" y="359.00000" width="45.900000" height="14.00000" fill="#2A5E91"/>
+<text x="124.65000" y="368.760000" font-size="8.0" fill="#FFFFFF" font-weight="700" text-anchor="middle">Block 2 (B)</text>
+<rect x="149.400000" y="359.00000" width="45.900000" height="14.00000" fill="#2A5E91"/>
+<text x="172.35000" y="368.760000" font-size="8.0" fill="#FFFFFF" font-weight="700" text-anchor="middle">Block 3 (A)</text>
+<text x="5.00000" y="388.949750" font-size="8.55" fill="#243847" font-weight="400" text-anchor="start">H2D copy</text>
+<rect x="101.700000" y="379.00000" width="45.900000" height="14.00000" fill="#AD500E"/>
+<text x="124.65000" y="388.760000" font-size="8.0" fill="#FFFFFF" font-weight="700" text-anchor="middle">Block 1 (A)</text>
+<rect x="149.400000" y="379.00000" width="45.900000" height="14.00000" fill="#AD500E"/>
+<text x="172.35000" y="388.760000" font-size="8.0" fill="#FFFFFF" font-weight="700" text-anchor="middle">Block 2 (B)</text>
+<rect x="197.100000" y="379.00000" width="45.900000" height="14.00000" fill="#AD500E"/>
+<text x="220.05000" y="388.760000" font-size="8.0" fill="#FFFFFF" font-weight="700" text-anchor="middle">Block 3 (A)</text>
+</g>
+<g id="final-window">
+<text x="263.00000" y="335.484500" font-size="10.1" fill="#142939" font-weight="700" text-anchor="start">(c) Final 422 ms before readiness</text>
+<text x="515.00000" y="334.829000" font-size="8.2" fill="#425969" font-weight="400" text-anchor="end">Time (s)</text>
+<text x="274.00000" y="349.777250" font-size="8.05" fill="#425969" font-weight="400" text-anchor="middle">4.392</text>
+<path d="M274.00000 353.00000 L274.00000 357.00000" stroke="#425969" stroke-width="0.5" fill="none"/>
+<text x="360.40270" y="349.777250" font-size="8.05" fill="#425969" font-weight="400" text-anchor="middle">4.552</text>
+<path d="M360.40270 353.00000 L360.40270 357.00000" stroke="#425969" stroke-width="0.5" fill="none"/>
+<text x="468.19382" y="349.777250" font-size="8.05" fill="#425969" font-weight="400" text-anchor="middle">4.751</text>
+<path d="M468.19382 353.00000 L468.19382 357.00000" stroke="#425969" stroke-width="0.5" fill="none"/>
+<text x="502.00000" y="349.777250" font-size="8.05" fill="#425969" font-weight="400" text-anchor="middle">4.814</text>
+<path d="M502.00000 353.00000 L502.00000 357.00000" stroke="#425969" stroke-width="0.5" fill="none"/>
+<rect x="274.000000" y="357.00000" width="86.402699" height="21.00000" fill="#096F69"/>
+<text x="317.20135" y="365.294500" font-size="8.1" fill="#FFFFFF" font-weight="700" text-anchor="middle">Setup</text>
+<text x="317.20135" y="374.939250" font-size="7.65" fill="#FFFFFF" font-weight="400" text-anchor="middle">159.9 ms</text>
+<rect x="360.402699" y="357.00000" width="107.791121" height="21.00000" fill="#6A4A96"/>
+<text x="414.29826" y="365.294500" font-size="8.1" fill="#FFFFFF" font-weight="700" text-anchor="middle">Graph restore</text>
+<text x="414.29826" y="374.939250" font-size="7.65" fill="#FFFFFF" font-weight="400" text-anchor="middle">199.5 ms</text>
+<rect x="468.193820" y="357.00000" width="33.806180" height="21.00000" fill="#526979"/>
+<text x="485.09691" y="365.294500" font-size="8.1" fill="#FFFFFF" font-weight="700" text-anchor="middle">Sync</text>
+<text x="485.09691" y="374.939250" font-size="7.65" fill="#FFFFFF" font-weight="400" text-anchor="middle">62.6 ms</text>
+<text x="358.69649" y="391.846250" font-size="8.25" fill="#243847" font-weight="400" text-anchor="end">Eager kernel setup</text>
+<rect x="363.696488" y="382.50000" width="78.325612" height="13.00000" fill="#096F69"/>
+<text x="402.85929" y="391.811750" font-size="8.15" fill="#FFFFFF" font-weight="700" text-anchor="middle">145 ms</text>
+</g>
+</svg>

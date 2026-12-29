@@ -16,7 +16,12 @@ from .weight_transfer import SLOT_BYTES
 
 class WeightPipeline:
     def __init__(self, model, shards, *, chunk_bytes=SLOT_BYTES, scope=None, native_library=None,
-                 replica_group=None, read_files=False, weight_layout=None):
+                 replica_group=None, read_files=False, weight_layout=None, mapped=None):
+        self.mapped = mapped
+        if mapped is not None and (not native_library or not read_files or replica_group is not None
+                or 'EMBER_TP_READ_FD' in os.environ or chunk_bytes != SLOT_BYTES
+                or any(os.getenv(k) == '1' for k in ('EMBER_WEIGHT_WC', 'EMBER_WEIGHT_ASYNC_SUBMIT'))):
+            raise ValueError('mapped DMA requires an independent native file transfer')
         self.weight_layout = weight_layout
         if weight_layout is None:
             self.parameters = dict(model.named_parameters())
@@ -47,26 +52,37 @@ class WeightPipeline:
             from ember.bindings.binding_identity import BindingScope
             scope = BindingScope(0,1,'weight-staging',uuid.uuid4().hex,0,f'process:{os.getpid()}','host-v1')
         resources, operations = [], []
-        for i in range(2):
+        for i in range(2 if mapped is None else 0):
             name = f'weight.host.{i}'
             resources.append(ResourceSpec(name,'weight-loader',
                 StorageSpec(name,self.elements*dtype.itemsize,str(dtype).removeprefix('torch.'),
                             initialization='workspace'),scope='execution',address='indirect'))
             operations += [OperationSpec(f'{name}.fill',(ResourceUse(name,'discard_write',produces='chunk'),)),
                            OperationSpec(f'{name}.h2d',(ResourceUse(name,'read',reads='chunk'),),after=(f'{name}.fill',))]
-        self.resources = BoundResourceSet(compile_plan(resources,operations),scope,
-                                          TensorSlotProvider('cpu',pin_memory=self.cuda))
+        self.tp = None
+        if 'EMBER_TP_READ_FD' in os.environ:
+            from .tp_read import TPRead
+            if not native_library or not read_files or replica_group is not None:
+                raise ValueError('TP group slots require planned file reads')
+            self.tp = TPRead.attach(shards, chunk_bytes)
+            provider = self.tp.provider(native_library)
+        elif native_library and read_files and os.environ.get('EMBER_WEIGHT_WC') == '1':
+            from .native_weights import write_combined_slots
+            provider = write_combined_slots(native_library)
+        else:
+            provider = TensorSlotProvider('cpu', pin_memory=self.cuda)
+        self.resources = BoundResourceSet(compile_plan(resources, operations), scope, provider)
         self.slots = [self.resources.bind(r.id)[0] for r in resources]
         self.events = [torch.cuda.Event() for _ in self.slots] if self.cuda else []
         self.free, self.ready = Queue(), Queue()
-        for i in range(2):
+        for i in range(len(self.slots)):
             self.free.put(i)
         self.cancel = Event()
         self.shards = shards
         self.inflight = deque()
         self.metrics = {"host_prepare_seconds": 0.0, "copy_submit_seconds": 0.0,
                         "copy_wait_seconds": 0.0, "bytes": 0, "chunks": 0,
-                        "host_staging_bytes": 2 * self.elements * dtype.itemsize}
+                        "host_staging_bytes": len(self.slots) * self.elements * dtype.itemsize}
         self.metrics['resource_contract'] = self.resources.plan.description()
         self.metrics['host_staging_live_bytes'] = self.metrics['host_staging_bytes']
         self.profile = os.environ.get('EMBER_WEIGHT_PROFILE') == '1'
@@ -87,7 +103,7 @@ class WeightPipeline:
             from .native_weights import prepare_plan
             try:
                 self.prepared_transfer = prepare_plan(self)
-                if self.weight_layout is not None and self.prepared_transfer is None:
+                if (self.weight_layout is not None or self.tp is not None or self.mapped is not None) and self.prepared_transfer is None:
                     raise ValueError('root transfer requires native plan support')
             except BaseException:
                 self.close()
@@ -233,4 +249,7 @@ class WeightPipeline:
         self.slots.clear()
         self.events.clear()
         self.resources.close()
+        if self.tp is not None:
+            self.tp.unregister()
+            self.tp = None
         self.metrics['host_staging_live_bytes'] = 0

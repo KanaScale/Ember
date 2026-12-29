@@ -2,13 +2,13 @@
 
 **Ember 在 4.814 秒就绪，4.879 秒返回首个 token。** 同卡组下，SGLang 和 vLLM 的就绪用时分别是 Ember 的 9.18 倍和 9.50 倍。
 
-[同轴对比图](../../figures/timeline/comparison.png) · [矢量图](../../figures/timeline/comparison.svg) · [各阶段起止时间与计时来源](../../figures/timeline/stages.csv) · [12 月 18 日历史对照](2026-12-18-cross-engine.md)
+[同轴对比图](../../figures/timeline/comparison-en.png) · [矢量图](../../figures/timeline/comparison-en.svg) · [各阶段起止时间与计时来源](../../figures/timeline/stages.csv) · [原版中文图](https://github.com/KanaScale/Ember/tree/d4afea9a107270cec8d0a2c66f199bddc8cfd7bf/figures/timeline) · [12 月 18 日历史对照](2026-12-18-cross-engine.md)
 
 | 引擎与详细时间线 | 本次 Ready | 历史 Ready | 变化 | 首 token | 32 token 完成 | 请求 TTFT |
 |---|---:|---:|---:|---:|---:|---:|
-| [Ember LOAD](../../figures/timeline/ember-startup.png) | 4.814 s | 4.861 s | −1.0% | 4.879 s | 5.130 s | 64.1 ms |
-| [SGLang 1.0.1](../../figures/timeline/sglang-startup.png) | 44.183 s | 48.213 s | −8.4% | 44.271 s | 44.498 s | 86.8 ms |
-| [vLLM 0.35.0](../../figures/timeline/vllm-startup.png) | 45.741 s | 48.351 s | −5.4% | 45.769 s | 46.017 s | 26.2 ms |
+| [Ember LOAD](../../figures/timeline/ember-startup-en.png) | 4.814 s | 4.861 s | −1.0% | 4.879 s | 5.130 s | 64.1 ms |
+| [SGLang 1.0.1](../../figures/timeline/sglang-startup-en.png) | 44.183 s | 48.213 s | −8.4% | 44.271 s | 44.498 s | 86.8 ms |
+| [vLLM 0.35.0](../../figures/timeline/vllm-startup-en.png) | 45.741 s | 48.351 s | −5.4% | 45.769 s | 46.017 s | 26.2 ms |
 
 ## 启动时间花在哪里
 

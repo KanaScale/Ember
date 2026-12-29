@@ -7,6 +7,23 @@
 #include <condition_variable>
 #include <mutex>
 #include <vector>
+#include <cstdlib>
+#include <thread>
+
+static bool option(const char *name) {
+    const char *value = std::getenv(name);
+    return value && std::strcmp(value, "1") == 0;
+}
+
+extern "C" int ember_weight_options() {
+    return int(option("EMBER_WEIGHT_WC")) | (int(option("EMBER_WEIGHT_ASYNC_SUBMIT")) << 1);
+}
+
+extern "C" int ember_weight_host_alloc(void **buffer, size_t bytes) {
+    return option("EMBER_WEIGHT_WC")
+        ? cudaHostAlloc(buffer, bytes, cudaHostAllocWriteCombined)
+        : cudaMallocHost(buffer, bytes);
+}
 
 struct FileSpan { int fd; size_t offset; };
 
@@ -27,10 +44,10 @@ static double elapsed(Clock::time_point start) {
 }
 
 static int fill_file(char *host, size_t bytes, size_t row, size_t width, size_t pitch,
-                     const FileSpan &src, const FileSpan *gate, int threads) {
+                     const FileSpan &src, const FileSpan *gate, int threads, size_t step = 65536) {
     int read_error = 0;
     const bool flat = width == pitch;
-    const size_t unit = flat ? 65536 : width;
+    const size_t unit = flat ? step : width;
     #pragma omp parallel for schedule(static) num_threads(threads) if(bytes >= 65536) reduction(|:read_error)
     for (size_t pos = 0; pos < bytes; pos += unit) {
         const size_t off = row * pitch + (flat ? pos : pos / unit * pitch);
@@ -42,11 +59,12 @@ static int fill_file(char *host, size_t bytes, size_t row, size_t width, size_t 
     return read_error;
 }
 
-static cudaError_t submit(char *dst, char *host, size_t bytes, cudaStream_t stream, Stats *stats) {
+static cudaError_t submit(char *dst, char *host, size_t bytes, cudaStream_t stream, Stats *stats,
+                          bool retire = true) {
     // The alternate slot filled during the previous H2D. Retire that DMA
     // before reusing its slot, without waiting for unrelated streams.
     auto start = Clock::now();
-    cudaError_t error = stats->chunks ? cudaStreamSynchronize(stream) : cudaSuccess;
+    cudaError_t error = retire && stats->chunks ? cudaStreamSynchronize(stream) : cudaSuccess;
     stats->wait += elapsed(start);
     if (error != cudaSuccess) return error;
     start = Clock::now();
@@ -127,11 +145,15 @@ struct PlannedRead {
 };
 static_assert(sizeof(PlannedRead) == 72);
 
-// Same submitting thread, Linux CLOCK_MONOTONIC. Keep Stats ABI stable.
+#include "tp_read.inc"
+
+// The initiating thread owns the timestamps. Read the first mark after reader join.
 static thread_local double planned_clock[3];
 static double monotonic_seconds() {
     return std::chrono::duration<double>(Clock::now().time_since_epoch()).count();
 }
+#include "mapped.inc"
+
 extern "C" void ember_planned_clock(double *out) {
     std::memcpy(out, planned_clock, sizeof(planned_clock));
 }
@@ -168,10 +190,19 @@ struct LayerEvents {
     }
 };
 
-static int transfer_planned(LayerEvents *layers, const char *data, size_t count, char *a, char *b,
-        size_t capacity, int threads, cudaStream_t stream, Stats *stats,
-        char *base, size_t size, const FileSpan *files, size_t nfiles) {
-    std::fill_n(planned_clock, 3, 0.);
+struct Copy {
+    char *host;  // nullptr means zero-fill on the same stream
+    size_t dst, bytes, record;
+};
+
+// Both modes walk exactly the same records. A successful handoff returns
+// ownership of the OTHER slot, never the one just handed to the submitter.
+template<class Emit>
+static int read_plan(const char *data, size_t count, char *a, char *b, size_t capacity,
+                     int threads, Stats *stats, size_t size, const FileSpan *files,
+                     size_t nfiles, double *first_read, TPRead *tp, Emit emit) {
+    const size_t step = option("EMBER_WEIGHT_READ_512K") ? 524288 : 65536;
+    char *host = a;
     size_t used = 0, end = 0;
     int error = 0;
     for (size_t i = 0; i < count && !error; ++i) {
@@ -184,8 +215,10 @@ static int transfer_planned(LayerEvents *layers, const char *data, size_t count,
         }
         end = r.dst + r.bytes;
         if (!r.width) {
-            error = used || r.copy_bytes ? -3 : int(cudaMemsetAsync(base + r.dst, 0, r.bytes, stream));
-            if (!error && layers) error = layers->record(i+1, stream);
+            if (used || r.copy_bytes) return -3;
+            // Memset consumes no host slot. Keep filling the other slot
+            // while the previous copy may still be reading its source.
+            error = emit(Copy{nullptr, r.dst, r.bytes, i+1});
             continue;
         }
         if (r.file >= nfiles || r.partner > nfiles || r.bytes > capacity - used ||
@@ -206,34 +239,141 @@ static int transfer_planned(LayerEvents *layers, const char *data, size_t count,
         }
         const FileSpan src{files[r.file].fd, r.offset};
         const FileSpan gate{r.partner ? files[r.partner - 1].fd : -1, r.gate};
-        char *host = (stats->chunks & 1) ? b : a;
         auto start = Clock::now();
-        if (!planned_clock[0]) planned_clock[0] = monotonic_seconds();
-        if (fill_file(host + used, r.bytes, 0, r.width, r.pitch, src,
-                      r.partner ? &gate : nullptr, threads)) {
-            error = -2;
-            break;
+        if (!*first_read) *first_read = monotonic_seconds();
+        const unsigned flags = tp ? tp->flags(i) : 0;
+        // First gather: every rank has retired the previous DMA on this slot.
+        if ((flags & 2) && !tp->rendezvous()) return -7;
+        if (flags & 1) {
+            if (int rc = tp->gather(r, files[r.file], host + used, threads)) return rc;
+        } else if (fill_file(host + used, r.bytes, 0, r.width, r.pitch, src,
+                             r.partner ? &gate : nullptr, threads, step)) {
+            return -2;
+        }
+        // Last fragment: every peer's rows are visible before H2D.
+        if (flags & 4) {
+            if (!tp->rendezvous()) return -7;
+            ++tp->blocks;
         }
         stats->fill += elapsed(start);
         used += r.bytes;
         if (r.copy_bytes) {
-            error = used == r.copy_bytes ? int(submit(base + end - used, host, used, stream, stats)) : -3;
-            if (!error && stats->chunks == 1) planned_clock[1] = monotonic_seconds();
-            if (!error && layers) error = layers->record(i+1, stream);
+            if (used != r.copy_bytes) return -3;
+            error = emit(Copy{host, end - used, used, i+1});
+            host = host == a ? b : a;
             used = 0;
         }
     }
+    return error ? error : (used ? -3 : 0);
+}
+
+// One in-flight copy plus one slot being filled. The original thread owns
+// all CUDA calls, including progressive milestones. No context on the reader.
+struct CopyHandoff {
+    std::mutex mutex;
+    std::condition_variable changed;
+    Copy copy{};
+    bool pending = false, done = false;
+    int error = 0;
+
+    int publish(Copy next) {
+        std::unique_lock<std::mutex> guard(mutex);
+        changed.wait(guard, [&] { return !pending || error; });
+        if (error) return error;
+        copy = next;
+        pending = true;
+        changed.notify_one();
+        return 0;
+    }
+
+    template<class Reader, class Send>
+    int run(Reader read, Send send) {
+        int read_error = 0;
+        std::thread reader([&] {
+            read_error = read([&](Copy op) { return publish(op); });
+            std::lock_guard<std::mutex> guard(mutex);
+            done = true;
+            changed.notify_one();
+        });
+        std::unique_lock<std::mutex> guard(mutex);
+        for (;;) {
+            changed.wait(guard, [&] { return pending || done; });
+            if (!pending) break;
+            guard.unlock();
+            int result = send(copy);
+            guard.lock();
+            error = result;
+            pending = false;
+            changed.notify_one();
+            if (error) break;
+        }
+        guard.unlock();
+        reader.join();
+        return error ? error : read_error;
+    }
+};
+
+static int transfer_planned(LayerEvents *layers, const char *data, size_t count, char *a, char *b,
+        size_t capacity, int threads, cudaStream_t stream, Stats *stats,
+        char *base, size_t size, const FileSpan *files, size_t nfiles, TPRead *tp = nullptr) {
+    if (tp && (tp->width < 2 || tp->width > IOV_MAX || tp->rank >= tp->width ||
+               tp->count != count || tp->capacity != capacity ||
+               a != tp->local() || b != a + capacity)) return -3;
+    std::fill_n(planned_clock, 3, 0.);
+    const bool split = option("EMBER_WEIGHT_ASYNC_SUBMIT");
+    cudaEvent_t retired{};
+    int error = 0;
+    if (split) {
+        error = cudaEventCreateWithFlags(&retired, cudaEventBlockingSync | cudaEventDisableTiming);
+        if (error) return error;
+    }
+    double *marks = planned_clock;
+    auto read = [&](auto emit) {
+        return read_plan(data, count, a, b, capacity, threads, stats, size, files, nfiles, marks, tp, emit);
+    };
+    auto send = [&](Copy op) -> int {
+        int rc = op.host ? submit(base + op.dst, op.host, op.bytes, stream, stats, !split)
+                         : cudaMemsetAsync(base + op.dst, 0, op.bytes, stream);
+        if (!rc && op.host && stats->chunks == 1) marks[1] = monotonic_seconds();
+        if (!rc && layers) rc = layers->record(op.record, stream);
+        if (!rc && split && op.host) {
+            auto start = Clock::now();
+            rc = cudaEventRecord(retired, stream);
+            if (!rc) rc = cudaEventSynchronize(retired);
+            stats->wait += elapsed(start);
+        }
+        return rc;
+    };
+    if (split) {
+        CopyHandoff queue;
+        try {
+            error = queue.run(read, send);
+        } catch (const std::system_error &) {
+            error = -6; // reader thread creation failed
+        }
+        cudaEventDestroy(retired);
+    } else {
+        error = read(send);
+    }
     auto start = Clock::now();
+    if (tp && error) tp->cancel();
     int done = cudaStreamSynchronize(stream);
     planned_clock[2] = monotonic_seconds();
     stats->wait += elapsed(start);
-    return error ? error : (used || !count ? -3 : done);
+    return error ? error : (!count ? -3 : done);
 }
 
 extern "C" int ember_transfer_planned(const char *data, size_t count, char *a, char *b,
         size_t capacity, int threads, cudaStream_t stream, Stats *stats,
         char *base, size_t size, const FileSpan *files, size_t nfiles) {
     return transfer_planned(nullptr,data,count,a,b,capacity,threads,stream,stats,base,size,files,nfiles);
+}
+
+extern "C" int ember_transfer_tp(const char *data, size_t count, char *a, char *b,
+        size_t capacity, int threads, cudaStream_t stream, Stats *stats,
+        char *base, size_t size, const FileSpan *files, size_t nfiles, TPRead *tp) {
+    return transfer_planned(nullptr, data, count, a, b, capacity, threads, stream, stats,
+                            base, size, files, nfiles, tp);
 }
 
 #ifdef EMBER_NATIVE_LOAD

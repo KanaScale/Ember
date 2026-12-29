@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1220" height="416" viewBox="0 0 1220 416" role="img"><title>Online warm-up with the same 32 restored graphs per GPU</title>
+<rect x="0" y="0" width="1220" height="416" fill="#ffffff"/>
+<text x="24" y="34" font-family="Arial, DejaVu Sans, sans-serif" font-weight="700" font-size="25" text-anchor="start" fill="#162a3e">Same graph archive, different online initialization</text>
+<text x="24" y="68" font-family="Arial, DejaVu Sans, sans-serif" font-weight="400" font-size="19" text-anchor="start" fill="#455b70">Ember on Qwen3-32B BF16, TP4. Each GPU restored 10 decode and 22 prefill graphs. No online capture.</text>
+<text x="24" y="121" font-family="Arial, DejaVu Sans, sans-serif" font-weight="700" font-size="19" text-anchor="start" fill="#455b70">LOAD policy</text>
+<text x="267" y="121" font-family="Arial, DejaVu Sans, sans-serif" font-weight="700" font-size="19" text-anchor="start" fill="#455b70">Time to first correct 32-token response (s)</text>
+<text x="1169" y="121" font-family="Arial, DejaVu Sans, sans-serif" font-weight="700" font-size="19" text-anchor="end" fill="#455b70">Model warm-up (s)</text>
+<path d="M267.0 142L267.0 309" stroke="#96adbd" stroke-width="1.3"/>
+<text x="267.0" y="335" font-family="Arial, DejaVu Sans, sans-serif" font-weight="400" font-size="17" text-anchor="middle" fill="#455b70">0</text>
+<path d="M396.25 142L396.25 309" stroke="#d5dfe6" stroke-width="1.3"/>
+<text x="396.25" y="335" font-family="Arial, DejaVu Sans, sans-serif" font-weight="400" font-size="17" text-anchor="middle" fill="#455b70">2</text>
+<path d="M525.5 142L525.5 309" stroke="#d5dfe6" stroke-width="1.3"/>
+<text x="525.5" y="335" font-family="Arial, DejaVu Sans, sans-serif" font-weight="400" font-size="17" text-anchor="middle" fill="#455b70">4</text>
+<path d="M654.75 142L654.75 309" stroke="#d5dfe6" stroke-width="1.3"/>
+<text x="654.75" y="335" font-family="Arial, DejaVu Sans, sans-serif" font-weight="400" font-size="17" text-anchor="middle" fill="#455b70">6</text>
+<path d="M784.0 142L784.0 309" stroke="#d5dfe6" stroke-width="1.3"/>
+<text x="784.0" y="335" font-family="Arial, DejaVu Sans, sans-serif" font-weight="400" font-size="17" text-anchor="middle" fill="#455b70">8</text>
+<text x="24" y="175" font-family="Arial, DejaVu Sans, sans-serif" font-weight="400" font-size="21" text-anchor="start" fill="#162a3e">Full warm-up</text>
+<rect x="267" y="154" width="506.61186581362495" height="28" fill="#285787"/>
+<text x="784.611865813625" y="175" font-family="Arial, DejaVu Sans, sans-serif" font-weight="700" font-size="21" text-anchor="start" fill="#285787">7.839</text>
+<text x="1169" y="175" font-family="Arial, DejaVu Sans, sans-serif" font-weight="700" font-size="21" text-anchor="end" fill="#285787">2.430</text>
+<text x="24" y="233" font-family="Arial, DejaVu Sans, sans-serif" font-weight="400" font-size="21" text-anchor="start" fill="#162a3e">Reduced warm-up</text>
+<rect x="267" y="212" width="406.05766795" height="28" fill="#285787"/>
+<text x="684.05766795" y="233" font-family="Arial, DejaVu Sans, sans-serif" font-weight="700" font-size="21" text-anchor="start" fill="#285787">6.283</text>
+<text x="1169" y="233" font-family="Arial, DejaVu Sans, sans-serif" font-weight="700" font-size="21" text-anchor="end" fill="#285787">0.791</text>
+<text x="24" y="291" font-family="Arial, DejaVu Sans, sans-serif" font-weight="700" font-size="21" text-anchor="start" fill="#162a3e">Ember InitPlan</text>
+<rect x="267" y="270" width="368.09464139524994" height="28" fill="#087975"/>
+<text x="646.0946413952499" y="291" font-family="Arial, DejaVu Sans, sans-serif" font-weight="700" font-size="21" text-anchor="start" fill="#087975">5.696</text>
+<text x="1169" y="291" font-family="Arial, DejaVu Sans, sans-serif" font-weight="700" font-size="21" text-anchor="end" fill="#087975">0.000</text>
+<path d="M937 100L937 310" stroke="#d5dfe6" stroke-width="1.3"/>
+<path d="M24 355L1194 355" stroke="#d5dfe6" stroke-width="1.3"/>
+<text x="24" y="390" font-family="Arial, DejaVu Sans, sans-serif" font-weight="400" font-size="19" text-anchor="start" fill="#455b70">Warm-up is the maximum across ranks. It can overlap other work and is included in response time.</text>
+</svg>

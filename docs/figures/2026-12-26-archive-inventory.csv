@@ -1,0 +1,330 @@
+﻿相对路径,字节,归档内容,读取组件,用途,图模板名,图角色,JSON节点数,JSON显式依赖边数,捕获期分配事件数,捕获期分配字节
+complete.json,179209,部署与并行计划,Coordinator,验证身份与组计划，读取各 rank 清单及 SAVE 回执,,,,,,
+rank_0/candidate.cubin,73928,Triton AOT,Operators.bind,分片词表局部候选,,,,,,
+rank_0/ember.json,3880512,资源与初始化,RankArchive / GraphManager,恢复布局与 InitPlan，核对运行库、地址和资源,,,,,,
+rank_0/execution-image.json,32997,模型执行结构,ExecutionImage / BoundImage,恢复块序列、操作数、通信计划和图外内核入口,,,,,,
+rank_0/fatbin_entrypoint_packed.txt,624142,图内核目录,Foundry,按模块身份和函数名查找新进程内的函数,,,,,,
+rank_0/fatbin_image_packed.img,13685627,图内核二进制,Foundry,在新 CUDA 上下文加载归档的代码模块,,,,,,
+rank_0/flashinfer-aot/batch_prefill_with_kv_cache_dtype_q_bf16_dtype_kv_bf16_dtype_o_bf16_dtype_idx_i32_head_dim_qk_128_head_dim_vo_128_posenc_0_use_swa_False_use_logits_cap_False_f16qk_False_kv_stride_equal/batch_prefill_with_kv_cache_dtype_q_bf16_dtype_kv_bf16_dtype_o_bf16_dtype_idx_i32_head_dim_qk_128_head_dim_vo_128_posenc_0_use_swa_False_use_logits_cap_False_f16qk_False_kv_stride_equal.so,2177960,FlashInfer AOT,stage_libraries / verify_libraries,图外 Prefill 注意力或 SiLU 激活,,,,,,
+rank_0/flashinfer-aot/batch_prefill_with_kv_cache_dtype_q_bf16_dtype_kv_bf16_dtype_o_bf16_dtype_idx_i32_head_dim_qk_128_head_dim_vo_128_posenc_0_use_swa_False_use_logits_cap_False_f16qk_False_sm90/batch_prefill_with_kv_cache_dtype_q_bf16_dtype_kv_bf16_dtype_o_bf16_dtype_idx_i32_head_dim_qk_128_head_dim_vo_128_posenc_0_use_swa_False_use_logits_cap_False_f16qk_False_sm90.so,1960976,FlashInfer AOT,stage_libraries / verify_libraries,图外 Prefill 注意力或 SiLU 激活,,,,,,
+rank_0/flashinfer-aot/libraries.json,639,FlashInfer AOT,stage_libraries,核对版本、GPU 目标和库摘要,,,,,,
+rank_0/flashinfer-aot/silu_and_mul/silu_and_mul.so,108720,FlashInfer AOT,stage_libraries / verify_libraries,图外 Prefill 注意力或 SiLU 激活,,,,,,
+rank_0/graph_0_decode_1.cugraph,755792,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_0_decode_1,模板,,,,
+rank_0/graph_0_decode_1.json,2074954,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_0_decode_1,模板,846,845,2,4194304
+rank_0/graph_10_prefill_128_1_0.cugraph,740872,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_10_prefill_128_1_0,模板,,,,
+rank_0/graph_10_prefill_128_1_0.json,2020784,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_10_prefill_128_1_0,模板,833,832,2,23068672
+rank_0/graph_11_prefill_128_1_1.cugraph,740768,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_10_prefill_128_1_0,成员,,,,
+rank_0/graph_11_prefill_128_1_1.json,2079794,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_10_prefill_128_1_0,成员,833,继承模板,0,0
+rank_0/graph_12_prefill_192_2_0.cugraph,740016,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_10_prefill_128_1_0,成员,,,,
+rank_0/graph_12_prefill_192_2_0.json,2075888,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_10_prefill_128_1_0,成员,833,继承模板,0,0
+rank_0/graph_13_prefill_192_2_1.cugraph,740016,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_10_prefill_128_1_0,成员,,,,
+rank_0/graph_13_prefill_192_2_1.json,2075888,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_10_prefill_128_1_0,成员,833,继承模板,0,0
+rank_0/graph_14_prefill_256_2_0.cugraph,703360,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_14_prefill_256_2_0,模板,,,,
+rank_0/graph_14_prefill_256_2_0.json,1868472,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_14_prefill_256_2_0,模板,770,769,0,0
+rank_0/graph_15_prefill_256_2_1.cugraph,703360,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_14_prefill_256_2_0,成员,,,,
+rank_0/graph_15_prefill_256_2_1.json,1916500,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_14_prefill_256_2_0,成员,770,继承模板,0,0
+rank_0/graph_16_prefill_384_3_0.cugraph,665944,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_16_prefill_384_3_0,模板,,,,
+rank_0/graph_16_prefill_384_3_0.json,1717623,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_16_prefill_384_3_0,模板,706,705,0,0
+rank_0/graph_17_prefill_384_3_1.cugraph,665944,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_16_prefill_384_3_0,成员,,,,
+rank_0/graph_17_prefill_384_3_1.json,1754899,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_16_prefill_384_3_0,成员,706,继承模板,0,0
+rank_0/graph_18_prefill_512_4_0.cugraph,677960,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_18_prefill_512_4_0,模板,,,,
+rank_0/graph_18_prefill_512_4_0.json,1727327,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_18_prefill_512_4_0,模板,769,768,0,0
+rank_0/graph_19_prefill_512_4_1.cugraph,677960,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_18_prefill_512_4_0,成员,,,,
+rank_0/graph_19_prefill_512_4_1.json,1764288,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_18_prefill_512_4_0,成员,769,继承模板,0,0
+rank_0/graph_1_decode_2.cugraph,755688,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_1_decode_2,模板,,,,
+rank_0/graph_1_decode_2.json,2074851,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_1_decode_2,模板,846,845,0,0
+rank_0/graph_20_prefill_1024_8_0.cugraph,702080,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_20_prefill_1024_8_0,模板,,,,
+rank_0/graph_20_prefill_1024_8_0.json,1747746,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_20_prefill_1024_8_0,模板,895,894,0,0
+rank_0/graph_21_prefill_1024_8_1.cugraph,702080,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_20_prefill_1024_8_0,成员,,,,
+rank_0/graph_21_prefill_1024_8_1.json,1784077,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_20_prefill_1024_8_0,成员,895,继承模板,0,0
+rank_0/graph_22_prefill_2048_16_0.cugraph,700624,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_22_prefill_2048_16_0,模板,,,,
+rank_0/graph_22_prefill_2048_16_0.json,1740435,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_22_prefill_2048_16_0,模板,895,894,1,20971520
+rank_0/graph_23_prefill_2048_16_1.cugraph,700568,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_22_prefill_2048_16_0,成员,,,,
+rank_0/graph_23_prefill_2048_16_1.json,1775957,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_22_prefill_2048_16_0,成员,895,继承模板,0,0
+rank_0/graph_24_prefill_16_1_0.cugraph,771616,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_24_prefill_16_1_0,模板,,,,
+rank_0/graph_24_prefill_16_1_0.json,2189817,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_24_prefill_16_1_0,模板,959,958,0,0
+rank_0/graph_25_prefill_16_1_1.cugraph,771616,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_24_prefill_16_1_0,成员,,,,
+rank_0/graph_25_prefill_16_1_1.json,2260761,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_24_prefill_16_1_0,成员,959,继承模板,0,0
+rank_0/graph_26_prefill_32_2_0.cugraph,770904,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_26_prefill_32_2_0,模板,,,,
+rank_0/graph_26_prefill_32_2_0.json,2188567,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_26_prefill_32_2_0,模板,959,958,0,0
+rank_0/graph_27_prefill_32_2_1.cugraph,770904,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_26_prefill_32_2_0,成员,,,,
+rank_0/graph_27_prefill_32_2_1.json,2259527,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_26_prefill_32_2_0,成员,959,继承模板,0,0
+rank_0/graph_28_prefill_64_4_0.cugraph,734288,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_28_prefill_64_4_0,模板,,,,
+rank_0/graph_28_prefill_64_4_0.json,2040012,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_28_prefill_64_4_0,模板,896,895,0,0
+rank_0/graph_29_prefill_64_4_1.cugraph,734288,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_28_prefill_64_4_0,成员,,,,
+rank_0/graph_29_prefill_64_4_1.json,2100388,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_28_prefill_64_4_0,成员,896,继承模板,0,0
+rank_0/graph_2_decode_4.cugraph,755688,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_2_decode_4,模板,,,,
+rank_0/graph_2_decode_4.json,2074915,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_2_decode_4,模板,846,845,0,0
+rank_0/graph_30_prefill_80_5_0.cugraph,734224,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_30_prefill_80_5_0,模板,,,,
+rank_0/graph_30_prefill_80_5_0.json,2039949,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_30_prefill_80_5_0,模板,896,895,0,0
+rank_0/graph_31_prefill_80_5_1.cugraph,734224,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_30_prefill_80_5_0,成员,,,,
+rank_0/graph_31_prefill_80_5_1.json,2100325,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_30_prefill_80_5_0,成员,896,继承模板,0,0
+rank_0/graph_3_decode_8.cugraph,768232,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_3_decode_8,模板,,,,
+rank_0/graph_3_decode_8.json,2085177,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_3_decode_8,模板,912,911,0,0
+rank_0/graph_4_decode_16.cugraph,756152,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_4_decode_16,模板,,,,
+rank_0/graph_4_decode_16.json,2076355,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_4_decode_16,模板,848,847,0,0
+rank_0/graph_5_decode_24.cugraph,755440,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_5_decode_24,模板,,,,
+rank_0/graph_5_decode_24.json,2074912,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_5_decode_24,模板,848,847,0,0
+rank_0/graph_6_decode_32.cugraph,797664,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_6_decode_32,模板,,,,
+rank_0/graph_6_decode_32.json,2213088,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_6_decode_32,模板,976,975,0,0
+rank_0/graph_7_decode_40.cugraph,758936,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_7_decode_40,模板,,,,
+rank_0/graph_7_decode_40.json,2054561,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_7_decode_40,模板,912,911,0,0
+rank_0/graph_8_decode_48.cugraph,758944,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_7_decode_40,成员,,,,
+rank_0/graph_8_decode_48.json,2111215,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_7_decode_40,成员,912,继承模板,0,0
+rank_0/graph_9_decode_64.cugraph,758944,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_9_decode_64,模板,,,,
+rank_0/graph_9_decode_64.json,2054501,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_9_decode_64,模板,912,911,0,0
+rank_0/graph_manifest.json,283883,图拓扑分组,Foundry,选择同 rank 的拓扑模板与成员,,,,,,
+rank_0/kv.cubin,11904,Triton AOT,Operators.bind,末层仅写 KV 的变体,,,,,,
+rank_0/prefill-add.o,39408,CuTe AOT,prefill_norm_artifacts,残差加法与 RMSNorm 融合,,,,,,
+rank_0/prefill-norm.json,791,CuTe AOT,prefill_norm_artifacts,检查归一化实现、构建环境和对象摘要,,,,,,
+rank_0/prefill-rms.o,37424,CuTe AOT,prefill_norm_artifacts,RMSNorm,,,,,,
+rank_0/qkv.cubin,13184,Triton AOT,Operators.bind,Q/K 归一化、旋转位置编码及 KV 写入,,,,,,
+rank_0/select.cubin,7880,Triton AOT,Operators.bind,跨 rank 候选择优,,,,,,
+rank_0/weight-index.json,118953,权重源索引,IndexedWeights._bind,按索引绑定时读取，Native LOAD 可直接使用编译后的传输计划,,,,,,
+rank_0/weight-transfer.bin,124945,权重传输计划,NativeLoad / IndexedWeights.prepare_host,按相对偏移读取外部 checkpoint 并合并提交 H2D,,,,,,
+rank_1/candidate.cubin,73928,Triton AOT,Operators.bind,分片词表局部候选,,,,,,
+rank_1/ember.json,3880512,资源与初始化,RankArchive / GraphManager,恢复布局与 InitPlan，核对运行库、地址和资源,,,,,,
+rank_1/execution-image.json,33001,模型执行结构,ExecutionImage / BoundImage,恢复块序列、操作数、通信计划和图外内核入口,,,,,,
+rank_1/fatbin_entrypoint_packed.txt,624142,图内核目录,Foundry,按模块身份和函数名查找新进程内的函数,,,,,,
+rank_1/fatbin_image_packed.img,13685627,图内核二进制,Foundry,在新 CUDA 上下文加载归档的代码模块,,,,,,
+rank_1/flashinfer-aot/batch_prefill_with_kv_cache_dtype_q_bf16_dtype_kv_bf16_dtype_o_bf16_dtype_idx_i32_head_dim_qk_128_head_dim_vo_128_posenc_0_use_swa_False_use_logits_cap_False_f16qk_False_kv_stride_equal/batch_prefill_with_kv_cache_dtype_q_bf16_dtype_kv_bf16_dtype_o_bf16_dtype_idx_i32_head_dim_qk_128_head_dim_vo_128_posenc_0_use_swa_False_use_logits_cap_False_f16qk_False_kv_stride_equal.so,2177960,FlashInfer AOT,stage_libraries / verify_libraries,图外 Prefill 注意力或 SiLU 激活,,,,,,
+rank_1/flashinfer-aot/batch_prefill_with_kv_cache_dtype_q_bf16_dtype_kv_bf16_dtype_o_bf16_dtype_idx_i32_head_dim_qk_128_head_dim_vo_128_posenc_0_use_swa_False_use_logits_cap_False_f16qk_False_sm90/batch_prefill_with_kv_cache_dtype_q_bf16_dtype_kv_bf16_dtype_o_bf16_dtype_idx_i32_head_dim_qk_128_head_dim_vo_128_posenc_0_use_swa_False_use_logits_cap_False_f16qk_False_sm90.so,1960976,FlashInfer AOT,stage_libraries / verify_libraries,图外 Prefill 注意力或 SiLU 激活,,,,,,
+rank_1/flashinfer-aot/libraries.json,639,FlashInfer AOT,stage_libraries,核对版本、GPU 目标和库摘要,,,,,,
+rank_1/flashinfer-aot/silu_and_mul/silu_and_mul.so,108720,FlashInfer AOT,stage_libraries / verify_libraries,图外 Prefill 注意力或 SiLU 激活,,,,,,
+rank_1/graph_0_decode_1.cugraph,755792,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_0_decode_1,模板,,,,
+rank_1/graph_0_decode_1.json,2074952,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_0_decode_1,模板,846,845,2,4194304
+rank_1/graph_10_prefill_128_1_0.cugraph,740872,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_10_prefill_128_1_0,模板,,,,
+rank_1/graph_10_prefill_128_1_0.json,2020784,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_10_prefill_128_1_0,模板,833,832,2,23068672
+rank_1/graph_11_prefill_128_1_1.cugraph,740768,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_10_prefill_128_1_0,成员,,,,
+rank_1/graph_11_prefill_128_1_1.json,2079794,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_10_prefill_128_1_0,成员,833,继承模板,0,0
+rank_1/graph_12_prefill_192_2_0.cugraph,740016,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_10_prefill_128_1_0,成员,,,,
+rank_1/graph_12_prefill_192_2_0.json,2075888,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_10_prefill_128_1_0,成员,833,继承模板,0,0
+rank_1/graph_13_prefill_192_2_1.cugraph,740016,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_10_prefill_128_1_0,成员,,,,
+rank_1/graph_13_prefill_192_2_1.json,2075888,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_10_prefill_128_1_0,成员,833,继承模板,0,0
+rank_1/graph_14_prefill_256_2_0.cugraph,703360,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_14_prefill_256_2_0,模板,,,,
+rank_1/graph_14_prefill_256_2_0.json,1868472,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_14_prefill_256_2_0,模板,770,769,0,0
+rank_1/graph_15_prefill_256_2_1.cugraph,703360,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_14_prefill_256_2_0,成员,,,,
+rank_1/graph_15_prefill_256_2_1.json,1916500,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_14_prefill_256_2_0,成员,770,继承模板,0,0
+rank_1/graph_16_prefill_384_3_0.cugraph,665944,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_16_prefill_384_3_0,模板,,,,
+rank_1/graph_16_prefill_384_3_0.json,1717623,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_16_prefill_384_3_0,模板,706,705,0,0
+rank_1/graph_17_prefill_384_3_1.cugraph,665944,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_16_prefill_384_3_0,成员,,,,
+rank_1/graph_17_prefill_384_3_1.json,1754899,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_16_prefill_384_3_0,成员,706,继承模板,0,0
+rank_1/graph_18_prefill_512_4_0.cugraph,677960,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_18_prefill_512_4_0,模板,,,,
+rank_1/graph_18_prefill_512_4_0.json,1727327,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_18_prefill_512_4_0,模板,769,768,0,0
+rank_1/graph_19_prefill_512_4_1.cugraph,677960,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_18_prefill_512_4_0,成员,,,,
+rank_1/graph_19_prefill_512_4_1.json,1764288,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_18_prefill_512_4_0,成员,769,继承模板,0,0
+rank_1/graph_1_decode_2.cugraph,755688,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_1_decode_2,模板,,,,
+rank_1/graph_1_decode_2.json,2074849,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_1_decode_2,模板,846,845,0,0
+rank_1/graph_20_prefill_1024_8_0.cugraph,702080,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_20_prefill_1024_8_0,模板,,,,
+rank_1/graph_20_prefill_1024_8_0.json,1747746,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_20_prefill_1024_8_0,模板,895,894,0,0
+rank_1/graph_21_prefill_1024_8_1.cugraph,702080,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_20_prefill_1024_8_0,成员,,,,
+rank_1/graph_21_prefill_1024_8_1.json,1784077,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_20_prefill_1024_8_0,成员,895,继承模板,0,0
+rank_1/graph_22_prefill_2048_16_0.cugraph,700624,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_22_prefill_2048_16_0,模板,,,,
+rank_1/graph_22_prefill_2048_16_0.json,1740435,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_22_prefill_2048_16_0,模板,895,894,1,20971520
+rank_1/graph_23_prefill_2048_16_1.cugraph,700568,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_22_prefill_2048_16_0,成员,,,,
+rank_1/graph_23_prefill_2048_16_1.json,1775957,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_22_prefill_2048_16_0,成员,895,继承模板,0,0
+rank_1/graph_24_prefill_16_1_0.cugraph,771616,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_24_prefill_16_1_0,模板,,,,
+rank_1/graph_24_prefill_16_1_0.json,2189817,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_24_prefill_16_1_0,模板,959,958,0,0
+rank_1/graph_25_prefill_16_1_1.cugraph,771616,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_24_prefill_16_1_0,成员,,,,
+rank_1/graph_25_prefill_16_1_1.json,2260761,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_24_prefill_16_1_0,成员,959,继承模板,0,0
+rank_1/graph_26_prefill_32_2_0.cugraph,770904,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_26_prefill_32_2_0,模板,,,,
+rank_1/graph_26_prefill_32_2_0.json,2188567,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_26_prefill_32_2_0,模板,959,958,0,0
+rank_1/graph_27_prefill_32_2_1.cugraph,770904,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_26_prefill_32_2_0,成员,,,,
+rank_1/graph_27_prefill_32_2_1.json,2259527,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_26_prefill_32_2_0,成员,959,继承模板,0,0
+rank_1/graph_28_prefill_64_4_0.cugraph,734288,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_28_prefill_64_4_0,模板,,,,
+rank_1/graph_28_prefill_64_4_0.json,2040012,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_28_prefill_64_4_0,模板,896,895,0,0
+rank_1/graph_29_prefill_64_4_1.cugraph,734288,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_28_prefill_64_4_0,成员,,,,
+rank_1/graph_29_prefill_64_4_1.json,2100388,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_28_prefill_64_4_0,成员,896,继承模板,0,0
+rank_1/graph_2_decode_4.cugraph,755688,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_2_decode_4,模板,,,,
+rank_1/graph_2_decode_4.json,2074913,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_2_decode_4,模板,846,845,0,0
+rank_1/graph_30_prefill_80_5_0.cugraph,734224,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_30_prefill_80_5_0,模板,,,,
+rank_1/graph_30_prefill_80_5_0.json,2039949,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_30_prefill_80_5_0,模板,896,895,0,0
+rank_1/graph_31_prefill_80_5_1.cugraph,734224,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_30_prefill_80_5_0,成员,,,,
+rank_1/graph_31_prefill_80_5_1.json,2100325,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_30_prefill_80_5_0,成员,896,继承模板,0,0
+rank_1/graph_3_decode_8.cugraph,768232,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_3_decode_8,模板,,,,
+rank_1/graph_3_decode_8.json,2085175,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_3_decode_8,模板,912,911,0,0
+rank_1/graph_4_decode_16.cugraph,756152,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_4_decode_16,模板,,,,
+rank_1/graph_4_decode_16.json,2076353,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_4_decode_16,模板,848,847,0,0
+rank_1/graph_5_decode_24.cugraph,755440,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_5_decode_24,模板,,,,
+rank_1/graph_5_decode_24.json,2074910,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_5_decode_24,模板,848,847,0,0
+rank_1/graph_6_decode_32.cugraph,797664,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_6_decode_32,模板,,,,
+rank_1/graph_6_decode_32.json,2213086,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_6_decode_32,模板,976,975,0,0
+rank_1/graph_7_decode_40.cugraph,758936,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_7_decode_40,模板,,,,
+rank_1/graph_7_decode_40.json,2054559,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_7_decode_40,模板,912,911,0,0
+rank_1/graph_8_decode_48.cugraph,758944,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_7_decode_40,成员,,,,
+rank_1/graph_8_decode_48.json,2111213,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_7_decode_40,成员,912,继承模板,0,0
+rank_1/graph_9_decode_64.cugraph,758944,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_9_decode_64,模板,,,,
+rank_1/graph_9_decode_64.json,2054499,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_9_decode_64,模板,912,911,0,0
+rank_1/graph_manifest.json,283883,图拓扑分组,Foundry,选择同 rank 的拓扑模板与成员,,,,,,
+rank_1/kv.cubin,11904,Triton AOT,Operators.bind,末层仅写 KV 的变体,,,,,,
+rank_1/prefill-add.o,39408,CuTe AOT,prefill_norm_artifacts,残差加法与 RMSNorm 融合,,,,,,
+rank_1/prefill-norm.json,791,CuTe AOT,prefill_norm_artifacts,检查归一化实现、构建环境和对象摘要,,,,,,
+rank_1/prefill-rms.o,37424,CuTe AOT,prefill_norm_artifacts,RMSNorm,,,,,,
+rank_1/qkv.cubin,13184,Triton AOT,Operators.bind,Q/K 归一化、旋转位置编码及 KV 写入,,,,,,
+rank_1/select.cubin,7880,Triton AOT,Operators.bind,跨 rank 候选择优,,,,,,
+rank_1/weight-index.json,118967,权重源索引,IndexedWeights._bind,按索引绑定时读取，Native LOAD 可直接使用编译后的传输计划,,,,,,
+rank_1/weight-transfer.bin,124945,权重传输计划,NativeLoad / IndexedWeights.prepare_host,按相对偏移读取外部 checkpoint 并合并提交 H2D,,,,,,
+rank_2/candidate.cubin,73928,Triton AOT,Operators.bind,分片词表局部候选,,,,,,
+rank_2/ember.json,3880512,资源与初始化,RankArchive / GraphManager,恢复布局与 InitPlan，核对运行库、地址和资源,,,,,,
+rank_2/execution-image.json,33001,模型执行结构,ExecutionImage / BoundImage,恢复块序列、操作数、通信计划和图外内核入口,,,,,,
+rank_2/fatbin_entrypoint_packed.txt,624142,图内核目录,Foundry,按模块身份和函数名查找新进程内的函数,,,,,,
+rank_2/fatbin_image_packed.img,13685627,图内核二进制,Foundry,在新 CUDA 上下文加载归档的代码模块,,,,,,
+rank_2/flashinfer-aot/batch_prefill_with_kv_cache_dtype_q_bf16_dtype_kv_bf16_dtype_o_bf16_dtype_idx_i32_head_dim_qk_128_head_dim_vo_128_posenc_0_use_swa_False_use_logits_cap_False_f16qk_False_kv_stride_equal/batch_prefill_with_kv_cache_dtype_q_bf16_dtype_kv_bf16_dtype_o_bf16_dtype_idx_i32_head_dim_qk_128_head_dim_vo_128_posenc_0_use_swa_False_use_logits_cap_False_f16qk_False_kv_stride_equal.so,2177960,FlashInfer AOT,stage_libraries / verify_libraries,图外 Prefill 注意力或 SiLU 激活,,,,,,
+rank_2/flashinfer-aot/batch_prefill_with_kv_cache_dtype_q_bf16_dtype_kv_bf16_dtype_o_bf16_dtype_idx_i32_head_dim_qk_128_head_dim_vo_128_posenc_0_use_swa_False_use_logits_cap_False_f16qk_False_sm90/batch_prefill_with_kv_cache_dtype_q_bf16_dtype_kv_bf16_dtype_o_bf16_dtype_idx_i32_head_dim_qk_128_head_dim_vo_128_posenc_0_use_swa_False_use_logits_cap_False_f16qk_False_sm90.so,1960976,FlashInfer AOT,stage_libraries / verify_libraries,图外 Prefill 注意力或 SiLU 激活,,,,,,
+rank_2/flashinfer-aot/libraries.json,639,FlashInfer AOT,stage_libraries,核对版本、GPU 目标和库摘要,,,,,,
+rank_2/flashinfer-aot/silu_and_mul/silu_and_mul.so,108720,FlashInfer AOT,stage_libraries / verify_libraries,图外 Prefill 注意力或 SiLU 激活,,,,,,
+rank_2/graph_0_decode_1.cugraph,755792,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_0_decode_1,模板,,,,
+rank_2/graph_0_decode_1.json,2074954,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_0_decode_1,模板,846,845,2,4194304
+rank_2/graph_10_prefill_128_1_0.cugraph,740872,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_10_prefill_128_1_0,模板,,,,
+rank_2/graph_10_prefill_128_1_0.json,2020784,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_10_prefill_128_1_0,模板,833,832,2,23068672
+rank_2/graph_11_prefill_128_1_1.cugraph,740768,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_10_prefill_128_1_0,成员,,,,
+rank_2/graph_11_prefill_128_1_1.json,2079794,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_10_prefill_128_1_0,成员,833,继承模板,0,0
+rank_2/graph_12_prefill_192_2_0.cugraph,740016,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_10_prefill_128_1_0,成员,,,,
+rank_2/graph_12_prefill_192_2_0.json,2075888,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_10_prefill_128_1_0,成员,833,继承模板,0,0
+rank_2/graph_13_prefill_192_2_1.cugraph,740016,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_10_prefill_128_1_0,成员,,,,
+rank_2/graph_13_prefill_192_2_1.json,2075888,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_10_prefill_128_1_0,成员,833,继承模板,0,0
+rank_2/graph_14_prefill_256_2_0.cugraph,703360,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_14_prefill_256_2_0,模板,,,,
+rank_2/graph_14_prefill_256_2_0.json,1868472,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_14_prefill_256_2_0,模板,770,769,0,0
+rank_2/graph_15_prefill_256_2_1.cugraph,703360,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_14_prefill_256_2_0,成员,,,,
+rank_2/graph_15_prefill_256_2_1.json,1916500,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_14_prefill_256_2_0,成员,770,继承模板,0,0
+rank_2/graph_16_prefill_384_3_0.cugraph,665944,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_16_prefill_384_3_0,模板,,,,
+rank_2/graph_16_prefill_384_3_0.json,1717623,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_16_prefill_384_3_0,模板,706,705,0,0
+rank_2/graph_17_prefill_384_3_1.cugraph,665944,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_16_prefill_384_3_0,成员,,,,
+rank_2/graph_17_prefill_384_3_1.json,1754899,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_16_prefill_384_3_0,成员,706,继承模板,0,0
+rank_2/graph_18_prefill_512_4_0.cugraph,677960,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_18_prefill_512_4_0,模板,,,,
+rank_2/graph_18_prefill_512_4_0.json,1727327,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_18_prefill_512_4_0,模板,769,768,0,0
+rank_2/graph_19_prefill_512_4_1.cugraph,677960,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_18_prefill_512_4_0,成员,,,,
+rank_2/graph_19_prefill_512_4_1.json,1764288,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_18_prefill_512_4_0,成员,769,继承模板,0,0
+rank_2/graph_1_decode_2.cugraph,755688,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_1_decode_2,模板,,,,
+rank_2/graph_1_decode_2.json,2074851,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_1_decode_2,模板,846,845,0,0
+rank_2/graph_20_prefill_1024_8_0.cugraph,702080,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_20_prefill_1024_8_0,模板,,,,
+rank_2/graph_20_prefill_1024_8_0.json,1747746,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_20_prefill_1024_8_0,模板,895,894,0,0
+rank_2/graph_21_prefill_1024_8_1.cugraph,702080,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_20_prefill_1024_8_0,成员,,,,
+rank_2/graph_21_prefill_1024_8_1.json,1784077,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_20_prefill_1024_8_0,成员,895,继承模板,0,0
+rank_2/graph_22_prefill_2048_16_0.cugraph,700624,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_22_prefill_2048_16_0,模板,,,,
+rank_2/graph_22_prefill_2048_16_0.json,1740435,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_22_prefill_2048_16_0,模板,895,894,1,20971520
+rank_2/graph_23_prefill_2048_16_1.cugraph,700568,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_22_prefill_2048_16_0,成员,,,,
+rank_2/graph_23_prefill_2048_16_1.json,1775957,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_22_prefill_2048_16_0,成员,895,继承模板,0,0
+rank_2/graph_24_prefill_16_1_0.cugraph,771616,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_24_prefill_16_1_0,模板,,,,
+rank_2/graph_24_prefill_16_1_0.json,2189817,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_24_prefill_16_1_0,模板,959,958,0,0
+rank_2/graph_25_prefill_16_1_1.cugraph,771616,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_24_prefill_16_1_0,成员,,,,
+rank_2/graph_25_prefill_16_1_1.json,2260761,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_24_prefill_16_1_0,成员,959,继承模板,0,0
+rank_2/graph_26_prefill_32_2_0.cugraph,770904,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_26_prefill_32_2_0,模板,,,,
+rank_2/graph_26_prefill_32_2_0.json,2188567,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_26_prefill_32_2_0,模板,959,958,0,0
+rank_2/graph_27_prefill_32_2_1.cugraph,770904,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_26_prefill_32_2_0,成员,,,,
+rank_2/graph_27_prefill_32_2_1.json,2259527,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_26_prefill_32_2_0,成员,959,继承模板,0,0
+rank_2/graph_28_prefill_64_4_0.cugraph,734288,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_28_prefill_64_4_0,模板,,,,
+rank_2/graph_28_prefill_64_4_0.json,2040012,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_28_prefill_64_4_0,模板,896,895,0,0
+rank_2/graph_29_prefill_64_4_1.cugraph,734288,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_28_prefill_64_4_0,成员,,,,
+rank_2/graph_29_prefill_64_4_1.json,2100388,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_28_prefill_64_4_0,成员,896,继承模板,0,0
+rank_2/graph_2_decode_4.cugraph,755688,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_2_decode_4,模板,,,,
+rank_2/graph_2_decode_4.json,2074915,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_2_decode_4,模板,846,845,0,0
+rank_2/graph_30_prefill_80_5_0.cugraph,734224,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_30_prefill_80_5_0,模板,,,,
+rank_2/graph_30_prefill_80_5_0.json,2039949,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_30_prefill_80_5_0,模板,896,895,0,0
+rank_2/graph_31_prefill_80_5_1.cugraph,734224,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_30_prefill_80_5_0,成员,,,,
+rank_2/graph_31_prefill_80_5_1.json,2100325,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_30_prefill_80_5_0,成员,896,继承模板,0,0
+rank_2/graph_3_decode_8.cugraph,768232,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_3_decode_8,模板,,,,
+rank_2/graph_3_decode_8.json,2085177,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_3_decode_8,模板,912,911,0,0
+rank_2/graph_4_decode_16.cugraph,756152,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_4_decode_16,模板,,,,
+rank_2/graph_4_decode_16.json,2076355,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_4_decode_16,模板,848,847,0,0
+rank_2/graph_5_decode_24.cugraph,755440,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_5_decode_24,模板,,,,
+rank_2/graph_5_decode_24.json,2074912,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_5_decode_24,模板,848,847,0,0
+rank_2/graph_6_decode_32.cugraph,797664,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_6_decode_32,模板,,,,
+rank_2/graph_6_decode_32.json,2213088,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_6_decode_32,模板,976,975,0,0
+rank_2/graph_7_decode_40.cugraph,758936,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_7_decode_40,模板,,,,
+rank_2/graph_7_decode_40.json,2054561,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_7_decode_40,模板,912,911,0,0
+rank_2/graph_8_decode_48.cugraph,758944,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_7_decode_40,成员,,,,
+rank_2/graph_8_decode_48.json,2111215,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_7_decode_40,成员,912,继承模板,0,0
+rank_2/graph_9_decode_64.cugraph,758944,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_9_decode_64,模板,,,,
+rank_2/graph_9_decode_64.json,2054501,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_9_decode_64,模板,912,911,0,0
+rank_2/graph_manifest.json,283883,图拓扑分组,Foundry,选择同 rank 的拓扑模板与成员,,,,,,
+rank_2/kv.cubin,11904,Triton AOT,Operators.bind,末层仅写 KV 的变体,,,,,,
+rank_2/prefill-add.o,39408,CuTe AOT,prefill_norm_artifacts,残差加法与 RMSNorm 融合,,,,,,
+rank_2/prefill-norm.json,791,CuTe AOT,prefill_norm_artifacts,检查归一化实现、构建环境和对象摘要,,,,,,
+rank_2/prefill-rms.o,37424,CuTe AOT,prefill_norm_artifacts,RMSNorm,,,,,,
+rank_2/qkv.cubin,13184,Triton AOT,Operators.bind,Q/K 归一化、旋转位置编码及 KV 写入,,,,,,
+rank_2/select.cubin,7880,Triton AOT,Operators.bind,跨 rank 候选择优,,,,,,
+rank_2/weight-index.json,118968,权重源索引,IndexedWeights._bind,按索引绑定时读取，Native LOAD 可直接使用编译后的传输计划,,,,,,
+rank_2/weight-transfer.bin,124945,权重传输计划,NativeLoad / IndexedWeights.prepare_host,按相对偏移读取外部 checkpoint 并合并提交 H2D,,,,,,
+rank_3/candidate.cubin,73928,Triton AOT,Operators.bind,分片词表局部候选,,,,,,
+rank_3/ember.json,3880512,资源与初始化,RankArchive / GraphManager,恢复布局与 InitPlan，核对运行库、地址和资源,,,,,,
+rank_3/execution-image.json,33002,模型执行结构,ExecutionImage / BoundImage,恢复块序列、操作数、通信计划和图外内核入口,,,,,,
+rank_3/fatbin_entrypoint_packed.txt,624142,图内核目录,Foundry,按模块身份和函数名查找新进程内的函数,,,,,,
+rank_3/fatbin_image_packed.img,13685627,图内核二进制,Foundry,在新 CUDA 上下文加载归档的代码模块,,,,,,
+rank_3/flashinfer-aot/batch_prefill_with_kv_cache_dtype_q_bf16_dtype_kv_bf16_dtype_o_bf16_dtype_idx_i32_head_dim_qk_128_head_dim_vo_128_posenc_0_use_swa_False_use_logits_cap_False_f16qk_False_kv_stride_equal/batch_prefill_with_kv_cache_dtype_q_bf16_dtype_kv_bf16_dtype_o_bf16_dtype_idx_i32_head_dim_qk_128_head_dim_vo_128_posenc_0_use_swa_False_use_logits_cap_False_f16qk_False_kv_stride_equal.so,2177960,FlashInfer AOT,stage_libraries / verify_libraries,图外 Prefill 注意力或 SiLU 激活,,,,,,
+rank_3/flashinfer-aot/batch_prefill_with_kv_cache_dtype_q_bf16_dtype_kv_bf16_dtype_o_bf16_dtype_idx_i32_head_dim_qk_128_head_dim_vo_128_posenc_0_use_swa_False_use_logits_cap_False_f16qk_False_sm90/batch_prefill_with_kv_cache_dtype_q_bf16_dtype_kv_bf16_dtype_o_bf16_dtype_idx_i32_head_dim_qk_128_head_dim_vo_128_posenc_0_use_swa_False_use_logits_cap_False_f16qk_False_sm90.so,1960976,FlashInfer AOT,stage_libraries / verify_libraries,图外 Prefill 注意力或 SiLU 激活,,,,,,
+rank_3/flashinfer-aot/libraries.json,639,FlashInfer AOT,stage_libraries,核对版本、GPU 目标和库摘要,,,,,,
+rank_3/flashinfer-aot/silu_and_mul/silu_and_mul.so,108720,FlashInfer AOT,stage_libraries / verify_libraries,图外 Prefill 注意力或 SiLU 激活,,,,,,
+rank_3/graph_0_decode_1.cugraph,755792,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_0_decode_1,模板,,,,
+rank_3/graph_0_decode_1.json,2074953,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_0_decode_1,模板,846,845,2,4194304
+rank_3/graph_10_prefill_128_1_0.cugraph,740872,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_10_prefill_128_1_0,模板,,,,
+rank_3/graph_10_prefill_128_1_0.json,2020784,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_10_prefill_128_1_0,模板,833,832,2,23068672
+rank_3/graph_11_prefill_128_1_1.cugraph,740768,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_10_prefill_128_1_0,成员,,,,
+rank_3/graph_11_prefill_128_1_1.json,2079794,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_10_prefill_128_1_0,成员,833,继承模板,0,0
+rank_3/graph_12_prefill_192_2_0.cugraph,740016,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_10_prefill_128_1_0,成员,,,,
+rank_3/graph_12_prefill_192_2_0.json,2075888,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_10_prefill_128_1_0,成员,833,继承模板,0,0
+rank_3/graph_13_prefill_192_2_1.cugraph,740016,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_10_prefill_128_1_0,成员,,,,
+rank_3/graph_13_prefill_192_2_1.json,2075888,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_10_prefill_128_1_0,成员,833,继承模板,0,0
+rank_3/graph_14_prefill_256_2_0.cugraph,703360,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_14_prefill_256_2_0,模板,,,,
+rank_3/graph_14_prefill_256_2_0.json,1868472,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_14_prefill_256_2_0,模板,770,769,0,0
+rank_3/graph_15_prefill_256_2_1.cugraph,703360,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_14_prefill_256_2_0,成员,,,,
+rank_3/graph_15_prefill_256_2_1.json,1916500,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_14_prefill_256_2_0,成员,770,继承模板,0,0
+rank_3/graph_16_prefill_384_3_0.cugraph,665944,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_16_prefill_384_3_0,模板,,,,
+rank_3/graph_16_prefill_384_3_0.json,1717623,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_16_prefill_384_3_0,模板,706,705,0,0
+rank_3/graph_17_prefill_384_3_1.cugraph,665944,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_16_prefill_384_3_0,成员,,,,
+rank_3/graph_17_prefill_384_3_1.json,1754899,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_16_prefill_384_3_0,成员,706,继承模板,0,0
+rank_3/graph_18_prefill_512_4_0.cugraph,677960,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_18_prefill_512_4_0,模板,,,,
+rank_3/graph_18_prefill_512_4_0.json,1727327,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_18_prefill_512_4_0,模板,769,768,0,0
+rank_3/graph_19_prefill_512_4_1.cugraph,677960,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_18_prefill_512_4_0,成员,,,,
+rank_3/graph_19_prefill_512_4_1.json,1764288,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_18_prefill_512_4_0,成员,769,继承模板,0,0
+rank_3/graph_1_decode_2.cugraph,755688,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_1_decode_2,模板,,,,
+rank_3/graph_1_decode_2.json,2074850,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_1_decode_2,模板,846,845,0,0
+rank_3/graph_20_prefill_1024_8_0.cugraph,702080,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_20_prefill_1024_8_0,模板,,,,
+rank_3/graph_20_prefill_1024_8_0.json,1747746,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_20_prefill_1024_8_0,模板,895,894,0,0
+rank_3/graph_21_prefill_1024_8_1.cugraph,702080,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_20_prefill_1024_8_0,成员,,,,
+rank_3/graph_21_prefill_1024_8_1.json,1784077,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_20_prefill_1024_8_0,成员,895,继承模板,0,0
+rank_3/graph_22_prefill_2048_16_0.cugraph,700624,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_22_prefill_2048_16_0,模板,,,,
+rank_3/graph_22_prefill_2048_16_0.json,1740435,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_22_prefill_2048_16_0,模板,895,894,1,20971520
+rank_3/graph_23_prefill_2048_16_1.cugraph,700568,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_22_prefill_2048_16_0,成员,,,,
+rank_3/graph_23_prefill_2048_16_1.json,1775957,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_22_prefill_2048_16_0,成员,895,继承模板,0,0
+rank_3/graph_24_prefill_16_1_0.cugraph,771616,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_24_prefill_16_1_0,模板,,,,
+rank_3/graph_24_prefill_16_1_0.json,2189817,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_24_prefill_16_1_0,模板,959,958,0,0
+rank_3/graph_25_prefill_16_1_1.cugraph,771616,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_24_prefill_16_1_0,成员,,,,
+rank_3/graph_25_prefill_16_1_1.json,2260761,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_24_prefill_16_1_0,成员,959,继承模板,0,0
+rank_3/graph_26_prefill_32_2_0.cugraph,770904,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_26_prefill_32_2_0,模板,,,,
+rank_3/graph_26_prefill_32_2_0.json,2188567,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_26_prefill_32_2_0,模板,959,958,0,0
+rank_3/graph_27_prefill_32_2_1.cugraph,770904,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_26_prefill_32_2_0,成员,,,,
+rank_3/graph_27_prefill_32_2_1.json,2259527,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_26_prefill_32_2_0,成员,959,继承模板,0,0
+rank_3/graph_28_prefill_64_4_0.cugraph,734288,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_28_prefill_64_4_0,模板,,,,
+rank_3/graph_28_prefill_64_4_0.json,2040012,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_28_prefill_64_4_0,模板,896,895,0,0
+rank_3/graph_29_prefill_64_4_1.cugraph,734288,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_28_prefill_64_4_0,成员,,,,
+rank_3/graph_29_prefill_64_4_1.json,2100388,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_28_prefill_64_4_0,成员,896,继承模板,0,0
+rank_3/graph_2_decode_4.cugraph,755688,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_2_decode_4,模板,,,,
+rank_3/graph_2_decode_4.json,2074914,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_2_decode_4,模板,846,845,0,0
+rank_3/graph_30_prefill_80_5_0.cugraph,734224,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_30_prefill_80_5_0,模板,,,,
+rank_3/graph_30_prefill_80_5_0.json,2039949,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_30_prefill_80_5_0,模板,896,895,0,0
+rank_3/graph_31_prefill_80_5_1.cugraph,734224,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_30_prefill_80_5_0,成员,,,,
+rank_3/graph_31_prefill_80_5_1.json,2100325,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_30_prefill_80_5_0,成员,896,继承模板,0,0
+rank_3/graph_3_decode_8.cugraph,768232,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_3_decode_8,模板,,,,
+rank_3/graph_3_decode_8.json,2085176,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_3_decode_8,模板,912,911,0,0
+rank_3/graph_4_decode_16.cugraph,756152,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_4_decode_16,模板,,,,
+rank_3/graph_4_decode_16.json,2076354,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_4_decode_16,模板,848,847,0,0
+rank_3/graph_5_decode_24.cugraph,755440,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_5_decode_24,模板,,,,
+rank_3/graph_5_decode_24.json,2074911,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_5_decode_24,模板,848,847,0,0
+rank_3/graph_6_decode_32.cugraph,797664,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_6_decode_32,模板,,,,
+rank_3/graph_6_decode_32.json,2213087,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_6_decode_32,模板,976,975,0,0
+rank_3/graph_7_decode_40.cugraph,758936,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_7_decode_40,模板,,,,
+rank_3/graph_7_decode_40.json,2054560,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_7_decode_40,模板,912,911,0,0
+rank_3/graph_8_decode_48.cugraph,758944,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_7_decode_40,成员,,,,
+rank_3/graph_8_decode_48.json,2111214,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_7_decode_40,成员,912,继承模板,0,0
+rank_3/graph_9_decode_64.cugraph,758944,CUDA Graph 二进制,Foundry,v3 图，优先用于重建与实例化,graph_9_decode_64,模板,,,,
+rank_3/graph_9_decode_64.json,2054500,CUDA Graph 文本,Foundry,提供图路径和可读表示，二进制无效时尝试解析,graph_9_decode_64,模板,912,911,0,0
+rank_3/graph_manifest.json,283883,图拓扑分组,Foundry,选择同 rank 的拓扑模板与成员,,,,,,
+rank_3/kv.cubin,11904,Triton AOT,Operators.bind,末层仅写 KV 的变体,,,,,,
+rank_3/prefill-add.o,39408,CuTe AOT,prefill_norm_artifacts,残差加法与 RMSNorm 融合,,,,,,
+rank_3/prefill-norm.json,791,CuTe AOT,prefill_norm_artifacts,检查归一化实现、构建环境和对象摘要,,,,,,
+rank_3/prefill-rms.o,37424,CuTe AOT,prefill_norm_artifacts,RMSNorm,,,,,,
+rank_3/qkv.cubin,13184,Triton AOT,Operators.bind,Q/K 归一化、旋转位置编码及 KV 写入,,,,,,
+rank_3/select.cubin,7880,Triton AOT,Operators.bind,跨 rank 候选择优,,,,,,
+rank_3/weight-index.json,118970,权重源索引,IndexedWeights._bind,按索引绑定时读取，Native LOAD 可直接使用编译后的传输计划,,,,,,
+rank_3/weight-transfer.bin,124945,权重传输计划,NativeLoad / IndexedWeights.prepare_host,按相对偏移读取外部 checkpoint 并合并提交 H2D,,,,,,

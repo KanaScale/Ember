@@ -45,6 +45,7 @@ struct Load {
     // An early cold submission reserves/maps immediately. Delay memory traffic
     // until host backend imports finish; a parked or warm worker never waits.
     std::promise<bool> admission;
+    TPRead *tp = nullptr;
     bool admitted = false;
     std::shared_future<int> available = mapping.get_future().share();
     std::future<int> result;
@@ -102,15 +103,16 @@ struct Load {
         } finish{layers.get()};
         cudaStream_t stream{};
         if ((e = cudaStreamCreateWithFlags(&stream, cudaStreamNonBlocking))) return e;
-        char *host = nullptr;
-        e = cudaMallocHost(reinterpret_cast<void **>(&host), slot*2);
+        char *host = tp ? tp->local() : nullptr;
+        e = tp ? int(cudaHostRegister(host, slot*2, cudaHostRegisterDefault))
+               : ember_weight_host_alloc(reinterpret_cast<void **>(&host), slot*2);
         if (!e) {
             e = transfer_planned(layers.get(), plan, count, host, host+slot, slot, threads, stream,
-                                       &stats.io, reinterpret_cast<char *>(base), bytes, files, nfiles);
+                                       &stats.io, reinterpret_cast<char *>(base), bytes, files, nfiles, tp);
             stats.read = planned_clock[0];
             stats.first = planned_clock[1];
             stats.drained = planned_clock[2];
-            int released = cudaFreeHost(host);
+            int released = tp ? cudaHostUnregister(host) : cudaFreeHost(host);
             if (!e) e = released;
         }
         int closed = cudaStreamDestroy(stream);
@@ -173,6 +175,8 @@ extern "C" int ember_load_wait_layer(Load *job, size_t i, cudaStream_t stream) {
     if (i >= layers.published) return -1;
     return cudaStreamWaitEvent(stream, layers.events[i], 0);
 }
+// Set before admission. The future in run() publishes this pointer to the reader.
+extern "C" void ember_load_set_tp(Load *job, TPRead *tp) { job->tp = tp; }
 extern "C" void ember_load_admit(Load *job) {
     job->admitted = true;
     job->admission.set_value(true);

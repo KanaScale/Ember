@@ -6,6 +6,28 @@
 
 2026-12-29 [两套算子下的启动收益](../experiments/2026-12-29-vllm-operators.md)。SAVE 选 `--operator-backend ember|vllm`，LOAD 继承。Qwen3-32B BF16 TP2 C32，延后等待权重分别省 770 / 724 ms，四组各 69 条输出一致。默认组与 vLLM 算子组正常 LOAD 的 Ready 为 4.442 / 3.354 s，稳态 874.8 / 823.4 token/s。后者低 5.9%，保留为可选对照，默认仍为 Ember。临时补丁已撤，claim 已释放。
 
+2026-12-29 [vLLM 的 PyNCCL 请求追踪](../experiments/2026-12-29-pynccl.md)。Qwen3-32B TP4 每卡请求期 2,182 次 PyNCCL AllGather 均用于 logits，PyNCCL AllReduce 仅初始化时调用一次。133 条输出一致，claim 已释放。
+
+2026-12-26 [设备与通信初始化分解](../experiments/2026-12-26-device-init.md)。Qwen3-32B BF16 TP4 热缓存新进程，vLLM 0.35.0 设备初始化 5.463 s，分布式部分 2.474 s，其中 PyNCCL 1.628 s。Ember Decode 主通信及归一化 342.5 ms，四卡各自均与权重搬运重叠。两组各 133 条输出一致，已清理作业。
+
+2026-12-26 [TP2 单槽 1–64 MiB 扫描](../experiments/2026-12-26-weight-slot-sweep.md)。Qwen3-32B TP2 独立权重传输每槽 20 MiB 首测最快，1,113.86 ms，较 64 MiB 缩短 11.60%。复核异常点后 18–22 MiB 相差不足 1%。75 组 GPU 权重一致，生产默认值未变。
+
+2026-12-26 [锁页缓冲区大小对照](../experiments/2026-12-26-weight-slots.md)。Qwen3-32B TP2 独立传输每槽 16 MiB 最快，较 64 MiB 首轮缩短 19.6%，反序缩短 12.6%。完整 GPU 权重一致，未改生产默认值。 待验证完整 LOAD 和稳态。
+
+2026-12-26 [传输计划填槽归因](../experiments/2026-12-26-weight-fill.md)。GPU 2–3 重放两个 TP4 分片，固定 951 次 H2D，改用计划偏移及按块切换槽后，CPU 填槽多 37.2 ms。固定 CPU 写入行为再合并到 245 次 H2D，填槽近似不变，等待少 160.1 ms。未改变生产路径。
+
+2026-12-26 [TP2 滑动窗口注册文件页](../experiments/2026-12-26-weight-mmap.md)。Qwen3-32B TP2，GPU 2–3。独立传输双槽 1.326 秒，直接注册文件页单窗口 4.257 秒、双窗口 3.708 秒。完整权重一致，注册开销超过基线，默认关闭。 仅接入独立 WeightPipeline，未改 Native LOAD。
+
+2026-12-26 [TP 多 rank 协同读取权重](../experiments/2026-12-26-weight-coop.md)。Qwen3-32B TP2，GPU 2–3，同进程搬运 1,256 → 1,336 ms。完整 LOAD 首轮 Ready 晚 142 ms，反序早 253 ms，反序提前 257 ms 开始读取。未见稳定加速，默认关闭。 服务库为 `experiments/runs/weight-coop-20261226/libember_transfer.so`。
+
+2026-12-26 [权重写合并与独立提交](../experiments/2026-12-26-weight-overlap.md)。Qwen3-32B TP2，GPU 2–3，独立提交两组完整 LOAD 的 Ready 提前 20 / 67 ms，稳态 −0.97% / +0.41%，独立搬运在 8 核约束下变慢。写合并未改善 Ready。两项默认关闭，TP4 待测。最终库为 `experiments/runs/weight-overlap-20261226/libember_transfer-final.so`。
+
+2026-12-26 [关闭 Native LOAD 的权重传输对照](../experiments/2026-12-26-weight-only.md)。Qwen3-32B TP4 启用计划后，每卡 H2D 717 → 245 次，四个 rank 搬运耗时中位数 1212.1 → 1157.8 ms，完整权重哈希一致。四卡墙钟受关闭组 Rank 2 填槽长尾影响。仅测权重，未测服务。
+
+2026-12-26 [Qwen3 TP4 层数与执行镜像](../experiments/2026-12-26-image-depth.md)。16 → 256 层，扣除公共归档校验，Meta 构造 22.0 → 367.3 ms，镜像恢复 1.4 → 24.6 ms。256 层普通路径另用 810.2 ms 准备激活区，单独诊断主要耗在重新规划。只测 CPU，尚未验证新进程 Ready 和首条收益。
+
+2026-12-24 [vLLM + Foundry 双层 fork](../experiments/2026-12-24-vllm-foundry-fork.md)实测 Qwen3-32B TP4 热缓存新进程。切换 spawn → fork 后，Ready 38.361 → 23.069 秒，首 token 44.190 → 30.468 秒。同卡原生 vLLM 0.35.0 + fork 首 token 32.985 秒。Foundry 专用分支需要启动适配，两种进程模式首条输出有一个 token 的大小写差异。
+
 2026-12-24 [三框架启动复测](../experiments/2026-12-24-startup-timeline.md)。Qwen3-32B TP4 热缓存新进程，Ember、SGLang、vLLM 分别在 4.814、44.183、45.741 秒就绪。各组 133 条输出一致。[时间线与分阶段数据](../../figures/timeline/)。
 
 2026-12-23 [Ember 优化机制与已有先例](../strategy/2026-12-23-optimization-precedents.md)整理 31 项机制。首项用权重传输说明如何消除实现引入的真实依赖。另见 [vLLM 延迟导入与间接依赖实测](../experiments/2026-12-23-vllm-imports.md)。

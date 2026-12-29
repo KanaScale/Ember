@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="524pt" height="252pt" viewBox="0 0 524 252" font-family="Arial, Liberation Sans, sans-serif" role="img" aria-labelledby="title desc">
+<title id="title">Ember execution image</title><desc id="desc">SAVE records the ordered decoder blocks and their named references in a per-rank execution image. The resource layout describes tensor placement. At LOAD, BoundImage resolves the names to GPU views without rebuilding the model hierarchy. For a QKV projection, X is the normalized input, W is its weight and Y is the activation buffer that receives the result.</desc>
+<rect x="0" y="0" width="524" height="252" fill="#FFFFFF" stroke="none" stroke-width="0.75"/>
+<text x="8" y="16" font-size="13" fill="#142939" font-weight="700" text-anchor="start">Ember execution image</text>
+<rect x="373" y="8" width="11" height="8" fill="#D4E8FB" stroke="#20598D" stroke-width="0.8"/>
+<text x="388" y="15.5" font-size="9.5" fill="#364E5D" font-weight="400" text-anchor="start">Weight</text>
+<rect x="432" y="8" width="11" height="8" fill="#C6EBE3" stroke="#006B64" stroke-width="0.8"/>
+<text x="447" y="15.5" font-size="9.5" fill="#364E5D" font-weight="400" text-anchor="start">Activation buffer</text>
+<path d="M8 24 L516 24" fill="none" stroke="#364E5D" stroke-width="0.95"/>
+<g id="save-model-shard">
+<text x="8" y="41" font-size="10.6" fill="#20598D" font-weight="700" text-anchor="start">SAVE</text>
+<text x="48" y="41" font-size="10.6" fill="#142939" font-weight="700" text-anchor="start">Record the structure of a model shard</text>
+<text x="294" y="41" font-size="10.6" fill="#142939" font-weight="700" text-anchor="start">Per-rank archive</text>
+<rect x="97" y="63" width="81" height="25" fill="#FFFFFF" stroke="#90A6B6" stroke-width="0.72"/>
+<rect x="94" y="66" width="81" height="25" fill="#FFFFFF" stroke="#90A6B6" stroke-width="0.72"/>
+<rect x="8" y="69" width="65" height="25" fill="#F2F5F8" stroke="#90A6B6" stroke-width="0.75"/>
+<text x="40.5" y="84.8" font-size="9.45" fill="#142939" font-weight="700" text-anchor="middle">Embedding</text>
+<rect x="91" y="69" width="81" height="25" fill="#F2F5F8" stroke="#90A6B6" stroke-width="0.75"/>
+<text x="131.5" y="84.8" font-size="9.45" fill="#142939" font-weight="700" text-anchor="middle">Decoder blocks</text>
+<rect x="195" y="69" width="71" height="25" fill="#F2F5F8" stroke="#90A6B6" stroke-width="0.75"/>
+<text x="230.5" y="84.8" font-size="9.45" fill="#142939" font-weight="700" text-anchor="middle">Norm + head</text>
+<path d="M75 81.5 L85.2 81.5" fill="none" stroke="#364E5D" stroke-width="1"/>
+<path d="M84 78.95 L89 81.5 L84 84.05 Z" fill="#364E5D" stroke="none" stroke-width="0.85"/>
+<path d="M180 81.5 L189.2 81.5" fill="none" stroke="#364E5D" stroke-width="1"/>
+<path d="M188 78.95 L193 81.5 L188 84.05 Z" fill="#364E5D" stroke="none" stroke-width="0.85"/>
+<path d="M266 81.5 L278 81.5" fill="none" stroke="#364E5D" stroke-width="1"/>
+<path d="M278 62 L278 101" fill="none" stroke="#364E5D" stroke-width="1"/>
+<g id="archive-image">
+<path d="M278 62 L288.2 62" fill="none" stroke="#364E5D" stroke-width="1"/>
+<path d="M287 59.45 L292 62 L287 64.55 Z" fill="#364E5D" stroke="none" stroke-width="0.85"/>
+<rect x="294" y="47" width="222" height="30" fill="#F2F5F8" stroke="#90A6B6" stroke-width="0.75"/>
+<text x="303" y="59.3" font-size="10" fill="#142939" font-weight="700" text-anchor="start">Execution image</text>
+<text x="303" y="71.2" font-size="9.05" fill="#364E5D" font-weight="400" text-anchor="start">Block order, weight names and buffer names</text>
+</g>
+<g id="archive-layout">
+<path d="M278 101 L288.2 101" fill="none" stroke="#364E5D" stroke-width="1"/>
+<path d="M287 98.45 L292 101 L287 103.55 Z" fill="#364E5D" stroke="none" stroke-width="0.85"/>
+<rect x="294" y="86" width="222" height="30" fill="#F2F5F8" stroke="#90A6B6" stroke-width="0.75"/>
+<text x="303" y="98.3" font-size="10" fill="#142939" font-weight="700" text-anchor="start">Resource layout</text>
+<text x="303" y="110.2" font-size="9.05" fill="#364E5D" font-weight="400" text-anchor="start">Storage slots, byte offsets, shapes and data types</text>
+</g>
+</g>
+<path d="M8 125 L516 125" fill="none" stroke="#B7C8D3" stroke-width="0.8"/>
+<g id="load-bindings">
+<text x="8" y="142" font-size="10.6" fill="#006B64" font-weight="700" text-anchor="start">LOAD</text>
+<text x="48" y="142" font-size="10.6" fill="#142939" font-weight="700" text-anchor="start">Bind tensor views without rebuilding the model hierarchy</text>
+<text x="63.5" y="161" font-size="9.9" fill="#364E5D" font-weight="700" text-anchor="middle">Names in the image</text>
+<text x="246.5" y="161" font-size="9.9" fill="#364E5D" font-weight="700" text-anchor="middle">GPU views from the resource layout</text>
+<text x="445" y="161" font-size="9.9" fill="#364E5D" font-weight="700" text-anchor="middle">BoundImage</text>
+<g id="bind-W">
+<rect x="8" y="169" width="111" height="24" fill="#D4E8FB" stroke="#20598D" stroke-width="0.8"/>
+<text x="63.5" y="184.4" font-size="9.8" fill="#20598D" font-weight="700" text-anchor="middle">QKV weight name</text>
+<path d="M124 181 L143.2 181" fill="none" stroke="#20598D" stroke-width="1"/>
+<path d="M142 178.45 L147 181 L142 183.55 Z" fill="#20598D" stroke="none" stroke-width="0.85"/>
+<rect x="151" y="169" width="191" height="24" fill="#F2F5F8" stroke="#90A6B6" stroke-width="0.75"/>
+<rect x="200" y="169" width="87" height="24" fill="#D4E8FB" stroke="#20598D" stroke-width="1"/>
+<text x="243.5" y="184.5" font-size="10" fill="#20598D" font-weight="700" text-anchor="middle">View W</text>
+<path d="M347 181 L366.2 181" fill="none" stroke="#20598D" stroke-width="1"/>
+<path d="M365 178.45 L370 181 L365 183.55 Z" fill="#20598D" stroke="none" stroke-width="0.85"/>
+</g>
+<g id="bind-Y">
+<rect x="8" y="205" width="111" height="24" fill="#C6EBE3" stroke="#006B64" stroke-width="0.8"/>
+<text x="63.5" y="220.4" font-size="9.8" fill="#006B64" font-weight="700" text-anchor="middle">Output buffer name</text>
+<path d="M124 217 L143.2 217" fill="none" stroke="#006B64" stroke-width="1"/>
+<path d="M142 214.45 L147 217 L142 219.55 Z" fill="#006B64" stroke="none" stroke-width="0.85"/>
+<rect x="151" y="205" width="191" height="24" fill="#F2F5F8" stroke="#90A6B6" stroke-width="0.75"/>
+<rect x="151" y="205" width="63" height="24" fill="#C6EBE3" stroke="#006B64" stroke-width="1"/>
+<text x="182.5" y="220.5" font-size="10" fill="#006B64" font-weight="700" text-anchor="middle">View Y</text>
+<path d="M347 217 L366.2 217" fill="none" stroke="#006B64" stroke-width="1"/>
+<path d="M365 214.45 L370 217 L365 219.55 Z" fill="#006B64" stroke="none" stroke-width="0.85"/>
+</g>
+<g id="bound-projection">
+<rect x="374" y="169" width="142" height="60" fill="#FFFFFF" stroke="#364E5D" stroke-width="0.9"/>
+<text x="445" y="183" font-size="10.25" fill="#142939" font-weight="700" text-anchor="middle">QKV projection</text>
+<text x="417" y="206" font-size="15" fill="#006B64" font-weight="700" text-anchor="middle">Y</text>
+<text x="433" y="206" font-size="14" fill="#142939" font-weight="400" text-anchor="middle">=</text>
+<text x="449" y="206" font-size="15" fill="#142939" font-weight="700" text-anchor="middle">X</text>
+<text x="464" y="206" font-size="15" fill="#20598D" font-weight="700" text-anchor="middle">W</text>
+<text x="474" y="199" font-size="8.7" fill="#20598D" font-weight="700" text-anchor="middle">T</text>
+<text x="445" y="222" font-size="9.15" fill="#364E5D" font-weight="400" text-anchor="middle">X is the normalized input</text>
+</g>
+<text x="246.5" y="244" font-size="9.35" fill="#364E5D" font-weight="400" text-anchor="middle">View address = slot base + byte offset</text>
+</g>
+</svg>

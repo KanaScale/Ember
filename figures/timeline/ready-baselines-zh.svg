@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="764" viewBox="0 0 1500 764" role="img" aria-labelledby="title desc" font-family="Arial, 'Microsoft YaHei', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif">
+<title id="title">Ember 与 vLLM 的启动耗时</title>
+<desc id="desc">vLLM + spawn 46.339 s (9.63×), vLLM + fork 32.914 s (6.84×), vLLM + Foundry + fork 23.069 s (4.79×), Ember 4.814 s (1.00×)</desc>
+<rect x="0" y="0" width="1500" height="764" fill="#FFFFFF" />
+<g id="heading">
+<text x="46" y="71" fill="#152F43" font-size="47" font-weight="700" text-anchor="start" >Ember 与 vLLM 的启动耗时</text>
+<text x="48" y="120" fill="#476175" font-size="25" font-weight="400" text-anchor="start" >Qwen3-32B BF16   ·   4 × NVIDIA H20   ·   TP4   ·   热缓存新进程</text>
+<line x1="1013" y1="35" x2="1013" y2="122" stroke="#B7C9D3" stroke-width="2"/>
+<text x="1232" y="76" fill="#08776E" font-size="45" font-weight="700" text-anchor="middle" >缩短 79.1%</text>
+<text x="1232" y="118" fill="#476175" font-size="22.5" font-weight="400" text-anchor="middle" >Ember 相比 vLLM + Foundry + fork</text>
+</g>
+<g id="axes">
+<rect x="38" y="156" width="1424" height="59" fill="#EDF3F6" />
+<text x="55" y="195" fill="#152F43" font-size="25" font-weight="700" text-anchor="start" >配置</text>
+<text x="415" y="195" fill="#152F43" font-size="25" font-weight="700" text-anchor="start" >启动至 Ready（秒）</text>
+<text x="1371" y="195" fill="#152F43" font-size="25" font-weight="700" text-anchor="middle" >相对 Ember</text>
+<line x1="1273" y1="167" x2="1273" y2="204" stroke="#C4D3DC" stroke-width="1.5"/>
+<line x1="415" y1="235" x2="415" y2="632" stroke="#AABEC9" stroke-width="2"/>
+<text x="415" y="665" fill="#536C80" font-size="23" font-weight="400" text-anchor="middle" >0</text>
+<line x1="579" y1="235" x2="579" y2="632" stroke="#D7E3EA" stroke-width="1.6"/>
+<text x="579" y="665" fill="#536C80" font-size="23" font-weight="400" text-anchor="middle" >10</text>
+<line x1="743" y1="235" x2="743" y2="632" stroke="#D7E3EA" stroke-width="1.6"/>
+<text x="743" y="665" fill="#536C80" font-size="23" font-weight="400" text-anchor="middle" >20</text>
+<line x1="907" y1="235" x2="907" y2="632" stroke="#D7E3EA" stroke-width="1.6"/>
+<text x="907" y="665" fill="#536C80" font-size="23" font-weight="400" text-anchor="middle" >30</text>
+<line x1="1071" y1="235" x2="1071" y2="632" stroke="#D7E3EA" stroke-width="1.6"/>
+<text x="1071" y="665" fill="#536C80" font-size="23" font-weight="400" text-anchor="middle" >40</text>
+<line x1="1235" y1="235" x2="1235" y2="632" stroke="#D7E3EA" stroke-width="1.6"/>
+<text x="1235" y="665" fill="#536C80" font-size="23" font-weight="400" text-anchor="middle" >50</text>
+<line x1="1273" y1="235" x2="1273" y2="632" stroke="#D6E2EA" stroke-width="1.5"/>
+</g>
+<g id="vllm-spawn">
+<text x="55" y="279" fill="#152F43" font-size="29" font-weight="700" text-anchor="start" >vLLM + spawn</text>
+<text x="56" y="311" fill="#476175" font-size="21.5" font-weight="400" text-anchor="start" >0.35.0  ·  CLI 默认策略</text>
+<rect x="415" y="256" width="759.9596" height="50" fill="#345F8A" id="time-0"/>
+<text x="1158.9596" y="291" fill="#FFFFFF" font-size="28" font-weight="700" text-anchor="end" >46.339 s</text>
+<text x="1371" y="292" fill="#152F43" font-size="33" font-weight="700" text-anchor="middle" >9.63×</text>
+</g>
+<g id="vllm-fork">
+<text x="55" y="381" fill="#152F43" font-size="29" font-weight="700" text-anchor="start" >vLLM + fork</text>
+<text x="56" y="413" fill="#476175" font-size="21.5" font-weight="400" text-anchor="start" >0.35.0  ·  Python API 默认策略</text>
+<rect x="415" y="358" width="539.7896" height="50" fill="#345F8A" id="time-1"/>
+<text x="938.7896" y="393" fill="#FFFFFF" font-size="28" font-weight="700" text-anchor="end" >32.914 s</text>
+<text x="1371" y="394" fill="#152F43" font-size="33" font-weight="700" text-anchor="middle" >6.84×</text>
+</g>
+<g id="vllm-foundry-fork">
+<text x="55" y="483" fill="#152F43" font-size="29" font-weight="700" text-anchor="start" >vLLM + Foundry + fork</text>
+<text x="56" y="515" fill="#476175" font-size="21.5" font-weight="400" text-anchor="start" >eed7819  ·  Foundry 适配分支</text>
+<rect x="415" y="460" width="378.3316" height="50" fill="#345F8A" id="time-2"/>
+<text x="777.3316" y="495" fill="#FFFFFF" font-size="28" font-weight="700" text-anchor="end" >23.069 s</text>
+<text x="1371" y="496" fill="#152F43" font-size="33" font-weight="700" text-anchor="middle" >4.79×</text>
+</g>
+<g id="ember">
+<text x="55" y="585" fill="#08776E" font-size="29" font-weight="700" text-anchor="start" >Ember</text>
+<text x="56" y="617" fill="#476175" font-size="21.5" font-weight="400" text-anchor="start" >LOAD</text>
+<rect x="415" y="562" width="78.9496" height="50" fill="#08776E" id="time-3"/>
+<rect x="501.9496" y="567" width="116" height="40" fill="#FFFFFF" />
+<text x="509.9496" y="597" fill="#08776E" font-size="29" font-weight="700" text-anchor="start" >4.814 s</text>
+<text x="1371" y="598" fill="#08776E" font-size="33" font-weight="700" text-anchor="middle" >1.00×</text>
+</g>
+<line x1="38" y1="692" x2="1462" y2="692" stroke="#C3D1DA" stroke-width="1.5"/>
+<text x="49" y="735" fill="#476175" font-size="22" font-weight="400" text-anchor="start" >从创建主进程前计至引擎就绪，不含离线 SAVE。各配置均用 Python API 启动，数据来自不同批次，每组测量一次。</text>
+</svg>

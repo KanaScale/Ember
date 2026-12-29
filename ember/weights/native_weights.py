@@ -19,6 +19,42 @@ class Stats(ct.Structure):
                 ('wait', ct.c_double), ('submit', ct.c_double)]
 
 
+def transfer_options(lib):
+    query = getattr(lib, 'ember_weight_options', None)
+    flags = query() if query else 0
+    if not query and any(os.environ.get(k) == '1' for k in
+                         ('EMBER_WEIGHT_WC', 'EMBER_WEIGHT_ASYNC_SUBMIT')):
+        raise RuntimeError('weight transfer options require a rebuilt transfer library')
+    return dict(write_combined=bool(flags & 1), async_submit=bool(flags & 2))
+
+
+def write_combined_slots(library):
+    """Keep the CUDA allocation alive for every view of the host tensor."""
+    import weakref
+    import torch
+    from ember.resources.resource_runtime import Allocation, TensorSlotProvider
+
+    lib = ct.CDLL(library)
+    allocate = lib.ember_weight_host_alloc
+    allocate.argtypes = [ct.POINTER(ct.c_void_p), ct.c_size_t]
+    free = lib.cudaFreeHost
+    free.argtypes = [ct.c_void_p]
+
+    class Slots(TensorSlotProvider):
+        def allocate(self, spec, scope):
+            ptr = ct.c_void_p()
+            rc = allocate(ct.byref(ptr), spec.nbytes)
+            if rc:
+                raise RuntimeError(f'cudaHostAlloc failed: {rc}')
+            buffer = (ct.c_ubyte * spec.nbytes).from_address(ptr.value)
+            weakref.finalize(buffer, free, ptr)
+            owner = torch.frombuffer(buffer, dtype=getattr(torch, spec.dtype))
+            self.tensors[spec.name] = owner
+            return Allocation(ptr.value, spec.nbytes, owner, scope)
+
+    return Slots('cpu', pin_memory=True)
+
+
 def describe(src, dst, pad, capacity):
     if (src.device.type != 'cpu' or src.dtype != dst.dtype or src.ndim not in (1, 2)
             or src.stride(-1) != 1 or not dst.is_contiguous()
@@ -46,7 +82,13 @@ def prepare_plan(pipeline):
     if not hasattr(lib, 'ember_transfer_planned'):
         return
     shards.timings['library'] = time.perf_counter() - start
-    bound = shards.bind_plan(pipeline.slots[0].nbytes, pipeline.parameters, pipeline.weight_layout)
+    if pipeline.mapped is not None:
+        from .weight_transfer import SLOT_BYTES
+        pipeline.mapped.bind(shards)
+        capacity = SLOT_BYTES
+    else:
+        capacity = pipeline.slots[0].nbytes
+    bound = shards.bind_plan(capacity, pipeline.parameters, pipeline.weight_layout)
     pipeline.metrics.update(prebind_seconds=time.perf_counter() - start,
                             prebind_cpu_seconds=time.thread_time() - cpu)
     return lib, bound, collections
@@ -57,8 +99,9 @@ def transfer(library, pipeline, shards):
     # The list retains the original file mappings until the native stream drains.
     started = time.perf_counter()
     cpu = time.thread_time()
-    first, second = pipeline.slots
-    capacity = first.nbytes
+    if pipeline.mapped is None:
+        first, second = pipeline.slots
+        capacity = first.nbytes
     gates = spans = None
     group = pipeline.replica_group
     planned = pipeline.prepared_transfer is not None
@@ -67,7 +110,7 @@ def transfer(library, pipeline, shards):
         entries, count, base, size, table, descriptors = bound
         pipeline.prepared_transfer = None
         timing = shards.timings
-        pipeline.metrics.update(indexed=True, transfer_plan=True, file_reads=True)
+        pipeline.metrics.update(indexed=True, transfer_plan=True, file_reads=True, **transfer_options(lib))
     else:
         collections = gc.get_stats()[2]['collections']
         lib = ct.CDLL(library)
@@ -90,8 +133,10 @@ def transfer(library, pipeline, shards):
     stats = Stats()
     types = [ct.POINTER(Shard), ct.c_size_t, ct.c_void_p, ct.c_void_p, ct.c_size_t,
              ct.c_int, ct.c_void_p, ct.POINTER(Stats)]
-    args = [entries, count, first.data_ptr(), second.data_ptr(), capacity,
-            torch.get_num_threads(), torch.cuda.current_stream().cuda_stream, ct.byref(stats)]
+    stream = torch.cuda.current_stream().cuda_stream
+    if pipeline.mapped is None:
+        args = [entries, count, first.data_ptr(), second.data_ptr(), capacity,
+                torch.get_num_threads(), stream, ct.byref(stats)]
     timing['stream'] = time.perf_counter() - dispatch
     wall = time.perf_counter() - started + pipeline.metrics.get('prebind_seconds', 0)
     cpu_used = time.thread_time() - cpu + pipeline.metrics.get('prebind_cpu_seconds', 0)
@@ -99,13 +144,27 @@ def transfer(library, pipeline, shards):
                             native_bind_cpu_seconds=cpu_used,
                             bind_full_collections=gc.get_stats()[2]['collections'] - collections,
                             bind_stages=timing)
-    if planned:
+    if pipeline.mapped is not None:
         pipeline.metrics['planned_fragments'] = count
-        submit = lib.ember_transfer_planned
+        pipeline.mapped.submit(lib, base, size, table, stream, stats, pipeline.metrics)
+        error = 0
+    elif planned:
+        pipeline.metrics['planned_fragments'] = count
+        tp = pipeline.tp
         types[0] = ct.c_char_p
-        submit.argtypes = types + [ct.c_void_p, ct.c_size_t, ct.POINTER(FileSpan), ct.c_size_t]
+        types.extend([ct.c_void_p, ct.c_size_t, ct.POINTER(FileSpan), ct.c_size_t])
+        args.extend([base, size, table, len(table)])
+        if tp is not None:
+            submit = lib.ember_transfer_tp
+            types.append(ct.POINTER(type(tp)))
+            args.append(tp.bind(count))
+        else:
+            submit = lib.ember_transfer_planned
+        submit.argtypes = types
         submit.restype = ct.c_int
-        error = submit(*args, base, size, table, len(table))
+        error = submit(*args)
+        if tp is not None:
+            pipeline.metrics.update(tp.metrics())
         if hasattr(lib, 'ember_planned_clock'):
             marks = (ct.c_double * 3)()
             lib.ember_planned_clock.restype = None

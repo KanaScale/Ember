@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="524pt" height="203pt" viewBox="0 0 524 203" font-family="Arial, Liberation Sans, sans-serif" role="img" aria-labelledby="title desc">
+<title id="title">Ember GPU memory layout</title><desc id="desc">SAVE records each tensor view and its byte offset within a storage slot. LOAD binds the view at the slot base plus that offset. The expanded weight slot illustrates how the offset of weight B includes weight A and alignment padding. Widths are schematic.</desc>
+<rect x="0" y="0" width="524" height="203" fill="#FFFFFF" stroke="none" stroke-width="0.75"/>
+<g id="layout-contract">
+<text x="8" y="16" font-size="13" fill="#142939" font-weight="700" text-anchor="start">Ember GPU memory layout</text>
+<rect x="417" y="7" width="14" height="9" fill="#F2F5F7" stroke="none" stroke-width="0.75"/>
+<path d="M417 10 L420 7" fill="none" stroke="#8296A6" stroke-width="0.65"/>
+<path d="M417 14 L424 7" fill="none" stroke="#8296A6" stroke-width="0.65"/>
+<path d="M419 16 L428 7" fill="none" stroke="#8296A6" stroke-width="0.65"/>
+<path d="M423 16 L431 8" fill="none" stroke="#8296A6" stroke-width="0.65"/>
+<path d="M427 16 L431 12" fill="none" stroke="#8296A6" stroke-width="0.65"/>
+<path d="M417 7 L431 7 L431 16 L417 16 Z" fill="none" stroke="#364E5D" stroke-width="0.65"/>
+<text x="516" y="15.2" font-size="9.45" fill="#364E5D" font-weight="400" text-anchor="end">Alignment padding</text>
+<path d="M8 24 L516 24" fill="none" stroke="#364E5D" stroke-width="0.95"/>
+<text x="8" y="40" font-size="10.5" fill="#20598D" font-weight="700" text-anchor="start">SAVE</text>
+<text x="8" y="53" font-size="9.55" fill="#142939" font-weight="400" text-anchor="start">Assign aligned byte ranges</text>
+<path d="M139 44 L164 44" fill="none" stroke="#364E5D" stroke-width="1"/>
+<path d="M163 41.5 L168 44 L163 46.5 Z" fill="#364E5D" stroke="none" stroke-width="0.85"/>
+<rect x="175" y="30" width="174" height="29" fill="#F0F4F7" stroke="#94A9B9" stroke-width="0.7"/>
+<text x="262" y="41" font-size="9.8" fill="#142939" font-weight="700" text-anchor="middle">Archived layout</text>
+<text x="262" y="53" font-size="9.25" fill="#364E5D" font-weight="400" text-anchor="middle">Slot, byte offset, shape, data type</text>
+<path d="M356 44 L381 44" fill="none" stroke="#364E5D" stroke-width="1"/>
+<path d="M380 41.5 L385 44 L380 46.5 Z" fill="#364E5D" stroke="none" stroke-width="0.85"/>
+<text x="394" y="40" font-size="10.5" fill="#006B64" font-weight="700" text-anchor="start">LOAD</text>
+<text x="394" y="53" font-size="9.55" fill="#142939" font-weight="400" text-anchor="start">Bind views at base + offset</text>
+<path d="M8 65 L516 65" fill="none" stroke="#B7C8D3" stroke-width="0.8"/>
+</g>
+<g id="gpu-storage">
+<path d="M198 99 L316 99 L316 103 L516 115 L516 145 L99 145 L99 115 L198 103 Z" fill="#F2F7FB" stroke="none" stroke-width="0.85"/>
+<path d="M198 99 L198 103 L99 115" fill="none" stroke="#86A8C1" stroke-width="0.8"/>
+<path d="M316 99 L316 103 L516 115" fill="none" stroke="#86A8C1" stroke-width="0.8"/>
+<text x="8" y="90" font-size="10.15" fill="#142939" font-weight="700" text-anchor="start">GPU storage</text>
+<rect x="99" y="74" width="89" height="25" fill="#F0F4F7" stroke="#94A9B9" stroke-width="0.7"/>
+<text x="143.5" y="90" font-size="10.25" fill="#364E5D" font-weight="700" text-anchor="middle">KV cache</text>
+<rect x="198" y="74" width="118" height="25" fill="#D4E8FB" stroke="#20598D" stroke-width="1.1"/>
+<text x="257.0" y="90" font-size="10.25" fill="#20598D" font-weight="700" text-anchor="middle">Weights</text>
+<rect x="326" y="74" width="65" height="25" fill="#F0F4F7" stroke="#94A9B9" stroke-width="0.7"/>
+<text x="358.5" y="90" font-size="10.25" fill="#364E5D" font-weight="700" text-anchor="middle">Activations</text>
+<rect x="397" y="74" width="65" height="25" fill="#F0F4F7" stroke="#94A9B9" stroke-width="0.7"/>
+<text x="429.5" y="90" font-size="10.25" fill="#364E5D" font-weight="700" text-anchor="middle">Workspace</text>
+<rect x="468" y="74" width="48" height="25" fill="#F0F4F7" stroke="#94A9B9" stroke-width="0.7"/>
+<text x="492.0" y="90" font-size="10.25" fill="#364E5D" font-weight="700" text-anchor="middle">Buffers</text>
+</g>
+<g id="weight-slot">
+<text x="8" y="163.5" font-size="10.15" fill="#142939" font-weight="700" text-anchor="start">Weight slot</text>
+<path d="M99 129.5 L99 145" fill="none" stroke="#364E5D" stroke-width="0.7"/>
+<path d="M240 129.5 L240 145" fill="none" stroke="#364E5D" stroke-width="0.7"/>
+<path d="M398 129.5 L398 145" fill="none" stroke="#364E5D" stroke-width="0.7"/>
+<path d="M99 133 L240 133" fill="none" stroke="#20598D" stroke-width="0.75"/>
+<path d="M99 133 L103 131.1 L103 134.9 Z" fill="#20598D" stroke="none" stroke-width="0.85"/>
+<path d="M240 133 L236 131.1 L236 134.9 Z" fill="#20598D" stroke="none" stroke-width="0.85"/>
+<text x="169.5" y="128.5" font-size="9.4" fill="#20598D" font-weight="700" text-anchor="middle">Byte offset of B</text>
+<path d="M240 133 L398 133" fill="none" stroke="#006B64" stroke-width="0.75"/>
+<path d="M240 133 L244 131.1 L244 134.9 Z" fill="#006B64" stroke="none" stroke-width="0.85"/>
+<path d="M398 133 L394 131.1 L394 134.9 Z" fill="#006B64" stroke="none" stroke-width="0.85"/>
+<text x="319.0" y="128.5" font-size="9.4" fill="#006B64" font-weight="700" text-anchor="middle">Size of B</text>
+<rect x="99" y="145" width="130" height="30" fill="#D4E8FB" stroke="#20598D" stroke-width="0.9"/>
+<text x="164.0" y="163.6" font-size="10.8" fill="#20598D" font-weight="700" text-anchor="middle">Weight A</text>
+<rect x="240" y="145" width="158" height="30" fill="#C6EBE3" stroke="#006B64" stroke-width="0.9"/>
+<text x="319.0" y="163.6" font-size="10.8" fill="#006B64" font-weight="700" text-anchor="middle">Weight B</text>
+<rect x="409" y="145" width="107" height="30" fill="#D4E8FB" stroke="#20598D" stroke-width="0.9"/>
+<text x="462.5" y="163.6" font-size="10.8" fill="#20598D" font-weight="700" text-anchor="middle">Weight C</text>
+<rect x="229" y="145" width="11" height="30" fill="#F2F5F7" stroke="none" stroke-width="0.75"/>
+<path d="M229 148 L232 145" fill="none" stroke="#8296A6" stroke-width="0.65"/>
+<path d="M229 152 L236 145" fill="none" stroke="#8296A6" stroke-width="0.65"/>
+<path d="M229 156 L240 145" fill="none" stroke="#8296A6" stroke-width="0.65"/>
+<path d="M229 160 L240 149" fill="none" stroke="#8296A6" stroke-width="0.65"/>
+<path d="M229 164 L240 153" fill="none" stroke="#8296A6" stroke-width="0.65"/>
+<path d="M229 168 L240 157" fill="none" stroke="#8296A6" stroke-width="0.65"/>
+<path d="M229 172 L240 161" fill="none" stroke="#8296A6" stroke-width="0.65"/>
+<path d="M230 175 L240 165" fill="none" stroke="#8296A6" stroke-width="0.65"/>
+<path d="M234 175 L240 169" fill="none" stroke="#8296A6" stroke-width="0.65"/>
+<path d="M238 175 L240 173" fill="none" stroke="#8296A6" stroke-width="0.65"/>
+<path d="M229 145 L240 145 L240 175 L229 175 Z" fill="none" stroke="#364E5D" stroke-width="0.65"/>
+<rect x="398" y="145" width="11" height="30" fill="#F2F5F7" stroke="none" stroke-width="0.75"/>
+<path d="M398 148 L401 145" fill="none" stroke="#8296A6" stroke-width="0.65"/>
+<path d="M398 152 L405 145" fill="none" stroke="#8296A6" stroke-width="0.65"/>
+<path d="M398 156 L409 145" fill="none" stroke="#8296A6" stroke-width="0.65"/>
+<path d="M398 160 L409 149" fill="none" stroke="#8296A6" stroke-width="0.65"/>
+<path d="M398 164 L409 153" fill="none" stroke="#8296A6" stroke-width="0.65"/>
+<path d="M398 168 L409 157" fill="none" stroke="#8296A6" stroke-width="0.65"/>
+<path d="M398 172 L409 161" fill="none" stroke="#8296A6" stroke-width="0.65"/>
+<path d="M399 175 L409 165" fill="none" stroke="#8296A6" stroke-width="0.65"/>
+<path d="M403 175 L409 169" fill="none" stroke="#8296A6" stroke-width="0.65"/>
+<path d="M407 175 L409 173" fill="none" stroke="#8296A6" stroke-width="0.65"/>
+<path d="M398 145 L409 145 L409 175 L398 175 Z" fill="none" stroke="#364E5D" stroke-width="0.65"/>
+</g>
+<g id="tensor-addresses">
+<text x="8" y="194" font-size="10.15" fill="#142939" font-weight="700" text-anchor="start">GPU address</text>
+<path d="M99 175 L99 182" fill="none" stroke="#20598D" stroke-width="0.9"/>
+<text x="99" y="194" font-size="9.8" fill="#20598D" font-weight="700" text-anchor="middle">Base</text>
+<path d="M240 175 L240 182" fill="none" stroke="#006B64" stroke-width="0.9"/>
+<text x="240" y="194" font-size="9.8" fill="#006B64" font-weight="700" text-anchor="middle">Base + offset of B</text>
+<path d="M409 175 L409 182" fill="none" stroke="#20598D" stroke-width="0.9"/>
+<text x="409" y="194" font-size="9.8" fill="#20598D" font-weight="700" text-anchor="middle">Base + offset of C</text>
+</g>
+</svg>

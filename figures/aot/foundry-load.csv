@@ -1,0 +1,6 @@
+﻿metric,seconds,basis
+Engine ready,23.069038645,process launch
+Request submitted,23.072224646,process launch
+First token,30.467953267,process launch
+First request TTFT,7.395728621,request submission
+torch.compile,7.07,"rank 0 log, includes AOT loading, not additive"

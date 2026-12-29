@@ -1,0 +1,12 @@
+experiment,environment,variant,registry_ms,lookup_ms,total_ms,scan_import_attempts,model_submodules_after,distinct_model_py_paths,wire_bytes
+model_resolution,SGLang 1.0.1,default,1488.89,0.02,1488.92,291,341,,
+model_resolution,SGLang 1.0.1,delayed,1.66,1525.49,1527.15,291,341,,
+model_resolution,SGLang 1.0.1,priority,13.90,0.02,13.92,0,13,,
+entry_import,vLLM 0.35.0 + HF 5.22.2,normal,,,6858.2,,,1647,
+entry_import,vLLM 0.35.0 + HF 5.22.2,export_index,,,6415.3,,,18,
+tokenizer_ready,vLLM env HF 5.22.2,Qwen2Tokenizer,,,1565.8,,,1647,
+tokenizer_ready,vLLM env HF 5.22.2,Qwen2Tokenizer_export_index,,,1077.8,,,3,
+tokenizer_ready,Ember env HF 5.19.0,Qwen2Tokenizer,,,1619.9,,,1592,
+tokenizer_ready,Ember env HF 5.19.0,Qwen2Tokenizer_export_index,,,1164.5,,,3,
+deserialize,Ember env Torch 2.14.1,TorchVersion,,,1033.303,,,,70
+deserialize,Ember env Torch 2.14.1,str,,,0.004,,,,27

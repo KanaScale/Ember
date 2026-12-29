@@ -1,0 +1,13 @@
+﻿engine,plot_label,probe,start_s,end_s,window_s
+vLLM,Model construction,BaseModelLoader.create_model,31.369361,31.813827,0.444466
+vLLM,Memory profiling,Worker.determine_available_memory,36.5460083,37.92497,1.3789617
+vLLM,KV cache setup,Worker.initialize_from_config,37.9335671,37.9652638,0.0316967
+vLLM,Warm-up (3 stages),kernel_warmup,38.0411734,38.6931125,0.6519391
+vLLM,Warm-up (3 stages),warmup_kernels,38.6932415,39.1736052,0.4803637
+vLLM,Warm-up (3 stages),run_kv_cache_sizing_warmup,39.2470761,39.6191809,0.3721048
+vLLM,Graph capture,GPUModelRunner.capture_model,39.6898502,43.9130353,4.2231851
+SGLang,Model construction,DefaultModelLoader.construct_model,24.6709927,24.8617827,0.19079
+SGLang,Cache pool setup,Scheduler.init_memory_pools,30.3691258,30.8193105,0.4501847
+SGLang,Attention setup,Scheduler.init_all_attention_backends,30.8193386,30.893182,0.0738434
+SGLang,Prefill graph capture,capture_prefill_graph,31.0154482,42.1288582,11.11341
+SGLang,Decode graph capture,capture_decode_graph,42.1289575,43.7339946,1.6050371

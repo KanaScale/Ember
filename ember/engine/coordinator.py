@@ -321,6 +321,9 @@ class DistributedEngine(WorkerGroup, RequestAdmission):
                 commit_archive(config.archive, self.identity, self.rank_startup,
                                self.group_plan.archive(self.identity, self.attention_profile, self.rank_startup),
                                config=config)
+                if path := os.getenv('EMBER_TP_READ_PLAN'):
+                    from ember.weights.tp_read import compile_archive as compile_tp_reads
+                    compile_tp_reads(Path(config.archive), Path(path))
                 if path := os.getenv('EMBER_PROGRESSIVE_PLAN'):
                     from ember.weights.progressive import compile_archive
                     compile_archive(Path(config.archive), Path(path))

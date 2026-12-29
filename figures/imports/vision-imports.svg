@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="1160" viewBox="0 0 1400 1160" role="img" aria-labelledby="title desc">
+<title id="title">纯文本启动为何会导入视觉算子？</title>
+<desc id="desc">在 vLLM 中，模型配置引入图像处理配置。在 SGLang 中，专家备份管理器间接引入图像处理器补丁。两条首次导入路径在 Transformers 的图像工具处合流，经 torchvision、ConvNeXt 和 ROI Align 进入 torch._dynamo。</desc>
+<rect x="0" y="0" width="1400" height="1160" fill="white" rx="0"/>
+<text x="48" y="68" fill="#102f45" font-size="43" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" text-anchor="start">纯文本启动为何会导入视觉算子？</text>
+<text x="1350" y="65" fill="#43627a" font-size="25" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" text-anchor="end">Qwen3-32B   /   纯文本生成</text>
+<path d="M50 97 H1350" fill="none" stroke="#cbdbe5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="50" y="154" fill="#205eaa" font-size="35" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" text-anchor="start">vLLM</text>
+<text x="165" y="154" fill="#43627a" font-size="25" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" text-anchor="start">0.35.0</text>
+<text x="655" y="153" fill="#205eaa" font-size="28" font-family="Consolas, Liberation Mono, monospace" font-weight="700" text-anchor="end">AsyncEngineArgs</text>
+<path d="M67 211 V465" fill="none" stroke="#205eaa" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="67" cy="211" r="7" stroke="#205eaa" stroke-width="3.6" fill="#205eaa"/>
+<text x="97" y="220" fill="#102f45" font-size="27" font-family="Consolas, Liberation Mono, monospace" font-weight="400" text-anchor="start">engine.arg_utils</text>
+<circle cx="67" cy="266" r="7" stroke="#205eaa" stroke-width="3.6" fill="white"/>
+<text x="97" y="275" fill="#102f45" font-size="27" font-family="Consolas, Liberation Mono, monospace" font-weight="400" text-anchor="start">config</text>
+<circle cx="67" cy="321" r="7" stroke="#205eaa" stroke-width="3.6" fill="white"/>
+<text x="97" y="330" fill="#102f45" font-size="27" font-family="Consolas, Liberation Mono, monospace" font-weight="400" text-anchor="start">config.model</text>
+<circle cx="67" cy="376" r="7" stroke="#205eaa" stroke-width="3.6" fill="white"/>
+<text x="97" y="385" fill="#102f45" font-size="27" font-family="Consolas, Liberation Mono, monospace" font-weight="400" text-anchor="start">transformers_utils.config</text>
+<circle cx="67" cy="431" r="7" stroke="#205eaa" stroke-width="3.6" fill="white"/>
+<text x="97" y="440" fill="#102f45" font-size="22.2" font-family="Consolas, Liberation Mono, monospace" font-weight="400" text-anchor="start">transformers.models.auto.image_processing_auto</text>
+<text x="97" y="484" fill="#205eaa" font-size="25" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" text-anchor="start">读取图像处理器配置</text>
+<text x="734" y="154" fill="#007268" font-size="35" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" text-anchor="start">SGLang</text>
+<text x="887" y="154" fill="#43627a" font-size="25" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" text-anchor="start">1.0.1</text>
+<text x="1339" y="153" fill="#007268" font-size="28" font-family="Consolas, Liberation Mono, monospace" font-weight="700" text-anchor="end">Engine</text>
+<path d="M751 211 V465" fill="none" stroke="#007268" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="751" cy="211" r="7" stroke="#007268" stroke-width="3.6" fill="#007268"/>
+<text x="781" y="220" fill="#102f45" font-size="27" font-family="Consolas, Liberation Mono, monospace" font-weight="400" text-anchor="start">entrypoints.engine</text>
+<circle cx="751" cy="266" r="7" stroke="#007268" stroke-width="3.6" fill="white"/>
+<text x="781" y="275" fill="#102f45" font-size="27" font-family="Consolas, Liberation Mono, monospace" font-weight="400" text-anchor="start">elastic_ep.expert_backup_manager</text>
+<circle cx="751" cy="321" r="7" stroke="#007268" stroke-width="3.6" fill="white"/>
+<text x="781" y="330" fill="#102f45" font-size="27" font-family="Consolas, Liberation Mono, monospace" font-weight="400" text-anchor="start">configs.model_config</text>
+<circle cx="751" cy="376" r="7" stroke="#007268" stroke-width="3.6" fill="white"/>
+<text x="781" y="385" fill="#102f45" font-size="27" font-family="Consolas, Liberation Mono, monospace" font-weight="400" text-anchor="start">hf_transformers</text>
+<circle cx="751" cy="431" r="7" stroke="#007268" stroke-width="3.6" fill="white"/>
+<text x="781" y="440" fill="#102f45" font-size="27" font-family="Consolas, Liberation Mono, monospace" font-weight="400" text-anchor="start">utils.hf_transformers_patches</text>
+<text x="781" y="484" fill="#007268" font-size="25" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" text-anchor="start">为图像处理器应用兼容补丁</text>
+<path d="M67 465 V489 Q67 506 84 506 H410" fill="none" stroke="#205eaa" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M751 465 V489 Q751 506 734 506 H410" fill="none" stroke="#007268" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M410 506 V535" fill="none" stroke="#102f45" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M402 526 L410 534 l8 -8" fill="none" stroke="#102f45" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="49" y="553" width="1302" height="149" fill="#f2f6fa" rx="12"/>
+<rect x="49" y="716" width="1302" height="292" fill="#fff5eb" rx="12"/>
+<rect x="49" y="1022" width="1302" height="89" fill="#e7eff7" rx="12"/>
+<text x="81" y="600" fill="#102f45" font-size="30" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" text-anchor="start">Transformers</text>
+<text x="81" y="756" fill="#ad490f" font-size="30" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" text-anchor="start">torchvision</text>
+<text x="81" y="1077" fill="#102f45" font-size="30" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" text-anchor="start">PyTorch</text>
+<path d="M410 589 V1066" fill="none" stroke="#43627a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="410" cy="590" r="6.5" stroke="#102f45" stroke-width="3.6" fill="white"/>
+<text x="446" y="599" fill="#102f45" font-size="28" font-family="Consolas, Liberation Mono, monospace" font-weight="400" text-anchor="start">image_processing_utils</text>
+<circle cx="410" cy="636" r="6.5" stroke="#102f45" stroke-width="3.6" fill="white"/>
+<text x="446" y="645" fill="#102f45" font-size="28" font-family="Consolas, Liberation Mono, monospace" font-weight="400" text-anchor="start">image_processing_base</text>
+<circle cx="410" cy="682" r="6.5" stroke="#102f45" stroke-width="3.6" fill="white"/>
+<text x="446" y="691" fill="#102f45" font-size="28" font-family="Consolas, Liberation Mono, monospace" font-weight="400" text-anchor="start">image_utils</text>
+<circle cx="410" cy="747" r="8" stroke="#ad490f" stroke-width="3.6" fill="#ad490f"/>
+<text x="446" y="756" fill="#ad490f" font-size="31" font-family="Consolas, Liberation Mono, monospace" font-weight="700" text-anchor="start">torchvision</text>
+<circle cx="410" cy="793" r="6.5" stroke="#ad490f" stroke-width="3.6" fill="white"/>
+<text x="446" y="802" fill="#ad490f" font-size="28" font-family="Consolas, Liberation Mono, monospace" font-weight="400" text-anchor="start">models</text>
+<circle cx="410" cy="839" r="6.5" stroke="#ad490f" stroke-width="3.6" fill="white"/>
+<text x="446" y="848" fill="#ad490f" font-size="28" font-family="Consolas, Liberation Mono, monospace" font-weight="400" text-anchor="start">models.convnext</text>
+<circle cx="410" cy="885" r="6.5" stroke="#ad490f" stroke-width="3.6" fill="white"/>
+<text x="446" y="894" fill="#ad490f" font-size="28" font-family="Consolas, Liberation Mono, monospace" font-weight="400" text-anchor="start">ops</text>
+<circle cx="410" cy="931" r="6.5" stroke="#ad490f" stroke-width="3.6" fill="white"/>
+<text x="446" y="940" fill="#ad490f" font-size="28" font-family="Consolas, Liberation Mono, monospace" font-weight="400" text-anchor="start">ops.poolers</text>
+<circle cx="410" cy="977" r="8" stroke="#ad490f" stroke-width="3.6" fill="#ad490f"/>
+<text x="446" y="986" fill="#ad490f" font-size="31" font-family="Consolas, Liberation Mono, monospace" font-weight="700" text-anchor="start">ops.roi_align</text>
+<circle cx="410" cy="1066" r="8" stroke="#102f45" stroke-width="3.6" fill="#102f45"/>
+<text x="446" y="1075" fill="#102f45" font-size="31" font-family="Consolas, Liberation Mono, monospace" font-weight="700" text-anchor="start">torch._dynamo</text>
+<path d="M403 708 L410 715 l7 -7" fill="none" stroke="#43627a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M403 1011 L410 1018 l7 -7" fill="none" stroke="#43627a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="915" y="628" fill="#43627a" font-size="24" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" text-anchor="start">导入图像插值枚举</text>
+<text x="915" y="667" fill="#102f45" font-size="26" font-family="Consolas, Liberation Mono, monospace" font-weight="700" text-anchor="start">InterpolationMode</text>
+<text x="915" y="793" fill="#43627a" font-size="24" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" text-anchor="start">包入口加载视觉模型</text>
+<text x="915" y="832" fill="#43627a" font-size="24" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" text-anchor="start">ConvNeXt 引入算子包</text>
+<text x="915" y="941" fill="#ad490f" font-size="24" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" text-anchor="start">ROI Align 导入编译检查函数</text>
+<text x="915" y="980" fill="#102f45" font-size="26" font-family="Consolas, Liberation Mono, monospace" font-weight="400" text-anchor="start">is_compile_supported</text>
+<text x="915" y="1074" fill="#102f45" font-size="24" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" text-anchor="start">加载编译器相关模块</text>
+<text x="50" y="1143" fill="#43627a" font-size="21" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" text-anchor="start">箭头沿首次导入路径向下，包内省略重复的模块前缀。</text>
+<text x="1350" y="1143" fill="#43627a" font-size="21" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" text-anchor="end">Python 3.12  /  CPU 导入追踪</text>
+</svg>

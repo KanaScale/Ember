@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 404" role="img" aria-labelledby="title desc">
+<title id="title">Qwen3 TP4 模型结构与执行镜像 CPU 耗时</title>
+<desc id="desc">左图为结构构造与镜像解析的独有耗时，右图为包含公共归档校验和主机绑定的实测耗时。纵轴刻度不同。</desc>
+<rect width="1040" height="404" fill="#ffffff"/>
+<g font-family="Inter, Segoe UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif" fill="#1b2e38">
+<text x="23" y="29" font-size="19" text-anchor="start" fill="#263d4a" font-weight="600">Qwen3 · TP4    /    CPU 层数对照</text>
+<circle cx="735" cy="22" r="4.5" fill="#934313"/>
+<text x="748" y="28" font-size="15" text-anchor="start" fill="#934313" font-weight="600">模型构造路径</text>
+<rect x="882" y="18" width="8" height="8" fill="#006b78"/>
+<text x="899" y="28" font-size="15" text-anchor="start" fill="#006b78" font-weight="600">执行镜像路径</text>
+<text x="24" y="70" font-size="17" text-anchor="start" fill="#263d4a" font-weight="600">结构构造或镜像恢复，扣除公共校验</text>
+<text x="56" y="99" font-size="13" text-anchor="end" fill="#263d4a" font-weight="400">ms</text>
+<path d="M65 315.0 h365" stroke="#dbe3e7"/>
+<text x="55" y="320.0" font-size="13" text-anchor="end" fill="#263d4a" font-weight="400">0</text>
+<path d="M65 264.5 h365" stroke="#dbe3e7"/>
+<text x="55" y="269.5" font-size="13" text-anchor="end" fill="#263d4a" font-weight="400">100</text>
+<path d="M65 214.0 h365" stroke="#dbe3e7"/>
+<text x="55" y="219.0" font-size="13" text-anchor="end" fill="#263d4a" font-weight="400">200</text>
+<path d="M65 163.5 h365" stroke="#dbe3e7"/>
+<text x="55" y="168.5" font-size="13" text-anchor="end" fill="#263d4a" font-weight="400">300</text>
+<path d="M65 113.0 h365" stroke="#dbe3e7"/>
+<text x="55" y="118.0" font-size="13" text-anchor="end" fill="#263d4a" font-weight="400">400</text>
+<text x="87.4" y="338" font-size="13" text-anchor="middle" fill="#263d4a" font-weight="400">16</text>
+<text x="109.8" y="338" font-size="13" text-anchor="middle" fill="#263d4a" font-weight="400">32</text>
+<text x="154.6" y="338" font-size="13" text-anchor="middle" fill="#263d4a" font-weight="400">64</text>
+<text x="244.2" y="338" font-size="13" text-anchor="middle" fill="#263d4a" font-weight="400">128</text>
+<text x="423.4" y="338" font-size="13" text-anchor="middle" fill="#263d4a" font-weight="400">256</text>
+<text x="461" y="338" font-size="13" text-anchor="start" fill="#263d4a" font-weight="400">层</text>
+<polyline fill="none" stroke="#934313" stroke-width="2.5" points="87.4,303.882904245 109.8,292.9789094 154.6,271.010126195 244.2,228.13293404 423.4,129.515783105"/>
+<circle cx="87.4" cy="303.882904245" r="4.5" fill="#934313"/>
+<circle cx="109.8" cy="292.9789094" r="4.5" fill="#934313"/>
+<circle cx="154.6" cy="271.010126195" r="4.5" fill="#934313"/>
+<circle cx="244.2" cy="228.13293404" r="4.5" fill="#934313"/>
+<circle cx="423.4" cy="129.515783105" r="4.5" fill="#934313"/>
+<text x="433.4" y="134.515783105" font-size="15" text-anchor="start" fill="#934313" font-weight="600">367.3</text>
+<polyline fill="none" stroke="#006b78" stroke-width="2.5" points="87.4,314.28132238 109.8,313.843557575 154.6,312.938348105 244.2,308.794096915 423.4,302.56533652"/>
+<rect x="83.4" y="310.28132238" width="8" height="8" fill="#006b78"/>
+<rect x="105.8" y="309.843557575" width="8" height="8" fill="#006b78"/>
+<rect x="150.6" y="308.938348105" width="8" height="8" fill="#006b78"/>
+<rect x="240.2" y="304.794096915" width="8" height="8" fill="#006b78"/>
+<rect x="419.4" y="298.56533652" width="8" height="8" fill="#006b78"/>
+<text x="433.4" y="307.56533652" font-size="15" text-anchor="start" fill="#006b78" font-weight="600">24.6</text>
+<text x="538" y="70" font-size="17" text-anchor="start" fill="#263d4a" font-weight="600">含公共校验、权重视图与激活区绑定</text>
+<text x="570" y="99" font-size="13" text-anchor="end" fill="#263d4a" font-weight="400">ms</text>
+<path d="M579 315.0 h365" stroke="#dbe3e7"/>
+<text x="569" y="320.0" font-size="13" text-anchor="end" fill="#263d4a" font-weight="400">0</text>
+<path d="M579 274.6 h365" stroke="#dbe3e7"/>
+<text x="569" y="279.6" font-size="13" text-anchor="end" fill="#263d4a" font-weight="400">300</text>
+<path d="M579 234.2 h365" stroke="#dbe3e7"/>
+<text x="569" y="239.2" font-size="13" text-anchor="end" fill="#263d4a" font-weight="400">600</text>
+<path d="M579 193.8 h365" stroke="#dbe3e7"/>
+<text x="569" y="198.8" font-size="13" text-anchor="end" fill="#263d4a" font-weight="400">900</text>
+<path d="M579 153.4 h365" stroke="#dbe3e7"/>
+<text x="569" y="158.4" font-size="13" text-anchor="end" fill="#263d4a" font-weight="400">1200</text>
+<path d="M579 113.0 h365" stroke="#dbe3e7"/>
+<text x="569" y="118.0" font-size="13" text-anchor="end" fill="#263d4a" font-weight="400">1500</text>
+<text x="601.4" y="338" font-size="13" text-anchor="middle" fill="#263d4a" font-weight="400">16</text>
+<text x="623.8" y="338" font-size="13" text-anchor="middle" fill="#263d4a" font-weight="400">32</text>
+<text x="668.6" y="338" font-size="13" text-anchor="middle" fill="#263d4a" font-weight="400">64</text>
+<text x="758.2" y="338" font-size="13" text-anchor="middle" fill="#263d4a" font-weight="400">128</text>
+<text x="937.4" y="338" font-size="13" text-anchor="middle" fill="#263d4a" font-weight="400">256</text>
+<text x="975" y="338" font-size="13" text-anchor="start" fill="#263d4a" font-weight="400">层</text>
+<polyline fill="none" stroke="#934313" stroke-width="2.5" points="601.4,307.0728112493333 623.8,301.989984768 668.6,290.442448728 758.2,255.68825553866668 937.4,128.862184936"/>
+<circle cx="601.4" cy="307.0728112493333" r="4.5" fill="#934313"/>
+<circle cx="623.8" cy="301.989984768" r="4.5" fill="#934313"/>
+<circle cx="668.6" cy="290.442448728" r="4.5" fill="#934313"/>
+<circle cx="758.2" cy="255.68825553866668" r="4.5" fill="#934313"/>
+<circle cx="937.4" cy="128.862184936" r="4.5" fill="#934313"/>
+<text x="947.4" y="133.862184936" font-size="15" text-anchor="start" fill="#934313" font-weight="600">1,382.2</text>
+<polyline fill="none" stroke="#006b78" stroke-width="2.5" points="601.4,310.74033092533335 623.8,309.8241457853333 668.6,307.619569228 758.2,303.51618688 937.4,294.51190558"/>
+<rect x="597.4" y="306.74033092533335" width="8" height="8" fill="#006b78"/>
+<rect x="619.8" y="305.8241457853333" width="8" height="8" fill="#006b78"/>
+<rect x="664.6" y="303.619569228" width="8" height="8" fill="#006b78"/>
+<rect x="754.2" y="299.51618688" width="8" height="8" fill="#006b78"/>
+<rect x="933.4" y="290.51190558" width="8" height="8" fill="#006b78"/>
+<text x="947.4" y="299.51190558" font-size="15" text-anchor="start" fill="#006b78" font-weight="600">152.1</text>
+<text x="23" y="381" font-size="14" text-anchor="start" fill="#49616e" font-weight="400">每点取四个 CPU 进程中最慢 rank 的墙钟时间，左右纵轴不同。64 层用真实归档，其余用缩放元数据。</text>
+</g></svg>
