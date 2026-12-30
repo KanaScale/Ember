@@ -1,5 +1,7 @@
 # 当前状态与接续点
 
+2026-12-30 [论文评测 2.5 端到端启动](../../evaluation/01-end-to-end/README.md)五组统一按 40,960 上下文重测，沿用 02 Azure 配置。Qwen3-32B BF16 TP4，H20 0–3，每卡 32 GiB。50 / 2,048 token 首发、固定输出 32 token，创建进程至首条正确回复分别为 Ember 默认 5.056 / 5.571 s、Ember + vLLM 算子 5.044 / 5.195 s、SGLang + Foundry 34.366 / 35.622 s、SGLang 49.887 / 46.400 s、vLLM 48.261 / 47.100 s。28 条正式与 8 条诊断请求的 ID 和文本均匹配。四卡进程已清空，保留预约。4,096 上下文旧测保留在 `e607c03`。
+
 2026-12-30 [服务性能](../../evaluation/02-serving/README.md)按文档、配置、数据、图表与脚本分类。[Azure 离线](../../evaluation/02-serving/docs/azure.md)与[人工 C64](../../evaluation/02-serving/docs/c64.md)各自报告。探索材料移至实验盘 `evaluation-serving-20261229/serving-layout-20261230/archive/`，不参与主结果汇总。
 
 2026-12-30 [Azure LMM 离线五组](../../evaluation/02-serving/docs/azure.md)已完成。Qwen3-32B BF16，4 × H20，TP4，每卡 32 GiB，模型默认上下文。4,096 条请求整批耗时依次为 Ember + Native Ops 2,082.72 s、Ember + vLLM Ops 2,261.22 s、vLLM 2,304.07 s、SGLang 2,992.22 s、SGLang + Foundry 2,993.61 s。两组 Ember 在全部累计完成点分列第一、第二。Native Ops 比 vLLM 少用 221.35 s。vLLM Ops 的处理时间与 vLLM 相差 0.09%，整批早 42.85 s 完成。[汇总](../../evaluation/02-serving/data/azure/summary.csv)与[复现配置](../../evaluation/02-serving/docs/reproduction.md#azure-lmm-离线实测)以五组统一记录为准。
@@ -8,7 +10,7 @@
 
 2026-12-29 [论文评测 2.6 服务性能](../../evaluation/02-serving/README.md)完成五组人工 C64。Qwen3-32B TP4，每卡 32 GiB，128 条 2048→1024。Ember + Native Ops、Ember + vLLM Ops、vLLM、SGLang、SGLang + Foundry 整批分别为 1900.7、1767.3、1784.1、1818.4、1555.3 输出 token/s。正式 640 条 ID 和文本一致，四卡已清空，claim 已释放。六份真实轨迹已冻结 5 分钟窗口，Azure 离线结果见上方五组报告。4096 归档对两份 Mooncake 的覆盖率为 32.19% / 28.39%。
 
-2026-12-29 [论文评测 2.5 端到端启动](../../evaluation/01-end-to-end/README.md)。Qwen3-32B TP4 热缓存新进程，默认 Ember 短、长输入至首条正确回复 5.077 / 5.235 s，同版 SGLang + Foundry 33.268 / 33.284 s。同归档省去两组前向预热后，Ember 默认首请求 TTFT 增加 42.2 / 37.4 ms，反序复现，差距集中在 prefill 首层。两套算子、三组外部基线与前向对照的 28 条正式输出均匹配。四卡已清空，保留原预约。
+2026-12-29 论文评测 2.5 端到端启动旧测（4,096 上下文，`e607c03`）。Qwen3-32B TP4 热缓存新进程，默认 Ember 短、长输入至首条正确回复 5.077 / 5.235 s，同版 SGLang + Foundry 33.268 / 33.284 s。同归档省去两组前向预热后，Ember 默认首请求 TTFT 增加 42.2 / 37.4 ms，反序复现，差距集中在 prefill 首层。两套算子、三组外部基线与前向对照的 28 条正式输出均匹配。四卡已清空，保留原预约。
 
 2026-12-29 [原生 vLLM 与 Ember 复用同版算子](../experiments/2026-12-29-vllm-throughput.md)。Qwen3-32B BF16 TP4 C64，原生 vLLM 0.36.0 为 1782.3 token/s，Ember 复用同版算子为 1780.9 token/s（−0.075%）。128 条长请求输出完全一致。Ember 默认组为 1903.3 token/s，切换算子后增加的 2.366 s 中有 1.718 s 出现在满批连续解码段。原生组 claim 已释放。
 
