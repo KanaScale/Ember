@@ -1,5 +1,7 @@
 # 当前状态与接续点
 
+2026-12-30 [Mooncake Tool & Agent 离线五组](../../evaluation/02-serving/docs/toolagent.md)完成。Qwen3-32B BF16，TP4，每卡 32 GiB，40,960 上下文。2,048 条请求含启动耗时依次为 Ember + Native Ops 1,713.47 s、Ember + vLLM Ops 1,867.06 s、vLLM 1,963.15 s、SGLang 2,455.90 s、SGLang + Foundry 2,493.36 s。两套 Ember 用 H20 0–3，三组对照在 4–7 续跑，每组一次。验收表按最长总序列取输入长度，修正后复算计时不变。[实验数据](../../evaluation/02-serving/data/Mooncake-toolagent/summary.csv)
+
 2026-12-30 [论文评测 2.5 端到端启动](../../evaluation/01-end-to-end/README.md)五组统一按 40,960 上下文重测，沿用 02 Azure 配置。Qwen3-32B BF16 TP4，H20 0–3，每卡 32 GiB。50 / 2,048 token 首发、固定输出 32 token，创建进程至首条正确回复分别为 Ember 默认 5.056 / 5.571 s、Ember + vLLM 算子 5.044 / 5.195 s、SGLang + Foundry 34.366 / 35.622 s、SGLang 49.887 / 46.400 s、vLLM 48.261 / 47.100 s。28 条正式与 8 条诊断请求的 ID 和文本均匹配。四卡进程已清空，保留预约。4,096 上下文旧测保留在 `e607c03`。
 
 2026-12-30 [服务性能](../../evaluation/02-serving/README.md)按文档、配置、数据、图表与脚本分类。[Azure 离线](../../evaluation/02-serving/docs/azure.md)与[人工 C64](../../evaluation/02-serving/docs/c64.md)各自报告。探索材料移至实验盘 `evaluation-serving-20261229/serving-layout-20261230/archive/`，不参与主结果汇总。

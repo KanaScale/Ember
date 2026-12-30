@@ -1,0 +1,1238 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE svg
+  PUBLIC '-//W3C//DTD SVG 1.0//EN'
+  'http://www.w3.org/TR/2001/REC-SVG-20010904/DTD/svg10.dtd'>
+<svg width="1312" height="370" preserveAspectRatio="xMinYMin meet" viewBox="0 0 656 185" xmlns="http://www.w3.org/2000/svg" version="1.0" fill-rule="evenodd" xmlns:xlink="http://www.w3.org/1999/xlink">
+	<title>Mooncake Tool &amp; Agent offline serving</title>
+	<desc>Qwen3-32B BF16, 4 H20 GPUs, 32 GiB each. Time and output throughput over 2,048 requests from engine readiness and from process launch, both including the final drain.</desc>
+	<clipPath id="toolagent-offline-clip">
+		<rect x="0" y="0" width="656" height="185"/>
+	</clipPath>
+	<g id="toolagent-offline" transform="scale(1,-1) translate(0,-185)" style="clip-path: url(#toolagent-offline-clip)">
+		<g>
+			<rect x="0" y="0" width="656" height="185" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<rect x="85.14453125" y="172.6" width="17.0" height="6.800000000000011" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(58%,81%,98%); fill-rule: evenodd;"/>
+			<path d="M 85.144531,176.6 L 89.144531,172.6 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 102.144531,176.6 L 98.144531,172.6 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 90.344531,179.4 L 97.144531,172.6 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 96.944531,179.4 L 90.144531,172.6 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 98.344531,179.4 L 102.144531,175.6 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 88.944531,179.4 L 85.144531,175.6 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<rect x="85.14453125" y="172.6" width="17.0" height="6.800000000000011" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.58; fill: none; fill-rule: evenodd;"/>
+			<g transform=" matrix(1,0,0,1,106.144531,173)">
+				<text x="0" y="0" style="font-family: Arial, Liberation Sans, sans-serif; font-size: 8.7px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,0) scale(1,-1)">vLLM</text>
+			</g>
+			<rect x="152.41875" y="172.6" width="17.0" height="6.800000000000011" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(100%,70%,24%); fill-rule: evenodd;"/>
+			<path d="M 169.41875,176.6 L 165.41875,172.6 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 164.21875,179.4 L 157.41875,172.6 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 156.21875,179.4 L 152.41875,175.6 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<rect x="152.41875" y="172.6" width="17.0" height="6.800000000000011" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.58; fill: none; fill-rule: evenodd;"/>
+			<g transform=" matrix(1,0,0,1,173.41875,173)">
+				<text x="0" y="0" style="font-family: Arial, Liberation Sans, sans-serif; font-size: 8.7px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,0) scale(1,-1)">SGLang</text>
+			</g>
+			<rect x="230.342822265625" y="172.6" width="17.0" height="6.800000000000011" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(100%,88%,78%); fill-rule: evenodd;"/>
+			<circle cx="231.842822265625" cy="174.6" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="235.842822265625" cy="174.6" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="239.842822265625" cy="174.6" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="243.842822265625" cy="174.6" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="233.842822265625" cy="177.6" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="237.842822265625" cy="177.6" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="241.842822265625" cy="177.6" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="245.842822265625" cy="177.6" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<rect x="230.342822265625" y="172.6" width="17.0" height="6.800000000000011" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.58; fill: none; fill-rule: evenodd;"/>
+			<g transform=" matrix(1,0,0,1,251.342822,173)">
+				<text x="0" y="0" style="font-family: Arial, Liberation Sans, sans-serif; font-size: 8.7px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,0) scale(1,-1)">SGLang + Foundry</text>
+			</g>
+			<rect x="350.097412109375" y="172.6" width="17.0" height="6.800000000000011" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(77%,70%,92%); fill-rule: evenodd;"/>
+			<path d="M 350.097412,174.6 L 367.097412,174.6 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<rect x="350.097412109375" y="172.6" width="17.0" height="6.800000000000011" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.58; fill: none; fill-rule: evenodd;"/>
+			<g transform=" matrix(1,0,0,1,371.097412,173)">
+				<text x="0" y="0" style="font-family: Arial, Liberation Sans, sans-serif; font-size: 8.7px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,0) scale(1,-1)">Ember + vLLM Ops</text>
+			</g>
+			<rect x="471.28359375" y="172.6" width="17.0" height="6.800000000000011" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(49%,79%,50%); fill-rule: evenodd;"/>
+			<path d="M 471.283594,176.6 L 475.283594,172.6 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 476.483594,179.4 L 483.283594,172.6 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 484.483594,179.4 L 488.283594,175.6 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<rect x="471.28359375" y="172.6" width="17.0" height="6.800000000000011" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.58; fill: none; fill-rule: evenodd;"/>
+			<g transform=" matrix(1,0,0,1,492.283594,173)">
+				<text x="0" y="0" style="font-family: Arial, Liberation Sans, sans-serif; font-size: 8.7px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,0) scale(1,-1)">Ember + Native Ops</text>
+			</g>
+			<rect x="32" y="32" width="113" height="126" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.58; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<path d="M 29.5,32 L 32,32 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.55;"/>
+			<g transform=" matrix(1,0,0,1,27.5,29.3)">
+				<text x="-4.44921875" y="0" style="font-family: Arial, Liberation Sans, sans-serif; font-size: 8px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,0) scale(1,-1)">0</text>
+			</g>
+			<path d="M 29.5,54.909091 L 32,54.909091 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.55;"/>
+			<g transform=" matrix(1,0,0,1,27.5,52.209091)">
+				<text x="-8.8984375" y="0" style="font-family: Arial, Liberation Sans, sans-serif; font-size: 8px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,0) scale(1,-1)">10</text>
+			</g>
+			<path d="M 29.5,77.818182 L 32,77.818182 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.55;"/>
+			<g transform=" matrix(1,0,0,1,27.5,75.118182)">
+				<text x="-8.8984375" y="0" style="font-family: Arial, Liberation Sans, sans-serif; font-size: 8px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,0) scale(1,-1)">20</text>
+			</g>
+			<path d="M 29.5,100.727273 L 32,100.727273 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.55;"/>
+			<g transform=" matrix(1,0,0,1,27.5,98.027273)">
+				<text x="-8.8984375" y="0" style="font-family: Arial, Liberation Sans, sans-serif; font-size: 8px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,0) scale(1,-1)">30</text>
+			</g>
+			<path d="M 29.5,123.636364 L 32,123.636364 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.55;"/>
+			<g transform=" matrix(1,0,0,1,27.5,120.936364)">
+				<text x="-8.8984375" y="0" style="font-family: Arial, Liberation Sans, sans-serif; font-size: 8px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,0) scale(1,-1)">40</text>
+			</g>
+			<path d="M 29.5,146.545455 L 32,146.545455 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.55;"/>
+			<g transform=" matrix(1,0,0,1,27.5,143.845455)">
+				<text x="-8.8984375" y="0" style="font-family: Arial, Liberation Sans, sans-serif; font-size: 8px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,0) scale(1,-1)">50</text>
+			</g>
+			<g transform=" matrix(0,1,-1,0,10,95)">
+				<text x="-16.497070312500004" y="0" style="font-family: Arial, Liberation Sans, sans-serif; font-size: 9px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,0) scale(1,-1)">Time (s)</text>
+			</g>
+			<g transform=" matrix(1,0,0,1,88.5,7)">
+				<text x="-22.4395751953125" y="0" style="font-family: Arial, Liberation Sans, sans-serif; font-size: 9.5px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,0) scale(1,-1)">(a) Startup</text>
+			</g>
+			<path d="M 88.5,32 L 88.5,29.5 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.55;"/>
+			<g transform=" matrix(1,0,0,1,88.5,21)">
+				<text x="-32.556884765625" y="0" style="font-family: Arial, Liberation Sans, sans-serif; font-size: 8.25px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,0) scale(1,-1)">Process to Ready</text>
+			</g>
+			<rect x="36.0" y="32" width="21.0" height="104.46750677389088" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(58%,81%,98%); fill-rule: evenodd;"/>
+			<path d="M 36,36 L 40,32 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 57,36 L 53,32 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 36,44 L 48,32 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 57,44 L 45,32 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 36,52 L 56,32 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 57,52 L 37,32 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 36,60 L 57,39 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 57,60 L 36,39 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 36,68 L 57,47 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 57,68 L 36,47 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 36,76 L 57,55 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 57,76 L 36,55 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 36,84 L 57,63 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 57,84 L 36,63 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 36,92 L 57,71 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 57,92 L 36,71 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 36,100 L 57,79 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 57,100 L 36,79 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 36,108 L 57,87 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 57,108 L 36,87 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 36,116 L 57,95 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 57,116 L 36,95 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 36,124 L 57,103 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 57,124 L 36,103 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 36,132 L 57,111 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 57,132 L 36,111 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 39.532493,136.467507 L 57,119 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 53.467507,136.467507 L 36,119 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 47.532493,136.467507 L 57,127 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 45.467507,136.467507 L 36,127 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 55.532493,136.467507 L 57,135 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 37.467507,136.467507 L 36,135 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<rect x="36.0" y="32" width="21.0" height="104.46750677389088" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.58; fill: none; fill-rule: evenodd;"/>
+			<g transform=" matrix(1,0,0,1,46.5,139.467507)">
+				<text x="-9.07135009765625" y="0" style="font-family: Arial, Liberation Sans, sans-serif; font-size: 7.25px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,0) scale(1,-1)">45.60</text>
+			</g>
+			<rect x="57.0" y="32" width="21.0" height="101.95815191825454" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(100%,70%,24%); fill-rule: evenodd;"/>
+			<path d="M 78,36 L 74,32 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 78,44 L 66,32 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 78,52 L 58,32 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 78,60 L 57,39 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 78,68 L 57,47 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 78,76 L 57,55 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 78,84 L 57,63 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 78,92 L 57,71 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 78,100 L 57,79 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 78,108 L 57,87 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 78,116 L 57,95 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 78,124 L 57,103 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 78,132 L 57,111 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 71.958152,133.958152 L 57,119 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 63.958152,133.958152 L 57,127 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<rect x="57.0" y="32" width="21.0" height="101.95815191825454" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.58; fill: none; fill-rule: evenodd;"/>
+			<g transform=" matrix(1,0,0,1,67.5,136.958152)">
+				<text x="-9.07135009765625" y="0" style="font-family: Arial, Liberation Sans, sans-serif; font-size: 7.25px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,0) scale(1,-1)">44.51</text>
+			</g>
+			<rect x="78.0" y="32" width="21.0" height="76.02885285087272" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(100%,88%,78%); fill-rule: evenodd;"/>
+			<circle cx="79.5" cy="34" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="83.5" cy="34" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="87.5" cy="34" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="91.5" cy="34" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="95.5" cy="34" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="81.5" cy="37" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="85.5" cy="37" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="89.5" cy="37" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="93.5" cy="37" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="97.5" cy="37" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="79.5" cy="40" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="83.5" cy="40" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="87.5" cy="40" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="91.5" cy="40" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="95.5" cy="40" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="81.5" cy="43" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="85.5" cy="43" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="89.5" cy="43" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="93.5" cy="43" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="97.5" cy="43" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="79.5" cy="46" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="83.5" cy="46" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="87.5" cy="46" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="91.5" cy="46" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="95.5" cy="46" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="81.5" cy="49" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="85.5" cy="49" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="89.5" cy="49" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="93.5" cy="49" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="97.5" cy="49" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="79.5" cy="52" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="83.5" cy="52" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="87.5" cy="52" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="91.5" cy="52" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="95.5" cy="52" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="81.5" cy="55" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="85.5" cy="55" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="89.5" cy="55" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="93.5" cy="55" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="97.5" cy="55" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="79.5" cy="58" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="83.5" cy="58" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="87.5" cy="58" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="91.5" cy="58" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="95.5" cy="58" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="81.5" cy="61" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="85.5" cy="61" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="89.5" cy="61" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="93.5" cy="61" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="97.5" cy="61" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="79.5" cy="64" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="83.5" cy="64" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="87.5" cy="64" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="91.5" cy="64" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="95.5" cy="64" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="81.5" cy="67" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="85.5" cy="67" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="89.5" cy="67" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="93.5" cy="67" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="97.5" cy="67" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="79.5" cy="70" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="83.5" cy="70" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="87.5" cy="70" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="91.5" cy="70" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="95.5" cy="70" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="81.5" cy="73" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="85.5" cy="73" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="89.5" cy="73" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="93.5" cy="73" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="97.5" cy="73" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="79.5" cy="76" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="83.5" cy="76" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="87.5" cy="76" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="91.5" cy="76" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="95.5" cy="76" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="81.5" cy="79" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="85.5" cy="79" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="89.5" cy="79" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="93.5" cy="79" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="97.5" cy="79" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="79.5" cy="82" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="83.5" cy="82" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="87.5" cy="82" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="91.5" cy="82" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="95.5" cy="82" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="81.5" cy="85" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="85.5" cy="85" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="89.5" cy="85" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="93.5" cy="85" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="97.5" cy="85" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="79.5" cy="88" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="83.5" cy="88" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="87.5" cy="88" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="91.5" cy="88" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="95.5" cy="88" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="81.5" cy="91" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="85.5" cy="91" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="89.5" cy="91" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="93.5" cy="91" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="97.5" cy="91" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="79.5" cy="94" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="83.5" cy="94" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="87.5" cy="94" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="91.5" cy="94" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="95.5" cy="94" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="81.5" cy="97" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="85.5" cy="97" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="89.5" cy="97" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="93.5" cy="97" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="97.5" cy="97" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="79.5" cy="100" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="83.5" cy="100" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="87.5" cy="100" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="91.5" cy="100" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="95.5" cy="100" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="81.5" cy="103" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="85.5" cy="103" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="89.5" cy="103" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="93.5" cy="103" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="97.5" cy="103" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="79.5" cy="106" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="83.5" cy="106" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="87.5" cy="106" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="91.5" cy="106" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="95.5" cy="106" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<rect x="78.0" y="32" width="21.0" height="76.02885285087272" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.58; fill: none; fill-rule: evenodd;"/>
+			<g transform=" matrix(1,0,0,1,88.5,111.028853)">
+				<text x="-9.07135009765625" y="0" style="font-family: Arial, Liberation Sans, sans-serif; font-size: 7.25px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,0) scale(1,-1)">33.19</text>
+			</g>
+			<rect x="99.0" y="32" width="21.0" height="10.484936296036366" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(77%,70%,92%); fill-rule: evenodd;"/>
+			<path d="M 99,34 L 120,34 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 99,38 L 120,38 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<rect x="99.0" y="32" width="21.0" height="10.484936296036366" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.58; fill: none; fill-rule: evenodd;"/>
+			<g transform=" matrix(1,0,0,1,109.5,45.484936)">
+				<text x="-7.0552978515625" y="0" style="font-family: Arial, Liberation Sans, sans-serif; font-size: 7.25px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,0) scale(1,-1)">4.58</text>
+			</g>
+			<rect x="120.0" y="32" width="21.0" height="10.367235036327273" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(49%,79%,50%); fill-rule: evenodd;"/>
+			<path d="M 120,36 L 124,32 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 121.632765,42.367235 L 132,32 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 129.632765,42.367235 L 140,32 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 137.632765,42.367235 L 141,39 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<rect x="120.0" y="32" width="21.0" height="10.367235036327273" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.58; fill: none; fill-rule: evenodd;"/>
+			<g transform=" matrix(1,0,0,1,130.5,45.367235)">
+				<text x="-7.0552978515625" y="0" style="font-family: Arial, Liberation Sans, sans-serif; font-size: 7.25px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,0) scale(1,-1)">4.53</text>
+			</g>
+			<rect x="180" y="32" width="216" height="126" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.58; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<path d="M 177.5,32 L 180,32 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.55;"/>
+			<g transform=" matrix(1,0,0,1,175.5,29.3)">
+				<text x="-4.44921875" y="0" style="font-family: Arial, Liberation Sans, sans-serif; font-size: 8px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,0) scale(1,-1)">0</text>
+			</g>
+			<path d="M 177.5,54.909091 L 180,54.909091 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.55;"/>
+			<g transform=" matrix(1,0,0,1,175.5,52.209091)">
+				<text x="-8.8984375" y="0" style="font-family: Arial, Liberation Sans, sans-serif; font-size: 8px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,0) scale(1,-1)">10</text>
+			</g>
+			<path d="M 177.5,77.818182 L 180,77.818182 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.55;"/>
+			<g transform=" matrix(1,0,0,1,175.5,75.118182)">
+				<text x="-8.8984375" y="0" style="font-family: Arial, Liberation Sans, sans-serif; font-size: 8px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,0) scale(1,-1)">20</text>
+			</g>
+			<path d="M 177.5,100.727273 L 180,100.727273 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.55;"/>
+			<g transform=" matrix(1,0,0,1,175.5,98.027273)">
+				<text x="-8.8984375" y="0" style="font-family: Arial, Liberation Sans, sans-serif; font-size: 8px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,0) scale(1,-1)">30</text>
+			</g>
+			<path d="M 177.5,123.636364 L 180,123.636364 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.55;"/>
+			<g transform=" matrix(1,0,0,1,175.5,120.936364)">
+				<text x="-8.8984375" y="0" style="font-family: Arial, Liberation Sans, sans-serif; font-size: 8px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,0) scale(1,-1)">40</text>
+			</g>
+			<path d="M 177.5,146.545455 L 180,146.545455 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.55;"/>
+			<g transform=" matrix(1,0,0,1,175.5,143.845455)">
+				<text x="-8.8984375" y="0" style="font-family: Arial, Liberation Sans, sans-serif; font-size: 8px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,0) scale(1,-1)">50</text>
+			</g>
+			<g transform=" matrix(0,1,-1,0,158,95)">
+				<text x="-21.498046875000004" y="0" style="font-family: Arial, Liberation Sans, sans-serif; font-size: 9px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,0) scale(1,-1)">Time (min)</text>
+			</g>
+			<g transform=" matrix(1,0,0,1,288,7)">
+				<text x="-39.0738525390625" y="0" style="font-family: Arial, Liberation Sans, sans-serif; font-size: 9.5px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,0) scale(1,-1)">(b) Job completion</text>
+			</g>
+			<path d="M 234,32 L 234,29.5 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.55;"/>
+			<g transform=" matrix(1,0,0,1,234,21)">
+				<text x="-21.7811279296875" y="0" style="font-family: Arial, Liberation Sans, sans-serif; font-size: 8.25px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,0) scale(1,-1)">After Ready</text>
+			</g>
+			<rect x="184.0" y="32" width="20.0" height="73.21536747198545" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(58%,81%,98%); fill-rule: evenodd;"/>
+			<path d="M 184,36 L 188,32 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 204,36 L 200,32 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 184,44 L 196,32 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 204,44 L 192,32 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 184,52 L 204,32 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 204,52 L 184,32 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 184,60 L 204,40 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 204,60 L 184,40 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 184,68 L 204,48 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 204,68 L 184,48 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 184,76 L 204,56 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 204,76 L 184,56 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 184,84 L 204,64 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 204,84 L 184,64 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 184,92 L 204,72 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 204,92 L 184,72 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 184,100 L 204,80 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 204,100 L 184,80 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 186.784633,105.215367 L 204,88 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 201.215367,105.215367 L 184,88 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 194.784633,105.215367 L 204,96 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 193.215367,105.215367 L 184,96 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 202.784633,105.215367 L 204,104 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 185.215367,105.215367 L 184,104 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<rect x="184.0" y="32" width="20.0" height="73.21536747198545" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.58; fill: none; fill-rule: evenodd;"/>
+			<g transform=" matrix(1,0,0,1,194,108.215367)">
+				<text x="-9.07135009765625" y="0" style="font-family: Arial, Liberation Sans, sans-serif; font-size: 7.25px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,0) scale(1,-1)">31.96</text>
+			</g>
+			<rect x="204.0" y="32" width="20.0" height="92.07145821765818" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(100%,70%,24%); fill-rule: evenodd;"/>
+			<path d="M 224,36 L 220,32 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 224,44 L 212,32 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 224,52 L 204,32 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 224,60 L 204,40 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 224,68 L 204,48 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 224,76 L 204,56 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 224,84 L 204,64 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 224,92 L 204,72 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 224,100 L 204,80 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 224,108 L 204,88 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 224,116 L 204,96 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 224,124 L 204,104 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 216.071458,124.071458 L 204,112 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 208.071458,124.071458 L 204,120 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<rect x="204.0" y="32" width="20.0" height="92.07145821765818" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.58; fill: none; fill-rule: evenodd;"/>
+			<g transform=" matrix(1,0,0,1,214,127.071458)">
+				<text x="-9.07135009765625" y="0" style="font-family: Arial, Liberation Sans, sans-serif; font-size: 7.25px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,0) scale(1,-1)">40.19</text>
+			</g>
+			<rect x="224.0" y="32" width="20.0" height="93.93387842205817" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(100%,88%,78%); fill-rule: evenodd;"/>
+			<circle cx="225.5" cy="34" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="229.5" cy="34" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="233.5" cy="34" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="237.5" cy="34" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="241.5" cy="34" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="227.5" cy="37" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="231.5" cy="37" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="235.5" cy="37" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="239.5" cy="37" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="225.5" cy="40" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="229.5" cy="40" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="233.5" cy="40" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="237.5" cy="40" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="241.5" cy="40" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="227.5" cy="43" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="231.5" cy="43" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="235.5" cy="43" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="239.5" cy="43" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="225.5" cy="46" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="229.5" cy="46" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="233.5" cy="46" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="237.5" cy="46" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="241.5" cy="46" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="227.5" cy="49" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="231.5" cy="49" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="235.5" cy="49" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="239.5" cy="49" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="225.5" cy="52" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="229.5" cy="52" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="233.5" cy="52" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="237.5" cy="52" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="241.5" cy="52" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="227.5" cy="55" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="231.5" cy="55" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="235.5" cy="55" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="239.5" cy="55" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="225.5" cy="58" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="229.5" cy="58" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="233.5" cy="58" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="237.5" cy="58" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="241.5" cy="58" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="227.5" cy="61" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="231.5" cy="61" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="235.5" cy="61" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="239.5" cy="61" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="225.5" cy="64" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="229.5" cy="64" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="233.5" cy="64" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="237.5" cy="64" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="241.5" cy="64" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="227.5" cy="67" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="231.5" cy="67" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="235.5" cy="67" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="239.5" cy="67" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="225.5" cy="70" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="229.5" cy="70" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="233.5" cy="70" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="237.5" cy="70" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="241.5" cy="70" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="227.5" cy="73" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="231.5" cy="73" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="235.5" cy="73" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="239.5" cy="73" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="225.5" cy="76" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="229.5" cy="76" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="233.5" cy="76" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="237.5" cy="76" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="241.5" cy="76" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="227.5" cy="79" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="231.5" cy="79" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="235.5" cy="79" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="239.5" cy="79" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="225.5" cy="82" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="229.5" cy="82" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="233.5" cy="82" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="237.5" cy="82" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="241.5" cy="82" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="227.5" cy="85" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="231.5" cy="85" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="235.5" cy="85" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="239.5" cy="85" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="225.5" cy="88" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="229.5" cy="88" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="233.5" cy="88" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="237.5" cy="88" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="241.5" cy="88" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="227.5" cy="91" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="231.5" cy="91" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="235.5" cy="91" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="239.5" cy="91" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="225.5" cy="94" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="229.5" cy="94" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="233.5" cy="94" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="237.5" cy="94" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="241.5" cy="94" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="227.5" cy="97" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="231.5" cy="97" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="235.5" cy="97" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="239.5" cy="97" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="225.5" cy="100" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="229.5" cy="100" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="233.5" cy="100" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="237.5" cy="100" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="241.5" cy="100" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="227.5" cy="103" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="231.5" cy="103" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="235.5" cy="103" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="239.5" cy="103" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="225.5" cy="106" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="229.5" cy="106" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="233.5" cy="106" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="237.5" cy="106" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="241.5" cy="106" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="227.5" cy="109" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="231.5" cy="109" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="235.5" cy="109" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="239.5" cy="109" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="225.5" cy="112" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="229.5" cy="112" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="233.5" cy="112" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="237.5" cy="112" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="241.5" cy="112" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="227.5" cy="115" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="231.5" cy="115" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="235.5" cy="115" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="239.5" cy="115" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="225.5" cy="118" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="229.5" cy="118" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="233.5" cy="118" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="237.5" cy="118" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="241.5" cy="118" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="227.5" cy="121" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="231.5" cy="121" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="235.5" cy="121" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="239.5" cy="121" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="225.5" cy="124" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="229.5" cy="124" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="233.5" cy="124" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="237.5" cy="124" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="241.5" cy="124" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<rect x="224.0" y="32" width="20.0" height="93.93387842205817" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.58; fill: none; fill-rule: evenodd;"/>
+			<g transform=" matrix(1,0,0,1,234,128.933878)">
+				<text x="-9.07135009765625" y="0" style="font-family: Arial, Liberation Sans, sans-serif; font-size: 7.25px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,0) scale(1,-1)">41.00</text>
+			</g>
+			<rect x="244.0" y="32" width="20.0" height="71.11301748477817" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(77%,70%,92%); fill-rule: evenodd;"/>
+			<path d="M 244,34 L 264,34 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 244,38 L 264,38 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 244,42 L 264,42 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 244,46 L 264,46 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 244,50 L 264,50 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 244,54 L 264,54 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 244,58 L 264,58 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 244,62 L 264,62 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 244,66 L 264,66 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 244,70 L 264,70 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 244,74 L 264,74 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 244,78 L 264,78 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 244,82 L 264,82 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 244,86 L 264,86 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 244,90 L 264,90 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 244,94 L 264,94 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 244,98 L 264,98 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 244,102 L 264,102 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<rect x="244.0" y="32" width="20.0" height="71.11301748477817" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.58; fill: none; fill-rule: evenodd;"/>
+			<g transform=" matrix(1,0,0,1,254,106.113017)">
+				<text x="-9.07135009765625" y="0" style="font-family: Arial, Liberation Sans, sans-serif; font-size: 7.25px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,0) scale(1,-1)">31.04</text>
+			</g>
+			<rect x="264.0" y="32" width="20.0" height="65.25076805848362" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(49%,79%,50%); fill-rule: evenodd;"/>
+			<path d="M 264,36 L 268,32 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 264,44 L 276,32 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 264,52 L 284,32 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 264,60 L 284,40 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 264,68 L 284,48 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 264,76 L 284,56 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 264,84 L 284,64 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 264,92 L 284,72 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 266.749232,97.250768 L 284,80 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 274.749232,97.250768 L 284,88 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 282.749232,97.250768 L 284,96 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<rect x="264.0" y="32" width="20.0" height="65.25076805848362" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.58; fill: none; fill-rule: evenodd;"/>
+			<g transform=" matrix(1,0,0,1,274,100.250768)">
+				<text x="-9.07135009765625" y="0" style="font-family: Arial, Liberation Sans, sans-serif; font-size: 7.25px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,0) scale(1,-1)">28.48</text>
+			</g>
+			<path d="M 342,32 L 342,29.5 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.55;"/>
+			<g transform=" matrix(1,0,0,1,342,21)">
+				<text x="-30.268798828125" y="0" style="font-family: Arial, Liberation Sans, sans-serif; font-size: 8.25px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,0) scale(1,-1)">Including startup</text>
+			</g>
+			<rect x="292.0" y="32" width="20.0" height="74.95649258488363" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(58%,81%,98%); fill-rule: evenodd;"/>
+			<path d="M 292,36 L 296,32 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 312,36 L 308,32 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 292,44 L 304,32 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 312,44 L 300,32 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 292,52 L 312,32 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 312,52 L 292,32 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 292,60 L 312,40 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 312,60 L 292,40 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 292,68 L 312,48 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 312,68 L 292,48 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 292,76 L 312,56 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 312,76 L 292,56 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 292,84 L 312,64 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 312,84 L 292,64 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 292,92 L 312,72 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 312,92 L 292,72 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 292,100 L 312,80 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 312,100 L 292,80 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 293.043507,106.956493 L 312,88 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 310.956493,106.956493 L 292,88 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 301.043507,106.956493 L 312,96 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 302.956493,106.956493 L 292,96 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 309.043507,106.956493 L 312,104 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 294.956493,106.956493 L 292,104 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<rect x="292.0" y="32" width="20.0" height="74.95649258488363" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.58; fill: none; fill-rule: evenodd;"/>
+			<g transform=" matrix(1,0,0,1,302,109.956493)">
+				<text x="-9.07135009765625" y="0" style="font-family: Arial, Liberation Sans, sans-serif; font-size: 7.25px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,0) scale(1,-1)">32.72</text>
+			</g>
+			<rect x="312.0" y="32" width="20.0" height="93.77076074962908" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(100%,70%,24%); fill-rule: evenodd;"/>
+			<path d="M 332,36 L 328,32 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 332,44 L 320,32 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 332,52 L 312,32 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 332,60 L 312,40 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 332,68 L 312,48 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 332,76 L 312,56 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 332,84 L 312,64 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 332,92 L 312,72 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 332,100 L 312,80 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 332,108 L 312,88 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 332,116 L 312,96 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 332,124 L 312,104 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 325.770761,125.770761 L 312,112 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 317.770761,125.770761 L 312,120 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<rect x="312.0" y="32" width="20.0" height="93.77076074962908" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.58; fill: none; fill-rule: evenodd;"/>
+			<g transform=" matrix(1,0,0,1,322,128.770761)">
+				<text x="-9.07135009765625" y="0" style="font-family: Arial, Liberation Sans, sans-serif; font-size: 7.25px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,0) scale(1,-1)">40.93</text>
+			</g>
+			<rect x="332.0" y="32" width="20.0" height="95.20102596957273" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(100%,88%,78%); fill-rule: evenodd;"/>
+			<circle cx="333.5" cy="34" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="337.5" cy="34" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="341.5" cy="34" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="345.5" cy="34" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="349.5" cy="34" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="335.5" cy="37" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="339.5" cy="37" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="343.5" cy="37" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="347.5" cy="37" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="333.5" cy="40" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="337.5" cy="40" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="341.5" cy="40" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="345.5" cy="40" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="349.5" cy="40" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="335.5" cy="43" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="339.5" cy="43" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="343.5" cy="43" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="347.5" cy="43" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="333.5" cy="46" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="337.5" cy="46" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="341.5" cy="46" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="345.5" cy="46" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="349.5" cy="46" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="335.5" cy="49" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="339.5" cy="49" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="343.5" cy="49" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="347.5" cy="49" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="333.5" cy="52" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="337.5" cy="52" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="341.5" cy="52" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="345.5" cy="52" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="349.5" cy="52" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="335.5" cy="55" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="339.5" cy="55" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="343.5" cy="55" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="347.5" cy="55" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="333.5" cy="58" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="337.5" cy="58" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="341.5" cy="58" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="345.5" cy="58" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="349.5" cy="58" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="335.5" cy="61" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="339.5" cy="61" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="343.5" cy="61" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="347.5" cy="61" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="333.5" cy="64" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="337.5" cy="64" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="341.5" cy="64" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="345.5" cy="64" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="349.5" cy="64" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="335.5" cy="67" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="339.5" cy="67" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="343.5" cy="67" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="347.5" cy="67" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="333.5" cy="70" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="337.5" cy="70" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="341.5" cy="70" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="345.5" cy="70" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="349.5" cy="70" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="335.5" cy="73" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="339.5" cy="73" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="343.5" cy="73" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="347.5" cy="73" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="333.5" cy="76" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="337.5" cy="76" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="341.5" cy="76" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="345.5" cy="76" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="349.5" cy="76" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="335.5" cy="79" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="339.5" cy="79" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="343.5" cy="79" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="347.5" cy="79" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="333.5" cy="82" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="337.5" cy="82" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="341.5" cy="82" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="345.5" cy="82" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="349.5" cy="82" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="335.5" cy="85" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="339.5" cy="85" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="343.5" cy="85" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="347.5" cy="85" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="333.5" cy="88" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="337.5" cy="88" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="341.5" cy="88" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="345.5" cy="88" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="349.5" cy="88" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="335.5" cy="91" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="339.5" cy="91" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="343.5" cy="91" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="347.5" cy="91" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="333.5" cy="94" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="337.5" cy="94" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="341.5" cy="94" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="345.5" cy="94" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="349.5" cy="94" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="335.5" cy="97" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="339.5" cy="97" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="343.5" cy="97" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="347.5" cy="97" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="333.5" cy="100" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="337.5" cy="100" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="341.5" cy="100" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="345.5" cy="100" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="349.5" cy="100" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="335.5" cy="103" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="339.5" cy="103" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="343.5" cy="103" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="347.5" cy="103" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="333.5" cy="106" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="337.5" cy="106" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="341.5" cy="106" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="345.5" cy="106" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="349.5" cy="106" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="335.5" cy="109" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="339.5" cy="109" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="343.5" cy="109" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="347.5" cy="109" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="333.5" cy="112" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="337.5" cy="112" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="341.5" cy="112" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="345.5" cy="112" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="349.5" cy="112" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="335.5" cy="115" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="339.5" cy="115" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="343.5" cy="115" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="347.5" cy="115" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="333.5" cy="118" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="337.5" cy="118" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="341.5" cy="118" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="345.5" cy="118" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="349.5" cy="118" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="335.5" cy="121" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="339.5" cy="121" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="343.5" cy="121" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="347.5" cy="121" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="333.5" cy="124" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="337.5" cy="124" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="341.5" cy="124" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="345.5" cy="124" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="349.5" cy="124" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<rect x="332.0" y="32" width="20.0" height="95.20102596957273" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.58; fill: none; fill-rule: evenodd;"/>
+			<g transform=" matrix(1,0,0,1,342,130.201026)">
+				<text x="-9.07135009765625" y="0" style="font-family: Arial, Liberation Sans, sans-serif; font-size: 7.25px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,0) scale(1,-1)">41.56</text>
+			</g>
+			<rect x="352.0" y="32" width="20.0" height="71.28776642304544" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(77%,70%,92%); fill-rule: evenodd;"/>
+			<path d="M 352,34 L 372,34 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 352,38 L 372,38 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 352,42 L 372,42 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 352,46 L 372,46 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 352,50 L 372,50 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 352,54 L 372,54 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 352,58 L 372,58 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 352,62 L 372,62 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 352,66 L 372,66 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 352,70 L 372,70 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 352,74 L 372,74 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 352,78 L 372,78 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 352,82 L 372,82 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 352,86 L 372,86 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 352,90 L 372,90 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 352,94 L 372,94 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 352,98 L 372,98 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 352,102 L 372,102 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<rect x="352.0" y="32" width="20.0" height="71.28776642304544" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.58; fill: none; fill-rule: evenodd;"/>
+			<g transform=" matrix(1,0,0,1,362,106.287766)">
+				<text x="-9.07135009765625" y="0" style="font-family: Arial, Liberation Sans, sans-serif; font-size: 7.25px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,0) scale(1,-1)">31.12</text>
+			</g>
+			<rect x="372.0" y="32" width="20.0" height="65.42355530908908" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(49%,79%,50%); fill-rule: evenodd;"/>
+			<path d="M 372,36 L 376,32 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 372,44 L 384,32 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 372,52 L 392,32 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 372,60 L 392,40 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 372,68 L 392,48 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 372,76 L 392,56 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 372,84 L 392,64 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 372,92 L 392,72 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 374.576445,97.423555 L 392,80 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 382.576445,97.423555 L 392,88 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 390.576445,97.423555 L 392,96 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<rect x="372.0" y="32" width="20.0" height="65.42355530908908" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.58; fill: none; fill-rule: evenodd;"/>
+			<g transform=" matrix(1,0,0,1,382,100.423555)">
+				<text x="-9.07135009765625" y="0" style="font-family: Arial, Liberation Sans, sans-serif; font-size: 7.25px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,0) scale(1,-1)">28.56</text>
+			</g>
+			<rect x="432" y="32" width="216" height="126" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.58; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<path d="M 429.5,32 L 432,32 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.55;"/>
+			<g transform=" matrix(1,0,0,1,427.5,29.3)">
+				<text x="-4.44921875" y="0" style="font-family: Arial, Liberation Sans, sans-serif; font-size: 8px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,0) scale(1,-1)">0</text>
+			</g>
+			<path d="M 429.5,54.909091 L 432,54.909091 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.55;"/>
+			<g transform=" matrix(1,0,0,1,427.5,52.209091)">
+				<text x="-8.8984375" y="0" style="font-family: Arial, Liberation Sans, sans-serif; font-size: 8px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,0) scale(1,-1)">50</text>
+			</g>
+			<path d="M 429.5,77.818182 L 432,77.818182 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.55;"/>
+			<g transform=" matrix(1,0,0,1,427.5,75.118182)">
+				<text x="-13.34765625" y="0" style="font-family: Arial, Liberation Sans, sans-serif; font-size: 8px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,0) scale(1,-1)">100</text>
+			</g>
+			<path d="M 429.5,100.727273 L 432,100.727273 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.55;"/>
+			<g transform=" matrix(1,0,0,1,427.5,98.027273)">
+				<text x="-13.34765625" y="0" style="font-family: Arial, Liberation Sans, sans-serif; font-size: 8px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,0) scale(1,-1)">150</text>
+			</g>
+			<path d="M 429.5,123.636364 L 432,123.636364 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.55;"/>
+			<g transform=" matrix(1,0,0,1,427.5,120.936364)">
+				<text x="-13.34765625" y="0" style="font-family: Arial, Liberation Sans, sans-serif; font-size: 8px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,0) scale(1,-1)">200</text>
+			</g>
+			<path d="M 429.5,146.545455 L 432,146.545455 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.55;"/>
+			<g transform=" matrix(1,0,0,1,427.5,143.845455)">
+				<text x="-13.34765625" y="0" style="font-family: Arial, Liberation Sans, sans-serif; font-size: 8px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,0) scale(1,-1)">250</text>
+			</g>
+			<g transform=" matrix(0,1,-1,0,405,95)">
+				<text x="-31.517578125000004" y="0" style="font-family: Arial, Liberation Sans, sans-serif; font-size: 9px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,0) scale(1,-1)">Output tokens/s</text>
+			</g>
+			<g transform=" matrix(1,0,0,1,540,7)">
+				<text x="-31.1533203125" y="0" style="font-family: Arial, Liberation Sans, sans-serif; font-size: 9.5px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,0) scale(1,-1)">(c) Throughput</text>
+			</g>
+			<path d="M 486,32 L 486,29.5 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.55;"/>
+			<g transform=" matrix(1,0,0,1,486,21)">
+				<text x="-21.7811279296875" y="0" style="font-family: Arial, Liberation Sans, sans-serif; font-size: 8.25px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,0) scale(1,-1)">After Ready</text>
+			</g>
+			<rect x="436.0" y="32" width="20.0" height="87.74231223405266" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(58%,81%,98%); fill-rule: evenodd;"/>
+			<path d="M 436,36 L 440,32 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 456,36 L 452,32 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 436,44 L 448,32 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 456,44 L 444,32 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 436,52 L 456,32 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 456,52 L 436,32 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 436,60 L 456,40 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 456,60 L 436,40 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 436,68 L 456,48 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 456,68 L 436,48 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 436,76 L 456,56 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 456,76 L 436,56 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 436,84 L 456,64 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 456,84 L 436,64 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 436,92 L 456,72 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 456,92 L 436,72 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 436,100 L 456,80 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 456,100 L 436,80 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 436,108 L 456,88 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 456,108 L 436,88 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 436,116 L 456,96 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 456,116 L 436,96 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 440.257688,119.742312 L 456,104 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 451.742312,119.742312 L 436,104 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 448.257688,119.742312 L 456,112 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 443.742312,119.742312 L 436,112 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<rect x="436.0" y="32" width="20.0" height="87.74231223405266" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.58; fill: none; fill-rule: evenodd;"/>
+			<g transform=" matrix(1,0,0,1,446,122.742312)">
+				<text x="-9.07135009765625" y="0" style="font-family: Arial, Liberation Sans, sans-serif; font-size: 7.25px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,0) scale(1,-1)">191.5</text>
+			</g>
+			<rect x="456.0" y="32" width="20.0" height="69.77282381985549" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(100%,70%,24%); fill-rule: evenodd;"/>
+			<path d="M 476,36 L 472,32 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 476,44 L 464,32 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 476,52 L 456,32 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 476,60 L 456,40 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 476,68 L 456,48 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 476,76 L 456,56 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 476,84 L 456,64 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 476,92 L 456,72 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 476,100 L 456,80 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 469.772824,101.772824 L 456,88 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 461.772824,101.772824 L 456,96 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<rect x="456.0" y="32" width="20.0" height="69.77282381985549" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.58; fill: none; fill-rule: evenodd;"/>
+			<g transform=" matrix(1,0,0,1,466,104.772824)">
+				<text x="-9.07135009765625" y="0" style="font-family: Arial, Liberation Sans, sans-serif; font-size: 7.25px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,0) scale(1,-1)">152.3</text>
+			</g>
+			<rect x="476.0" y="32" width="20.0" height="68.38944309521138" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(100%,88%,78%); fill-rule: evenodd;"/>
+			<circle cx="477.5" cy="34" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="481.5" cy="34" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="485.5" cy="34" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="489.5" cy="34" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="493.5" cy="34" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="479.5" cy="37" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="483.5" cy="37" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="487.5" cy="37" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="491.5" cy="37" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="477.5" cy="40" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="481.5" cy="40" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="485.5" cy="40" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="489.5" cy="40" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="493.5" cy="40" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="479.5" cy="43" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="483.5" cy="43" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="487.5" cy="43" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="491.5" cy="43" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="477.5" cy="46" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="481.5" cy="46" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="485.5" cy="46" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="489.5" cy="46" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="493.5" cy="46" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="479.5" cy="49" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="483.5" cy="49" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="487.5" cy="49" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="491.5" cy="49" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="477.5" cy="52" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="481.5" cy="52" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="485.5" cy="52" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="489.5" cy="52" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="493.5" cy="52" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="479.5" cy="55" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="483.5" cy="55" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="487.5" cy="55" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="491.5" cy="55" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="477.5" cy="58" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="481.5" cy="58" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="485.5" cy="58" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="489.5" cy="58" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="493.5" cy="58" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="479.5" cy="61" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="483.5" cy="61" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="487.5" cy="61" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="491.5" cy="61" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="477.5" cy="64" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="481.5" cy="64" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="485.5" cy="64" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="489.5" cy="64" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="493.5" cy="64" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="479.5" cy="67" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="483.5" cy="67" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="487.5" cy="67" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="491.5" cy="67" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="477.5" cy="70" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="481.5" cy="70" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="485.5" cy="70" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="489.5" cy="70" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="493.5" cy="70" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="479.5" cy="73" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="483.5" cy="73" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="487.5" cy="73" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="491.5" cy="73" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="477.5" cy="76" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="481.5" cy="76" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="485.5" cy="76" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="489.5" cy="76" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="493.5" cy="76" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="479.5" cy="79" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="483.5" cy="79" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="487.5" cy="79" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="491.5" cy="79" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="477.5" cy="82" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="481.5" cy="82" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="485.5" cy="82" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="489.5" cy="82" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="493.5" cy="82" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="479.5" cy="85" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="483.5" cy="85" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="487.5" cy="85" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="491.5" cy="85" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="477.5" cy="88" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="481.5" cy="88" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="485.5" cy="88" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="489.5" cy="88" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="493.5" cy="88" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="479.5" cy="91" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="483.5" cy="91" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="487.5" cy="91" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="491.5" cy="91" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="477.5" cy="94" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="481.5" cy="94" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="485.5" cy="94" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="489.5" cy="94" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="493.5" cy="94" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="479.5" cy="97" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="483.5" cy="97" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="487.5" cy="97" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="491.5" cy="97" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<rect x="476.0" y="32" width="20.0" height="68.38944309521138" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.58; fill: none; fill-rule: evenodd;"/>
+			<g transform=" matrix(1,0,0,1,486,103.389443)">
+				<text x="-9.07135009765625" y="0" style="font-family: Arial, Liberation Sans, sans-serif; font-size: 7.25px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,0) scale(1,-1)">149.3</text>
+			</g>
+			<rect x="496.0" y="32" width="20.0" height="90.33628244551618" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(77%,70%,92%); fill-rule: evenodd;"/>
+			<path d="M 496,34 L 516,34 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 496,38 L 516,38 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 496,42 L 516,42 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 496,46 L 516,46 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 496,50 L 516,50 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 496,54 L 516,54 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 496,58 L 516,58 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 496,62 L 516,62 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 496,66 L 516,66 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 496,70 L 516,70 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 496,74 L 516,74 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 496,78 L 516,78 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 496,82 L 516,82 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 496,86 L 516,86 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 496,90 L 516,90 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 496,94 L 516,94 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 496,98 L 516,98 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 496,102 L 516,102 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 496,106 L 516,106 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 496,110 L 516,110 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 496,114 L 516,114 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 496,118 L 516,118 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<rect x="496.0" y="32" width="20.0" height="90.33628244551618" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.58; fill: none; fill-rule: evenodd;"/>
+			<g transform=" matrix(1,0,0,1,506,125.336282)">
+				<text x="-9.07135009765625" y="0" style="font-family: Arial, Liberation Sans, sans-serif; font-size: 7.25px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,0) scale(1,-1)">197.2</text>
+			</g>
+			<rect x="516.0" y="32" width="20.0" height="98.45226078105327" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(49%,79%,50%); fill-rule: evenodd;"/>
+			<path d="M 516,36 L 520,32 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 516,44 L 528,32 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 516,52 L 536,32 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 516,60 L 536,40 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 516,68 L 536,48 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 516,76 L 536,56 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 516,84 L 536,64 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 516,92 L 536,72 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 516,100 L 536,80 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 516,108 L 536,88 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 516,116 L 536,96 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 516,124 L 536,104 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 517.547739,130.452261 L 536,112 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 525.547739,130.452261 L 536,120 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 533.547739,130.452261 L 536,128 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<rect x="516.0" y="32" width="20.0" height="98.45226078105327" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.58; fill: none; fill-rule: evenodd;"/>
+			<g transform=" matrix(1,0,0,1,526,133.452261)">
+				<text x="-9.07135009765625" y="0" style="font-family: Arial, Liberation Sans, sans-serif; font-size: 7.25px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,0) scale(1,-1)">214.9</text>
+			</g>
+			<path d="M 594,32 L 594,29.5 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.55;"/>
+			<g transform=" matrix(1,0,0,1,594,21)">
+				<text x="-30.268798828125" y="0" style="font-family: Arial, Liberation Sans, sans-serif; font-size: 8.25px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,0) scale(1,-1)">Including startup</text>
+			</g>
+			<rect x="544.0" y="32" width="20.0" height="85.70419201222586" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(58%,81%,98%); fill-rule: evenodd;"/>
+			<path d="M 544,36 L 548,32 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 564,36 L 560,32 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 544,44 L 556,32 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 564,44 L 552,32 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 544,52 L 564,32 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 564,52 L 544,32 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 544,60 L 564,40 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 564,60 L 544,40 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 544,68 L 564,48 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 564,68 L 544,48 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 544,76 L 564,56 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 564,76 L 544,56 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 544,84 L 564,64 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 564,84 L 544,64 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 544,92 L 564,72 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 564,92 L 544,72 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 544,100 L 564,80 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 564,100 L 544,80 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 544,108 L 564,88 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 564,108 L 544,88 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 544,116 L 564,96 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 564,116 L 544,96 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 550.295808,117.704192 L 564,104 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 557.704192,117.704192 L 544,104 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 558.295808,117.704192 L 564,112 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 549.704192,117.704192 L 544,112 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<rect x="544.0" y="32" width="20.0" height="85.70419201222586" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.58; fill: none; fill-rule: evenodd;"/>
+			<g transform=" matrix(1,0,0,1,554,120.704192)">
+				<text x="-9.07135009765625" y="0" style="font-family: Arial, Liberation Sans, sans-serif; font-size: 7.25px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,0) scale(1,-1)">187.1</text>
+			</g>
+			<rect x="564.0" y="32" width="20.0" height="68.50840903605723" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(100%,70%,24%); fill-rule: evenodd;"/>
+			<path d="M 584,36 L 580,32 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 584,44 L 572,32 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 584,52 L 564,32 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 584,60 L 564,40 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 584,68 L 564,48 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 584,76 L 564,56 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 584,84 L 564,64 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 584,92 L 564,72 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 584,100 L 564,80 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 576.508409,100.508409 L 564,88 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 568.508409,100.508409 L 564,96 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<rect x="564.0" y="32" width="20.0" height="68.50840903605723" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.58; fill: none; fill-rule: evenodd;"/>
+			<g transform=" matrix(1,0,0,1,574,103.508409)">
+				<text x="-9.07135009765625" y="0" style="font-family: Arial, Liberation Sans, sans-serif; font-size: 7.25px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,0) scale(1,-1)">149.5</text>
+			</g>
+			<rect x="584.0" y="32" width="20.0" height="67.47916388118611" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(100%,88%,78%); fill-rule: evenodd;"/>
+			<circle cx="585.5" cy="34" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="589.5" cy="34" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="593.5" cy="34" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="597.5" cy="34" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="601.5" cy="34" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="587.5" cy="37" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="591.5" cy="37" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="595.5" cy="37" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="599.5" cy="37" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="585.5" cy="40" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="589.5" cy="40" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="593.5" cy="40" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="597.5" cy="40" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="601.5" cy="40" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="587.5" cy="43" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="591.5" cy="43" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="595.5" cy="43" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="599.5" cy="43" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="585.5" cy="46" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="589.5" cy="46" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="593.5" cy="46" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="597.5" cy="46" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="601.5" cy="46" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="587.5" cy="49" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="591.5" cy="49" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="595.5" cy="49" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="599.5" cy="49" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="585.5" cy="52" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="589.5" cy="52" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="593.5" cy="52" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="597.5" cy="52" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="601.5" cy="52" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="587.5" cy="55" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="591.5" cy="55" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="595.5" cy="55" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="599.5" cy="55" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="585.5" cy="58" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="589.5" cy="58" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="593.5" cy="58" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="597.5" cy="58" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="601.5" cy="58" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="587.5" cy="61" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="591.5" cy="61" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="595.5" cy="61" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="599.5" cy="61" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="585.5" cy="64" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="589.5" cy="64" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="593.5" cy="64" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="597.5" cy="64" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="601.5" cy="64" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="587.5" cy="67" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="591.5" cy="67" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="595.5" cy="67" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="599.5" cy="67" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="585.5" cy="70" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="589.5" cy="70" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="593.5" cy="70" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="597.5" cy="70" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="601.5" cy="70" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="587.5" cy="73" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="591.5" cy="73" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="595.5" cy="73" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="599.5" cy="73" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="585.5" cy="76" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="589.5" cy="76" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="593.5" cy="76" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="597.5" cy="76" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="601.5" cy="76" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="587.5" cy="79" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="591.5" cy="79" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="595.5" cy="79" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="599.5" cy="79" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="585.5" cy="82" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="589.5" cy="82" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="593.5" cy="82" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="597.5" cy="82" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="601.5" cy="82" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="587.5" cy="85" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="591.5" cy="85" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="595.5" cy="85" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="599.5" cy="85" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="585.5" cy="88" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="589.5" cy="88" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="593.5" cy="88" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="597.5" cy="88" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="601.5" cy="88" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="587.5" cy="91" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="591.5" cy="91" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="595.5" cy="91" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="599.5" cy="91" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="585.5" cy="94" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="589.5" cy="94" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="593.5" cy="94" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="597.5" cy="94" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="601.5" cy="94" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="587.5" cy="97" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="591.5" cy="97" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="595.5" cy="97" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<circle cx="599.5" cy="97" r="0.53" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(0%,0%,0%); fill-rule: evenodd;"/>
+			<rect x="584.0" y="32" width="20.0" height="67.47916388118611" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.58; fill: none; fill-rule: evenodd;"/>
+			<g transform=" matrix(1,0,0,1,594,102.479164)">
+				<text x="-9.07135009765625" y="0" style="font-family: Arial, Liberation Sans, sans-serif; font-size: 7.25px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,0) scale(1,-1)">147.3</text>
+			</g>
+			<rect x="604.0" y="32" width="20.0" height="90.11483954954035" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(77%,70%,92%); fill-rule: evenodd;"/>
+			<path d="M 604,34 L 624,34 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 604,38 L 624,38 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 604,42 L 624,42 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 604,46 L 624,46 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 604,50 L 624,50 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 604,54 L 624,54 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 604,58 L 624,58 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 604,62 L 624,62 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 604,66 L 624,66 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 604,70 L 624,70 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 604,74 L 624,74 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 604,78 L 624,78 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 604,82 L 624,82 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 604,86 L 624,86 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 604,90 L 624,90 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 604,94 L 624,94 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 604,98 L 624,98 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 604,102 L 624,102 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 604,106 L 624,106 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 604,110 L 624,110 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 604,114 L 624,114 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 604,118 L 624,118 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<rect x="604.0" y="32" width="20.0" height="90.11483954954035" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.58; fill: none; fill-rule: evenodd;"/>
+			<g transform=" matrix(1,0,0,1,614,125.11484)">
+				<text x="-9.07135009765625" y="0" style="font-family: Arial, Liberation Sans, sans-serif; font-size: 7.25px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,0) scale(1,-1)">196.7</text>
+			</g>
+			<rect x="624.0" y="32" width="20.0" height="98.1922428811412" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(49%,79%,50%); fill-rule: evenodd;"/>
+			<path d="M 624,36 L 628,32 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 624,44 L 636,32 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 624,52 L 644,32 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 624,60 L 644,40 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 624,68 L 644,48 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 624,76 L 644,56 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 624,84 L 644,64 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 624,92 L 644,72 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 624,100 L 644,80 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 624,108 L 644,88 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 624,116 L 644,96 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 624,124 L 644,104 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 625.807757,130.192243 L 644,112 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 633.807757,130.192243 L 644,120 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<path d="M 641.807757,130.192243 L 644,128 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.45;"/>
+			<rect x="624.0" y="32" width="20.0" height="98.1922428811412" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.58; fill: none; fill-rule: evenodd;"/>
+			<g transform=" matrix(1,0,0,1,634,133.192243)">
+				<text x="-9.07135009765625" y="0" style="font-family: Arial, Liberation Sans, sans-serif; font-size: 7.25px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,0) scale(1,-1)">214.3</text>
+			</g>
+		</g>
+	</g>
+</svg>

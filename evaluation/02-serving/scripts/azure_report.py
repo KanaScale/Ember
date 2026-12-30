@@ -131,6 +131,8 @@ def collect(base, dest, cells, trace="azure"):
         jobs = list(csv.DictReader(stream))
     n = len(jobs)
     assert n == CFG["offline"]["sample_sizes"][trace]
+    # Match the control selected by offline_worker, including its output budget.
+    longest_job = max(jobs, key=lambda r: int(r["input_tokens"]) + int(r["output_tokens"]))
     full = not cells or trace != "azure"
     engines = dict(zip(CFG["candidates"]["deployment_ids_2_5"], CFG["candidates"]["primary"], strict=True))
     summary, events, curve, mem, checks, breakdown = [], [], [], [], [], []
@@ -196,12 +198,13 @@ def collect(base, dest, cells, trace="azure"):
             )
         checked = read(check / "events.json")
         long = next(r for r in checked if r["request"] == -1)
+        assert len(long["ids"]) == int(longest_job["output_tokens"])
         guard = details(check, g)
         checks.append(
             {
                 "group": g,
                 "ready_s": cert["ready_s"],
-                "long_input": max(int(r["input_tokens"]) for r in jobs),
+                "long_input": int(longest_job["input_tokens"]),
                 "long_outputs": len(long["ids"]),
                 "long_sha256": hashlib.sha256(np.array(long["ids"], dtype="<u4").tobytes()).hexdigest(),
                 "test_same": cert["same"],
@@ -349,7 +352,7 @@ def collect(base, dest, cells, trace="azure"):
             "exact_vs_A": sum(r["prefix_vs_A"] == r["output_tokens"] for r in cohort),
             "first_id_vs_A": sum(bool(r["prefix_vs_A"]) for r in cohort),
         }
-        longest = max(cohort, key=lambda r: r["input_tokens"] + r["output_tokens"])
+        longest = cohort[int(longest_job["request"]) - 1]
         s["longest_match_check"] = int(longest["output_sha256"] == checks[-1]["long_sha256"])
         s["last_128_s"] = (done - sorted_rows[-129]["done"]) / 1e9
         s["last_request"] = sorted_rows[-1]["request"]
