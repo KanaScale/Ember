@@ -51,6 +51,15 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--attention", choices=("auto", "torch", "flashinfer"))
     parser.add_argument("--operator-backend", choices=("ember", "vllm"),
                         help="Dense CUDA operators for SAVE (LOAD inherits the archive selection)")
+    parser.add_argument("--mixed-fa2-policy", choices=("rows", "tokens", "auto", "split"), default="rows",
+                        help="Native mixed attention by row count, token count, automatic selection, "
+                             "or separate FA2 decode and automatic prefill plans")
+    parser.add_argument("--fa3-decode-splits", type=int,
+                        help="vLLM FA3 decode split bound at SAVE (1 disables splitting, LOAD inherits)")
+    parser.add_argument("--fa3-decode-schedule", choices=("layer", "step"),
+                        help="Prepare FA3 decode metadata inside each layer or once per step (LOAD inherits)")
+    parser.add_argument("--fa3-query-view", action=argparse.BooleanOptionalAction,
+                        help="Read Q directly from packed QKV with a disjoint attention output (new SAVE)")
     parser.add_argument("--graph-prefill", action="store_true",
                         help="replay FlashInfer one-token graphs during prefill and mixed steps")
     parser.add_argument("--full-prefill", action="store_true",
@@ -94,6 +103,8 @@ def build_parser() -> argparse.ArgumentParser:
                         help="native short-context decode kernels; requires --decode-fastpath")
     parser.add_argument('--decode-reduce-norm', action=argparse.BooleanOptionalAction, default=False,
                         help='Fuse decode NVLink reduction and residual RMSNorm (new SAVE required)')
+    parser.add_argument("--decode-reduce-pdl", action=argparse.BooleanOptionalAction,
+                        help="Enable programmatic dependent launch for fused decode reductions (new SAVE)")
     parser.add_argument('--admission-window-ms', type=float, default=0,
                         help='bounded idle admission window, ending early at batch capacity')
     parser.add_argument('--lifetime-admission', action='store_true',

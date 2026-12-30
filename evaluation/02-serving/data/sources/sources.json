@@ -1,0 +1,51 @@
+[
+  {
+    "id": "azure",
+    "file": "AzureLMMInferenceTrace_multimodal.csv.gz",
+    "bytes": 8524196,
+    "url": "https://raw.githubusercontent.com/Azure/AzurePublicDataset/77ed9f007086c68a9780a2091a1259523fef508d/data/AzureLMMInferenceTrace_multimodal.csv.gz",
+    "git_blob": "7e2a6719ff42dc50b990ba55ca941ab75290ffcb"
+  },
+  {
+    "id": "conversation",
+    "file": "conversation_trace.jsonl",
+    "bytes": 3029533,
+    "url": "https://raw.githubusercontent.com/kvcache-ai/Mooncake/d44ebc29d1a784dac1f199e6afa3246a33499ce6/FAST25-release/traces/conversation_trace.jsonl",
+    "git_blob": "5a371794b81d7fc7487ec8a02a2c631bcc7fbdf8"
+  },
+  {
+    "id": "toolagent",
+    "file": "toolagent_trace.jsonl",
+    "bytes": 4415857,
+    "url": "https://raw.githubusercontent.com/kvcache-ai/Mooncake/d44ebc29d1a784dac1f199e6afa3246a33499ce6/FAST25-release/traces/toolagent_trace.jsonl",
+    "git_blob": "b765599d1e0828b37f68d481563c385d3c11de54"
+  },
+  {
+    "id": "synthetic",
+    "file": "synthetic_trace.jsonl",
+    "bytes": 1136313,
+    "url": "https://raw.githubusercontent.com/kvcache-ai/Mooncake/d44ebc29d1a784dac1f199e6afa3246a33499ce6/FAST25-release/traces/synthetic_trace.jsonl",
+    "git_blob": "e4838049c0dcfc358a5f24ab08251279475cba94"
+  },
+  {
+    "id": "burst1",
+    "file": "BurstGPT_1.csv",
+    "bytes": 52283111,
+    "url": "https://github.com/HPMLL/BurstGPT/releases/download/v2.0/BurstGPT_1.csv",
+    "sha256": "4bb3783693d0a435686fbfc885615d2349bd067239079fa4b749f2e679e12122"
+  },
+  {
+    "id": "burst2",
+    "file": "BurstGPT_2.csv",
+    "bytes": 144819209,
+    "url": "https://github.com/HPMLL/BurstGPT/releases/download/v2.0/BurstGPT_2.csv",
+    "sha256": "44bf5942b03fca42c01a226a545ad3a750ec62688faecd67b6831c56a8928bf7"
+  },
+  {
+    "id": "burst3",
+    "file": "BurstGPT_3.csv",
+    "bytes": 231682327,
+    "url": "https://github.com/HPMLL/BurstGPT/releases/download/v2.0/BurstGPT_3.csv",
+    "sha256": "2299986a07388aa303ec2c41d1131e756db650a39ed6ef9dfe7cc3d7f9a43b8f"
+  }
+]

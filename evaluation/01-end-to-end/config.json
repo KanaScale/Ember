@@ -1,0 +1,662 @@
+{
+  "date": "2026-12-29",
+  "server": "h20",
+  "gpus": "NVIDIA H20 4,5,6,7",
+  "cpu_affinity": "90-179",
+  "driver": "580.178.04",
+  "physical_memory_mib_per_gpu": 97871,
+  "model": "Qwen3-32B",
+  "dtype": "bfloat16",
+  "tp": 4,
+  "context": 4096,
+  "page_tokens": 16,
+  "max_requests": 64,
+  "prefill_budget": 2048,
+  "concurrent_requests": 1,
+  "generation": {
+    "temperature": 0,
+    "ignore_eos": true,
+    "output_tokens": 32
+  },
+  "clock": "time.perf_counter_ns",
+  "protocol": "New process for each order, warm cache, no HTTP. One run per cell. See replication for the separate reverse-order diagnosis.",
+  "reference": [
+    "/home/kanascale/Ember/experiments/runs/vllm-ops-20261229/bench4A/load/events.json",
+    "/home/kanascale/Ember/experiments/runs/vllm-ops-20261229/bench4V036/load/events.json"
+  ],
+  "source": {
+    "server_commit": "0d2268b5a0ff69488741e549af90795cd591f1d8",
+    "dirty": true,
+    "tracked_diff_sha256": "765cc78cc63d32cf388a5ab21374786322264517b2c86bf99e2a8ee81d49a1ac",
+    "ember_py_sha256": "e80309929ea226d43fb9d5d2094347082f1744f6efeafe120dca93c3327695dd",
+    "runtime_v4_sha256": "ab4240e82c259ef585a10195a6a03726f890d6e829ba8c4a2fe1b737146237cb",
+    "native_libraries": {
+      "/home/kanascale/Ember/experiments/runs/native-bootstrap-20261215/libember_transfer-v2.so": "4454ef377c565a51691fa05040e18a8fd9c6b861df7206cc06aca8c559c9ebd9",
+      "/home/kanascale/Ember/experiments/runs/blas-workspace-20261206/native-v2/ember_blas_workspace.so": "eff055342e6560a4c728146e24fc33a9f1a4627f8ab2d17b3f395772af535687",
+      "/home/kanascale/Ember/experiments/runs/vllm-ops-20261229/wheel/vllm/_C_stable_libtorch.abi3.so": "45d0655ae010d8c693b73f41884194fb1fac6951c47c7720fbfb40661d2332e7",
+      "/home/kanascale/Ember/experiments/runs/vllm-ops-20261229/wheel/vllm/vllm_flash_attn/_vllm_fa3_C.abi3.so": "910d08e0edb536d363092aaaeec1ef4e206dff1b3732e0cd2e248a7d2deed55c",
+      "/home/kanascale/Ember/experiments/runs/evaluation-e2e-20261229/foundry-addon/foundry/libcuda_hook.so": "d32b0e376b4631c8bf799509f7af3718e1a67c36bd1d0c03d9c6ec7f09043487",
+      "/home/kanascale/Ember/experiments/runs/evaluation-e2e-20261229/foundry-addon/foundry/libfoundry_ops.so": "d3966e5854859445d7de4bf5a1eaa9ba42f362486598a708de8004bdb48a3129"
+    },
+    "matching_local_ember_python_tree": "2e276dfefb7533d0bcc5dbd5c9441baa1d4d205b"
+  },
+  "versions": {
+    "Ember": {
+      "torch": "2.14.1+cu130",
+      "transformers": "5.19.0",
+      "flashinfer_python": "0.7.4",
+      "tokenizers": "0.23.2",
+      "triton": "3.8.0",
+      "torch_build": "2.14.1+cu130"
+    },
+    "SGLang": {
+      "torch": "2.15.0",
+      "transformers": "5.19.0",
+      "flashinfer_python": "0.7.7",
+      "tokenizers": "0.23.2",
+      "triton": "3.9.0",
+      "sglang": "1.0.1",
+      "sglang_kernel": "0.4.12",
+      "torch_build": "2.15.0+cu132"
+    },
+    "vLLM": {
+      "torch": "2.14.0",
+      "transformers": "5.22.2",
+      "flashinfer_python": "0.7.6.post1",
+      "tokenizers": "0.23.3",
+      "triton": "3.8.0",
+      "vllm": "0.36.0",
+      "torch_build": "2.14.0+cu130"
+    },
+    "foundry-core": "0.1.0"
+  },
+  "evidence_root": "/home/kanascale/Ember/experiments/runs/evaluation-e2e-20261229",
+  "file_sha256": {
+    "driver.py": "12d71452730dfa35322210f88dc5f32e15161c00351d7f440c6571baba1dd8f8",
+    "detail.py": "5ec67d70897ba8961649464e9a79987fe44bf646c607e00c856b3c7753350a6a",
+    "probe/ee_detail.py": "b598aac29f0e6e4f5f83e340fb50573d3b5e53bb9900a8204ac5a294dc9aa759",
+    "detail.sh": "ade2544785cb5f6d19a859b056573ada9c6ef29b585e72b8022e3692e56f59da",
+    "extract.py": "5f7f64ae1d53d5f60391b90ba1e89ca48b6959053a1759783665e1f192cbda85",
+    "measure.py": "862fdaf21c8237fc9c0fde0fffa7810983413fd45957e6fe7a7f1c53eb78cf8f",
+    "suite.py": "000df83c1187833eef43eb804c3939451dac7b022127a4132e1fad077703c5eb",
+    "probe/ee_probe.py": "9ac053cadf4cb7ff96fb7b8320186d4125017133f5a163ea2bc684c6fa750c70",
+    "identity.sh": "776d3f69588a061e472adbfbc7af17364feac707802ba1253b6b3f314121451a",
+    "extended.sh": "445ec364965721a1d11e9ddcea53f83f2bd3242279499ef426ef484567faadcc",
+    "cases.json": "fa365c7ce78f12b157ff19d3889bd14b98e8257c6dc5facb32c4f9898b080211",
+    "foundry.toml": "198976ba7997fee965d5d49dcf614a2967de6a3bfcf310faf22619adb0b33c5c",
+    "c-archive.sha256": "ac7947b6558585d5c0471b6a7ba774cb924e3c3cc9e1940a75412a9028ad6ad7"
+  },
+  "input_sha256": {
+    "/home/kanascale/Ember/experiments/runs/p02-20261212/Qwen3-32B/config.json": "97e295b63283935788fac5e4f8860862a56d4089538cafc93f0431f2ebe483bb",
+    "/home/kanascale/Ember/experiments/runs/p02-20261212/Qwen3-32B/tokenizer.json": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4",
+    "/home/kanascale/Ember/experiments/runs/p02-20261212/Qwen3-32B/model.safetensors.index.json": "bed42c6c55274bc08a1f616bceb3bcb84b3f02cb6584c573bd18c6519291ecd0",
+    "/home/kanascale/Ember/experiments/runs/vllm-ops-20261229/bench4A/shards": "b05df54c7e753d882ea25a08955edc747e6230e66cfa591707b3a81126427ce8"
+  },
+  "ember_archive": {
+    "A,F": {
+      "manifest": "/home/kanascale/Ember/experiments/runs/vllm-ops-20261229/bench4A/archive.after",
+      "sha256": "ad738aac8cef558eed50008bc6d5062724ad33557a730fbd2f2793974cf884ce",
+      "complete": "389b24b38313d88db385420551204eaff56755ed564108b8020e3b22961ca91d"
+    },
+    "B,G": {
+      "manifest": "/home/kanascale/Ember/experiments/runs/vllm-ops-20261229/bench4Bfix/archive.after",
+      "sha256": "4af0be077d019ba5911a30af46604902034c2143cfa5833cef466385467bcae5",
+      "complete": "b23710c474a04219a850570ab5468d26bd7576c0d3825e99ef331cc271ce8c1e"
+    }
+  },
+  "effective": {
+    "V": "AOT cache x 4, online CUDA graph capture, 208896 KV tokens",
+    "S": "online breakable prefill and full decode capture x 4",
+    "C": "Foundry LOAD 7 decode graphs per rank x 4, prefill disabled, torch symmetric memory"
+  },
+  "process_order": [
+    "Vw",
+    "Vsl",
+    "Vls",
+    "Sw",
+    "Sls",
+    "Ssl",
+    "Cwsave",
+    "Cw",
+    "Csl",
+    "Cls",
+    "Aw",
+    "Fw",
+    "Asl",
+    "Fsl",
+    "Fls",
+    "Als",
+    "Bw",
+    "Gw",
+    "Gsl",
+    "Bsl",
+    "Bls",
+    "Gls",
+    "Fslr",
+    "Aslr",
+    "Alsr",
+    "Flsr"
+  ],
+  "arms": {
+    "V": {
+      "name": "vLLM",
+      "python": "/data/nvme2/kanascale/envs/vllm-upstream-0.36.0/bin/python",
+      "env": {
+        "CUDA_VISIBLE_DEVICES": "4,5,6,7",
+        "HF_HUB_OFFLINE": "1",
+        "OMP_NUM_THREADS": "1",
+        "VLLM_WORKER_MULTIPROC_METHOD": "spawn",
+        "VLLM_NO_USAGE_STATS": "1",
+        "PYTHONUNBUFFERED": "1",
+        "PYTHONPATH": "/home/kanascale/Ember",
+        "PYTHONPYCACHEPREFIX": "/home/kanascale/Ember/experiments/runs/vllm-ops-20261229/native-vllm/pycache",
+        "VLLM_CACHE_ROOT": "/home/kanascale/Ember/experiments/runs/vllm-ops-20261229/native-vllm/cache",
+        "TRITON_CACHE_DIR": "/home/kanascale/Ember/experiments/runs/vllm-ops-20261229/native-vllm/triton",
+        "TORCHINDUCTOR_CACHE_DIR": "/home/kanascale/Ember/experiments/runs/vllm-ops-20261229/native-vllm/inductor"
+      },
+      "parameters": {
+        "model": "/home/kanascale/Ember/experiments/runs/p02-20261212/Qwen3-32B",
+        "tensor_parallel_size": 4,
+        "dtype": "bfloat16",
+        "max_model_len": 4096,
+        "max_num_seqs": 64,
+        "max_num_batched_tokens": 2048,
+        "gpu_memory_utilization": 0.315,
+        "seed": 0,
+        "skip_tokenizer_init": false,
+        "block_size": 16,
+        "attention_config": {
+          "backend": "FLASH_ATTN",
+          "flash_attn_version": 3
+        }
+      }
+    },
+    "S": {
+      "name": "SGLang",
+      "python": "/data/nvme2/kanascale/envs/sglang-upstream-1.0.1/bin/python",
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "HF_HUB_OFFLINE": "1",
+        "TRANSFORMERS_OFFLINE": "1",
+        "PYTHONUNBUFFERED": "1",
+        "SGLANG_JIT_CACHE_DIR": "/data/nvme2/kanascale/Ember/experiments/runs/token-check-20261221/sglang-jit",
+        "CUDA_VISIBLE_DEVICES": "4,5,6,7",
+        "PYTHONPYCACHEPREFIX": "/data/nvme2/kanascale/Ember/experiments/runs/timeline-20261224/bytecode/S"
+      },
+      "parameters": [
+        "--model-path",
+        "/home/kanascale/Ember/experiments/runs/p02-20261212/Qwen3-32B",
+        "--tp-size",
+        "4",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "<ephemeral>",
+        "--dtype",
+        "bfloat16",
+        "--context-length",
+        "4096",
+        "--max-running-requests",
+        "64",
+        "--max-total-tokens",
+        "196608",
+        "--mem-fraction-static",
+        "0.31",
+        "--page-size",
+        "16",
+        "--chunked-prefill-size",
+        "2048",
+        "--attention-backend",
+        "flashinfer",
+        "--cuda-graph-backend-decode",
+        "full",
+        "--cuda-graph-max-bs-decode",
+        "64",
+        "--cuda-graph-bs-decode",
+        "1",
+        "2",
+        "4",
+        "8",
+        "16",
+        "32",
+        "64",
+        "--stream-interval",
+        "1",
+        "--random-seed",
+        "0",
+        "--enable-mixed-chunk",
+        "--served-model-name",
+        "Qwen3-32B",
+        "--cuda-graph-max-bs-prefill",
+        "2048"
+      ]
+    },
+    "C": {
+      "name": "SGLang + Foundry",
+      "python": "/data/nvme2/kanascale/envs/sglang-upstream-1.0.1/bin/python",
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "HF_HUB_OFFLINE": "1",
+        "TRANSFORMERS_OFFLINE": "1",
+        "PYTHONUNBUFFERED": "1",
+        "SGLANG_JIT_CACHE_DIR": "/data/nvme2/kanascale/Ember/experiments/runs/token-check-20261221/sglang-jit",
+        "CUDA_VISIBLE_DEVICES": "4,5,6,7",
+        "PYTHONPYCACHEPREFIX": "/data/nvme2/kanascale/Ember/experiments/runs/timeline-20261224/bytecode/S",
+        "PYTHONPATH": "/home/kanascale/Ember/experiments/runs/evaluation-e2e-20261229/foundry-addon"
+      },
+      "parameters": [
+        "--model-path",
+        "/home/kanascale/Ember/experiments/runs/p02-20261212/Qwen3-32B",
+        "--tp-size",
+        "4",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "<ephemeral>",
+        "--dtype",
+        "bfloat16",
+        "--context-length",
+        "4096",
+        "--max-running-requests",
+        "64",
+        "--max-total-tokens",
+        "163840",
+        "--mem-fraction-static",
+        "0.31",
+        "--page-size",
+        "16",
+        "--chunked-prefill-size",
+        "2048",
+        "--attention-backend",
+        "flashinfer",
+        "--cuda-graph-backend-decode",
+        "full",
+        "--cuda-graph-max-bs-decode",
+        "64",
+        "--cuda-graph-bs-decode",
+        "1",
+        "2",
+        "4",
+        "8",
+        "16",
+        "32",
+        "64",
+        "--stream-interval",
+        "1",
+        "--random-seed",
+        "0",
+        "--enable-mixed-chunk",
+        "--served-model-name",
+        "Qwen3-32B",
+        "--cuda-graph-max-bs-prefill",
+        "2048",
+        "--disable-flashinfer-autotune",
+        "--cuda-graph-backend-prefill",
+        "disabled",
+        "--disable-custom-all-reduce",
+        "--enable-torch-symm-mem",
+        "--cuda-graph-persistence",
+        "load",
+        "--cuda-graph-persistence-config",
+        "/home/kanascale/Ember/experiments/runs/evaluation-e2e-20261229/foundry.toml"
+      ]
+    },
+    "A": {
+      "name": "Ember",
+      "python": "/home/kanascale/ember-baselines/envs/sglang-foundry-seeded-b8eab/bin/python",
+      "env": {
+        "EMBER_BLAS_WORKSPACE_LIBRARY": "/home/kanascale/Ember/experiments/runs/blas-workspace-20261206/native-v2/ember_blas_workspace.so",
+        "PYTHONUNBUFFERED": "1",
+        "EMBER_WORKER_CPU_THREADS": "4",
+        "EMBER_WEIGHT_TRANSFER_LIBRARY": "/home/kanascale/Ember/experiments/runs/native-bootstrap-20261215/libember_transfer-v2.so",
+        "EMBER_VLLM_OPS_DIR": "/home/kanascale/Ember/experiments/runs/vllm-ops-20261229/wheel/vllm",
+        "CUDA_VISIBLE_DEVICES": "4,5,6,7",
+        "PYTHONPATH": "/home/kanascale/Ember/experiments/runs/evaluation-e2e-20261229/probe:/home/kanascale/Ember:/home/kanascale/Ember/experiments/runs/restore-native-pipeline-20261204/runtime-v4",
+        "EMBER_IMPORT_AUDIT": "1",
+        "PYTHONPYCACHEPREFIX": "/home/kanascale/Ember/experiments/runs/vllm-ops-20261229/pycache",
+        "EMBER_WEIGHT_CPU_THREADS": "8",
+        "LD_LIBRARY_PATH": "/home/kanascale/envs/foundry-native-deps/lib",
+        "HF_HUB_OFFLINE": "1",
+        "OMP_NUM_THREADS": "1",
+        "EMBER_TOKENIZER_OVERLAP": "1",
+        "EMBER_NONFUSED_INIT_PLAN": "1",
+        "EMBER_PREFILL_INIT_PLAN": "1",
+        "EMBER_SAVED_PREFILL_PLANS": "1",
+        "EMBER_DECODE_LIVE_KV": "1",
+        "EMBER_WEIGHT_TRANSFER_OVERLAP": "1",
+        "EMBER_WEIGHT_ON_STORAGE": "1",
+        "EMBER_EARLY_MODEL_META": "1",
+        "EMBER_EXECUTION_IMAGE": "1",
+        "EMBER_IMAGE_STARTUP": "full",
+        "EMBER_NATIVE_LOAD": "1",
+        "EMBER_WORKER_PROBES": "ee_probe",
+        "PROBE_WARM": "0"
+      },
+      "parameters": {
+        "world_size": 4,
+        "max_batch": 64,
+        "max_context": 4096,
+        "block_size": 16,
+        "num_blocks": 4097,
+        "auto_kv_capacity": true,
+        "elastic_kv": true,
+        "device_memory_budget_mib": 24576,
+        "operator_resources": true,
+        "weight_packing": true,
+        "shared_blas_workspace": true,
+        "prefill_decode_overlap": true,
+        "overlap_weight_loading": true,
+        "worker_prepare_overlap": true,
+        "prefill_tail_graphs": true,
+        "prefill_qkv_fusion": true,
+        "prefill_kv_only": true,
+        "prefill_graphs": true,
+        "coalesce_prefill": true,
+        "coalesce_requests": 16,
+        "attention": "flashinfer",
+        "dtype": "bfloat16",
+        "base_addr": 70368744177664,
+        "region_size": "64GB",
+        "prefill_chunk_size": 128,
+        "optimized": true,
+        "decode_fastpath": true,
+        "decode_reduce_norm": true,
+        "model": "/home/kanascale/Ember/experiments/runs/p02-20261212/Qwen3-32B",
+        "mode": "load",
+        "archive": "/home/kanascale/Ember/experiments/runs/vllm-ops-20261229/save4A/archive",
+        "prefill_token_relay": true,
+        "admission_window_ms": 4,
+        "mixed_forward": true,
+        "batch_token_budget": 2048,
+        "load_device_memory_budget_mib": 32008,
+        "pack_tp_buffers": true
+      },
+      "effective": {
+        "attention": "shared-compact-tc",
+        "image_weights": 515,
+        "prefill_plans": 22,
+        "native_transfer_chunks": 245,
+        "restore_warmups": 0,
+        "online_captures": 0,
+        "probe_extra_prefill_decode_pairs": 0,
+        "all_ranks_checked": 4,
+        "optimizations": {
+          "version": 1,
+          "attention": "shared-compact-tc",
+          "tensor_core": {
+            "enabled": true,
+            "reason": "qualified local geometry"
+          },
+          "shared_scratch": {
+            "enabled": true,
+            "reason": "serial scratch"
+          },
+          "shared_blas": {
+            "enabled": true,
+            "reason": "bound compute slot"
+          },
+          "prime_prefill": {
+            "enabled": true,
+            "reason": "graph construction"
+          },
+          "early_backend": {
+            "enabled": true,
+            "reason": "host imports"
+          },
+          "weight_index": {
+            "enabled": true,
+            "reason": "bound"
+          },
+          "file_reads": {
+            "enabled": true,
+            "reason": "native file spans"
+          },
+          "weight_gather": {
+            "enabled": false,
+            "reason": "no bound replica stripes"
+          },
+          "communication": {
+            "reduction": "multimem",
+            "small_reduction": "one_shot",
+            "small_limit_bytes": 65536,
+            "gather": "multimem",
+            "packed": true,
+            "reduce_norm": true
+          },
+          "schedule": {
+            "streaming_prefill_tokens": {
+              "enabled": true,
+              "reason": "prepared mixed forward without a dedicated backbone"
+            },
+            "streaming_ttft_ms": {
+              "enabled": true,
+              "reason": "streaming_prefill_tokens"
+            },
+            "pack": {
+              "enabled": true,
+              "reason": "prepared rows with token budget or long owner-local attention"
+            },
+            "mixed_fa2": {
+              "enabled": true,
+              "reason": "prepared FlashInfer mixed attention"
+            },
+            "kv_leaf_candidates": {
+              "enabled": true,
+              "reason": "physical KV budget"
+            },
+            "mixed_forward": {
+              "enabled": true,
+              "reason": "overlap, token relay and capacity for decode plus prefill or chunked EP"
+            },
+            "local_prefill": {
+              "enabled": false,
+              "reason": "not requested"
+            }
+          }
+        }
+      }
+    },
+    "F": {
+      "name": "Ember + forward",
+      "inherits": "A",
+      "overrides": {
+        "PROBE_WARM": "1"
+      },
+      "extra_forwards": "Before ready on all ranks, synthetic IDs 1, lengths 50 and 2048, each prefill followed by one graph decode. No tokenizer or prefix registration."
+    },
+    "G": {
+      "name": "Ember + vLLM ops + forward",
+      "inherits": "B",
+      "overrides": {
+        "PROBE_WARM": "1"
+      },
+      "extra_forwards": "Before ready on all ranks, synthetic IDs 1, lengths 50 and 2048, each prefill followed by one graph decode. No tokenizer or prefix registration."
+    },
+    "B": {
+      "name": "Ember + vLLM ops",
+      "python": "/home/kanascale/ember-baselines/envs/sglang-foundry-seeded-b8eab/bin/python",
+      "env": {
+        "EMBER_BLAS_WORKSPACE_LIBRARY": "/home/kanascale/Ember/experiments/runs/blas-workspace-20261206/native-v2/ember_blas_workspace.so",
+        "PYTHONUNBUFFERED": "1",
+        "EMBER_WORKER_CPU_THREADS": "4",
+        "EMBER_WEIGHT_TRANSFER_LIBRARY": "/home/kanascale/Ember/experiments/runs/native-bootstrap-20261215/libember_transfer-v2.so",
+        "EMBER_VLLM_OPS_DIR": "/home/kanascale/Ember/experiments/runs/vllm-ops-20261229/wheel/vllm",
+        "CUDA_VISIBLE_DEVICES": "4,5,6,7",
+        "PYTHONPATH": "/home/kanascale/Ember/experiments/runs/evaluation-e2e-20261229/probe:/home/kanascale/Ember:/home/kanascale/Ember/experiments/runs/restore-native-pipeline-20261204/runtime-v4",
+        "EMBER_IMPORT_AUDIT": "1",
+        "PYTHONPYCACHEPREFIX": "/home/kanascale/Ember/experiments/runs/vllm-ops-20261229/pycache",
+        "EMBER_WEIGHT_CPU_THREADS": "8",
+        "LD_LIBRARY_PATH": "/home/kanascale/envs/foundry-native-deps/lib",
+        "HF_HUB_OFFLINE": "1",
+        "OMP_NUM_THREADS": "1",
+        "EMBER_TOKENIZER_OVERLAP": "1",
+        "EMBER_NONFUSED_INIT_PLAN": "1",
+        "EMBER_PREFILL_INIT_PLAN": "1",
+        "EMBER_SAVED_PREFILL_PLANS": "1",
+        "EMBER_DECODE_LIVE_KV": "1",
+        "EMBER_WEIGHT_TRANSFER_OVERLAP": "1",
+        "EMBER_WEIGHT_ON_STORAGE": "1",
+        "EMBER_EARLY_MODEL_META": "1",
+        "EMBER_EXECUTION_IMAGE": "1",
+        "EMBER_IMAGE_STARTUP": "full",
+        "EMBER_NATIVE_LOAD": "1",
+        "EMBER_WORKER_PROBES": "ee_probe",
+        "PROBE_WARM": "0"
+      },
+      "parameters": {
+        "world_size": 4,
+        "max_batch": 64,
+        "max_context": 4096,
+        "block_size": 16,
+        "num_blocks": 4097,
+        "auto_kv_capacity": true,
+        "elastic_kv": true,
+        "device_memory_budget_mib": 24576,
+        "operator_resources": true,
+        "weight_packing": true,
+        "shared_blas_workspace": true,
+        "prefill_decode_overlap": true,
+        "overlap_weight_loading": true,
+        "worker_prepare_overlap": true,
+        "prefill_tail_graphs": true,
+        "prefill_qkv_fusion": true,
+        "prefill_kv_only": true,
+        "prefill_graphs": true,
+        "coalesce_prefill": true,
+        "coalesce_requests": 16,
+        "attention": "flashinfer",
+        "dtype": "bfloat16",
+        "base_addr": 70368744177664,
+        "region_size": "64GB",
+        "prefill_chunk_size": 128,
+        "optimized": true,
+        "decode_fastpath": true,
+        "decode_reduce_norm": true,
+        "model": "/home/kanascale/Ember/experiments/runs/p02-20261212/Qwen3-32B",
+        "mode": "load",
+        "archive": "/home/kanascale/Ember/experiments/runs/vllm-ops-20261229/save4B/archive",
+        "prefill_token_relay": true,
+        "admission_window_ms": 4,
+        "mixed_forward": true,
+        "batch_token_budget": 2048,
+        "load_device_memory_budget_mib": 32008,
+        "pack_tp_buffers": true
+      },
+      "effective": {
+        "attention": "vllm-fa3",
+        "image_weights": 515,
+        "prefill_plans": 22,
+        "native_transfer_chunks": 245,
+        "restore_warmups": 0,
+        "online_captures": 0,
+        "probe_extra_prefill_decode_pairs": 0,
+        "all_ranks_checked": 4,
+        "optimizations": {
+          "version": 1,
+          "attention": "vllm-fa3",
+          "tensor_core": {
+            "enabled": true,
+            "reason": "qualified local geometry"
+          },
+          "shared_scratch": {
+            "enabled": true,
+            "reason": "serial scratch"
+          },
+          "shared_blas": {
+            "enabled": true,
+            "reason": "bound compute slot"
+          },
+          "prime_prefill": {
+            "enabled": true,
+            "reason": "graph construction"
+          },
+          "early_backend": {
+            "enabled": true,
+            "reason": "host imports"
+          },
+          "weight_index": {
+            "enabled": true,
+            "reason": "bound"
+          },
+          "file_reads": {
+            "enabled": true,
+            "reason": "native file spans"
+          },
+          "weight_gather": {
+            "enabled": false,
+            "reason": "no bound replica stripes"
+          },
+          "communication": {
+            "reduction": "multimem",
+            "small_reduction": "one_shot",
+            "small_limit_bytes": 65536,
+            "gather": "multimem",
+            "packed": true,
+            "reduce_norm": true
+          },
+          "schedule": {
+            "streaming_prefill_tokens": {
+              "enabled": true,
+              "reason": "prepared mixed forward without a dedicated backbone"
+            },
+            "streaming_ttft_ms": {
+              "enabled": true,
+              "reason": "streaming_prefill_tokens"
+            },
+            "pack": {
+              "enabled": true,
+              "reason": "prepared rows with token budget or long owner-local attention"
+            },
+            "mixed_fa2": {
+              "enabled": false,
+              "reason": "requires prepared FlashInfer mixed attention"
+            },
+            "kv_leaf_candidates": {
+              "enabled": true,
+              "reason": "physical KV budget"
+            },
+            "mixed_forward": {
+              "enabled": true,
+              "reason": "overlap, token relay and capacity for decode plus prefill or chunked EP"
+            },
+            "local_prefill": {
+              "enabled": false,
+              "reason": "not requested"
+            }
+          }
+        }
+      }
+    }
+  },
+  "replication": {
+    "r": "reverse order, default operators, host calls traced during first prefill, ee_detail instead of ee_probe",
+    "main": "no detailed Python call tracing, CUDA events on both Ember worker streams",
+    "w": "cache preparation only. Cwsave is offline SAVE",
+    "s": "50-token input",
+    "l": "2048-token input"
+  },
+  "startup_flags": "Preserve native launch and archives. Probe workers use the same model, weight image and KV allocation, no startup requests.",
+  "foundry_config": [
+    "base_addr = 0x600000000000",
+    "region_size = \"256GB\"",
+    "workspace_root = \"/data/nvme2/kanascale/Ember/experiments/runs/evaluation-e2e-20261229/foundry-archive\""
+  ],
+  "memory_sampling_ms": 20,
+  "scheduled_utc_note": "Scheduler snapshot before process launch, not used for computing latency",
+  "clock_boundaries": {
+    "start": "parent immediately before Popen",
+    "ready": "asynchronous engine construction complete and EOS rule applied",
+    "sent": "before native request call and sampling parameter construction",
+    "first": "first generated ID observed in native stream or Ember sink",
+    "done": "all 32 IDs and complete text received. Verification follows timing."
+  },
+  "timing_units": "ms except for fields with explicit units",
+  "foundry_core_mode": "SGLang 1.0.1 and same Python as S, optional Foundry 0.1.0 in a separate import directory",
+  "request_validation": "Exact equality of all 32 token IDs and decoded text against cases.json. Cases 1 and 5 use zero-based indices in each reference. No prefix sharing.",
+  "reference_sha256": {
+    "/home/kanascale/Ember/experiments/runs/vllm-ops-20261229/bench4A/load/events.json": "22426e256ea80b630f185252709b5080fd5815f9997bb5a9798db7c2f9305199",
+    "/home/kanascale/Ember/experiments/runs/vllm-ops-20261229/bench4V036/load/events.json": "90bc01c30f9d2c5a0d976683b4d2199162204a60e67b84fa247223aa51cea0a5"
+  },
+  "rank_verification": "Four ranks per Ember run. LOAD replayed the initialization plan, no online CUDA graph capture. Only F and G submitted extra forward pairs via the pre-Ready probe.",
+  "gpu_allocation": "active reservation, no extra claim. Original reservation retained on exit."
+}

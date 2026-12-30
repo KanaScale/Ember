@@ -100,7 +100,9 @@
 | 空间能否转给 KV | [Qwen3-32B TP4 短上下文](experiments/2026-12-05-auto-kv-capacity.md)将省下的 896 MiB 中的 217 MiB 转给 KV，块数 40 → 257，重算 21 → 0。 | 复用释放的空间可转为接纳能力，已分配显存仍净降 679 MiB/卡。 |
 | 容量怎样影响吞吐 | [同归档 KV 限容消融](experiments/2026-12-12-kv-fixed-ablation.md)中，Qwen3-32B TP4、24 GiB/卡、C64、128 条 2048 → 1024，物理 KV 5376 → 6176 MiB/卡，主批 27 → 32，吞吐 1266.68 → 1458.38 token/s（**+15.13%**）。 | 两组全文一致、LOAD 零捕获、零抢占。纯 decode 有效行占比 79.52% → 99.69%。最后 20 条排空耗时 15.25 → 0.58 秒，解释了整批净差。 |
 
-**收益边界**　[固定预算对照](Ember_固定显存预算实验报告.md)中，24 GiB/卡时 Ember 相对 vLLM、SGLang 的吞吐分别高 8.3%–19.7%、10.8%–22.1%。到 32 GiB/卡、C64 时分别落后 5.5%、8.0%，九个点中八个的平均 TTFT 高于 vLLM。[图池共享](experiments/2026-12-06-graph-memory.md)实省 114 MiB/卡，继续[借给 prefill](experiments/2026-12-06-prefill-graph-memory.md)只再省 2 MiB/卡且吞吐下降，已撤回。
+**32 GiB/卡的人工负载对照**　[12 月 29 日服务性能](../evaluation/02-serving/docs/c64.md)固定 Qwen3-32B BF16 TP4、4,096 上下文、C64、128 条 2048→1024。Ember + Native Ops 整批输出 1900.7 token/s，较 vLLM 0.36.0 和 SGLang 1.0.1 高 6.53% 和 4.53%，P99 TTFT 比 vLLM 高 0.80 s。Ember 复用 vLLM 算子后整批比 vLLM 低 0.94%。本次每组一次，结果限于该部署，和 12 月 9 日的版本、卡组分开报告。真实负载主实验采用模型默认上下文，优先比较相同离线清单从启动到整批完成的时间，另报各源的[请求与 token 覆盖率](../evaluation/02-serving/data/inputs/traces/stats.csv)。[Azure LMM 离线五组](../evaluation/02-serving/docs/azure.md)已完成。
+
+**12 月 9 日的收益边界**　[固定预算对照](Ember_固定显存预算实验报告.md)中，24 GiB/卡时 Ember 相对 vLLM、SGLang 的吞吐分别高 8.3%–19.7%、10.8%–22.1%。到 32 GiB/卡、C64 时分别落后 5.5%、8.0%，九个点中八个的平均 TTFT 高于 vLLM。[图池共享](experiments/2026-12-06-graph-memory.md)实省 114 MiB/卡，继续[借给 prefill](experiments/2026-12-06-prefill-graph-memory.md)只再省 2 MiB/卡且吞吐下降，已撤回。
 
 ### 请求期消融 · 调度与图重放的贡献
 

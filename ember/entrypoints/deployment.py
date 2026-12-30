@@ -11,6 +11,7 @@ from ember.distributed.topology import ParallelTopology
 # device selection always belong to the current installation.
 _CAPTURED = """
     max_context max_batch block_size num_blocks base_addr region_size dtype attention operator_backend
+    fa3_decode_splits fa3_decode_schedule fa3_query_view decode_reduce_pdl
     prefill_chunk_size auto_kv_capacity elastic_kv device_memory_budget_mib
     decode_fastpath decode_fusion decode_reduce_norm borrow_reduce_output
     operator_resources weight_packing pack_tp_buffers shared_blas_workspace

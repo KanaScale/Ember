@@ -26,7 +26,8 @@ class PrefillExecutionPlan:
             from .prefill_attention import PagedChunkAttention
             self.attention = PagedChunkAttention(workspace=workspace, step_resources=step_resources,
                                                  fa3_config=config if hasattr(model, 'dense_ops') else None,
-                                                 turnover=config.schedule.mixed_fa2,groups=cache.groups)
+                                                 mixed_fa2_policy=(config.mixed_fa2_policy
+                                                     if config.schedule.mixed_fa2 else 'auto'), groups=cache.groups)
 
     def __call__(self, chunk, blocks, *, logits_required=False):
         config, model = self.config, self.model

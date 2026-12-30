@@ -4,6 +4,10 @@
 
 ## 稠密算子与图归档
 
+- [Native 混合注意力分流](../../evaluation/02-serving/docs/reproduction.md#azure-lmm-离线实测)通过 `--mixed-fa2-policy split` 启用。沿用已准备的 Native 混合批次与原归档，在图恢复后的 WorkerPreparation 为两个交替使用的槽分别绑定解码计划。每槽独立整数计划，共用串行浮点工作区。解码行数取自 `mixed_decode.tasks`，前缀走 FA2，其余行由 FlashInfer 自动选后端。预填充尾块即使只有一个 token 也留在预填充组。捕获图及外部算子保持原路径。
+
+- [Ember 的 vLLM 算子路径](../../evaluation/02-serving/docs/reproduction.md#azure-lmm-离线实测)在 vLLM FA3 每步调度、切分上限 32 上叠加 `--fa3-query-view` 和 `--decode-reduce-pdl`。两项默认关闭，开关随 SAVE 持久化，LOAD 继承。前者要求 vLLM 算子，QKV 与注意力输出不可重叠。后者要求 SM90 以上（含 SM90）与 `decode_reduce_norm`，仅改变解码归约的启动依赖。算子源码哈希改变后需重新 SAVE。密集弹性 KV 在写时复制时按 token 连续复制 K/V 有效前缀，分离和回收式窗口采用各自布局。
+
 - SAVE 使用 `--operator-backend ember|vllm`，默认 `ember`，沿用既有身份。LOAD 从归档继承选择，显式冲突会拒绝。切换后端须另做 SAVE。
 - [Worker 算子绑定](../../ember/execution/vllm_ops.py)只加载核心扩展和 FA3，`EMBER_VLLM_OPS_DIR` 指向安装或解压后的 `vllm/`。未指定时通过发行包元数据定位。协调端和默认路径无需安装 vLLM。两份扩展摘要、注册签名及数据布局进入执行资源契约。执行镜像的图外内核计划 v1 保存四个 cubin，v2 只保存选词的两个。
 - Ember 继续拥有权重、页分配、通信、选词和图生命周期。配置里的 `attention=flashinfer` 沿用原有分页资源规划，实际执行查看 `rank_startup[].stages.optimizations.attention` 与 `stages.operator_backend`。FA3 每步写一次固定地址的页表、有效长度和查询偏移，每层共享，补齐行使用负写槽。详见[接入记录](../experiments/2026-12-29-vllm-operators.md)。

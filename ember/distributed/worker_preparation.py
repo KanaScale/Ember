@@ -21,8 +21,13 @@ class WorkerPreparation:
         self.attentions = [e.attention for e in pair] if pair else [
             prefill.attention, PagedChunkAttention(workspace=prefill.attention.workspace,
                 fa3_config=prefill.attention.fa3_config,
-                step_resources=prefill.step_resources, turnover=prefill.config.schedule.mixed_fa2,
+                step_resources=prefill.step_resources, mixed_fa2_policy=prefill.attention.mixed_fa2_policy,
                 groups=prefill.cache.groups)]
+        # Bind only after graph restore. Each slot owns two integer plans
+        # whose kernels use the same float scratch serially.
+        for attention in self.attentions:
+            if attention.mixed_fa2_policy == 'split':
+                attention.decode_wrapper = attention.make_plan(backend='fa2')
         self.slot = 1
         self.stats = dict(commands=0, pending_commands=0, decode_packets=0, prefill_plans=0,
                           prepare_seconds=0.0, sampled_pending=0, sampled_gpu_busy=0)
@@ -47,7 +52,8 @@ class WorkerPreparation:
             slot = self.slot
             attention = self.attentions[slot]
             self.slot = 1-self.slot
-            mixed = command.get('mixed_decode') is not None
+            decode = command.get('mixed_decode')
+            mixed = len(decode.tasks) if decode is not None else 0
             if p.graphs is not None and not mixed:
                 attention = p.graphs.select(command['chunks']) or attention
             elif p.graphs is not None and p.graphs.large_pair:
@@ -56,7 +62,7 @@ class WorkerPreparation:
                 attention.plan_batch(command['chunks'],command['block_tables'],
                     page_size=p.config.block_size, num_qo_heads=p.model.config.num_attention_heads,
                     num_kv_heads=p.model.config.num_key_value_heads, head_dim=p.model.config.head_dim,
-                    dtype=p.cache.key.dtype, mixed=mixed)
+                    dtype=p.cache.key.dtype, mixed_rows=mixed)
                 if p.graphs is not None and p.graphs.mixed_pair and attention is self.attentions[slot]:
                     attention.graph_entry = p.graphs.bind_mixed(slot,packet[0],len(command['chunks'])) if mixed else None
                 if mixed and getattr(attention,'graph_entry',None) is not None:
@@ -69,7 +75,8 @@ class WorkerPreparation:
 
     def report(self):
         overrides = sum(getattr(a.wrapper, 'fa2_overrides', 0) for a in self.attentions)
-        return dict(self.stats, mixed_fa2_overrides=overrides)
+        return dict(self.stats, mixed_fa2_policy=self.attentions[0].mixed_fa2_policy,
+                    mixed_fa2_overrides=overrides)
 
     def close(self):
         self.stream.synchronize()

@@ -1,0 +1,6 @@
+id,group,optional_batch,long_estimate_s,priming_process_s,short_process_proxy_s,total_estimate_s,long_source
+A,Ember + Native Ops,1,69.131,5.875,6.423,81.429,vllm-ops-20261229/bench4A/load
+B,Ember + vLLM Ops,1,74.229,5.873,6.449,86.551,vllm-ops-20261229/bench4Bfix/load
+V,vLLM,1,73.998,52.942,52.993,179.932,vllm-ops-20261229/bench4V036/load
+S,SGLang,2,71.864,52.586,48.154,172.605,timeline-20261224/S
+C,SGLang + Foundry,2,84.312,35.964,36.764,157.04,"2026-12-18-cross-engine.md (SGLang 1.0.0 + Foundry, proxy)"

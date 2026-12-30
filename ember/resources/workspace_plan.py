@@ -88,9 +88,13 @@ _DEFAULT = AttentionPolicy('dedicated')
 # An operator sees local heads, rows and strides. Replica count and the
 # sharding that produced these tensors do not participate in qualification.
 # Scratch sharing and the decode kernel have separate lifetimes.
-_SERIAL = {s[1:] for s in (QUALIFIED_SIGNATURE, QWEN_SIGNATURE, QWEN_LONG_SIGNATURE)}
-_COMPACT = {s[1:] for s in (QWEN_SIGNATURE, QWEN_LONG_SIGNATURE)}
-_TC = {s[1:] for s in (QWEN_LONG_SIGNATURE, QWEN_TP2_SIGNATURE, QWEN_REPLICA_SIGNATURE)}
+# Context is part of the captured workspace ABI. Only qualify the tested
+# lengths for this local head geometry, regardless of the number of ranks.
+_PAGED = {(QWEN_LONG_SIGNATURE[1], length, *QWEN_LONG_SIGNATURE[3:])
+          for length in (QWEN_LONG_SIGNATURE[2], 40960)}
+_SERIAL = {QUALIFIED_SIGNATURE[1:], QWEN_SIGNATURE[1:], *_PAGED}
+_COMPACT = {QWEN_SIGNATURE[1:], *_PAGED}
+_TC = {*_PAGED, QWEN_TP2_SIGNATURE[1:], QWEN_REPLICA_SIGNATURE[1:]}
 
 
 def attention_policy(buckets, signature, saved=None):
@@ -111,7 +115,7 @@ def attention_policy(buckets, signature, saved=None):
             name = ('shared' if share else 'dedicated') + ('-compact' if compact else '') + ('-tc' if tc else '')
             # Only these layouts have demonstrated enough allocator headroom
             # for eager initialization while Foundry replays offsets.
-            concurrent = local in (QWEN_LONG_SIGNATURE[1:], QWEN_TP2_SIGNATURE[1:])
+            concurrent = local in _PAGED or local == QWEN_TP2_SIGNATURE[1:]
             policy = AttentionPolicy(name, share, compact, tc, concurrent)
     if saved is not None and policy.name != saved:
         raise ValueError('Attention profile differs from SAVE for this device or backend')

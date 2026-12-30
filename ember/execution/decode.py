@@ -45,6 +45,7 @@ class GraphEntry:
     last_page_array: object | None = None
     attention_metadata_key: object | None = None
     qo_indptr: torch.Tensor | None = None
+    scheduler_metadata: torch.Tensor | None = None
     float_workspace: torch.Tensor | None = None
     decode_attention: object | None = None
     graph: object | None = None
@@ -55,7 +56,7 @@ class GraphEntry:
             name: getattr(self, name).data_ptr()
             for name in ("token_ids", "positions", "write_slots", "context_slots", "context_lengths")
         }
-        for name in ("page_indptr", "page_indices", "last_page_len", "qo_indptr", "float_workspace"):
+        for name in ("page_indptr", "page_indices", "last_page_len", "qo_indptr", "scheduler_metadata", "float_workspace"):
             tensor = getattr(self, name)
             if tensor is not None:
                 pointers[name] = tensor.data_ptr()
@@ -168,8 +169,9 @@ class DecodeExecutionPlan:
         resources = ExecutionResources(workspace_scope())
         if hasattr(self.model, 'dense_ops'):
             resources.contract('decode_attention', {
-                'version': 1, 'backend': 'vllm-fa3', 'use_tensor_cores': True,
-                'num_splits': 1, 'max_context': self.max_context,
+                'version': 3, 'backend': 'vllm-fa3', 'use_tensor_cores': True,
+                'num_splits': self.workspace_config.fa3_decode_splits, 'max_context': self.max_context,
+                'schedule': self.workspace_config.fa3_decode_schedule,
             })
         elif self.tensor_core_decode:
             resources.contract('decode_attention', {
@@ -235,6 +237,9 @@ class DecodeExecutionPlan:
             if entry.decode_attention is not None:
                 resources.tensor(f'decode.{bucket}.int_workspace',
                     entry.decode_attention._int_workspace_buffer, owner='attention', bucket=bucket)
+                if entry.scheduler_metadata is not None:
+                    resources.tensor(f'decode.{bucket}.scheduler_metadata', entry.scheduler_metadata,
+                                     owner='attention', bucket=bucket)
                 if self.cache.groups:
                     for j, w in enumerate(entry.decode_attention.planners[1:],1):
                         name = f'decode.{bucket}.group{j}.'
@@ -314,6 +319,7 @@ class DecodeExecutionPlan:
                 from .vllm_ops import PagedFA3
                 entry.decode_attention = PagedFA3(self.workspace_config, batch, decode=True)
                 self._plan_attention(entry, list(range(batch+1)), [0]*batch, [1]*batch)
+                entry.scheduler_metadata = entry.decode_attention.scheduler_metadata
                 return entry
             from flashinfer.decode import BatchDecodeWithPagedKVCacheWrapper
 

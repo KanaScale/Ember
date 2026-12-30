@@ -522,7 +522,8 @@ class WorkerRuntime:
         if self.config.decode_reduce_norm:
             begin = time.perf_counter()
             from .reduce_norm import ReduceNorm
-            self.collective.reduce_norm = ReduceNorm(self.group, self.bucket, self.global_config.hidden_size)
+            self.collective.reduce_norm = ReduceNorm(self.group, self.bucket, self.global_config.hidden_size,
+                                                     enable_pdl=self.config.decode_reduce_pdl)
             self.stages['reduce_norm'] = time.perf_counter() - begin
         self.lifecycle.advance("communication_ready")
         self.stages['communication_monotonic'] = time.perf_counter()

@@ -1,0 +1,851 @@
+{
+  "reference_sha256": "4cc51958b60f98b1db7f5ef2099ea0c865072f5a43af18f30f8be8fdd5bc79a9",
+  "driver_sha256": "b6b67c6aaa2c3d741bf1b646744c860f0e2c028ce47f3ea116e069cddc66e435",
+  "allocation": {
+    "id": "c_f3b1075a42174415b02e3d970c9bb2e0",
+    "start": "2026-12-29T09:50:35.642210+00:00",
+    "end": "2026-12-29T09:59:44.544488+00:00",
+    "gpu_ids": [
+      "4",
+      "5",
+      "6",
+      "7"
+    ],
+    "state": "released"
+  },
+  "server_commit": "0d2268b5a0ff69488741e549af90795cd591f1d8",
+  "groups": {
+    "A": {
+      "sha256": {
+        "clock.json": "f4801062a1bc9c4a89860bd9c8c6ce2910842f996d72d53a9db1d1eab7efb5ee",
+        "command.json": "b635296b55b5f4c0ba8bc243c7a9cea6e3bf48ceb39f357805f6f256be2dd78e",
+        "config.json": "196f911a4c8242ab21cafe5ce14020ad845915c455071dbdf2fa8ed14c05a0ee",
+        "engine.json": "a982a3a4b314a18fb80952d5bf5823010dabecf1b7eb7eeb3a10667816869a02",
+        "events.json": "1369edaf8017f70938932dcbfa9c0625df985b695f1f28ee7c723733c48babb4",
+        "fincore": "f31d571bf1580038b15de883379dd97957ad898b31ca093c8f1e9da324288106",
+        "first.json": "da098e69fa53ac129422c9028268cf1ce31b418ed840ef7445c4651a1082c32d",
+        "identity.after": "557636263a809c40e400eca93104a5bcefe2a53638848547d119ef96d3bc333d",
+        "identity.before": "557636263a809c40e400eca93104a5bcefe2a53638848547d119ef96d3bc333d",
+        "lease.json": "190c5710bc20bd83789ac8943214334009f0836ac64b719253ab766cdb83d1a0",
+        "marks.json": "82402bd5151cd90d3dd0a06eb33fd89cd8fb66f9c50bc795b20882dc16b1617b",
+        "memory.jsonl": "9949193dd0716ef06d9ad1544ec0241f2278f12ed76d3c126f8527dd9b0f48ca",
+        "prompts.json": "bc8e47045c26e20b94bdb75a01fe6713761ef92a4b76639d148f3daf728d23c6",
+        "server.log": "50c79a8a775a74a8013a35bf32f2467c8fb2d9b72c2a3c6d6d1481d62dad7bb1",
+        "spec.json": "472d5e878da4d49e5904e4efb787b218b3fbd2b6d0e2b5341fe2696cbe00c831",
+        "summary.json": "f69a16eb7d4183f5dc735703bfbf5ec6b05b3ac2ee6c50ed72fbe5050b4fdff6",
+        "workspace.diff": "e279c281a3b22344e9865aac2ff13335497df734750d743404d6b1c429e08862"
+      },
+      "config": {
+        "arm": "E",
+        "concurrency": 64
+      },
+      "command": {
+        "argv": [
+          "/home/kanascale/ember-baselines/envs/sglang-foundry-seeded-b8eab/bin/python",
+          "experiments/startup_fairness.py",
+          "--child",
+          "/home/kanascale/Ember/experiments/runs/evaluation-serving-20261229/c64/A"
+        ],
+        "env": {
+          "EMBER_BLAS_WORKSPACE_LIBRARY": "/home/kanascale/Ember/experiments/runs/blas-workspace-20261206/native-v2/ember_blas_workspace.so",
+          "PYTHONUNBUFFERED": "1",
+          "EMBER_WORKER_CPU_THREADS": "4",
+          "EMBER_WEIGHT_TRANSFER_LIBRARY": "/home/kanascale/Ember/experiments/runs/native-bootstrap-20261215/libember_transfer-v2.so",
+          "EMBER_VLLM_OPS_DIR": "/home/kanascale/Ember/experiments/runs/vllm-ops-20261229/wheel/vllm",
+          "CUDA_VISIBLE_DEVICES": "4,5,6,7",
+          "PYTHONPATH": "/home/kanascale/Ember:/home/kanascale/Ember/experiments/runs/restore-native-pipeline-20261204/runtime-v4",
+          "EMBER_IMPORT_AUDIT": "1",
+          "PYTHONPYCACHEPREFIX": "/home/kanascale/Ember/experiments/runs/vllm-ops-20261229/pycache",
+          "EMBER_WEIGHT_CPU_THREADS": "8",
+          "LD_LIBRARY_PATH": "/home/kanascale/envs/foundry-native-deps/lib",
+          "HF_HUB_OFFLINE": "1",
+          "OMP_NUM_THREADS": "1",
+          "EMBER_TOKENIZER_OVERLAP": "1",
+          "EMBER_NONFUSED_INIT_PLAN": "1",
+          "EMBER_PREFILL_INIT_PLAN": "1",
+          "EMBER_SAVED_PREFILL_PLANS": "1",
+          "EMBER_DECODE_LIVE_KV": "1",
+          "EMBER_WEIGHT_TRANSFER_OVERLAP": "1",
+          "EMBER_WEIGHT_ON_STORAGE": "1",
+          "EMBER_EARLY_MODEL_META": "1",
+          "EMBER_EXECUTION_IMAGE": "1",
+          "EMBER_IMAGE_STARTUP": "full",
+          "EMBER_NATIVE_LOAD": "1"
+        }
+      },
+      "resident_shards": 17,
+      "lease_observed": "2026-12-29T09:50:37.294607+00:00",
+      "id_sha256": "9780b8253649aca5c942fe6140f1503a21d82e25501810f530ac535ea72fe3a0",
+      "deployment": {
+        "world_size": 4,
+        "max_batch": 64,
+        "max_context": 4096,
+        "block_size": 16,
+        "num_blocks": 4097,
+        "auto_kv_capacity": true,
+        "elastic_kv": true,
+        "device_memory_budget_mib": 24576,
+        "operator_resources": true,
+        "weight_packing": true,
+        "shared_blas_workspace": true,
+        "prefill_decode_overlap": true,
+        "overlap_weight_loading": true,
+        "worker_prepare_overlap": true,
+        "prefill_tail_graphs": true,
+        "prefill_qkv_fusion": true,
+        "prefill_kv_only": true,
+        "prefill_graphs": true,
+        "coalesce_prefill": true,
+        "coalesce_requests": 16,
+        "attention": "flashinfer",
+        "dtype": "bfloat16",
+        "base_addr": 70368744177664,
+        "region_size": "64GB",
+        "prefill_chunk_size": 128,
+        "optimized": true,
+        "decode_fastpath": true,
+        "decode_reduce_norm": true,
+        "model": "/home/kanascale/Ember/experiments/runs/p02-20261212/Qwen3-32B",
+        "mode": "load",
+        "archive": "/home/kanascale/Ember/experiments/runs/vllm-ops-20261229/save4A/archive",
+        "prefill_token_relay": true,
+        "admission_window_ms": 4,
+        "mixed_forward": true,
+        "batch_token_budget": 2048,
+        "load_device_memory_budget_mib": 32008,
+        "pack_tp_buffers": true
+      },
+      "ranks": [
+        {
+          "rank": 0,
+          "captured": 0,
+          "weights": 515,
+          "chunks": 245,
+          "prefill_source": "archive",
+          "prefill_plans": 22,
+          "prefill_forwards": 0,
+          "decode_forwards": 0
+        },
+        {
+          "rank": 1,
+          "captured": 0,
+          "weights": 515,
+          "chunks": 245,
+          "prefill_source": "archive",
+          "prefill_plans": 22,
+          "prefill_forwards": 0,
+          "decode_forwards": 0
+        },
+        {
+          "rank": 2,
+          "captured": 0,
+          "weights": 515,
+          "chunks": 245,
+          "prefill_source": "archive",
+          "prefill_plans": 22,
+          "prefill_forwards": 0,
+          "decode_forwards": 0
+        },
+        {
+          "rank": 3,
+          "captured": 0,
+          "weights": 515,
+          "chunks": 245,
+          "prefill_source": "archive",
+          "prefill_plans": 22,
+          "prefill_forwards": 0,
+          "decode_forwards": 0
+        }
+      ],
+      "schedule": {
+        "policy": "pack",
+        "expanded_chunks": 94,
+        "extra_tokens": 92011,
+        "mixed_48": 0,
+        "aligned_tails": 0,
+        "cohort_steps": 0,
+        "streaming_steps": 1
+      },
+      "memory_budget": {
+        "version": 1,
+        "device_budget_bytes": 33562820608,
+        "kv_group_limit": 450,
+        "kv_budget_bytes": 15099494400,
+        "rank_non_kv_bytes": [
+          18460049408,
+          18460049408,
+          18460049408,
+          18460049408
+        ],
+        "completion_domain": "serial-worker"
+      },
+      "optimizations": {
+        "version": 1,
+        "attention": "shared-compact-tc",
+        "tensor_core": {
+          "enabled": true,
+          "reason": "qualified local geometry"
+        },
+        "shared_scratch": {
+          "enabled": true,
+          "reason": "serial scratch"
+        },
+        "shared_blas": {
+          "enabled": true,
+          "reason": "bound compute slot"
+        },
+        "prime_prefill": {
+          "enabled": true,
+          "reason": "graph construction"
+        },
+        "early_backend": {
+          "enabled": true,
+          "reason": "host imports"
+        },
+        "weight_index": {
+          "enabled": true,
+          "reason": "bound"
+        },
+        "file_reads": {
+          "enabled": true,
+          "reason": "native file spans"
+        },
+        "weight_gather": {
+          "enabled": false,
+          "reason": "no bound replica stripes"
+        },
+        "communication": {
+          "reduction": "multimem",
+          "small_reduction": "one_shot",
+          "small_limit_bytes": 65536,
+          "gather": "multimem",
+          "packed": true,
+          "reduce_norm": true
+        },
+        "schedule": {
+          "streaming_prefill_tokens": {
+            "enabled": true,
+            "reason": "prepared mixed forward without a dedicated backbone"
+          },
+          "streaming_ttft_ms": {
+            "enabled": true,
+            "reason": "streaming_prefill_tokens"
+          },
+          "pack": {
+            "enabled": true,
+            "reason": "prepared rows with token budget or long owner-local attention"
+          },
+          "mixed_fa2": {
+            "enabled": true,
+            "reason": "prepared FlashInfer mixed attention"
+          },
+          "kv_leaf_candidates": {
+            "enabled": true,
+            "reason": "physical KV budget"
+          },
+          "mixed_forward": {
+            "enabled": true,
+            "reason": "overlap, token relay and capacity for decode plus prefill or chunked EP"
+          },
+          "local_prefill": {
+            "enabled": false,
+            "reason": "not requested"
+          }
+        }
+      },
+      "startup_plan": {
+        "artifacts": {
+          "prefill_init": true,
+          "prefill_aot": true,
+          "flashinfer_aot": true,
+          "moe_aot": false,
+          "weight_index": true,
+          "ep_prefill_aot": false,
+          "standalone_norm": false,
+          "image_family": "",
+          "serial_shapes": []
+        },
+        "early_meta": false,
+        "transfer": true,
+        "on_storage": true,
+        "native_library": "/home/kanascale/Ember/experiments/runs/native-bootstrap-20261215/libember_transfer-v2.so",
+        "preload_host": true,
+        "read_files": true,
+        "overlap_comm": true,
+        "early_backend": true,
+        "prime_prefill": true
+      }
+    },
+    "B": {
+      "sha256": {
+        "clock.json": "29a1af30f4c978057e653d4d6e97219ed73e03795fd9f414e9b5c3fb412ad045",
+        "command.json": "cbe443d6a6db997f10d4028779301eabf34027e877bdd01dbebc5209872c83d4",
+        "config.json": "78f1e2976f8eab2875eaed893848ba8bbbd0ff653d29d7914391983becf727ce",
+        "engine.json": "25f703aa57f34cf4072c96fb90db38bbf1e90a0ba7dc1028305f237475f4b065",
+        "events.json": "bb8555bd51c358e83e731dddb86b67a7a861cfbb9e817a49f5ecb23efcc8cfa3",
+        "fincore": "f31d571bf1580038b15de883379dd97957ad898b31ca093c8f1e9da324288106",
+        "first.json": "68f93b0739461c833548d3ab8f6498f715e0d0f63cb2b91a239836a733cf3fdd",
+        "identity.after": "557636263a809c40e400eca93104a5bcefe2a53638848547d119ef96d3bc333d",
+        "identity.before": "557636263a809c40e400eca93104a5bcefe2a53638848547d119ef96d3bc333d",
+        "lease.json": "d1a4bc0784b1f420b30bb71fc16be0002457e382383bec01b7e124feff949e61",
+        "marks.json": "4bcbaeb87358b48bb38d8d0443e0d67c9d61dabd0a25dd61d625067017b1028f",
+        "memory.jsonl": "85b3d246b758c96a832ae8ae6a2830be09d4da6eb6b1617eec1dd642b9a1193b",
+        "prompts.json": "bc8e47045c26e20b94bdb75a01fe6713761ef92a4b76639d148f3daf728d23c6",
+        "server.log": "dbe2cf9392f18cab6320c44e81af7d055d0a4d58f782ba79bced441ef6759679",
+        "spec.json": "472d5e878da4d49e5904e4efb787b218b3fbd2b6d0e2b5341fe2696cbe00c831",
+        "summary.json": "feb8d04ea6a743b934773c66e11a14ac49a5cff46dc9d696658d5d77f5348717",
+        "workspace.diff": "e279c281a3b22344e9865aac2ff13335497df734750d743404d6b1c429e08862"
+      },
+      "config": {
+        "arm": "E",
+        "concurrency": 64
+      },
+      "command": {
+        "argv": [
+          "/home/kanascale/ember-baselines/envs/sglang-foundry-seeded-b8eab/bin/python",
+          "experiments/startup_fairness.py",
+          "--child",
+          "/home/kanascale/Ember/experiments/runs/evaluation-serving-20261229/c64/B"
+        ],
+        "env": {
+          "EMBER_BLAS_WORKSPACE_LIBRARY": "/home/kanascale/Ember/experiments/runs/blas-workspace-20261206/native-v2/ember_blas_workspace.so",
+          "PYTHONUNBUFFERED": "1",
+          "EMBER_WORKER_CPU_THREADS": "4",
+          "EMBER_WEIGHT_TRANSFER_LIBRARY": "/home/kanascale/Ember/experiments/runs/native-bootstrap-20261215/libember_transfer-v2.so",
+          "EMBER_VLLM_OPS_DIR": "/home/kanascale/Ember/experiments/runs/vllm-ops-20261229/wheel/vllm",
+          "CUDA_VISIBLE_DEVICES": "4,5,6,7",
+          "PYTHONPATH": "/home/kanascale/Ember:/home/kanascale/Ember/experiments/runs/restore-native-pipeline-20261204/runtime-v4",
+          "EMBER_IMPORT_AUDIT": "1",
+          "PYTHONPYCACHEPREFIX": "/home/kanascale/Ember/experiments/runs/vllm-ops-20261229/pycache",
+          "EMBER_WEIGHT_CPU_THREADS": "8",
+          "LD_LIBRARY_PATH": "/home/kanascale/envs/foundry-native-deps/lib",
+          "HF_HUB_OFFLINE": "1",
+          "OMP_NUM_THREADS": "1",
+          "EMBER_TOKENIZER_OVERLAP": "1",
+          "EMBER_NONFUSED_INIT_PLAN": "1",
+          "EMBER_PREFILL_INIT_PLAN": "1",
+          "EMBER_SAVED_PREFILL_PLANS": "1",
+          "EMBER_DECODE_LIVE_KV": "1",
+          "EMBER_WEIGHT_TRANSFER_OVERLAP": "1",
+          "EMBER_WEIGHT_ON_STORAGE": "1",
+          "EMBER_EARLY_MODEL_META": "1",
+          "EMBER_EXECUTION_IMAGE": "1",
+          "EMBER_IMAGE_STARTUP": "full",
+          "EMBER_NATIVE_LOAD": "1"
+        }
+      },
+      "resident_shards": 17,
+      "lease_observed": "2026-12-29T09:51:55.192816+00:00",
+      "id_sha256": "9780b8253649aca5c942fe6140f1503a21d82e25501810f530ac535ea72fe3a0",
+      "deployment": {
+        "world_size": 4,
+        "max_batch": 64,
+        "max_context": 4096,
+        "block_size": 16,
+        "num_blocks": 4097,
+        "auto_kv_capacity": true,
+        "elastic_kv": true,
+        "device_memory_budget_mib": 24576,
+        "operator_resources": true,
+        "weight_packing": true,
+        "shared_blas_workspace": true,
+        "prefill_decode_overlap": true,
+        "overlap_weight_loading": true,
+        "worker_prepare_overlap": true,
+        "prefill_tail_graphs": true,
+        "prefill_qkv_fusion": true,
+        "prefill_kv_only": true,
+        "prefill_graphs": true,
+        "coalesce_prefill": true,
+        "coalesce_requests": 16,
+        "attention": "flashinfer",
+        "dtype": "bfloat16",
+        "base_addr": 70368744177664,
+        "region_size": "64GB",
+        "prefill_chunk_size": 128,
+        "optimized": true,
+        "decode_fastpath": true,
+        "decode_reduce_norm": true,
+        "model": "/home/kanascale/Ember/experiments/runs/p02-20261212/Qwen3-32B",
+        "mode": "load",
+        "archive": "/home/kanascale/Ember/experiments/runs/vllm-ops-20261229/save4B/archive",
+        "prefill_token_relay": true,
+        "admission_window_ms": 4,
+        "mixed_forward": true,
+        "batch_token_budget": 2048,
+        "load_device_memory_budget_mib": 32008,
+        "pack_tp_buffers": true
+      },
+      "ranks": [
+        {
+          "rank": 0,
+          "captured": 0,
+          "weights": 515,
+          "chunks": 245,
+          "prefill_source": "archive",
+          "prefill_plans": 22,
+          "prefill_forwards": 0,
+          "decode_forwards": 0
+        },
+        {
+          "rank": 1,
+          "captured": 0,
+          "weights": 515,
+          "chunks": 245,
+          "prefill_source": "archive",
+          "prefill_plans": 22,
+          "prefill_forwards": 0,
+          "decode_forwards": 0
+        },
+        {
+          "rank": 2,
+          "captured": 0,
+          "weights": 515,
+          "chunks": 245,
+          "prefill_source": "archive",
+          "prefill_plans": 22,
+          "prefill_forwards": 0,
+          "decode_forwards": 0
+        },
+        {
+          "rank": 3,
+          "captured": 0,
+          "weights": 515,
+          "chunks": 245,
+          "prefill_source": "archive",
+          "prefill_plans": 22,
+          "prefill_forwards": 0,
+          "decode_forwards": 0
+        }
+      ],
+      "schedule": {
+        "policy": "pack",
+        "expanded_chunks": 86,
+        "extra_tokens": 86913,
+        "mixed_48": 0,
+        "aligned_tails": 0,
+        "cohort_steps": 0,
+        "streaming_steps": 1
+      },
+      "memory_budget": {
+        "version": 1,
+        "device_budget_bytes": 33562820608,
+        "kv_group_limit": 456,
+        "kv_budget_bytes": 15300820992,
+        "rank_non_kv_bytes": [
+          18229362688,
+          18229362688,
+          18229362688,
+          18229362688
+        ],
+        "completion_domain": "serial-worker"
+      },
+      "optimizations": {
+        "version": 1,
+        "attention": "vllm-fa3",
+        "tensor_core": {
+          "enabled": true,
+          "reason": "qualified local geometry"
+        },
+        "shared_scratch": {
+          "enabled": true,
+          "reason": "serial scratch"
+        },
+        "shared_blas": {
+          "enabled": true,
+          "reason": "bound compute slot"
+        },
+        "prime_prefill": {
+          "enabled": true,
+          "reason": "graph construction"
+        },
+        "early_backend": {
+          "enabled": true,
+          "reason": "host imports"
+        },
+        "weight_index": {
+          "enabled": true,
+          "reason": "bound"
+        },
+        "file_reads": {
+          "enabled": true,
+          "reason": "native file spans"
+        },
+        "weight_gather": {
+          "enabled": false,
+          "reason": "no bound replica stripes"
+        },
+        "communication": {
+          "reduction": "multimem",
+          "small_reduction": "one_shot",
+          "small_limit_bytes": 65536,
+          "gather": "multimem",
+          "packed": true,
+          "reduce_norm": true
+        },
+        "schedule": {
+          "streaming_prefill_tokens": {
+            "enabled": true,
+            "reason": "prepared mixed forward without a dedicated backbone"
+          },
+          "streaming_ttft_ms": {
+            "enabled": true,
+            "reason": "streaming_prefill_tokens"
+          },
+          "pack": {
+            "enabled": true,
+            "reason": "prepared rows with token budget or long owner-local attention"
+          },
+          "mixed_fa2": {
+            "enabled": false,
+            "reason": "requires prepared FlashInfer mixed attention"
+          },
+          "kv_leaf_candidates": {
+            "enabled": true,
+            "reason": "physical KV budget"
+          },
+          "mixed_forward": {
+            "enabled": true,
+            "reason": "overlap, token relay and capacity for decode plus prefill or chunked EP"
+          },
+          "local_prefill": {
+            "enabled": false,
+            "reason": "not requested"
+          }
+        }
+      },
+      "startup_plan": {
+        "artifacts": {
+          "prefill_init": true,
+          "prefill_aot": true,
+          "flashinfer_aot": false,
+          "moe_aot": false,
+          "weight_index": true,
+          "ep_prefill_aot": false,
+          "standalone_norm": false,
+          "image_family": "",
+          "serial_shapes": []
+        },
+        "early_meta": false,
+        "transfer": true,
+        "on_storage": true,
+        "native_library": "/home/kanascale/Ember/experiments/runs/native-bootstrap-20261215/libember_transfer-v2.so",
+        "preload_host": true,
+        "read_files": true,
+        "overlap_comm": true,
+        "early_backend": true,
+        "prime_prefill": true
+      }
+    },
+    "V": {
+      "sha256": {
+        "actual.json": "7ff2d5c7eebfa86f436452a28659eb51aa09fa61cdc2fbbf05e7bee6ee99b3f1",
+        "clock.json": "5d966196fad7dfe37234a3c2a6e0f3d5e9361df24a802368ad3b435a9ec9309f",
+        "command.json": "aff49dc036e77e6fd511c1360ad208561e3375db1536288c19d143bcee508485",
+        "events.json": "e27e4040be0c029761ea3ba5afdd1ab93fce5db9a979ff933ee8a3f178112705",
+        "fincore": "f31d571bf1580038b15de883379dd97957ad898b31ca093c8f1e9da324288106",
+        "first.json": "3903b16de6611f231f0037d441857f8e38c207608b63a4b989e6c481959534b6",
+        "identity.after": "557636263a809c40e400eca93104a5bcefe2a53638848547d119ef96d3bc333d",
+        "identity.before": "557636263a809c40e400eca93104a5bcefe2a53638848547d119ef96d3bc333d",
+        "lease.json": "5f46bb266cf4702d664da24ffd8b75df2d84fe68fcb9413d467cf228cee58e0d",
+        "marks.json": "b9e316c6190df8a0a52ad1f2e40226e9b6dd59323ece40803f0d997318baf39e",
+        "memory.jsonl": "50e73a944a624ef353c06d6e141fd3e4b9fbf54a6d2cbe5e2204efe5531e6391",
+        "metrics.json": "798f0f29f2853b2c4259488d3cec1c5ee035d7d76ead157f3892c5debc45ba33",
+        "prompts.json": "bc8e47045c26e20b94bdb75a01fe6713761ef92a4b76639d148f3daf728d23c6",
+        "server.log": "a691c77f6bf3da731a96ce4c5d1da999cc61cd66579877847383aa11646668a1",
+        "spec.json": "3c9103b21559a6067214b6ee95d5646bb5a3a97183f5d0d3925307614f69d069",
+        "summary.json": "52f2da191a294659da167650d2fb5287f630767f1730e007f153ee5203232194",
+        "workspace.diff": "e279c281a3b22344e9865aac2ff13335497df734750d743404d6b1c429e08862"
+      },
+      "config": {
+        "arm": "V",
+        "model": "/home/kanascale/Ember/experiments/runs/p02-20261212/Qwen3-32B",
+        "concurrency": 64,
+        "kwargs": {
+          "model": "/home/kanascale/Ember/experiments/runs/p02-20261212/Qwen3-32B",
+          "tensor_parallel_size": 4,
+          "dtype": "bfloat16",
+          "max_model_len": 4096,
+          "max_num_seqs": 64,
+          "max_num_batched_tokens": 2048,
+          "gpu_memory_utilization": 0.315,
+          "seed": 0,
+          "skip_tokenizer_init": false,
+          "block_size": 16,
+          "attention_config": {
+            "backend": "FLASH_ATTN",
+            "flash_attn_version": 3
+          }
+        },
+        "order": "sl"
+      },
+      "command": {
+        "argv": [
+          "/data/nvme2/kanascale/envs/vllm-upstream-0.36.0/bin/python",
+          "/home/kanascale/Ember/experiments/runs/vllm-ops-20261229/bench4V036/runner.py",
+          "/home/kanascale/Ember/experiments/runs/evaluation-serving-20261229/c64/V"
+        ],
+        "env": {
+          "CUDA_VISIBLE_DEVICES": "4,5,6,7",
+          "HF_HUB_OFFLINE": "1",
+          "OMP_NUM_THREADS": "1",
+          "VLLM_WORKER_MULTIPROC_METHOD": "spawn",
+          "VLLM_NO_USAGE_STATS": "1",
+          "PYTHONUNBUFFERED": "1",
+          "PYTHONPATH": "/home/kanascale/Ember",
+          "PYTHONPYCACHEPREFIX": "/home/kanascale/Ember/experiments/runs/vllm-ops-20261229/native-vllm/pycache",
+          "VLLM_CACHE_ROOT": "/home/kanascale/Ember/experiments/runs/vllm-ops-20261229/native-vllm/cache",
+          "TRITON_CACHE_DIR": "/home/kanascale/Ember/experiments/runs/vllm-ops-20261229/native-vllm/triton",
+          "TORCHINDUCTOR_CACHE_DIR": "/home/kanascale/Ember/experiments/runs/vllm-ops-20261229/native-vllm/inductor"
+        }
+      },
+      "resident_shards": 17,
+      "lease_observed": "2026-12-29T09:53:18.432256+00:00",
+      "id_sha256": "9780b8253649aca5c942fe6140f1503a21d82e25501810f530ac535ea72fe3a0",
+      "actual": {
+        "cache_config": "CacheConfig(block_size=16, user_specified_block_size=True, kv_cache_layout=None, prefix_match_unit=None, gpu_memory_utilization=0.315, cache_dtype='auto', is_attention_free=False, num_gpu_blocks_override=None, sliding_window=None, enable_prefix_caching=True, prefix_caching_hash_algo='sha256', prefix_cache_retention_interval=0, kv_cache_dtype_skip_layers=[], sliding_window_cache_dtype=None, mamba_page_size_padded=None, skip_page_size_padded=None, mamba_block_size=None, mamba_cache_dtype='auto', mamba_ssm_cache_dtype='auto', enable_mamba_shared_prefix_checkpoint=False, replayssm_buffer_len=16, use_replayssm=False, use_kda_recoverssm=False, num_gpu_blocks=13056, num_cpu_blocks=None, effective_attention_block_size=16, kv_cache_size_tokens=208896, kv_cache_max_concurrency=51.0, hash_block_size=None, cache_hit_alignment_tokens=None, kv_sharing_fast_prefill=False, swa_bounded_replay=True, kv_cache_memory_bytes=None, enable_extensible_kv_cache=True, kv_offloading_size=None, kv_offloading_backend='native', _block_size_resolved=True, _extensible_kv_cache_resolved=True)",
+        "scheduler_config": "SchedulerConfig(runner_type='generate', max_num_batched_tokens=2048, max_num_scheduled_tokens=None, max_num_seqs=64, max_num_active_seqs=None, max_num_inflight_kv_loads=None, max_async_kv_loads_per_step=None, long_prefill_token_threshold=0, long_prefill_token_threshold_adaptive=False, pp_microbatch_min_tokens=4096, max_num_queued_reqs=None, max_num_queued_tokens=None, enable_chunked_prefill=True, is_multimodal_model=False, max_num_encoder_input_tokens=2048, encoder_cache_size=2048, policy='fcfs', disable_chunked_mm_input=False, scheduler_cls=None, disable_hybrid_kv_cache_manager=False, scheduler_reserve_full_isl=True, watermark=0.0, prefill_schedule_interval=1, enable_prefill_hold=False, prefill_hold_ttft_weight=1.0, prefill_hold_max_wait=1.0, cache_aware_admission_window=0, cache_aware_admission_threshold=0.5, async_scheduling=True, async_scheduling_depth=2, stream_interval=1)",
+        "parallel_config": "ParallelConfig(pipeline_parallel_size=1, tensor_parallel_size=4, prefill_context_parallel_size=1, data_parallel_size=1, data_parallel_size_local=1, data_parallel_rank=0, data_parallel_rank_local=0, data_parallel_master_ip='127.0.0.1', data_parallel_rpc_port=29550, data_parallel_coordinator_startup_timeout_seconds=120, dp_sync_interval=16, data_parallel_master_port=0, data_parallel_backend='mp', data_parallel_external_lb=False, data_parallel_hybrid_lb=False, is_moe_model=False, enable_hc_sp=False, enable_expert_parallel=False, enable_batch_sharded_sampling=False, enable_ep_weight_filter=False, enable_eplb=False, eplb_config=EPLBConfig(window_size=1000, step_interval=3000, num_redundant_experts=0, draft_num_redundant_experts=None, log_balancedness=False, log_balancedness_interval=1, use_async=True, policy=None, communicator=None, initial_placement=None, rebalance=True, enable_migration_batching=False), expert_placement_strategy='linear', all2all_backend='allgather_reducescatter', all2all_timeout_seconds=None, mori_ep_v2=None, max_parallel_loading_workers=None, disable_custom_all_reduce=False, enable_shm_tensor_arena=False, enable_elastic_ep=False, elastic_ep_max_dp_size=1, enable_dbo=False, ubatch_size=0, dbo_decode_token_threshold=32, dbo_prefill_token_threshold=512, dbo_schedule='all-reduce-overlap', disable_nccl_for_dp_synchronization=True, ray_workers_use_nsight=False, ray_runtime_env=None, placement_group=None, distributed_executor_backend='mp', worker_cls='vllm.v1.worker.gpu_worker.Worker', worker_extension_cls='', master_addr='127.0.0.1', master_port=29501, node_rank=0, nnodes=1, numa_bind=False, numa_bind_nodes=None, numa_bind_cpus=None, assigned_physical_gpu_ids=None, distributed_timeout_seconds=None, cpu_distributed_timeout_seconds=None, world_size=4, rank=0, _data_parallel_master_port_list=[], _coord_store_port=0, decode_context_parallel_size=1, dcp_kv_cache_interleave_size=1, dcp_comm_backend='ag_rs', dcp_q_replicate=False, cp_kv_cache_interleave_size=1, _allow_auto_resolve_cp_interleave_size=True, data_parallel_index=0, _api_process_count=1, _api_process_rank=0, enable_fault_tolerance=False, fault_tolerance_config=FaultToleranceConfig(engine_recovery_timeout_sec=120, request_failure_policy='fail'))",
+        "attention_config": "AttentionConfig(backend=<AttentionBackendEnum.FLASH_ATTN: 'vllm.v1.attention.backends.flash_attn.FlashAttentionBackend'>, minimax_m3_msa_decode_backend='cutlass', backend_per_kind={}, flash_attn_version=3, flash_attn_max_num_splits_for_cuda_graph=32, tokenspeed_mla_min_split_kv=1, tq_max_kv_splits_for_cuda_graph=32, use_trtllm_attention=None, disable_flashinfer_q_quantization=False, mla_prefill_backend=None, use_prefill_query_quantization=False, flashinfer_paged_backend='trtllm-gen', trtllm_ragged_backend='trtllm-gen', indexer_kv_dtype='auto', indexer_decode_cp=False, indexer_sparse_logits=None, indexer_logits_dtype='auto', sparse_mla_shard_q=True, sparse_mla_shard_q_mode='default', sparse_mla_shard_q_min_tokens=1024, minimax_m3_indexer_cp=False, hisparse_config=None, use_non_causal=False, sparse_mla_force_mqa=False, sparse_mla_prefill_workspace_factor=5, flex_attn_block_m=None, flex_attn_block_n=None, flex_attn_q_block_size=None, flex_attn_kv_block_size=None)",
+        "compilation_config": "{'mode': <CompilationMode.VLLM_COMPILE: 3>, 'debug_dump_path': None, 'cache_dir': '', 'compile_cache_save_format': 'binary', 'backend': 'inductor', 'custom_ops': ['none'], 'ir_enable_torch_wrap': True, 'splitting_ops': ['vllm::unified_attention_with_output', 'vllm::unified_mla_attention_with_output', 'vllm::mamba_mixer2', 'vllm::short_conv', 'vllm::zaya_cca', 'vllm::zaya_single_forward_attention', 'vllm::zaya_single_forward_attend', 'vllm::zaya_ar_decode_attention', 'vllm::linear_attention', 'vllm::qwen_gdn_attention_core', 'vllm::qwen_gdn_attention_core_fused_norm_packed', 'vllm::qwen_gdn_attention_core_fused_norm_rocm', 'vllm::gdn_attention_core_xpu', 'vllm::olmo_hybrid_gdn_full_forward', 'vllm::nemotron_shortcut_gdp', 'vllm::nemotron_shortcut_sdsa_indexer', 'vllm::sparse_attn_indexer', 'vllm::rocm_aiter_sparse_attn_indexer', 'vllm::deepseek_v4_attention', 'vllm::hpc_rope_norm_forward', 'vllm::step5_csa_attention', 'vllm::unified_kv_cache_update', 'vllm::unified_mla_kv_cache_update'], 'compile_mm_encoder': False, 'cudagraph_mm_encoder': False, 'encoder_cudagraph_token_budgets': [], 'encoder_cudagraph_max_token_budget': 5120, 'encoder_cudagraph_max_vision_items_per_batch': 0, 'encoder_cudagraph_max_frames_per_batch': None, 'cudagraph_decoder_replay': True, 'decoder_replay_cudagraph_capture_sizes': [], 'decoder_replay_trim_threshold': 768, 'compile_sizes': [], 'compile_ranges_endpoints': [204, 2048], 'inductor_compile_config': {'enable_auto_functionalized_v2': False, 'combo_kernels': True, 'benchmark_combo_kernel': True}, 'inductor_passes': {}, 'cudagraph_mode': <CUDAGraphMode.FULL_AND_PIECEWISE: (2, 1)>, 'use_breakable_cudagraph': False, 'cudagraph_num_of_warmups': 1, 'cudagraph_capture_sizes': [1, 2, 4, 8, 16, 24, 32, 40, 48, 56, 64, 72, 80, 88, 96, 104, 112, 120, 128], 'prefill_cudagraph_capture_token_sizes': [1, 2, 4, 8, 16, 24, 32, 40, 48, 56, 64, 72, 80, 88, 96, 104, 112, 120, 128], 'max_prefill_cudagraph_capture_tokens': 128, 'decode_cudagraph_capture_request_sizes': [1, 2, 4, 8, 16, 24, 32, 40, 48, 56, 64], 'max_decode_cudagraph_capture_requests': 64, 'max_decode_cudagraph_capture_tokens': None, 'cudagraph_copy_inputs': False, 'cudagraph_specialize_lora': True, 'use_inductor_graph_partition': False, 'pass_config': {'fuse_norm_quant': False, 'fuse_act_quant': False, 'fuse_attn_quant': False, 'fuse_allreduce_rms': True, 'enable_qk_norm_rope_fusion': False, 'fuse_rope_kvcache_cat_mla': False, 'fuse_act_padding': False, 'fuse_mla_dual_rms_norm': None, 'fuse_rope_kvcache': None, 'fuse_qk_norm_rope_kvcache': False}, 'max_cudagraph_capture_size': 128, 'dynamic_shapes_config': {'type': <DynamicShapesType.BACKED: 'backed'>, 'evaluate_guards': False, 'assume_32_bit_indexing': False}, 'local_cache_dir': None, 'fast_moe_cold_start': False, 'static_all_moe_layers': []}",
+        "kernel_config": "KernelConfig(ir_op_priority=IrOpPriorityConfig(rms_norm=['native'], fused_add_rms_norm=['native'], gelu_and_mul_sparse=['triton', 'native'], rotary_embedding=['native'], rotary_embedding_query_only=['native']), enable_flashinfer_autotune=True, enable_flashinfer_mm_encoder_autotune=False, enable_rocm_segmented_attn_autotune=False, enable_rocm_aiter_gemm_warmup=False, enable_cutedsl_warmup=True, enable_jit_warmup=True, deepep_v2_do_expand=False, deepep_v2_do_cpu_sync=False, monokernel=False, amd_kernels=AmdKernelsConfig(enabled=True, serving_transient_gib=None, disabled_routes=[], indexer_max_ctx=0, prefill_warmup=True), moe_backend='auto', step5_attention_backend='native', sparse_indexer_topk_backend='auto', flashinfer_sparse_mla_kernel='auto', linear_backend='auto', linear_backend_per_quant=None, rdna_hybrid_w4a16_prefill_dequant='disable', b12x_moe_uncompressed_scales=False)",
+        "optimization_level": "2"
+      }
+    },
+    "S": {
+      "sha256": {
+        "clock.json": "d2ad7e96e0c9f1af2030a43a2416750e04d4bf348b9435e3bcd672690525af8b",
+        "command.json": "0704dce115410821bee97c97be8808480899ed48423b7d22c2469c203a6e0c21",
+        "events.json": "75ede709271a4d4a61e77a8883c67225377ae9dbc26e0a0de390cfe937c93763",
+        "fincore": "f31d571bf1580038b15de883379dd97957ad898b31ca093c8f1e9da324288106",
+        "first.json": "3dcd506a9b1745b60d46dfd8798d7edbde2e6fa98db55a0bc47126e6e8f3717e",
+        "identity.after": "557636263a809c40e400eca93104a5bcefe2a53638848547d119ef96d3bc333d",
+        "identity.before": "557636263a809c40e400eca93104a5bcefe2a53638848547d119ef96d3bc333d",
+        "lease.json": "355bf3ca87c200c25da15e2b0f6c30125080227cb739f38d0b5d376b36fecff7",
+        "marks.json": "2c2170a60734a6c4959e3d9aa2bb9f91585487cbc3b5af254bb36752f7b4d33f",
+        "memory.jsonl": "1fe1870e1af536edff5ee4fc00056d1e7500eb0a56ed319f1b9c6d20fab37e66",
+        "prompts.json": "bc8e47045c26e20b94bdb75a01fe6713761ef92a4b76639d148f3daf728d23c6",
+        "server.log": "10619724e71a71441192fbfd33a1cee0d7a10a1e9bdfdbcb8fad79a06e8a7412",
+        "spec.json": "90e2df8d11cd9deb5ec550ddf74a9a89b16430b8614cb934483e7a51750ada6f",
+        "summary.json": "2331047a96b329d36ace325ed66abec926ee7ee437a7c3dd1e7c4c150e22513d",
+        "workspace.diff": "e279c281a3b22344e9865aac2ff13335497df734750d743404d6b1c429e08862"
+      },
+      "config": {
+        "arm": "S",
+        "model": "/home/kanascale/Ember/experiments/runs/p02-20261212/Qwen3-32B",
+        "concurrency": 64,
+        "args": [
+          "--model-path",
+          "/home/kanascale/Ember/experiments/runs/p02-20261212/Qwen3-32B",
+          "--tp-size",
+          "4",
+          "--host",
+          "127.0.0.1",
+          "--port",
+          "39597",
+          "--dtype",
+          "bfloat16",
+          "--context-length",
+          "4096",
+          "--max-running-requests",
+          "64",
+          "--max-total-tokens",
+          "196608",
+          "--mem-fraction-static",
+          "0.31",
+          "--page-size",
+          "16",
+          "--chunked-prefill-size",
+          "2048",
+          "--attention-backend",
+          "flashinfer",
+          "--cuda-graph-backend-decode",
+          "full",
+          "--cuda-graph-max-bs-decode",
+          "64",
+          "--cuda-graph-bs-decode",
+          "1",
+          "2",
+          "4",
+          "8",
+          "16",
+          "32",
+          "64",
+          "--stream-interval",
+          "1",
+          "--random-seed",
+          "0",
+          "--enable-mixed-chunk",
+          "--served-model-name",
+          "Qwen3-32B",
+          "--cuda-graph-max-bs-prefill",
+          "2048"
+        ],
+        "order": "sl"
+      },
+      "command": {
+        "argv": [
+          "/data/nvme2/kanascale/envs/sglang-upstream-1.0.1/bin/python",
+          "experiments/startup_fairness.py",
+          "--child",
+          "/home/kanascale/Ember/experiments/runs/evaluation-serving-20261229/c64/S"
+        ],
+        "env": {
+          "OMP_NUM_THREADS": "1",
+          "HF_HUB_OFFLINE": "1",
+          "TRANSFORMERS_OFFLINE": "1",
+          "PYTHONUNBUFFERED": "1",
+          "SGLANG_JIT_CACHE_DIR": "/data/nvme2/kanascale/Ember/experiments/runs/token-check-20261221/sglang-jit",
+          "CUDA_VISIBLE_DEVICES": "4,5,6,7",
+          "PYTHONPYCACHEPREFIX": "/data/nvme2/kanascale/Ember/experiments/runs/timeline-20261224/bytecode/S"
+        }
+      },
+      "resident_shards": 17,
+      "lease_observed": "2026-12-29T09:55:36.165833+00:00",
+      "id_sha256": "9780b8253649aca5c942fe6140f1503a21d82e25501810f530ac535ea72fe3a0",
+      "decode_running_queue_pairs": [
+        [
+          4,
+          0
+        ],
+        [
+          5,
+          0
+        ],
+        [
+          44,
+          0
+        ],
+        [
+          64,
+          0
+        ]
+      ],
+      "restore_ranks": [],
+      "retraction_messages": []
+    },
+    "C": {
+      "sha256": {
+        "clock.json": "d531f3330fdc6742cc513c6c12c4c359f9db0d342f46bdee274b71b60e1d31db",
+        "command.json": "c0999abb445ee03df4ceb54915851bd192a9fd58c08f24f8c9558098c9af3ca6",
+        "events.json": "5d3f0f5b650750a4b664550c79d812a89b415a049dbce97e41a9ef91f93315a9",
+        "fincore": "f31d571bf1580038b15de883379dd97957ad898b31ca093c8f1e9da324288106",
+        "first.json": "7adebac3a0ad3f6b7c6d98742d7e944d9efe0bf4bd3627d1872ee88826cafa1d",
+        "identity.after": "557636263a809c40e400eca93104a5bcefe2a53638848547d119ef96d3bc333d",
+        "identity.before": "557636263a809c40e400eca93104a5bcefe2a53638848547d119ef96d3bc333d",
+        "lease.json": "5d6e13b6f370c5ad05ae8866a76b98d2ab4b21ec4fd4219c64746a7a2690effb",
+        "marks.json": "7b915e812ee9d2c15a4e3f76f4fc8799f4d0d360686b865eaaed374306855587",
+        "memory.jsonl": "e8dcc5e27ee12b4edd4eaeaec7167164a2207e536f3926eba2454bb9727aec26",
+        "prompts.json": "bc8e47045c26e20b94bdb75a01fe6713761ef92a4b76639d148f3daf728d23c6",
+        "server.log": "89a66eb595b052603f842247f9c235f5d0034834843cfe69a76bcbb51decaec5",
+        "spec.json": "09c65baf2ee49cc5fee05a84ebe6854babf87d8dd9d03c778998c7b4dc11d176",
+        "summary.json": "8cebe246134db3a32f9bbece0f61004ab968587243ca5c971d2120d3d23dca03",
+        "workspace.diff": "e279c281a3b22344e9865aac2ff13335497df734750d743404d6b1c429e08862"
+      },
+      "config": {
+        "arm": "S",
+        "model": "/home/kanascale/Ember/experiments/runs/p02-20261212/Qwen3-32B",
+        "concurrency": 64,
+        "args": [
+          "--model-path",
+          "/home/kanascale/Ember/experiments/runs/p02-20261212/Qwen3-32B",
+          "--tp-size",
+          "4",
+          "--host",
+          "127.0.0.1",
+          "--port",
+          "53671",
+          "--dtype",
+          "bfloat16",
+          "--context-length",
+          "4096",
+          "--max-running-requests",
+          "64",
+          "--max-total-tokens",
+          "163840",
+          "--mem-fraction-static",
+          "0.31",
+          "--page-size",
+          "16",
+          "--chunked-prefill-size",
+          "2048",
+          "--attention-backend",
+          "flashinfer",
+          "--cuda-graph-backend-decode",
+          "full",
+          "--cuda-graph-max-bs-decode",
+          "64",
+          "--cuda-graph-bs-decode",
+          "1",
+          "2",
+          "4",
+          "8",
+          "16",
+          "32",
+          "64",
+          "--stream-interval",
+          "1",
+          "--random-seed",
+          "0",
+          "--enable-mixed-chunk",
+          "--served-model-name",
+          "Qwen3-32B",
+          "--cuda-graph-max-bs-prefill",
+          "2048",
+          "--disable-flashinfer-autotune",
+          "--cuda-graph-backend-prefill",
+          "disabled",
+          "--disable-custom-all-reduce",
+          "--enable-torch-symm-mem",
+          "--cuda-graph-persistence",
+          "load",
+          "--cuda-graph-persistence-config",
+          "/home/kanascale/Ember/experiments/runs/evaluation-e2e-20261229/foundry.toml"
+        ],
+        "order": "sl"
+      },
+      "command": {
+        "argv": [
+          "/data/nvme2/kanascale/envs/sglang-upstream-1.0.1/bin/python",
+          "experiments/startup_fairness.py",
+          "--child",
+          "/home/kanascale/Ember/experiments/runs/evaluation-serving-20261229/c64/C"
+        ],
+        "env": {
+          "OMP_NUM_THREADS": "1",
+          "HF_HUB_OFFLINE": "1",
+          "TRANSFORMERS_OFFLINE": "1",
+          "PYTHONUNBUFFERED": "1",
+          "SGLANG_JIT_CACHE_DIR": "/data/nvme2/kanascale/Ember/experiments/runs/token-check-20261221/sglang-jit",
+          "CUDA_VISIBLE_DEVICES": "4,5,6,7",
+          "PYTHONPYCACHEPREFIX": "/data/nvme2/kanascale/Ember/experiments/runs/timeline-20261224/bytecode/S",
+          "PYTHONPATH": "/home/kanascale/Ember/experiments/runs/evaluation-e2e-20261229/foundry-addon"
+        }
+      },
+      "resident_shards": 17,
+      "lease_observed": "2026-12-29T09:57:38.967816+00:00",
+      "id_sha256": "9780b8253649aca5c942fe6140f1503a21d82e25501810f530ac535ea72fe3a0",
+      "decode_running_queue_pairs": [
+        [
+          4,
+          0
+        ],
+        [
+          22,
+          0
+        ],
+        [
+          53,
+          11
+        ]
+      ],
+      "restore_ranks": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "retraction_messages": []
+    }
+  }
+}

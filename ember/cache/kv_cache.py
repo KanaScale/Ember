@@ -188,6 +188,13 @@ class PagedKVStore:
 
     def copy_pages(self, copies):
         page_size = self.geometry.block_size
+        if self.virtual is not None:
+            # Dense VMM stores both planes contiguously. Copy only the live prefix.
+            rows = self.virtual.token_rows
+            for copy in copies:
+                src, dst = copy.source * page_size, copy.destination * page_size
+                rows[dst:dst + copy.tokens].copy_(rows[src:src + copy.tokens])
+            return
         for copy in copies:
             source, destination = copy.source * page_size, copy.destination * page_size
             for tensor in (self.key, self.value):

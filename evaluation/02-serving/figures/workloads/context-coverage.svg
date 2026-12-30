@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 444" width="1060" height="444" role="img" aria-labelledby="title desc">
+<title id="title">Context coverage of six production traces</title>
+<desc id="desc">Share of requests with positive input and output whose combined length fits the stated token budget. Numeric columns are cumulative. The final column counts overlength requests.</desc>
+<rect width="1060" height="444" fill="white"/>
+<g font-family="Inter, Segoe UI, Arial, sans-serif" fill="#172d40" font-variant="tabular-nums">
+<text x="26" y="35" font-size="24" font-weight="650" text-anchor="start" fill="#172d40">How much of each trace fits the context budget?</text>
+<text x="26" y="62" font-size="15" font-weight="400" text-anchor="start" fill="#435971">Input + output tokens per request   /   Positive lengths only   /   No truncation</text>
+<rect x="26.00" y="83" width="15.00" height="15" fill="#18598B"/>
+<text x="49" y="96" font-size="14" font-weight="400" text-anchor="start" fill="#172d40">1–4,096 tokens</text>
+<rect x="209.00" y="83" width="15.00" height="15" fill="#80C6B6"/>
+<text x="232" y="96" font-size="14" font-weight="400" text-anchor="start" fill="#172d40">4,097–40,960 tokens</text>
+<rect x="425.00" y="83" width="15.00" height="15" fill="#E18244"/>
+<text x="448" y="96" font-size="14" font-weight="400" text-anchor="start" fill="#172d40">Over 40,960 tokens</text>
+<text x="26" y="134" font-size="14" font-weight="600" text-anchor="start" fill="#172d40">Trace</text>
+<text x="274" y="134" font-size="14" font-weight="600" text-anchor="start" fill="#172d40">Share of requests</text>
+<text x="773" y="134" font-size="14" font-weight="600" text-anchor="end" fill="#172d40">≤ 4,096</text>
+<text x="895" y="134" font-size="14" font-weight="600" text-anchor="end" fill="#172d40">≤ 40,960</text>
+<text x="1032" y="134" font-size="14" font-weight="600" text-anchor="end" fill="#172d40">Over 40,960 (n)</text>
+<rect x="26.00" y="147" width="1006.00" height="1" fill="#dce4eb"/>
+<text x="26" y="175" font-size="15" font-weight="500" text-anchor="start" fill="#172d40">Azure LMM</text>
+<rect x="274.00" y="160" width="327.83" height="19" fill="#18598B"/>
+<rect x="601.83" y="160" width="67.15" height="19" fill="#80C6B6"/>
+<rect x="668.98" y="160" width="1.02" height="19" fill="#E18244"/>
+<text x="773" y="175" font-size="15" font-weight="600" text-anchor="end" fill="#172d40">82.79%</text>
+<text x="895" y="175" font-size="15" font-weight="600" text-anchor="end" fill="#172d40">99.74%</text>
+<text x="1032" y="175" font-size="15" font-weight="500" text-anchor="end" fill="#172d40">2,584</text>
+<rect x="26.00" y="191" width="1006.00" height="1" fill="#dce4eb"/>
+<text x="26" y="219" font-size="15" font-weight="500" text-anchor="start" fill="#172d40">Mooncake · Conversation</text>
+<rect x="274.00" y="204" width="127.48" height="19" fill="#18598B"/>
+<rect x="401.48" y="204" width="249.63" height="19" fill="#80C6B6"/>
+<rect x="651.11" y="204" width="18.89" height="19" fill="#E18244"/>
+<text x="773" y="219" font-size="15" font-weight="600" text-anchor="end" fill="#172d40">32.19%</text>
+<text x="895" y="219" font-size="15" font-weight="600" text-anchor="end" fill="#172d40">95.23%</text>
+<text x="1032" y="219" font-size="15" font-weight="500" text-anchor="end" fill="#172d40">574</text>
+<rect x="26.00" y="235" width="1006.00" height="1" fill="#dce4eb"/>
+<text x="26" y="263" font-size="15" font-weight="500" text-anchor="start" fill="#172d40">Mooncake · Tool &amp; Agent</text>
+<rect x="274.00" y="248" width="112.44" height="19" fill="#18598B"/>
+<rect x="386.44" y="248" width="275.14" height="19" fill="#80C6B6"/>
+<rect x="661.58" y="248" width="8.42" height="19" fill="#E18244"/>
+<text x="773" y="263" font-size="15" font-weight="600" text-anchor="end" fill="#172d40">28.39%</text>
+<text x="895" y="263" font-size="15" font-weight="600" text-anchor="end" fill="#172d40">97.87%</text>
+<text x="1032" y="263" font-size="15" font-weight="500" text-anchor="end" fill="#172d40">502</text>
+<rect x="26.00" y="279" width="1006.00" height="1" fill="#dce4eb"/>
+<text x="26" y="307" font-size="15" font-weight="500" text-anchor="start" fill="#172d40">BurstGPT 1</text>
+<rect x="274.00" y="292" width="394.66" height="19" fill="#18598B"/>
+<rect x="668.66" y="292" width="1.34" height="19" fill="#80C6B6"/>
+<rect x="670.00" y="292" width="0.00" height="19" fill="#E18244"/>
+<text x="773" y="307" font-size="15" font-weight="600" text-anchor="end" fill="#172d40">99.66%</text>
+<text x="895" y="307" font-size="15" font-weight="600" text-anchor="end" fill="#172d40">100.00%</text>
+<text x="1032" y="307" font-size="15" font-weight="500" text-anchor="end" fill="#172d40">0</text>
+<rect x="26.00" y="323" width="1006.00" height="1" fill="#dce4eb"/>
+<text x="26" y="351" font-size="15" font-weight="500" text-anchor="start" fill="#172d40">BurstGPT 2</text>
+<rect x="274.00" y="336" width="395.69" height="19" fill="#18598B"/>
+<rect x="669.69" y="336" width="0.31" height="19" fill="#80C6B6"/>
+<rect x="670.00" y="336" width="0.00" height="19" fill="#E18244"/>
+<text x="773" y="351" font-size="15" font-weight="600" text-anchor="end" fill="#172d40">99.92%</text>
+<text x="895" y="351" font-size="15" font-weight="600" text-anchor="end" fill="#172d40">100.00%</text>
+<text x="1032" y="351" font-size="15" font-weight="500" text-anchor="end" fill="#172d40">0</text>
+<rect x="26.00" y="367" width="1006.00" height="1" fill="#dce4eb"/>
+<text x="26" y="395" font-size="15" font-weight="500" text-anchor="start" fill="#172d40">BurstGPT 3</text>
+<rect x="274.00" y="380" width="391.95" height="19" fill="#18598B"/>
+<rect x="665.95" y="380" width="3.96" height="19" fill="#80C6B6"/>
+<rect x="669.91" y="380" width="0.09" height="19" fill="#E18244"/>
+<text x="773" y="395" font-size="15" font-weight="600" text-anchor="end" fill="#172d40">98.98%</text>
+<text x="895" y="395" font-size="15" font-weight="600" text-anchor="end" fill="#172d40">99.98%</text>
+<text x="1032" y="395" font-size="15" font-weight="500" text-anchor="end" fill="#172d40">1,097</text>
+<rect x="26.00" y="411" width="1006.00" height="1" fill="#dce4eb"/>
+<text x="26" y="433" font-size="13" font-weight="400" text-anchor="start" fill="#435971">Coverage is computed from metadata. It does not establish engine support for a given context length.</text>
+</g></svg>

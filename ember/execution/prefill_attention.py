@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import time
+from itertools import pairwise
 from math import ceil
 from typing import TYPE_CHECKING
 
@@ -48,9 +49,11 @@ class PagedChunkAttention:
     """Plan once per chunk and reuse the plan across all Qwen3 layers."""
 
     request_capacity = 0
+    mixed_fa2_policy = 'auto'
+    split_rows = 0
 
     def __init__(self, *, workspace_bytes: int = 128 * 1024 * 1024, workspace=None, step_resources=None,
-                 graph_options=None, request_capacity=0, turnover=False, groups=(), fa3_config=None,
+                 graph_options=None, request_capacity=0, mixed_fa2_policy='auto', groups=(), fa3_config=None,
                  graph_shape=None):
         import torch
 
@@ -63,21 +66,28 @@ class PagedChunkAttention:
               or not workspace.is_contiguous() or workspace.numel() < workspace_bytes):
             raise ValueError('invalid externally bound prefill workspace')
         self.fa3_config = fa3_config
-        self.turnover = turnover and graph_options is None and fa3_config is None
+        if graph_options is None and fa3_config is None:
+            self.mixed_fa2_policy = mixed_fa2_policy
         if fa3_config is not None:
             from .vllm_ops import PagedFA3
             rows, batch = graph_shape or (None, fa3_config.max_batch)
             self.wrapper = PagedFA3(fa3_config, batch, graph_rows=rows)
         else:
             from flashinfer.prefill import BatchPrefillWithPagedKVCacheWrapper
-            wrapper = _mixed_wrapper(BatchPrefillWithPagedKVCacheWrapper) if self.turnover else BatchPrefillWithPagedKVCacheWrapper
-            def planner():
-                return wrapper(workspace, kv_layout="NHD", **(graph_options or {}))
-            if groups:
+            wrapper = BatchPrefillWithPagedKVCacheWrapper
+            if self.mixed_fa2_policy in ('rows', 'tokens'):
+                wrapper = _mixed_wrapper(wrapper)
+            def make_plan(**options):
+                def planner():
+                    return wrapper(workspace, kv_layout="NHD", **options)
+                if not groups:
+                    return planner()
                 from ember.cache.layer_attention import LayerAttention
-                self.wrapper = LayerAttention(planner,groups)
-            else:
-                self.wrapper = planner()
+                return LayerAttention(planner, groups)
+            self.wrapper = make_plan(**(graph_options or {}))
+            if self.mixed_fa2_policy == 'split':
+                # Keep the restored initializer's allocation order unchanged.
+                self.make_plan = make_plan
         self.workspace = workspace
         self.plan_calls = 0
         self.plan_seconds = 0.0
@@ -90,8 +100,10 @@ class PagedChunkAttention:
         blocks: tuple[int, ...], page_size: int, num_qo_heads: int,
         num_kv_heads: int, head_dim: int, dtype: torch.dtype,
     ) -> None:
-        torch = self.torch
         started = time.perf_counter()
+        self.split_rows = 0
+        if self.mixed_fa2_policy in ('rows', 'tokens'):
+            self.wrapper.prefer_fa2 = False
         qo, kv, indices, last = chunk_page_metadata(
             past_slots, write_slots, blocks, page_size,
         )
@@ -99,17 +111,29 @@ class PagedChunkAttention:
                             num_kv_heads, head_dim, dtype, started)
 
     def plan_batch(self, chunks, block_tables, *, page_size, num_qo_heads,
-                   num_kv_heads, head_dim, dtype, mixed=False, retain_metadata=False):
+                   num_kv_heads, head_dim, dtype, mixed_rows=0, retain_metadata=False):
         started = time.perf_counter()
-        if self.turnover:
-            prefer = mixed and sum(len(c.token_ids)==1 for c in chunks)*2 > len(chunks)
-            self.wrapper.prefer_fa2 = prefer
+        if self.mixed_fa2_policy == 'split':
+            # mixed_chunks puts exactly one row per decode task first. A
+            # one-token prompt suffix still belongs to the prefill plan.
+            self.split_rows = mixed_rows
+            if mixed_rows:
+                dec = batch_page_metadata(chunks[:mixed_rows], block_tables[:mixed_rows], page_size)
+                self._plan_metadata(dec, page_size, num_qo_heads, num_kv_heads, head_dim, dtype, started,
+                                    wrapper=self.decode_wrapper)
+                started = time.perf_counter()
+                chunks, block_tables = chunks[mixed_rows:], block_tables[mixed_rows:]
         metadata = batch_page_metadata(chunks, block_tables, page_size, self.request_capacity)
+        if self.mixed_fa2_policy in ('rows', 'tokens'):
+            # Query offsets include the live prefill volume. Trailing padding adds no tokens.
+            qo = metadata[0]
+            total = qo[-1] if self.mixed_fa2_policy == 'tokens' else len(chunks)
+            self.wrapper.prefer_fa2 = bool(mixed_rows) and 2 * sum(b - a == 1 for a, b in pairwise(qo)) > total
         self._plan_metadata(metadata, page_size, num_qo_heads, num_kv_heads, head_dim, dtype, started,
                             retain_metadata=retain_metadata)
 
     def _plan_metadata(self, metadata, page_size, num_qo_heads, num_kv_heads, head_dim, dtype, started,
-                       *, retain_metadata=False):
+                       *, retain_metadata=False, wrapper=None):
         torch = self.torch
         qo, kv, indices, last = metadata
         metadata_done = time.perf_counter()
@@ -122,7 +146,8 @@ class PagedChunkAttention:
             indices_tensor = torch.tensor(indices, dtype=torch.int32)
             last_tensor = torch.tensor(last, dtype=torch.int32)
         tensors_done = time.perf_counter()
-        self.wrapper.plan(
+        planner = self.wrapper if wrapper is None else wrapper
+        planner.plan(
             qo_tensor,
             kv_tensor,
             indices_tensor,
@@ -144,6 +169,12 @@ class PagedChunkAttention:
         self.wrapper_plan_seconds += finished - tensors_done
 
     def run(self, query: torch.Tensor, cache: tuple[torch.Tensor, torch.Tensor], *, out=None) -> torch.Tensor:
+        if (n := self.split_rows):
+            if out is None:
+                out = self.torch.empty_like(query)
+            self.decode_wrapper.run(query[:n], cache, out=out[:n])
+            self.wrapper.run(query[n:], cache, out=out[n:])
+            return out
         if out is None:
             return self.wrapper.run(query, cache)
         return self.wrapper.run(query, cache, out=out)

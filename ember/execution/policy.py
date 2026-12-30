@@ -68,7 +68,7 @@ SCHEDULING_FEATURES = (
     Feature('pack', lambda c: prepared_turnover(c) or long_owner_prefill(c),
             lambda c: c.optimize_turnover, 'prepared rows with token budget or long owner-local attention'),
     Feature('mixed_fa2', lambda c: prepared_turnover(c) and getattr(c, 'operator_backend', 'ember') == 'ember',
-            lambda c: c.optimize_turnover, 'prepared FlashInfer mixed attention'),
+            lambda c: c.optimize_turnover and c.mixed_fa2_policy != 'auto', 'prepared FlashInfer mixed attention'),
     Feature('kv_leaf_candidates', lambda c: prepared_turnover(c) and c.capabilities.physical_kv,
             lambda c: c.optimize_turnover, 'physical KV budget'),
     Feature('mixed_forward', supports_mixed, lambda c: c.mixed_forward,

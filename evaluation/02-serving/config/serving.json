@@ -1,0 +1,214 @@
+{
+  "section": "2.6",
+  "status": "synthetic_and_azure_offline_complete",
+  "prepared": "2026-12-29",
+  "environment": {
+    "server": "h20",
+    "gpu": "H20",
+    "preferred_gpus": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "cpu_affinity": "90-179",
+    "model": "Qwen3-32B",
+    "dtype": "bfloat16",
+    "tp": 4,
+    "dp": 1,
+    "device_limit_mib": 32768,
+    "nvml_interval_ms": 20,
+    "clock": "time.perf_counter_ns",
+    "transport": "same-host direct async streaming",
+    "runs_per_cell": 1,
+    "startup": "synthetic uses a new process per engine and existing caches. Online and offline priming follow the separate workload plans."
+  },
+  "candidates": {
+    "primary": [
+      "Ember + Native Ops",
+      "Ember + vLLM Ops",
+      "vLLM",
+      "SGLang",
+      "SGLang + Foundry"
+    ],
+    "deployment_ids_2_5": ["A", "B", "V", "S", "C"],
+    "versions_checked_20261229": {
+      "sglang": "1.0.1",
+      "vllm": "0.36.0",
+      "foundry-core": "0.1.0"
+    },
+    "accepted_ember_runtime": "Foundry v4",
+    "deployment_reference": "../01-end-to-end/config.json",
+    "recheck_stable_versions_before_measurement": true
+  },
+  "engine": {
+    "max_batch": 64,
+    "batch_token_budget": 2048,
+    "page_tokens": 16,
+    "temperature": 0,
+    "ignore_eos": true,
+    "speculative_decoding": false,
+    "prefix_cache": true,
+    "context_policy": "model_default",
+    "model_dir": "/home/kanascale/Ember/experiments/runs/p02-20261212/Qwen3-32B",
+    "model_config": "config/qwen3-32b.config.json",
+    "model_config_sha256": "97e295b63283935788fac5e4f8860862a56d4089538cafc93f0431f2ebe483bb"
+  },
+  "synthetic": {
+    "measurement": {
+      "max_context": 4096,
+      "ember_save_mib": 24576,
+      "ember_load_mib": 32008,
+      "archive_4096": "experiments/runs/vllm-ops-20261229/save4A/archive",
+      "ember_vllm_ops_archive_4096": "experiments/runs/vllm-ops-20261229/save4B/archive",
+      "sglang_foundry_archive_4096": "experiments/runs/evaluation-e2e-20261229/foundry-archive",
+      "date": "2026-12-29",
+      "order": ["A", "B", "V", "S", "C"],
+      "gpu_ids": [4, 5, 6, 7],
+      "process": "One per engine. Existing caches and all 17 weight shards resident. No separate priming process.",
+      "time_scope": "First measured submission through final text completion. Excludes startup and 1+4 warmup.",
+      "server_root": "/home/kanascale/Ember",
+      "raw_run": "experiments/runs/evaluation-serving-20261229/c64",
+      "driver_hashes": {
+        "experiments/startup_fairness.py": "4d00925ff39ddb7d963d3bf2c9412eb616ac3710329a58d0d6c972913cca0477",
+        "experiments/runs/vllm-ops-20261229/bench4V036/runner.py": "c7081b7084d3045d6298db24e4beaf741726f516a2b3079a90344fe73ed85790",
+        "benchmarks/memory.py": "5e8c944256f811e003d7b2e113cec9e6fa2fb1e8353dfcd89d951aa8d130b441"
+      },
+      "reference_tokens": "experiments/runs/default-buckets-20261214/default/evidence/tokens.json",
+      "results": "data/c64/summary.csv",
+      "evidence": "data/c64/evidence.json"
+    },
+    "estimated_schedule": "data/paper/synthetic-schedule.csv",
+    "estimated_reservation_minutes": 15,
+    "optional_split_by_id": [["A", "B", "V"], ["S", "C"]],
+    "inputs": "data/inputs/c64/prompts.json",
+    "manifest": "data/inputs/c64/artificial.csv",
+    "warmup": {
+      "indices": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "batches": [
+        1,
+        4
+      ],
+      "output_tokens": 32
+    },
+    "first_index": 5,
+    "requests": 128,
+    "inflight": 64,
+    "refill": "on completion, in file order",
+    "input_tokens": 2048,
+    "output_tokens": 1024,
+    "expected_output_tokens": 131072,
+    "steady_global_token_ordinals": [
+      32768,
+      98304
+    ],
+    "reference_load": "experiments/runs/vllm-ops-20261229/bench4A/load/",
+    "tokenizer_sha256": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4"
+  },
+  "production": {
+    "traces": [
+      "azure",
+      "conversation",
+      "toolagent",
+      "burst1",
+      "burst2",
+      "burst3"
+    ],
+    "excluded_from_real": [
+      "synthetic"
+    ],
+    "sources": "data/sources/sources.json",
+    "integrity": "data/sources/SHA256SUMS",
+    "profile": "data/sources/profile.csv",
+    "coverage": "data/sources/coverage.csv",
+    "min_input": 1,
+    "min_output": 1,
+    "sort": [
+      "time_ms",
+      "row"
+    ],
+    "hash_block_tokens": 512,
+    "generator": "scripts/workloads.py:input_ids",
+    "token_digest_format": "sha256(uint32 little-endian)",
+    "truncate": false
+  },
+  "online": {
+    "source_windows": "data/sources/online.csv",
+    "manifest": "data/inputs/traces/online.csv",
+    "window_ms": 300000,
+    "center": "positive.iloc[len(positive)//2].time_ms",
+    "interval": "[center-150000,center+150000)",
+    "arrival_rate_multiplier": 1,
+    "anchor": "after same 1+4 warmup",
+    "arrival_clock": "scheduled",
+    "fifo_inflight_limit": 64,
+    "all_positive_requests": 8348
+  },
+  "offline": {
+    "instance_per_sample": 1,
+    "azure_evidence": "data/azure/evidence.json",
+    "azure_validated_archives": ["A", "B", "C"],
+    "directory": "data/inputs/traces",
+    "sample_sizes": {"azure": 4096, "conversation": 2048, "toolagent": 2048, "burst": 4096},
+    "sampling": {
+      "moon": "central contiguous interval in eligible arrival order",
+      "burst": "largest remainder by eligible requests in each of three volumes",
+      "azure_and_burst": "joint log2 output/input strata, systematic midpoints, restore arrival order",
+      "random": false,
+      "clip": false
+    },
+    "measured_process_warmup": 0,
+    "driver_inflight_limit": 64,
+    "delay_between_arrivals": false,
+    "clock_start": "before Popen",
+    "clock_stop": "last completed response",
+    "milestones": [1, 16, 64, 128, 512, 1024, 2048, 4096],
+    "milestone_clock": "Nth successful full response by completion time minus pre-Popen time",
+    "unsupported_context": "do not truncate, mix sample sets or silently skip requests"
+  },
+  "planning": {
+    "schedule": "data/paper/schedule.csv",
+    "details": "data/paper/costs.csv",
+    "reference_segments": [2, 3, 6],
+    "prefix_lru_tokens": 131072,
+    "long_prefill_cost_multiplier": 1.25,
+    "stress_prefill_cost_multiplier": 1.5,
+    "stress_decode_cost_multiplier": 2.0
+  },
+  "metrics": {
+    "percentiles": [
+      50,
+      95,
+      99
+    ],
+    "quantile_method": "linear",
+    "latency_unit": "ms",
+    "tpot_if_one_token": "excluded_with_count",
+    "throughput_units": [
+      "output_tokens/s",
+      "requests/s",
+      "input_plus_output_tokens/s"
+    ],
+    "comparison": "ratio vs each named reference for same trace, engine conditions and time window",
+    "report": [
+      "n_ok",
+      "n_fail",
+      "n_rejected",
+      "n_preemptions",
+      "effective_concurrency",
+      "peak_mib_per_gpu",
+      "ttft",
+      "tpot",
+      "latency",
+      "throughput",
+      "output_validation",
+      "prefix_hit_tokens"
+    ]
+  }
+}

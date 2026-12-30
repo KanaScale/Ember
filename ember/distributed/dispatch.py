@@ -176,7 +176,10 @@ def serve(connection, runtime):
             mixed_forward_decode_rows += mixed_rows
             if mixed_rows and prepared_prefill is not None:
                 attention, packet, _ = prepared_prefill
-                key = f'{packet[0]}x{len(chunks)}:{attention.wrapper._backend}'
+                backend = attention.wrapper._backend
+                if getattr(attention, 'split_rows', 0):
+                    backend = f'{attention.decode_wrapper._backend}+{backend}'
+                key = f'{packet[0]}x{len(chunks)}:{backend}'
                 shape = mixed_shapes.setdefault(key, [0, 0, 0])
                 shape[0] += 1
                 shape[1] += mixed_rows

@@ -67,6 +67,7 @@ class ParallelConfig:
     decode_fusion: bool = False  # Short-context native decode; fresh SAVE required.
     borrow_reduce_output: bool = False  # TP4 row outputs live only until the next collective.
     decode_reduce_norm: bool = False  # NVLink reduction + residual norm; new SAVE required.
+    decode_reduce_pdl: bool | None = None
     admission_window_ms: float = 0.0  # Runtime-only bounded coalescing when the engine is idle.
     worker_cpu_affinity: bool = True  # Bind serial workers after preparation; runtime-only placement.
     pack_tp_buffers: bool = False  # One symmetric allocation per stream for reductions and candidate gather.
@@ -97,6 +98,10 @@ class ParallelConfig:
     mixed_lookahead: bool = False  # Opportunistic greedy verification in vacated decode lanes.
     mixed_speculation: bool = False  # Runtime row policy, same target graph archive.
     operator_backend: str | None = None
+    mixed_fa2_policy: Literal['rows', 'tokens', 'auto', 'split'] = 'rows'  # Eager mixed plans only.
+    fa3_decode_splits: int | None = None  # Graph split bound, inherited at LOAD.
+    fa3_decode_schedule: Literal['layer', 'step'] | None = None
+    fa3_query_view: bool | None = None
 
     @property
     def uses_turnover(self):
@@ -152,7 +157,11 @@ class ParallelConfig:
             object.__setattr__(self,'attention',backend)
         rows = self.ep_local_batch or self.max_batch
         sizes = self.decode_buckets
-        if self.mode == 'load' and (self.operator_backend is None or self.reclaim_windows is None or self.attention_windows is None or self.kv_dtype is None
+        if self.mode == 'load' and (self.operator_backend is None
+                or (self.decode_reduce_norm and self.decode_reduce_pdl is None)
+                or (self.operator_backend == 'vllm' and
+                    (self.fa3_decode_splits is None or self.fa3_decode_schedule is None or self.fa3_query_view is None))
+                or self.reclaim_windows is None or self.attention_windows is None or self.kv_dtype is None
                 or self.w8a8 is None or self.mla_fusion is None or self.score_graph is None
                 or self.lora_graph is None or (rows==64 and not sizes)):
             # Resolve once before sending the expanded layout to workers.
@@ -161,6 +170,14 @@ class ParallelConfig:
                 saved = json.loads(manifest.read_bytes())['identity']['configuration']
                 if self.operator_backend is None:
                     object.__setattr__(self, 'operator_backend', saved.get('operator_backend', 'ember'))
+                if self.fa3_decode_splits is None:
+                    object.__setattr__(self, 'fa3_decode_splits', saved.get('fa3_decode_splits', 1))
+                if self.fa3_decode_schedule is None and 'fa3_decode_schedule' in saved:
+                    object.__setattr__(self, 'fa3_decode_schedule', saved['fa3_decode_schedule'])
+                if self.fa3_query_view is None:
+                    object.__setattr__(self, 'fa3_query_view', saved.get('fa3_query_view', False))
+                if self.decode_reduce_pdl is None:
+                    object.__setattr__(self, 'decode_reduce_pdl', saved.get('decode_reduce_pdl', False))
                 if rows==64 and not sizes:
                     sizes = saved.get('decode_buckets', power_of_two_buckets(rows))
                 if self.lora_graph is None:
@@ -181,6 +198,22 @@ class ParallelConfig:
             object.__setattr__(self, 'operator_backend', 'ember')
         if self.operator_backend not in ('ember', 'vllm'):
             raise ValueError('unknown dense operator backend')
+        if self.fa3_decode_splits is None:
+            object.__setattr__(self, 'fa3_decode_splits', 1)
+        if type(self.fa3_decode_splits) is not int or not 1 <= self.fa3_decode_splits <= 32:
+            raise ValueError('fa3_decode_splits must be an integer from 1 to 32')
+        if self.fa3_decode_schedule is None:
+            object.__setattr__(self, 'fa3_decode_schedule', 'step' if self.fa3_decode_splits > 1 else 'layer')
+        if self.fa3_decode_schedule not in ('layer', 'step'):
+            raise ValueError('fa3_decode_schedule must be layer or step')
+        if self.fa3_query_view is None:
+            object.__setattr__(self, 'fa3_query_view', False)
+        if type(self.fa3_query_view) is not bool or (self.fa3_query_view and self.operator_backend != 'vllm'):
+            raise ValueError('fa3_query_view requires a boolean and the vLLM operator backend when enabled')
+        if (self.fa3_decode_splits > 1 or self.fa3_decode_schedule == 'step') and self.operator_backend != 'vllm':
+            raise ValueError('FA3 decode scheduling requires vLLM operators')
+        if self.mixed_fa2_policy not in ('rows', 'tokens', 'auto', 'split'):
+            raise ValueError('unknown mixed FA2 policy')
         if self.operator_backend == 'vllm' and not (
                 self.mode in ('save', 'load') and self.block_size == 16 and self.dtype == 'bfloat16'
                 and self.kv_dtype in (None, 'auto') and self.optimized
@@ -296,6 +329,8 @@ class ParallelConfig:
         # Derived policy is deliberately outside dataclass fields. Runtime
         # overrides never enter asdict(), the worker packet or archive identity.
         object.__setattr__(self, 'schedule', resolve_schedule(self))
+        if self.mixed_fa2_policy in ('tokens', 'split') and not self.schedule.mixed_fa2:
+            raise ValueError('explicit FA2 selection requires prepared native mixed attention')
         if self.guard_decode_cost and not (self.lifetime_admission and self.mode=='load'):
             raise ValueError('guard_decode_cost requires lifetime admission at LOAD')
         if self.lifetime_admission and not (
@@ -329,6 +364,10 @@ class ParallelConfig:
             raise ValueError('LOAD memory budget requires a budgeted elastic SAVE archive')
         if self.borrow_reduce_output and (not self.decode_fastpath or self.capabilities.reduction != 'multimem'):
             raise ValueError("borrow_reduce_output requires the TP4 fastpath residual schedule")
+        if self.decode_reduce_pdl is None:
+            object.__setattr__(self, 'decode_reduce_pdl', False)
+        if type(self.decode_reduce_pdl) is not bool or (self.decode_reduce_pdl and not self.decode_reduce_norm):
+            raise ValueError('decode_reduce_pdl requires a boolean and decode_reduce_norm when enabled')
         if self.decode_reduce_norm and (not self.decode_fastpath or self.capabilities.reduction != 'multimem' or
                                        self.dtype != 'bfloat16' or self.decode_fusion):
             raise ValueError('decode_reduce_norm requires BF16 non-fused TP4 fastpath')
@@ -359,6 +398,12 @@ class ParallelConfig:
         result = asdict(self)
         if self.operator_backend == 'ember':
             result.pop('operator_backend')
+        if not self.fa3_query_view:
+            result.pop('fa3_query_view')
+        if self.fa3_decode_splits == 1:
+            result.pop('fa3_decode_splits')
+            if self.fa3_decode_schedule == 'layer':
+                result.pop('fa3_decode_schedule')
         if self.adapter_spec is None:
             result.pop('adapter_spec')
         if self.decode_plan.sizes != power_of_two_buckets(self.ep_local_batch or self.max_batch):
@@ -410,6 +455,7 @@ class ParallelConfig:
         result.pop('streaming_step_ms')
         result.pop('recover_backlog')
         result.pop('optimize_turnover')
+        result.pop('mixed_fa2_policy')
         result.pop('graph_schedule')
         result.pop('mixed_forward')
         if not self.mixed_backbone:
@@ -446,6 +492,8 @@ class ParallelConfig:
             result.pop("borrow_reduce_output")
         if not self.decode_reduce_norm:
             result.pop('decode_reduce_norm')
+        if not self.decode_reduce_pdl:
+            result.pop('decode_reduce_pdl')
         if not self.auto_kv_capacity:
             result.pop('auto_kv_capacity')
         if not self.elastic_kv:

@@ -30,9 +30,6 @@ def preload():
 
 class DenseOperators:
     """Fixed rotary table and read-only scales shared by the two execution streams."""
-    qkv_contract = dict(backend='vllm', query_owner='private-copy',
-                        norm_boundary='fused-qk-rope', kv_write='reshape_and_cache_flash')
-
     def __init__(self, config, model, device):
         import torch
         if (model.head_dim != 128 or not model.qk_norm or model.rope_scaling
@@ -45,9 +42,18 @@ class DenseOperators:
         self.rotate = torch.ops._C.fused_qk_norm_rope.default
         self.store = torch.ops._C_cache_ops.reshape_and_cache_flash.default
         self.block_size = config.block_size
+        self.query_view = config.fa3_query_view
+        self.qkv_contract = dict(backend='vllm', query_owner='packed-qkv' if self.query_view else 'private-copy',
+                                 norm_boundary='fused-qk-rope', kv_write='reshape_and_cache_flash')
         self.contract = dict(version=1, backend='vllm', sha256=digest, fa3_sha256=attention,
             bindings=[str(op._schema) for op in (self.run, self.add, self.silu, self.rotate,
                                                 self.store, torch.ops._vllm_fa3_C.fwd.default)])
+        self.contract.update(fa3_decode_splits=config.fa3_decode_splits,
+                             fa3_decode_schedule=config.fa3_decode_schedule)
+        if self.query_view:
+            self.contract['fa3_query_view'] = True
+        if config.fa3_decode_schedule == 'step':
+            self.contract['bindings'].append(str(torch.ops._vllm_fa3_C.get_scheduler_metadata.default._schema))
         dim = model.head_dim
         freq = model.rope_theta ** (-torch.arange(0, dim, 2, dtype=torch.float32) / dim)
         phase = torch.outer(torch.arange(config.max_context, dtype=torch.float32), freq)
@@ -72,11 +78,13 @@ class DenseOperators:
         page = self.block_size if key.shape[0] > 1 else 1
         self.store(keys, values, key.view(-1, page, k, dim), value.view(-1, page, k, dim),
                    slots, 'auto', self.scale, self.scale)
-        # Arena reuse permits the attention output to alias the packed QKV slot.
-        # contiguous() alone would leave a one-row query aliased.
-        if not kv_only:
-            import torch
-            return q.clone(memory_format=torch.contiguous_format)
+        if kv_only:
+            return None
+        # The packed view keeps QKV live through FA3, including one-row graphs.
+        if self.query_view:
+            return q
+        import torch
+        return q.clone(memory_format=torch.contiguous_format)
 
 
 def pack_pages(packet, capacity, page_size, qo, kv, indices, last):
@@ -94,6 +102,7 @@ def pack_pages(packet, capacity, page_size, qo, kv, indices, last):
 class PagedFA3:
     """One fixed device packet per graph slot. No vLLM scheduler or attention context."""
     _backend = 'vllm-fa3'
+    scheduler_metadata = None
 
     def __init__(self, config, capacity, *, decode=False, graph_rows=None):
         import torch
@@ -109,6 +118,9 @@ class PagedFA3:
         self.host = self.host_tensor.numpy()
         self.sent = torch.cuda.Event()
         self.fwd = torch.ops._vllm_fa3_C.fwd.default
+        self.num_splits = config.fa3_decode_splits if decode else 1
+        self.schedule = (torch.ops._vllm_fa3_C.get_scheduler_metadata.default
+                         if decode and config.fa3_decode_schedule == 'step' else None)
         self._plan_info = (capacity, columns, config.block_size)
         if graph_rows:
             self._plan_info += (graph_rows,)
@@ -132,12 +144,24 @@ class PagedFA3:
         self.offsets = device[:n+1]
         self.lengths = device[b+1:b+1+n]
         self.pages = device[2*b+1:].view(b, -1)[:n]
+        if self.decode and self.schedule is not None:
+            # One live schedule per padded bucket and step, shared by every layer.
+            # The initial plan owns the exact ABI-sized tensor pinned by SAVE/LOAD.
+            dim = kwargs['head_dim']
+            schedule = self.schedule(
+                n, 1, self.max_context, kwargs['num_qo_heads'], kwargs['num_kv_heads'],
+                dim, dim, kwargs['kv_data_type'], self.lengths, self.offsets,
+                None, None, None, None, page_size, 0, True, -1, -1, False, self.num_splits, None, 0)
+            if self.scheduler_metadata is None:
+                self.scheduler_metadata = schedule
+            else:
+                self.scheduler_metadata.copy_(schedule)
 
     def run(self, query, cache, *, out=None):
         k, v = cache
         result, *_ = self.fwd(query, k, v, None, None, None, out, self.offsets, None, None,
                               None, self.lengths, self.max_q, self.max_context, self.pages,
                               None, None, None, None, None, None, None, None,
-                              query.shape[-1] ** -0.5, True, -1, -1, 0., False, None,
-                              1, None, 0, None, 1, 0, None)
+                              query.shape[-1] ** -0.5, True, -1, -1, 0., False, self.scheduler_metadata,
+                              self.num_splits, None, 0, None, 1, 0, None)
         return result

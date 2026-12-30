@@ -66,10 +66,14 @@ class KVVirtualMemory:
         if split:
             self.key,self.value = self.plan.views(raw.view(dtype))
             return
+        self._bind_dense(raw.view(dtype), geometry)
+
+    def _bind_dense(self, typed, geometry):
         plane_elements = geometry.kv_heads * geometry.head_dim
         shape = (geometry.layers, geometry.total_slots, geometry.kv_heads, geometry.head_dim)
         strides = (plane_elements, 2 * geometry.layers * plane_elements, geometry.head_dim, 1)
-        typed = raw.view(dtype)
+        # Each token stores all K planes followed by all V planes. Exclude VMM padding.
+        self.token_rows = typed[:geometry.total_slots * strides[1]].view(geometry.total_slots, strides[1])
         self.key = typed.as_strided(shape, strides)
         self.value = typed.as_strided(shape, strides, geometry.layers * plane_elements)
 
@@ -139,4 +143,4 @@ class KVVirtualMemory:
     def close(self):
         self.update({'commit': [], 'release': sorted(self.mapped)})
         checked(self.cuda.cuMemAddressFree(self.base, self.plan.virtual_bytes))
-        self.key = self.value = None
+        self.key = self.value = self.token_rows = None

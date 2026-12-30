@@ -1,0 +1,23 @@
+{
+  "model": "Qwen3-32B",
+  "config_sha256": "97e295b63283935788fac5e4f8860862a56d4089538cafc93f0431f2ebe483bb",
+  "policy": "model_default",
+  "max_position_embeddings": 40960,
+  "eligible": "positive input and output, input + output <= checkpoint max_position_embeddings",
+  "truncate": false,
+  "sampling": {
+    "moon": "central contiguous interval in eligible arrival order",
+    "burst": "largest remainder by eligible requests in each of three volumes",
+    "azure_and_burst": "joint log2 output/input strata, systematic midpoints, restore arrival order",
+    "random": false,
+    "clip": false
+  },
+  "sample_sizes": {
+    "azure": 4096,
+    "conversation": 2048,
+    "toolagent": 2048,
+    "burst": 4096
+  },
+  "source_manifest_sha256": "78ede3998f5e0d2419650a29ccc0fad800f19ed71906d4fbe8c855ab070d3841",
+  "source_windows_sha256": "3f4729a91ab24f0718069abfa762b9e4916fb8a65debf109205163e7730e2898"
+}

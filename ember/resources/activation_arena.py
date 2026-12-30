@@ -67,7 +67,8 @@ class ActivationArena:
         self.operator_resources = operator_resources
         self.operator_bindings = {}
         self.plan = dense_activation_plan(model.config, max_tokens,
-            str(parameter.dtype).removeprefix('torch.'),share=share,operator_resources=operator_resources)
+            str(parameter.dtype).removeprefix('torch.'),share=share,operator_resources=operator_resources,
+            query_view=hasattr(model, 'dense_ops') and model.dense_ops.query_view)
         self._allocate(scope, parameter, scratch)
         for index, layer in enumerate(layers):
             if layer.mlp.fused:

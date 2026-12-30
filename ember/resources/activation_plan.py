@@ -6,7 +6,7 @@ from .resource_plan import compile_plan
 CAPABILITY = 'dense-tp-serial-activation-out-v1'
 
 
-def dense_activation_plan(config, max_tokens, dtype, *, share=True, operator_resources=False):
+def dense_activation_plan(config, max_tokens, dtype, *, share=True, operator_resources=False, query_view=False):
     """config is rank-local. All consumers finish before the next invocation.
 
     Attention includes normalization, RoPE, KV write, attention and row reduce;
@@ -15,7 +15,7 @@ def dense_activation_plan(config, max_tokens, dtype, *, share=True, operator_res
     if max_tokens <= 0 or dtype not in ('float32', 'bfloat16'):
         raise ValueError('invalid activation capacity or dtype')
     if operator_resources:
-        return dense_operator_plan(config, max_tokens, dtype, share=share)
+        return dense_operator_plan(config, max_tokens, dtype, share=share, query_view=query_view)
     widths = {'qkv': (config.num_attention_heads + 2 * config.num_key_value_heads) * config.head_dim,
               'gate_up': 2 * config.intermediate_size, 'activated': config.intermediate_size}
     resources, operations = [], []
@@ -42,7 +42,7 @@ def dense_activation_plan(config, max_tokens, dtype, *, share=True, operator_res
     return compile_plan(resources, operations, share_transients=share, capabilities=(CAPABILITY,))
 
 
-def dense_operator_plan(config, max_tokens, dtype, *, share=True):
+def dense_operator_plan(config, max_tokens, dtype, *, share=True, query_view=False):
     """Caller-owned outputs in the existing fastpath residual schedule.
 
     RoPE still owns its outputs. QKV's V slice survives through KV write;
@@ -87,7 +87,8 @@ def dense_operator_plan(config, max_tokens, dtype, *, share=True):
             step(prefix+'rope',(qkv,))
         step(prefix+'kv_write',(qkv,))
         attention = declare(layer,'attention',q_width)
-        step(prefix+'attention',writes=(attention,))
+        # A strided query still reads QKV as attention writes its output.
+        step(prefix+'attention', reads=(qkv,) if query_view else (), writes=(attention,))
         step(prefix+'row_reduce',(attention,))
         gate = declare(layer,'gate_up',2*config.intermediate_size)
         activated = declare(layer,'activated',config.intermediate_size)
