@@ -1,4 +1,4 @@
-"""Run individual Azure LMM cells on an allocated h20 group. Use the seeded Python in the repository root."""
+"""Run individual offline trace cells on an allocated h20 group. Use the seeded Python in the repository root."""
 
 import csv
 import hashlib
@@ -20,12 +20,15 @@ SCRIPTS = Path(__file__).resolve().parent
 REPO = ROOT.parents[1]
 RUNS = REPO / "experiments/runs"
 BASE = RUNS / "evaluation-serving-20261229"
-OUT = BASE / "azure"
+TRACE = os.environ.get("OFFLINE_TRACE", "azure")
+if TRACE not in CONFIG["offline"]["sample_sizes"]:
+    raise ValueError(TRACE)
+OUT = BASE / TRACE
 EE = RUNS / "evaluation-e2e-20261229"
 OPS = RUNS / "vllm-ops-20261229"
 PAPER = ROOT / CONFIG["offline"]["directory"]
 MODEL = Path(ENGINE["model_dir"])
-GPU = os.environ.get("AZURE_GPU_IDS", "0,1,2,3").split(",")
+GPU = os.environ.get("OFFLINE_GPU_IDS", os.environ.get("AZURE_GPU_IDS", "0,1,2,3")).split(",")
 if len(GPU) != 4 or len(set(GPU)) != 4 or not all(x.isdecimal() for x in GPU):
     raise ValueError(f"Expected four distinct physical GPUs, got {GPU}")
 clock = time.perf_counter_ns
@@ -52,19 +55,27 @@ def prepare():
     OUT.mkdir(exist_ok=True)
     sp.run(["sha256sum", "-c", "SHA256SUMS"], cwd=PAPER, check=True)
     jobs = []
-    with (OUT / "azure.u32").open("xb") as f, (PAPER / "azure.csv").open() as src:
+    with (OUT / f"{TRACE}.u32").open("xb") as f, (PAPER / f"{TRACE}.csv").open() as src:
         for i, r in enumerate(csv.DictReader(src), 1):
             x, y = int(r["input_tokens"]), int(r["output_tokens"])
             assert int(r["request"]) == i and x + y <= cap and x > 0 and y > 0
-            ids = np.asarray(input_ids("azure", int(r["row"]), x), dtype="<u4").tobytes()
+            hashes = json.loads(r["hash_ids"]) if r["hash_ids"] else None
+            ids = np.asarray(input_ids(r["trace"], int(r["row"]), x, hashes), dtype="<u4").tobytes()
             assert hashlib.sha256(ids).hexdigest() == r["input_sha256"]
             jobs.append([i, f.tell() // 4, x, y])
             f.write(ids)
-    assert len(jobs) == CONFIG["offline"]["sample_sizes"]["azure"]
+    assert len(jobs) == CONFIG["offline"]["sample_sizes"][TRACE]
     save(
-        OUT / "input.json", dict(jobs=jobs, packed=sha(OUT / "azure.u32"), manifest=sha(PAPER / "azure.csv"))
+        OUT / "input.json", dict(jobs=jobs, packed=sha(OUT / f"{TRACE}.u32"), manifest=sha(PAPER / f"{TRACE}.csv"))
     )
     print(len(jobs), sum(x[2] for x in jobs), sum(x[3] for x in jobs))
+    if TRACE != "azure":
+        # Keep the validated archives and independent SAVE controls for all traces.
+        for g in "ABC":
+            source = archive_dir(g).parent / (g + "-save")
+            (OUT / (g + "-save")).symlink_to(source.resolve(strict=True), target_is_directory=True)
+        (OUT / "foundry.toml").symlink_to((BASE / "azure/foundry.toml").resolve(strict=True))
+        return
     toml = (EE / "foundry.toml").read_text().split("workspace_root")[0]
     (OUT / "foundry.toml").write_text(
         toml + 'workspace_root = "' + str((OUT / "C-archive").resolve()) + '"\n'
@@ -115,7 +126,7 @@ def identity(f, stage, archive):
                 "sha256sum",
                 *sorted(SCRIPTS.glob("*.py")),
                 ROOT / "config/serving.json",
-                PAPER / "azure.csv",
+                PAPER / f"{TRACE}.csv",
                 MODEL / "config.json",
                 MODEL / "tokenizer.json",
                 OUT / "foundry.toml",
@@ -139,6 +150,15 @@ def identity(f, stage, archive):
             )
 
 
+def archive_dir(g):
+    if TRACE == "azure":
+        return OUT / (g + "-archive")
+    if g == "C":
+        return BASE / "azure/C-archive"
+    record = read(ROOT / CONFIG["offline"]["azure_evidence"])[g]
+    return Path(record["spec"]["config"]["archive"])
+
+
 def config(g, phase, archive):
     ref = BASE / "c64" / g
     old = read(ref / "command.json")
@@ -146,6 +166,22 @@ def config(g, phase, archive):
     env["CUDA_VISIBLE_DEVICES"] = ",".join(GPU)
     cap = model_default(True)
     spec = dict(group=g, phase=phase, expected=cap, fixture=str(ROOT / CONFIG["synthetic"]["inputs"]))
+    if TRACE != "azure":
+        if phase not in {"check", "run"}:
+            raise ValueError("Reuse the recorded LOAD configuration with check or run")
+        record = read(ROOT / CONFIG["offline"]["azure_evidence"])[g]
+        field = "config" if g in "AB" else "kwargs" if g == "V" else "args"
+        spec[field] = record["spec"][field]
+        if g in "AB":
+            check_context(g, read(archive / "complete.json")["identity"]["configuration"]["max_context"])
+        elif g in "SC":
+            args = spec["args"]
+            with socket.socket() as sock:
+                sock.bind(("127.0.0.1", 0))
+                args[args.index("--port") + 1] = str(sock.getsockname()[1])
+        command = record["command"]
+        env = dict(command["env"], CUDA_VISIBLE_DEVICES=",".join(GPU))
+        return command["argv"][3], env, spec
     if g in "AB":
         cfg = read(ref / "config.json")
         cfg.update(
@@ -207,7 +243,7 @@ def exit_group(p):
 def run(g, phase, tag, *, reservation_id=None, deadline=None, drain=None):
     assert g in list("ABVSC") and (phase in {"save", "check", "prefix64", "run"} or
                                    (phase == "short" and g in "AB"))
-    archive = OUT / (g + "-archive") if g in "ABC" else None
+    archive = archive_dir(g) if g in "ABC" else None
     if phase == "save":
         assert archive and not archive.exists()
     if phase in ("prefix64", "run"):
@@ -217,7 +253,7 @@ def run(g, phase, tag, *, reservation_id=None, deadline=None, drain=None):
         assert g in "ABV" and phase == "check"
         spec["drain"] = drain
     inputs = read(OUT / "input.json")
-    assert inputs["packed"] == sha(OUT / "azure.u32") and inputs["manifest"] == sha(PAPER / "azure.csv")
+    assert inputs["packed"] == sha(OUT / f"{TRACE}.u32") and inputs["manifest"] == sha(PAPER / f"{TRACE}.csv")
     if phase == "prefix64":
         inputs["jobs"] = inputs["jobs"][:64]
         assert [j[0] for j in inputs["jobs"]] == list(range(1, 65))
@@ -242,7 +278,7 @@ def run(g, phase, tag, *, reservation_id=None, deadline=None, drain=None):
     sampler = MemorySampler(list(map(int, GPU)))
     assert not any(x["compute_pids"] for x in sampler.sample()["devices"].values())
     print(f.name, time.ctime(), "seconds available", int(stop - time.time()), flush=True)
-    with (OUT / "azure.u32").open("rb") as fd, (f / "server.log").open("w") as log:
+    with (OUT / f"{TRACE}.u32").open("rb") as fd, (f / "server.log").open("w") as log:
         spec.update(fd=fd.fileno(), jobs=inputs["jobs"], manifest=inputs["manifest"])
         save(f / "spec.json", spec)
         sampler.start()

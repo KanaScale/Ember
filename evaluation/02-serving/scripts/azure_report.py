@@ -1,4 +1,4 @@
-"""Validate each Azure replay, then derive the same-host timing and error reports."""
+"""Validate each offline replay, then derive the same-host timing and error reports."""
 
 import argparse
 import csv
@@ -124,12 +124,14 @@ def details(d, g):
     }
 
 
-def collect(base, dest, cells):
+def collect(base, dest, cells, trace="azure"):
     dest.mkdir(exist_ok=True, parents=True)
-    manifest = ROOT / CFG["offline"]["directory"] / "azure.csv"
+    manifest = ROOT / CFG["offline"]["directory"] / f"{trace}.csv"
     with manifest.open() as stream:
         jobs = list(csv.DictReader(stream))
     n = len(jobs)
+    assert n == CFG["offline"]["sample_sizes"][trace]
+    full = not cells or trace != "azure"
     engines = dict(zip(CFG["candidates"]["deployment_ids_2_5"], CFG["candidates"]["primary"], strict=True))
     summary, events, curve, mem, checks, breakdown = [], [], [], [], [], []
     evidence = {}
@@ -185,7 +187,7 @@ def collect(base, dest, cells):
             mem.append(
                 {
                     "group": g,
-                    "rank" if sources else "gpu": i if sources else int(gpu),
+                    "rank" if full else "gpu": i if full else int(gpu),
                     "startup_mib": peak[0, i],
                     "request_mib": peak[2, i],
                     "samples": samples,
@@ -258,6 +260,11 @@ def collect(base, dest, cells):
                     evidence[g][key] = origin[key]
             evidence[g]["validation"] = read(d / "validation.json")
             assert cert["same"] == 128 and evidence[g]["resident"] == 17
+        if trace != "azure":
+            evidence[g]["validation"] = read(d / "validation.json")
+            assert cert["same"] == 128 and evidence[g]["resident"] == 17
+            if g in "ABC":
+                evidence[g]["archive_sha256"] = (d / "identity.before").read_text().splitlines()[-1].split()[0]
         first_ids[g] = [r["ids"][0] for r in rows]
         cohort = []
         for i, (r, j) in enumerate(zip(rows, jobs, strict=True), 1):
@@ -297,11 +304,11 @@ def collect(base, dest, cells):
         )
         assert milestones["complete"] and milestones["curve"][-1]["elapsed_s"] == (done - start) / 1e9
         sorted_rows = sorted(rows, key=lambda r: (r["done"], r["request"]))
-        if sources:
+        if full:
             third, second, last = sorted_rows[-3:]
             breakdown.append(dict(
                 group=g, ready_s=(ready - start) / 1e9,
-                ready_to_4094_s=(third["done"] - ready) / 1e9,
+                **{f"ready_to_{n - 2}_s": (third["done"] - ready) / 1e9},
                 last_two_s=(done - third["done"]) / 1e9,
                 two_active_s=(second["done"] - third["done"]) / 1e9,
                 one_active_s=(done - second["done"]) / 1e9,
@@ -313,7 +320,11 @@ def collect(base, dest, cells):
             curve.append(dict(group=g, **entry))
         nt = sum(len(r["ids"]) for r in rows)
         nx = sum(int(j["input_tokens"]) for j in jobs)
-        assert nt == 761500 and nx == 11158167
+        assert nt == sum(int(j["output_tokens"]) for j in jobs)
+        if trace == "toolagent":
+            assert (nx, nt) == (14549860, 367212)
+        elif trace == "azure":
+            assert (nx, nt) == (11158167, 761500)
         s = {
             "group": g,
             "engine": engines[g],
@@ -387,5 +398,6 @@ if __name__ == "__main__":
     parser.add_argument("base", type=Path, help="Replay directory with cells, or evidence.json for a fixed cohort")
     parser.add_argument("dest", type=Path)
     parser.add_argument("cells", nargs="*", help="Omit to validate and rebuild all five groups from evidence.json")
+    parser.add_argument("--trace", choices=CFG["offline"]["sample_sizes"], default="azure")
     args = parser.parse_args()
-    collect(args.base, args.dest, args.cells)
+    collect(args.base, args.dest, args.cells, args.trace)
